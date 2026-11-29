@@ -5,6 +5,8 @@ import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/home/HeroSection";
 import EsportsGamesGrid from "@/components/home/EsportsGamesGrid";
+import EventsSection from "@/components/home/EventsSection";
+import PromotionalEventModal from "@/components/home/PromotionalEventModal";
 import LiveRankCalculator from "@/components/home/LiveRankCalculator";
 import VipMembershipBanner from "@/components/home/VipMembershipBanner";
 import CustomerReviews from "@/components/home/CustomerReviews";
@@ -99,9 +101,17 @@ export default function Home() {
         {/* 1. Hero Section (Parallax Native Entrance) */}
         <HeroSection />
 
+        {/* Promotional Event Modal (Popup kiểu AIC Liên Quân Mobile) */}
+        <PromotionalEventModal />
+
         {/* 2. 18-Game Esports Hub (Staggered Wave Scroll Reveal) */}
         <ScrollSection>
           <EsportsGamesGrid />
+        </ScrollSection>
+
+        {/* Sự Kiện & Ưu Đãi Nổi Bật (Trợ giá từ Quỹ Admin) */}
+        <ScrollSection delay={0.05}>
+          <EventsSection />
         </ScrollSection>
 
         {/* 3. Live Interactive Rank Calculator */}

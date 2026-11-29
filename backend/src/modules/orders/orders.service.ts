@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
@@ -30,6 +31,8 @@ import {
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('User') private userModel: Model<IUser>,
@@ -295,6 +298,24 @@ export class OrdersService {
         details?.current_rank && details?.desired_rank
           ? ` (${details.current_rank} → ${details.desired_rank})`
           : '';
+
+      // 1. Gửi Email thông báo đặt đơn thành công cho KHÁCH HÀNG (Customer)
+      if (user.email) {
+        this.mailService
+          .sendCustomerOrderSuccessNotification({
+            customerEmail: user.email,
+            customerName: user.username || 'Quý khách',
+            orderId: newOrder._id.toString(),
+            orderCode: orderCodeDisplay,
+            gameName: gameDisplay,
+            serviceName: (serviceType || '').replace(/_/g, ' ').replace(/-/g, ' ').toUpperCase(),
+            routeText,
+            totalPrice: totalAmount,
+          })
+          .catch((err) => {
+            this.logger.warn(`Không thể gửi email xác nhận đặt đơn cho khách ${user.email}: ${err?.message}`);
+          });
+      }
 
       if (validBoosterId) {
         this.userModel

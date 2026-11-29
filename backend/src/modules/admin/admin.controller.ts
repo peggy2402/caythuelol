@@ -492,6 +492,34 @@ export class AdminController {
   async addTrafficKeywords(@Body() body: any): Promise<any> {
     return this.adminService.addTrafficKeywords(body);
   }
+
+  // 18. Quản lý Sự Kiện & Gửi Email Broadcast Toàn Sàn
+  @Post('events/broadcast')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Gửi Email & Thông báo broadcast sự kiện tới toàn bộ khách hàng' })
+  async broadcastEvent(
+    @Body()
+    body: {
+      title: string;
+      description: string;
+      rules?: string;
+      bannerUrl?: string;
+      ctaLink?: string;
+    },
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminService.broadcastEventEmail(body);
+    if (admin?.userId) {
+      this.adminService.createAuditLog({
+        actorId: admin.userId,
+        action: 'BROADCAST_EVENT_EMAIL',
+        description: `Gửi email thông báo sự kiện "${body.title}" tới khách hàng`,
+        ipAddress: getClientIp(req),
+      });
+    }
+    return res;
+  }
 }
 
 

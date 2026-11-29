@@ -4,11 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, Plus, Calendar, DollarSign, Trophy, Percent, Gift, Flame, 
   CheckCircle2, Clock, X, Edit, Trash2, ExternalLink, AlertCircle, 
-  Search, Filter, ChevronRight, ArrowUpRight, BarChart3, ShieldCheck
+  Search, Filter, ChevronRight, ArrowUpRight, BarChart3, ShieldCheck,
+  Mail, Send, Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
+import { apiFetch } from '@/lib/api';
 
 interface EventItem {
   id: string;
@@ -93,6 +95,9 @@ export default function AdminEventsPage() {
   // Modal states
   const [showModal, setShowModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [broadcastModalEvent, setBroadcastModalEvent] = useState<EventItem | null>(null);
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [autoBroadcastOnSave, setAutoBroadcastOnSave] = useState(false);
   const [formData, setFormData] = useState<Partial<EventItem>>({
     title: '',
     type: 'DISCOUNT',
@@ -124,6 +129,7 @@ export default function AdminEventsPage() {
 
   const handleOpenAdd = () => {
     setEditingEvent(null);
+    setAutoBroadcastOnSave(false);
     setFormData({
       title: '',
       type: 'DISCOUNT',
@@ -141,22 +147,48 @@ export default function AdminEventsPage() {
 
   const handleOpenEdit = (evt: EventItem) => {
     setEditingEvent(evt);
+    setAutoBroadcastOnSave(false);
     setFormData(evt);
     setShowModal(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleBroadcast = async (evt: EventItem) => {
+    setIsBroadcasting(true);
+    try {
+      const res: any = await apiFetch('/api/admin/events/broadcast', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: evt.title,
+          description: evt.description,
+          rules: evt.rules,
+          bannerUrl: evt.bannerUrl,
+          ctaLink: '/#events',
+        }),
+      });
+      toast.success(res?.message || `Đã gửi email thông báo sự kiện tới toàn bộ khách hàng!`);
+      setBroadcastModalEvent(null);
+    } catch (err: any) {
+      toast.error(err.message || 'Lỗi gửi broadcast email');
+    } finally {
+      setIsBroadcasting(false);
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.title?.trim()) {
       toast.error("Vui lòng nhập tên sự kiện");
       return;
     }
 
+    let savedEvt: EventItem;
+
     if (editingEvent) {
-      setEvents(prev => prev.map(e => e.id === editingEvent.id ? { ...e, ...formData } as EventItem : e));
+      savedEvt = { ...editingEvent, ...formData } as EventItem;
+      setEvents(prev => prev.map(e => e.id === editingEvent.id ? savedEvt : e));
       toast.success("Cập nhật sự kiện thành công!");
     } else {
-      const newEvt: EventItem = {
+      savedEvt = {
         id: `evt-${Date.now().toString().slice(-4)}`,
         title: formData.title || '',
         type: formData.type || 'DISCOUNT',
@@ -169,10 +201,14 @@ export default function AdminEventsPage() {
         description: formData.description || '',
         rules: formData.rules || '',
       };
-      setEvents(prev => [newEvt, ...prev]);
+      setEvents(prev => [savedEvt, ...prev]);
       toast.success("Thêm sự kiện mới thành công!");
     }
     setShowModal(false);
+
+    if (autoBroadcastOnSave) {
+      handleBroadcast(savedEvt);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -366,6 +402,14 @@ export default function AdminEventsPage() {
 
                 <div className="flex items-center gap-2">
                   <button
+                    onClick={() => setBroadcastModalEvent(evt)}
+                    className="px-2.5 py-1.5 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 hover:text-white border border-cyan-700/60 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                    title="Gửi Email broadcast sự kiện này tới toàn bộ khách hàng"
+                  >
+                    <Mail size={13} />
+                    <span className="hidden sm:inline">Gửi Email Toàn Sàn</span>
+                  </button>
+                  <button
                     onClick={() => handleOpenEdit(evt)}
                     className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors"
                     title="Chỉnh sửa"
@@ -497,6 +541,24 @@ export default function AdminEventsPage() {
                 />
               </div>
 
+              {/* Checkbox Tự động Broadcast Email */}
+              <div className="pt-1">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-cyan-950/25 border border-cyan-500/30 hover:border-cyan-500/50 cursor-pointer transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={autoBroadcastOnSave}
+                    onChange={(e) => setAutoBroadcastOnSave(e.target.checked)}
+                    className="w-4 h-4 mt-0.5 rounded bg-zinc-900 border-zinc-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-500"
+                  />
+                  <div className="text-xs">
+                    <span className="font-bold text-cyan-300 block">Tự động gửi Email & Thông báo Broadcast tới toàn bộ khách hàng</span>
+                    <span className="text-zinc-400 text-[11px] block mt-0.5">
+                      Gửi email tiếp thị sự kiện này ngay sau khi lưu để kích cầu và giữ chân khách hàng.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
               <div className="flex justify-end gap-2.5 pt-3 border-t border-zinc-800">
                 <button
                   type="button"
@@ -513,6 +575,66 @@ export default function AdminEventsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* CONFIRM BROADCAST EMAIL MODAL */}
+      {broadcastModalEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
+          <div className="bg-[#0f1420] border border-cyan-500/40 rounded-3xl w-full max-w-lg shadow-[0_0_50px_rgba(6,182,212,0.25)] p-5 sm:p-7 space-y-4 relative">
+            <div className="w-12 h-12 rounded-2xl bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center text-cyan-400 mx-auto shadow-lg shadow-cyan-500/20">
+              <Mail className="w-6 h-6 animate-pulse" />
+            </div>
+
+            <div className="text-center">
+              <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight">
+                Gửi Email Sự Kiện Toàn Sàn?
+              </h3>
+              <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
+                Hệ thống sẽ gửi email tiếp thị và thông báo In-App sự kiện <strong className="text-cyan-300">"{broadcastModalEvent.title}"</strong> tới tất cả người dùng đã đăng ký tài khoản trên LeoRank nhằm kích cầu leo rank và giữ chân khách hàng.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-zinc-500">Tiêu đề email:</span>
+                <span className="font-bold text-white text-right truncate max-w-[250px]">{broadcastModalEvent.title}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-500">Thời gian sự kiện:</span>
+                <span className="font-semibold text-amber-300">{broadcastModalEvent.startDate} → {broadcastModalEvent.endDate}</span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-zinc-800">
+              <button
+                type="button"
+                disabled={isBroadcasting}
+                onClick={() => setBroadcastModalEvent(null)}
+                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                disabled={isBroadcasting}
+                onClick={() => handleBroadcast(broadcastModalEvent)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isBroadcasting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang gửi email...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>Xác Nhận Gửi Toàn Sàn</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

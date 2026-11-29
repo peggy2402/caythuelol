@@ -70,26 +70,228 @@ export class MailService {
 
   async sendOtpEmail(to: string, otp: string, type: 'VERIFICATION' | 'PASSWORD_RESET' | 'CHANGE_EMAIL'): Promise<boolean> {
     const titles = {
-      VERIFICATION: 'Xác thực tài khoản LEORANK',
-      PASSWORD_RESET: 'Đặt lại mật khẩu LEORANK',
-      CHANGE_EMAIL: 'Xác thực thay đổi Email LEORANK',
+      VERIFICATION: 'Xác Thực Tài Khoản LEORANK',
+      PASSWORD_RESET: 'Đặt Lại Mật Khẩu LEORANK',
+      CHANGE_EMAIL: 'Xác Thực Đổi Email LEORANK',
     };
-    const title = titles[type] || 'Mã xác thực LEORANK';
+    const title = titles[type] || 'Mã Xác Thực LEORANK';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+
     const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; background: #121214; color: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #27272a;">
-        <h2 style="color: #60a5fa; text-align: center; margin-bottom: 8px;">${title}</h2>
-        <p style="color: #a1a1aa; text-align: center; font-size: 14px;">Mã OTP của bạn có hiệu lực trong 5 phút:</p>
-        <div style="text-align: center; margin: 24px 0;">
-          <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #38bdf8; background: #1e293b; padding: 12px 24px; border-radius: 8px; border: 1px dashed #38bdf8;">
-            ${otp}
-          </span>
-        </div>
-        <p style="color: #71717a; font-size: 12px; text-align: center;">Không chia sẻ mã này với bất kỳ ai để bảo vệ tài khoản của bạn.</p>
-      </div>
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${title}</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                <!-- Header Banner -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #0d1e3d 0%, #153b6b 50%, #0d1e3d 100%); padding: 36px 30px 28px; text-align: center; border-bottom: 2px solid #2563eb;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(37,99,235,0.25); border: 1px solid #3b82f6; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #60a5fa; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">LEORANK SECURITY</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">${title}</h1>
+                    <p style="margin: 8px 0 0; color: #93c5fd; font-size: 14px;">Bảo vệ an toàn tối đa cho tài khoản của bạn</p>
+                  </td>
+                </tr>
+
+                <!-- Content Body -->
+                <tr>
+                  <td style="padding: 32px 30px;">
+                    <p style="margin: 0 0 16px; color: #cbd5e1; font-size: 15px; line-height: 1.6;">
+                      Xin chào quý khách, hệ thống nhận được yêu cầu xác thực tài khoản tại <strong style="color: #38bdf8;">LEORANK</strong>. Dưới đây là mã xác thực OTP dùng một lần của bạn:
+                    </p>
+
+                    <!-- OTP Box -->
+                    <div style="margin: 28px 0; background: linear-gradient(180deg, #161c2b 0%, #0c101a 100%); border: 2px dashed #38bdf8; border-radius: 16px; padding: 24px 20px; text-align: center;">
+                      <span style="display: block; color: #94a3b8; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px;">
+                        MÃ XÁC THỰC OTP (5 PHÚT)
+                      </span>
+                      <div style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 12px; color: #38bdf8; text-shadow: 0 0 20px rgba(56,189,248,0.5); user-select: all; -webkit-user-select: all; padding: 6px 0 6px 12px;">
+                        ${otp}
+                      </div>
+                      <p style="margin: 12px 0 0; color: #64748b; font-size: 12px;">
+                        💡 <em>Chạm hoặc nhấp đúp vào dãy số trên để sao chép nhanh</em>
+                      </p>
+                    </div>
+
+                    <!-- Direct Verify Action Button -->
+                    <div style="text-align: center; margin-bottom: 24px;">
+                      <a href="${frontendUrl}/login" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 12px 32px; border-radius: 12px; box-shadow: 0 4px 15px rgba(37,99,235,0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Quay Lại Xác Thực Ngay →
+                      </a>
+                    </div>
+
+                    <!-- Security Alert -->
+                    <div style="background-color: #171c26; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; margin-top: 24px;">
+                      <p style="margin: 0; color: #fcd34d; font-size: 12.5px; line-height: 1.5;">
+                        ⚠️ <strong>Lưu ý bảo mật:</strong> Tuyệt đối không cung cấp mã OTP này cho bất kỳ ai, kể cả nhân viên tự xưng là BQT LeoRank. Mã có hiệu lực trong vòng <strong>5 phút</strong>.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 20px 30px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0 0 6px; color: #64748b; font-size: 12px;">
+                      LEORANK — Hệ Thống Cày Thuê Game & Esports Top #1 Việt Nam
+                    </p>
+                    <p style="margin: 0; color: #475569; font-size: 11px;">
+                      Nếu bạn không thực hiện yêu cầu này, vui lòng đổi mật khẩu ngay hoặc liên hệ hỗ trợ.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `;
-    return this.sendEmail(to, `[LEORANK] ${title} - Mã OTP: ${otp}`, html);
+    return this.sendEmail(to, `[LEORANK] Mã OTP: ${otp} - ${title}`, html);
   }
 
+  /**
+   * Email thông báo Đặt Đơn Thành Công gửi tới KHÁCH HÀNG (Customer)
+   */
+  async sendCustomerOrderSuccessNotification(params: {
+    customerEmail: string;
+    customerName: string;
+    orderId: string;
+    orderCode: string;
+    gameName: string;
+    serviceName: string;
+    routeText?: string;
+    totalPrice: number;
+    assignedBoosterName?: string;
+  }): Promise<boolean> {
+    const {
+      customerEmail,
+      customerName,
+      orderId,
+      orderCode,
+      gameName,
+      serviceName,
+      routeText = '',
+      totalPrice,
+      assignedBoosterName,
+    } = params;
+
+    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const orderLink = `${frontendUrl}/orders/${orderId}`;
+    const subject = `[LEORANK] 🎉 Xác nhận đơn hàng #${orderCode} - ${gameName}`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Đặt Đơn Thành Công</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                <!-- Header Banner -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0f172a 100%); padding: 36px 30px; text-align: center; border-bottom: 2px solid #10b981;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(16,185,129,0.2); border: 1px solid #10b981; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #6ee7b7; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">THANH TOÁN THÀNH CÔNG</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 800;">Đơn Hàng Đã Được Khởi Tạo!</h1>
+                    <p style="margin: 8px 0 0; color: #a7f3d0; font-size: 14px;">Hệ thống Escrow Hold đang bảo vệ 100% tiền cọc của bạn</p>
+                  </td>
+                </tr>
+
+                <!-- Content Body -->
+                <tr>
+                  <td style="padding: 32px 30px;">
+                    <p style="margin: 0 0 16px; color: #f1f5f9; font-size: 16px;">
+                      Xin chào <strong style="color: #38bdf8;">${customerName}</strong>,
+                    </p>
+                    <p style="margin: 0 0 24px; color: #94a3b8; font-size: 14px; line-height: 1.6;">
+                      Cảm ơn bạn đã tin tưởng dịch vụ tại <strong>LEORANK</strong>. Đơn hàng của bạn đã được thanh toán và kích hoạt thành công trên hệ thống.
+                    </p>
+
+                    <!-- Order Summary Card -->
+                    <div style="background-color: #161c28; border: 1px solid #283347; border-radius: 14px; padding: 20px 22px; margin-bottom: 26px;">
+                      <table width="100%" cellspacing="0" cellpadding="8" border="0" style="font-size: 13.5px;">
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8; width: 35%;">Mã đơn hàng:</td>
+                          <td style="color: #38bdf8; font-weight: 700; text-align: right; font-family: monospace; font-size: 15px;">#${orderCode}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Tựa game:</td>
+                          <td style="color: #ffffff; font-weight: 600; text-align: right;">${gameName}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Dịch vụ:</td>
+                          <td style="color: #ffffff; font-weight: 600; text-align: right;">${serviceName} ${routeText}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Booster phụ trách:</td>
+                          <td style="color: #a78bfa; font-weight: 600; text-align: right;">
+                            ${assignedBoosterName ? `@${assignedBoosterName}` : 'Đang ghép Booster ưu tú...'}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="color: #94a3b8; font-size: 14px; font-weight: 600;">Tổng thanh toán:</td>
+                          <td style="color: #34d399; font-weight: 800; font-size: 17px; text-align: right;">
+                            ${totalPrice.toLocaleString('vi-VN')} đ
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+
+                    <!-- CTA Action Button -->
+                    <div style="text-align: center; margin: 30px 0;">
+                      <a href="${orderLink}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #ffffff; text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 34px; border-radius: 12px; box-shadow: 0 4px 20px rgba(16,185,129,0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Theo Dõi Tiến Độ Đơn Hàng →
+                      </a>
+                    </div>
+
+                    <!-- Escrow Protection Guarantee -->
+                    <div style="background-color: #121926; border: 1px solid #1f2c42; border-radius: 10px; padding: 14px 16px;">
+                      <p style="margin: 0; color: #94a3b8; font-size: 12px; line-height: 1.5;">
+                        🛡️ <strong>Chính sách bảo vệ quyền lợi 100%:</strong> Số tiền của bạn sẽ được giữ an toàn tại hệ thống Escrow và chỉ được thanh toán cho Booster khi bạn xác nhận hoàn thành đơn và hài lòng tuyệt đối.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 20px 30px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0 0 6px; color: #64748b; font-size: 12px;">
+                      LEORANK — Hệ Thống Cày Thuê Game & Esports Uy Tín Hàng Đầu
+                    </p>
+                    <p style="margin: 0; color: #475569; font-size: 11px;">
+                      Mọi thắc mắc vui lòng liên hệ bộ phận Hỗ Trợ Khách Hàng qua Hotline hoặc LiveChat trên website.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(customerEmail, subject, html);
+  }
+
+  /**
+   * Email thông báo Đơn Hàng Mới gửi tới BOOSTER
+   */
   async sendNewOrderNotification(
     boosterEmail: string,
     boosterName: string,
@@ -97,28 +299,186 @@ export class MailService {
     serviceType: string,
     earnings: number,
   ): Promise<boolean> {
-    const subject = `[LEORANK] 🚀 Bạn nhận được đơn hàng mới #${orderId.slice(-6).toUpperCase()}`;
+    const orderCode = orderId.slice(-6).toUpperCase();
+    const subject = `[LEORANK] 🚀 Bạn nhận được đơn hàng mới #${orderCode}`;
     const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+
     const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #18181b; color: #e4e4e7; border-radius: 12px; overflow: hidden;">
-        <div style="background-color: #2563eb; padding: 20px; text-align: center;">
-          <h1 style="margin: 0; color: #ffffff; font-size: 24px;">Đơn Hàng Mới!</h1>
-        </div>
-        <div style="padding: 24px;">
-          <p style="font-size: 16px;">Xin chào <strong>${boosterName}</strong>,</p>
-          <p style="color: #a1a1aa;">Bạn vừa được chỉ định cho một đơn hàng mới. Hãy kiểm tra và bắt đầu ngay!</p>
-          <div style="background-color: #27272a; padding: 16px; border-radius: 8px; margin: 24px 0; border: 1px solid #3f3f46;">
-            <p><strong>Mã đơn:</strong> #${orderId.slice(-6).toUpperCase()}</p>
-            <p><strong>Dịch vụ:</strong> ${serviceType.replace('_', ' ')}</p>
-            <p><strong>Thu nhập dự kiến:</strong> <span style="color: #4ade80; font-weight: bold;">${earnings.toLocaleString('vi-VN')} đ</span></p>
-          </div>
-          <div style="text-align: center; margin-top: 32px;">
-            <a href="${frontendUrl}/dashboard/orders/${orderId}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Xem Chi Tiết Đơn Hàng</a>
-          </div>
-        </div>
-      </div>
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Đơn Hàng Mới Cho Booster</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                <!-- Header Banner -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%); padding: 36px 30px; text-align: center; border-bottom: 2px solid #6366f1;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(99,102,241,0.25); border: 1px solid #6366f1; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #a5b4fc; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">BOOSTER ASSIGNMENT</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 800;">🚀 Bạn Có Đơn Cày Mới!</h1>
+                    <p style="margin: 8px 0 0; color: #c7d2fe; font-size: 14px;">Khách hàng đang chờ bạn nhận đơn và liên hệ</p>
+                  </td>
+                </tr>
+
+                <!-- Content Body -->
+                <tr>
+                  <td style="padding: 32px 30px;">
+                    <p style="margin: 0 0 16px; color: #f1f5f9; font-size: 16px;">
+                      Xin chào Booster <strong style="color: #818cf8;">${boosterName}</strong>,
+                    </p>
+                    <p style="margin: 0 0 22px; color: #94a3b8; font-size: 14px; line-height: 1.6;">
+                      Bạn vừa được chỉ định một đơn hàng cày thuê mới. Hãy kiểm tra thông tin và xác nhận bắt đầu sớm nhất có thể.
+                    </p>
+
+                    <!-- Order Box -->
+                    <div style="background-color: #161c28; border: 1px solid #283347; border-radius: 14px; padding: 20px 22px; margin-bottom: 26px;">
+                      <table width="100%" cellspacing="0" cellpadding="8" border="0" style="font-size: 13.5px;">
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8; width: 40%;">Mã đơn:</td>
+                          <td style="color: #818cf8; font-weight: 700; text-align: right; font-family: monospace; font-size: 15px;">#${orderCode}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Loại dịch vụ:</td>
+                          <td style="color: #ffffff; font-weight: 600; text-align: right;">${serviceType.replace('_', ' ')}</td>
+                        </tr>
+                        <tr>
+                          <td style="color: #94a3b8; font-size: 14px; font-weight: 600;">Thu nhập nhận về:</td>
+                          <td style="color: #34d399; font-weight: 800; font-size: 18px; text-align: right;">
+                            ${earnings.toLocaleString('vi-VN')} đ
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+
+                    <!-- CTA Button -->
+                    <div style="text-align: center; margin: 30px 0;">
+                      <a href="${frontendUrl}/booster/jobs" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color: #ffffff; text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 34px; border-radius: 12px; box-shadow: 0 4px 20px rgba(99,102,241,0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Vào Nhận Đơn Ngay →
+                      </a>
+                    </div>
+
+                    <p style="margin: 0; color: #64748b; font-size: 12px; text-align: center;">
+                      Thời gian phản hồi nhận đơn tối đa: <strong>15 phút</strong> trước khi chuyển giao cho Booster khác.
+                    </p>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 20px 30px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0; color: #64748b; font-size: 12px;">LEORANK Booster Network</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `;
     return this.sendEmail(boosterEmail, subject, html);
+  }
+
+  /**
+   * Email Broadcast tiếp thị Sự Kiện & Khuyến Mãi toàn sàn (Giữ chân khách hàng)
+   */
+  async sendEventBroadcastEmail(params: {
+    to: string;
+    username: string;
+    eventTitle: string;
+    description: string;
+    rules?: string;
+    bannerUrl?: string;
+    ctaLink?: string;
+  }): Promise<boolean> {
+    const { to, username, eventTitle, description, rules, bannerUrl, ctaLink } = params;
+    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const link = ctaLink || `${frontendUrl}/#events`;
+    const subject = `[LEORANK HOT] 🔥 ${eventTitle}`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${eventTitle}</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                ${
+                  bannerUrl
+                    ? `<tr>
+                        <td>
+                          <img src="${bannerUrl}" alt="${eventTitle}" style="width: 100%; max-height: 260px; object-fit: cover; display: block;" />
+                        </td>
+                      </tr>`
+                    : ''
+                }
+                <!-- Header Banner -->
+                <tr>
+                  <td style="background: linear-gradient(135deg, #7c2d12 0%, #b45309 50%, #1e1b4b 100%); padding: 30px; text-align: center;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(245,158,11,0.2); border: 1px solid #f59e0b; border-radius: 9999px; margin-bottom: 10px;">
+                      <span style="color: #fbbf24; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">SỰ KIỆN ĐẶC BIỆT</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">${eventTitle}</h1>
+                  </td>
+                </tr>
+
+                <!-- Content Body -->
+                <tr>
+                  <td style="padding: 30px;">
+                    <p style="margin: 0 0 16px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào <strong style="color: #38bdf8;">${username}</strong>,
+                    </p>
+                    <p style="margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+                      ${description}
+                    </p>
+
+                    ${
+                      rules
+                        ? `<div style="background-color: #161c28; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; margin-bottom: 24px;">
+                            <p style="margin: 0; color: #fcd34d; font-size: 12.5px; line-height: 1.5;">
+                              📜 <strong>Thể lệ tham gia:</strong> ${rules}
+                            </p>
+                          </div>`
+                        : ''
+                    }
+
+                    <!-- CTA Button -->
+                    <div style="text-align: center; margin: 30px 0 10px;">
+                      <a href="${link}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); color: #000000; text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 36px; border-radius: 12px; box-shadow: 0 4px 20px rgba(245,158,11,0.4); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Tham Gia Nhận Ưu Đãi Ngay →
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 20px 30px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0 0 4px; color: #64748b; font-size: 12px;">LEORANK — Hệ Thống Esports Hàng Đầu</p>
+                    <p style="margin: 0; color: #475569; font-size: 11px;">Bạn nhận được email này vì là thành viên đăng ký tại leorank.site</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(to, subject, html);
   }
 }
 

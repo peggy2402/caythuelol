@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
 
@@ -19,10 +19,13 @@ import { getClientIp } from '../../common/utils/ip.util';
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 import { LoyaltyService } from '../loyalty/loyalty.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../../common/mail.service';
 import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
+
   constructor(
     @InjectModel('User') private userModel: Model<IUser>,
     @InjectModel('Order') private orderModel: Model<IOrder>,
@@ -36,6 +39,7 @@ export class AdminService {
     @InjectConnection() private readonly connection: Connection,
     private loyaltyService: LoyaltyService,
     private notificationsService: NotificationsService,
+    private mailService: MailService,
   ) {}
 
   async getStats(startDate?: string, endDate?: string): Promise<any> {
@@ -2110,6 +2114,73 @@ export class AdminService {
     return {
       success: res.ok,
       data,
+    };
+  }
+
+  /**
+   * Broadcast email thông báo sự kiện / khuyến mãi tới toàn bộ khách hàng
+   */
+  async broadcastEventEmail(dto: {
+    title: string;
+    description: string;
+    rules?: string;
+    bannerUrl?: string;
+    ctaLink?: string;
+  }): Promise<{ success: boolean; totalUsers: number; message: string }> {
+    const users = await this.userModel
+      .find({
+        email: { $exists: true, $ne: '' },
+      })
+      .select('_id email username')
+      .lean();
+
+    if (!users || users.length === 0) {
+      return { success: true, totalUsers: 0, message: 'Không tìm thấy người dùng có email hợp lệ.' };
+    }
+
+    // 1. Gửi In-App Notification cho toàn bộ user
+    const userIds = users.map((u) => u._id);
+    this.notificationsService
+      .notifyUsers(userIds, {
+        title: `🔥 SỰ KIỆN MỚI: ${dto.title}`,
+        message: dto.description || 'Tham gia ngay sự kiện để nhận ưu đãi cày rank hấp dẫn!',
+        type: 'ORDER_UPDATE',
+        variant: 'info',
+        link: dto.ctaLink || '/#events',
+      })
+      .catch((err) => {
+        this.logger.warn(`Lỗi gửi in-app notification broadcast: ${err?.message}`);
+      });
+
+    // 2. Gửi Email nền bất đồng bộ (batching để không block thread)
+    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const ctaLink = dto.ctaLink || `${frontendUrl}/#events`;
+
+    (async () => {
+      this.logger.log(`Bắt đầu broadcast email sự kiện "${dto.title}" tới ${users.length} khách hàng...`);
+      for (const u of users) {
+        if (!u.email) continue;
+        try {
+          await this.mailService.sendEventBroadcastEmail({
+            to: u.email,
+            username: u.username || 'Game thủ',
+            eventTitle: dto.title,
+            description: dto.description,
+            rules: dto.rules,
+            bannerUrl: dto.bannerUrl,
+            ctaLink,
+          });
+        } catch (e: any) {
+          this.logger.warn(`Lỗi gửi email sự kiện cho ${u.email}: ${e?.message}`);
+        }
+      }
+      this.logger.log(`Hoàn tất broadcast email sự kiện "${dto.title}".`);
+    })().catch(() => {});
+
+    return {
+      success: true,
+      totalUsers: users.length,
+      message: `Đã kích hoạt gửi email và thông báo sự kiện "${dto.title}" tới ${users.length} khách hàng!`,
     };
   }
 }
