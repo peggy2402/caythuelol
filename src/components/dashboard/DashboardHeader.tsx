@@ -57,8 +57,10 @@ export default function DashboardHeader({
                 {user?.username}
               </h1>
               <UserBadge
+                user={user}
                 role={user?.role}
-                vipTier={vip?.name}
+                vipTier={user?.vip_info?.package_type || user?.vip_tier || vip?.name}
+                totalSpent={user?.total_spent || (user?.total_points_earned ? user.total_points_earned * 1000 : 0)}
                 size="md"
               />
               <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border shrink-0 ${vip.bg} ${vip.color}`}>

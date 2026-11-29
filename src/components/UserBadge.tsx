@@ -7,6 +7,7 @@ export type UserRole = 'ADMIN' | 'STAFF' | 'BOOSTER' | 'CUSTOMER' | string;
 export type VipTier = 'SILVER' | 'GOLD' | 'DIAMOND' | 'VIP Bạc' | 'VIP Vàng' | 'VIP Kim Cương' | string;
 
 export interface UserBadgeProps {
+  user?: any;
   role?: UserRole;
   vipTier?: VipTier;
   totalSpent?: number;
@@ -100,7 +101,8 @@ const SIZE_MAP: Record<string, number> = {
 };
 
 export default function UserBadge({
-  role = 'CUSTOMER',
+  user,
+  role,
   vipTier,
   totalSpent,
   size = 'sm',
@@ -114,8 +116,14 @@ export default function UserBadge({
   const badgeRef = useRef<HTMLSpanElement>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  const effectiveRole = role || user?.role || 'CUSTOMER';
+  const effectiveVipTier = vipTier || user?.vip_info?.package_type || user?.vip_tier;
+  const effectiveTotalSpent = totalSpent !== undefined 
+    ? totalSpent 
+    : (user?.total_spent || (user?.total_points_earned ? user.total_points_earned * 1000 : 0));
+
   const pixelSize = typeof size === 'number' ? size : SIZE_MAP[size] || 18;
-  const config = getUserBadgeConfig(role, vipTier, totalSpent, tooltipText);
+  const config = getUserBadgeConfig(effectiveRole, effectiveVipTier, effectiveTotalSpent, tooltipText);
 
   const checkPosition = () => {
     if (badgeRef.current && typeof window !== 'undefined') {

@@ -949,6 +949,7 @@ export default function ProfilePage() {
                   {username}
                 </h1>
                 <UserBadge
+                  user={user}
                   role={user.role}
                   vipTier={user.vip_info?.package_type}
                   size="md"
