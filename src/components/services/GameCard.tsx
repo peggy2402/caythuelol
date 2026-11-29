@@ -40,22 +40,33 @@ const BADGE_CONFIG = {
 };
 
 export default function GameCard({ game, priority = false }: GameCardProps) {
-  // Ưu tiên tải bannerUrl online trước, nếu lỗi hoặc trống thì fallback về banner local
-  const initialImage = game.bannerUrl || game.banner || null;
-  const [currentSrc, setCurrentSrc] = useState<string | null>(initialImage);
+  // Đường dẫn banner fallback chuẩn local
+  const fallbackLocalBanner = `/images/games/${
+    game.id === 'lol'
+      ? 'lol'
+      : game.id === 'tft'
+      ? 'tft'
+      : game.id === 'valorant'
+      ? 'val'
+      : game.id === 'lienquan'
+      ? 'aov'
+      : game.id
+  }-card.jpg`;
+
+  const initialImage = game.bannerUrl || game.banner || fallbackLocalBanner;
+  const [currentSrc, setCurrentSrc] = useState<string>(initialImage);
   const [isFailed, setIsFailed] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    setCurrentSrc(game.bannerUrl || game.banner || null);
+    const src = game.bannerUrl || game.banner || fallbackLocalBanner;
+    setCurrentSrc(src);
     setIsFailed(false);
-    setIsLoaded(false);
-  }, [game.bannerUrl, game.banner]);
+  }, [game.bannerUrl, game.banner, fallbackLocalBanner]);
 
   const handleImageError = () => {
-    // Nếu bannerUrl online bị lỗi, thử fallback về local banner nếu có
-    if (currentSrc === game.bannerUrl && game.banner && game.banner !== game.bannerUrl) {
-      setCurrentSrc(game.banner);
+    // Nếu bannerUrl online bị lỗi, fallback về local banner
+    if (currentSrc !== fallbackLocalBanner) {
+      setCurrentSrc(fallbackLocalBanner);
     } else {
       // Cả hai đều không tải được -> fallback về Cyber Neon Glow
       setIsFailed(true);
@@ -88,11 +99,8 @@ export default function GameCard({ game, priority = false }: GameCardProps) {
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             fetchPriority={priority ? 'high' : 'auto'}
-            onLoad={() => setIsLoaded(true)}
             onError={handleImageError}
-            className={`w-full h-full object-cover object-center group-hover:scale-105 transition-all duration-700 ${
-              isLoaded ? 'opacity-75 group-hover:opacity-100' : 'opacity-0'
-            }`}
+            className="w-full h-full object-cover object-center group-hover:scale-105 opacity-80 group-hover:opacity-100 transition-all duration-500"
           />
         ) : (
           <div className="w-full h-full relative flex items-center justify-end pr-4">

@@ -682,7 +682,17 @@ export function getStoredGamesCatalog(): GameDefinition[] {
     if (!raw) return GAMES_CATALOG;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      // Merge với GAMES_CATALOG để luôn đảm bảo có banner local chuẩn
+      return GAMES_CATALOG.map((defaultGame) => {
+        const stored = parsed.find((p: any) => p.id === defaultGame.id);
+        if (!stored) return defaultGame;
+        return {
+          ...defaultGame,
+          ...stored,
+          banner: stored.banner || defaultGame.banner,
+          bannerUrl: stored.bannerUrl || stored.banner || defaultGame.banner,
+        };
+      });
     }
   } catch {
     // Ignore storage parse error
