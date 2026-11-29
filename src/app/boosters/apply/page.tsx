@@ -212,6 +212,7 @@ export default function BoosterApplyPage() {
   // Signature Ref & State
   const sigCanvas = useRef<any>(null);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+  const hasNotifiedPaymentRef = useRef(false);
 
   const isCanvasEmpty = useCallback(() => {
     if (!sigCanvas.current || typeof sigCanvas.current.isEmpty !== 'function') {
@@ -298,28 +299,36 @@ export default function BoosterApplyPage() {
       .then((data) => {
         if (data.success && data.application) {
           setExistingApp(data.application);
+          if (data.application.paymentStatus === 'PAID' || data.application.depositStatus === 'paid') {
+            hasNotifiedPaymentRef.current = true;
+          }
         }
       })
       .catch((err) => console.error('Failed to fetch existing booster application', err))
       .finally(() => setLoadingExistingApp(false));
   }, []);
 
-  // Polling đối soát thanh toán tự động mỗi 3 giây (ở Bước 3 hoặc khi hồ sơ pending chưa thanh toán)
+  // Polling đối soát thanh toán tự động mỗi 3 giây (chỉ chạy khi CHƯA thanh toán và ở Bước 3 hoặc pending)
   useEffect(() => {
     const isPaid = existingApp?.paymentStatus === 'PAID' || existingApp?.depositStatus === 'paid';
-    const shouldPoll = Boolean(token && (step === 3 || (existingApp && existingApp.status === 'pending' && !isPaid)));
+    const shouldPoll = Boolean(token && !isPaid && (step === 3 || (existingApp && existingApp.status === 'pending')));
     if (!shouldPoll) return;
 
+    let isMounted = true;
     const interval = setInterval(async () => {
       try {
         const res = await fetch('/api/boosters/payment-status', {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
-        if (data?.success && data.isPaid) {
-          toast.success("Thanh toán thành công!", {
-            description: `Hệ thống SePay đã khớp ${Number(data.paidAmount || 50000).toLocaleString('vi-VN')} đ phí kích hoạt quyền Booster!`,
-          });
+        if (data?.success && data.isPaid && isMounted) {
+          if (!hasNotifiedPaymentRef.current) {
+            hasNotifiedPaymentRef.current = true;
+            toast.success("Thanh toán thành công!", {
+              id: "booster-payment-success",
+              description: `Hệ thống SePay đã khớp ${Number(data.paidAmount || 50000).toLocaleString('vi-VN')} đ phí kích hoạt quyền Booster!`,
+            });
+          }
           setExistingApp((prev: any) => ({
             ...(prev || {}),
             paymentStatus: 'PAID',
@@ -328,13 +337,17 @@ export default function BoosterApplyPage() {
             status: 'pending',
             paidAmount: data.paidAmount,
           }));
+          clearInterval(interval);
         }
       } catch (err) {
         console.warn("Lỗi kiểm tra trạng thái thanh toán", err);
       }
     }, 3000);
 
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [token, step, existingApp?.status, existingApp?.paymentStatus, existingApp?.depositStatus]);
 
   // Fetch Admin Settings
