@@ -207,7 +207,7 @@ export function AddonsAndRolesSection({
                         ? 'bg-blue-500/20 border-blue-400 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-400'
                         : isDisabled
                         ? 'bg-zinc-950/40 border-zinc-900 opacity-30 cursor-not-allowed grayscale pointer-events-none'
-                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-850 text-zinc-300 cursor-pointer active:scale-95'
+                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-300 cursor-pointer active:scale-95'
                     }`}
                   >
                     <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 p-1 mb-1 shadow-inner">

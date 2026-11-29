@@ -431,7 +431,58 @@ export class PublicService {
     return payload;
   }
 
-  async submitContact(dto: any) {
+  async submitContact(dto: any, req?: any) {
+    const webhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
+    const name = (dto.name || 'Khách liên hệ').trim();
+    const email = (dto.email || 'Chưa cung cấp email').trim();
+    const message = (dto.message || dto.content || '').trim();
+
+    let senderInfo = `${name} (${email})`;
+    const authHeader = req?.headers?.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.substring(7);
+        const payloadBase64 = token.split('.')[1];
+        if (payloadBase64) {
+          const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString('utf8'));
+          if (payload?.username) {
+            senderInfo += ` • User: **${payload.username}** (ID: \`${payload.userId || ''}\`)`;
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(`Could not parse sender token in contact: ${err.message}`);
+      }
+    }
+
+    this.logger.log(`[Contact Form Received] Sender: ${senderInfo} | Message: ${message}`);
+
+    if (webhookUrl) {
+      const payload = {
+        username: 'LeoRank Contact Bot',
+        avatar_url: 'https://www.leorank.site/logo.png',
+        embeds: [
+          {
+            title: `📩 TIN NHẮN LIÊN HỆ MỚI TỪ KHÁCH HÀNG`,
+            color: 0x3b82f6, // Blue
+            fields: [
+              { name: '👤 Họ và tên', value: name, inline: true },
+              { name: '📧 Email liên hệ', value: email, inline: true },
+              { name: '⏰ Thời gian', value: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), inline: true },
+              { name: '📝 Nội dung liên hệ', value: message || '*(Không có nội dung)*' },
+            ],
+            footer: { text: 'LeoRank Esports Alert System • Customer Contact' },
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+
+      try {
+        await axios.post(webhookUrl, payload, { timeout: 5000 });
+      } catch (err: any) {
+        this.logger.warn(`Failed to push contact message to Discord: ${err.message}`);
+      }
+    }
+
     return { success: true, message: 'Cảm ơn bạn đã gửi liên hệ, chúng tôi sẽ phản hồi sớm nhất!' };
   }
 

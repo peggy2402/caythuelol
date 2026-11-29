@@ -359,7 +359,7 @@ export default function OrderBoosterCard({
                   {Array.isArray(currentGame.ranks) && currentGame.ranks.length > 0 && (
                     <div className="mt-2 text-[11px] sm:text-xs text-zinc-400 flex items-center gap-1.5 flex-wrap">
                       <span className="text-zinc-500 font-medium">Rank nhận cày:</span>
-                      <strong className="text-zinc-200 font-medium bg-zinc-950/80 px-2 py-0.5 rounded border border-zinc-850">
+                      <strong className="text-zinc-200 font-medium bg-zinc-950/80 px-2 py-0.5 rounded border border-zinc-800">
                         {currentGame.ranks.join(', ')}
                       </strong>
                     </div>

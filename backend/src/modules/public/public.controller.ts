@@ -175,8 +175,8 @@ export class PublicController {
   @Public()
   @Post('contact')
   @ApiOperation({ summary: 'Submit contact message' })
-  async submitContact(@Body() dto: any) {
-    return this.publicService.submitContact(dto);
+  async submitContact(@Body() dto: any, @Req() req: any) {
+    return this.publicService.submitContact(dto, req);
   }
 
   @Public()

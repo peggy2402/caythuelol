@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import Navbar from '@/components/Navbar';
-import { Mail, Phone, MapPin, Send, Loader2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Loader2, MessageSquare, ShieldCheck, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { FaDiscord, FaFacebookMessenger } from "react-icons/fa";
+import { FaDiscord, FaFacebookMessenger, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { FaXTwitter, FaThreads } from 'react-icons/fa6';
+import { SiZalo } from 'react-icons/si';
 import BackButton from '@/components/BackButton';
 
 export default function ContactPage() {
@@ -13,22 +15,32 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return toast.error("Vui lòng điền đủ thông tin");
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      return toast.error("Vui lòng điền đủ họ tên, email và nội dung tin nhắn!");
+    }
 
     setIsSubmitting(true);
 
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const res = await fetch('/api/contact', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(formData)
       });
 
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.error || "Gửi tin nhắn thất bại");
+      if (!res.ok) throw new Error(data.message || data.error || "Gửi tin nhắn thất bại");
 
-      toast.success("Đã gửi tin nhắn!", { description: "Chúng tôi sẽ phản hồi lại bạn qua Email sớm nhất có thể." });
+      toast.success("Đã gửi tin nhắn thành công!", { 
+        description: "Hệ thống đã chuyển thông tin đến Ban Quản Trị qua kênh trực ban 24/7." 
+      });
       setFormData({ name: '', email: '', message: '' });
 
     } catch (error: any) {
@@ -43,6 +55,7 @@ export default function ContactPage() {
       <Navbar />
 
       <div className="fixed inset-0 bg-[url('/noise.png')] opacity-[0.03] pointer-events-none" />
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-cyan-600/10 blur-[140px] rounded-full pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-6 pt-32 relative z-10">
         <div className="mb-8">
@@ -53,84 +66,184 @@ export default function ContactPage() {
 
           {/* Left: Contact Info */}
           <div>
-            <h1 className="text-4xl md:text-6xl font-black mb-6">Liên hệ với chúng tôi</h1>
-            <p className="text-zinc-400 text-lg mb-10 leading-relaxed">
-              Bạn có thắc mắc về dịch vụ, hoặc cần hỗ trợ về đơn hàng? Hãy liên hệ ngay, đội ngũ LEORANK hoạt động 24/7.
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-6">
+              <MessageSquare className="w-4 h-4" /> 24/7 Support Center
+            </div>
+
+            <h1 className="text-4xl md:text-5xl font-black mb-6 tracking-tight">Liên hệ với chúng tôi</h1>
+            <p className="text-zinc-400 text-base md:text-lg mb-8 leading-relaxed">
+              Bạn có thắc mắc về dịch vụ, khiếu nại cày thuê hoặc cần hỗ trợ giao dịch? Hãy để lại tin nhắn hoặc kết nối trực tiếp qua các kênh chính thức của LEORANK.
             </p>
 
-            <div className="space-y-6">
-              <div className="flex items-center gap-4 p-6 bg-zinc-900/50 rounded-2xl border border-white/5">
-                <div className="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 shrink-0">
-                  <Mail size={24} />
+            <div className="space-y-4 mb-8">
+              <div className="flex items-center gap-4 p-5 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 shrink-0 border border-cyan-500/20">
+                  <Mail size={22} />
                 </div>
                 <div>
-                  <div className="text-sm text-zinc-500 mb-1">Email hỗ trợ</div>
-                  <div className="font-bold text-lg">support@leorank.site</div>
+                  <div className="text-xs text-zinc-500 mb-0.5">Email hỗ trợ khách hàng</div>
+                  <a href="mailto:support@leorank.site" className="font-bold text-white hover:text-cyan-400 transition-colors">support@leorank.site</a>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4 p-6 bg-zinc-900/50 rounded-2xl border border-white/5">
-                <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center text-green-400 shrink-0">
-                  <Phone size={24} />
+              <div className="flex items-center gap-4 p-5 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0 border border-emerald-500/20">
+                  <Phone size={22} />
                 </div>
                 <div>
-                  <div className="text-sm text-zinc-500 mb-1">Hotline (Zalo)</div>
-                  <div className="font-bold text-lg">0862.587.229</div>
+                  <div className="text-xs text-zinc-500 mb-0.5">Hotline & Zalo trực tuyến</div>
+                  <a href="https://zalo.me/0862587229" target="_blank" rel="noopener noreferrer" className="font-bold text-white hover:text-emerald-400 transition-colors font-mono">0862.587.229</a>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 p-5 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 shadow-sm">
+                <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 shrink-0 border border-amber-500/20">
+                  <Clock size={22} />
+                </div>
+                <div>
+                  <div className="text-xs text-zinc-500 mb-0.5">Thời gian làm việc</div>
+                  <div className="font-bold text-white">24/7 (Phục vụ xuyên lễ tết)</div>
                 </div>
               </div>
             </div>
 
-            {/* Google Maps Embed */}
-            <div className="mt-8 rounded-2xl overflow-hidden border border-white/5 opacity-80 hover:opacity-100 transition-opacity h-64 bg-zinc-900">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3727.189107977638!2d106.70679697593668!3d20.904710080713706!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x314a7b41854111d1%3A0xab605bff29933b55!2zQ8OUTkcgVFkgVE5ISCBDw5RORyBOR0jhu4YgQU1UUkFOIFZJ4buGVCBOQU0!5e0!3m2!1svi!2s!4v1773484406221!5m2!1svi!2shttps://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3727.189107977638!2d106.70679697593668!3d20.904710080713706!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x314a7b41854111d1%3A0xab605bff29933b55!2zQ8OUTkcgVFkgVE5ISCBDw5RORyBOR0jhu4YgQU1UUkFOIFZJ4buGVCBOQU0!5e0!3m2!1svi!2s!4v1773484406221!5m2!1svi!2s"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen={false}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              ></iframe>
-            </div>
-
-            <div className="mt-12 flex gap-4">
-              <a href="#" className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-[#1877F2] hover:border-[#1877F2] transition-colors"><FaFacebookMessenger size={20} /></a>
-              <a href="#" className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-[#5865F2] hover:border-[#5865F2] transition-colors"><FaDiscord size={20} /></a>
+            {/* Social Channels List */}
+            <div className="space-y-3">
+              <div className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Mạng xã hội & Kênh cộng đồng</div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="https://facebook.com/leorank.site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Facebook Fanpage"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition-all shadow-md"
+                >
+                  <FaFacebook size={18} />
+                </a>
+                <a
+                  href="https://m.me/leorank.site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Messenger Trực Tuyến"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#00B2FF] hover:text-white hover:border-[#00B2FF] transition-all shadow-md"
+                >
+                  <FaFacebookMessenger size={18} />
+                </a>
+                <a
+                  href="https://zalo.me/0862587229"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Zalo Hotline: 0862.587.229"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#0068FF] hover:text-white hover:border-[#0068FF] transition-all shadow-md"
+                >
+                  <SiZalo size={17} />
+                </a>
+                <a
+                  href="https://discord.gg/leorank"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Discord Community"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#5865F2] hover:text-white hover:border-[#5865F2] transition-all shadow-md"
+                >
+                  <FaDiscord size={18} />
+                </a>
+                <a
+                  href="https://tiktok.com/@leorank.site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="TikTok @leorank.site"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md"
+                >
+                  <FaTiktok size={16} />
+                </a>
+                <a
+                  href="https://instagram.com/leorank.site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Instagram @leorank.site"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white hover:border-transparent transition-all shadow-md"
+                >
+                  <FaInstagram size={18} />
+                </a>
+                <a
+                  href="https://threads.net/@leorank.site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Threads @leorank.site"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md"
+                >
+                  <FaThreads size={16} />
+                </a>
+                <a
+                  href="https://x.com/leorank_site"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="X (Twitter) @leorank_site"
+                  className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md"
+                >
+                  <FaXTwitter size={16} />
+                </a>
+              </div>
             </div>
           </div>
 
           {/* Right: Contact Form */}
-          <div className="bg-zinc-900/80 backdrop-blur-xl p-8 rounded-3xl border border-white/10 shadow-2xl">
-            <h2 className="text-2xl font-bold mb-6">Gửi tin nhắn trực tiếp</h2>
+          <div className="bg-zinc-900/85 backdrop-blur-xl p-8 rounded-3xl border border-zinc-800/80 shadow-2xl">
+            <h2 className="text-2xl font-bold mb-2">Gửi tin nhắn trực tiếp</h2>
+            <p className="text-xs text-zinc-400 mb-6">Tin nhắn sẽ được chuyển tự động tới hệ thống hỗ trợ khẩn cấp của ban điều hành.</p>
+            
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm text-zinc-400">Họ và tên</label>
+                  <label className="text-sm font-semibold text-zinc-300">Họ và tên *</label>
                   <input
-                    required type="text"
-                    value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none" placeholder="VD: Nguyễn Văn A"
+                    required
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none transition-colors"
+                    placeholder="VD: Lê Quang Duy"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm text-zinc-400">Email liên hệ</label>
+                  <label className="text-sm font-semibold text-zinc-300">Email liên hệ *</label>
                   <input
-                    required type="email"
-                    value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none" placeholder="email@example.com"
+                    required
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none transition-colors"
+                    placeholder="email@example.com"
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-sm text-zinc-400">Nội dung cần hỗ trợ</label>
+                <label className="text-sm font-semibold text-zinc-300">Nội dung cần hỗ trợ *</label>
                 <textarea
-                  required rows={5}
-                  value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-blue-500 outline-none resize-none" placeholder="Mô tả chi tiết vấn đề của bạn..."
+                  required
+                  rows={5}
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none resize-none transition-colors placeholder:text-zinc-600"
+                  placeholder="Mô tả chi tiết vấn đề bạn đang gặp phải hoặc thông tin cần khiếu nại/hỗ trợ..."
                 ></textarea>
               </div>
-              <button type="submit" disabled={isSubmitting} className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 disabled:opacity-50">
-                {isSubmitting ? <Loader2 className="animate-spin" /> : <><Send size={18} /> Gửi tin nhắn</>}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-cyan-600/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>Đang gửi tin nhắn...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={18} />
+                    <span>Gửi tin nhắn</span>
+                  </>
+                )}
               </button>
             </form>
           </div>

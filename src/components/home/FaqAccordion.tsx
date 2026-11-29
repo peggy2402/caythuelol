@@ -52,7 +52,7 @@ export default function FaqAccordion() {
   const [openRight, setOpenRight] = useState<number | null>(null);
 
   return (
-    <section className="py-24 relative z-10 border-t border-zinc-850 bg-[#06080d]/60 backdrop-blur-sm">
+    <section className="py-24 relative z-10 border-t border-zinc-900 bg-[#06080d]/60 backdrop-blur-sm">
       <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
         
         {/* Header */}

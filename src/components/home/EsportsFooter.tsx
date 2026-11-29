@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
-import { FaDiscord, FaFacebookMessenger } from 'react-icons/fa';
+import { FaDiscord, FaFacebookMessenger, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { FaXTwitter, FaThreads } from 'react-icons/fa6';
+import { SiZalo } from 'react-icons/si';
 
 export default function EsportsFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-[#040507] border-t border-zinc-850 pt-20 pb-12 overflow-hidden">
+    <footer className="relative bg-[#040507] border-t border-zinc-900 pt-20 pb-12 overflow-hidden">
       {/* Subtle Glow Line */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-px bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent" />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-cyan-600/5 blur-[120px] rounded-full pointer-events-none" />
 
       <div className="container mx-auto px-6 relative z-10">
@@ -31,23 +33,79 @@ export default function EsportsFooter() {
               Sàn giao dịch cày thuê esports đa game uy tín hàng đầu. Cam kết bảo mật tài khoản tuyệt đối với bảo chứng tài chính 100% qua hệ thống ký quỹ Escrow thông minh.
             </p>
 
-            {/* Social Channels */}
-            <div className="flex gap-3">
+            {/* Social Channels - Bổ sung Zalo, Facebook, X, Instagram, Threads, TikTok, Messenger, Discord */}
+            <div className="flex flex-wrap items-center gap-2.5">
               <a
-                href="https://www.facebook.com/boostking.official/"
+                href="https://facebook.com/leorank.site"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition-all shadow-md"
+                title="Facebook Fanpage"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition-all shadow-md group"
+              >
+                <FaFacebook size={18} />
+              </a>
+              <a
+                href="https://m.me/leorank.site"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Messenger Trực Tuyến"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#00B2FF] hover:text-white hover:border-[#00B2FF] transition-all shadow-md group"
               >
                 <FaFacebookMessenger size={18} />
               </a>
               <a
-                href="https://discord.gg/yourserver"
+                href="https://zalo.me/0862587229"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#5865F2] hover:text-white hover:border-[#5865F2] transition-all shadow-md"
+                title="Zalo Hotline: 0862.587.229"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#0068FF] hover:text-white hover:border-[#0068FF] transition-all shadow-md group"
+              >
+                <SiZalo size={17} />
+              </a>
+              <a
+                href="https://discord.gg/leorank"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Discord Community"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#5865F2] hover:text-white hover:border-[#5865F2] transition-all shadow-md group"
               >
                 <FaDiscord size={18} />
+              </a>
+              <a
+                href="https://tiktok.com/@leorank.site"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="TikTok @leorank.site"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
+              >
+                <FaTiktok size={16} />
+              </a>
+              <a
+                href="https://instagram.com/leorank.site"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Instagram @leorank.site"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white hover:border-transparent transition-all shadow-md group"
+              >
+                <FaInstagram size={18} />
+              </a>
+              <a
+                href="https://threads.net/@leorank.site"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Threads @leorank.site"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
+              >
+                <FaThreads size={16} />
+              </a>
+              <a
+                href="https://x.com/leorank_site"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="X (Twitter) @leorank_site"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
+              >
+                <FaXTwitter size={16} />
               </a>
             </div>
           </div>
@@ -96,7 +154,7 @@ export default function EsportsFooter() {
 
         </div>
 
-        <div className="border-t border-zinc-850 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-zinc-500">
+        <div className="border-t border-zinc-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-zinc-500">
           <span>&copy; {currentYear} LEORANK. All rights reserved. Nền tảng cày thuê đa game uy tín hàng đầu.</span>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-zinc-300 transition-colors">Privacy Policy</Link>

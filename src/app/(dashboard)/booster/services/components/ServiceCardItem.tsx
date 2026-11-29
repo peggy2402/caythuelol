@@ -98,7 +98,7 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
       className={`p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${
         isEnabled
           ? 'bg-zinc-950/80 border-zinc-700/80 hover:border-zinc-600 shadow-lg shadow-black/40'
-          : 'bg-zinc-950/40 border-zinc-850 opacity-60'
+          : 'bg-zinc-950/40 border-zinc-800 opacity-60'
       }`}
     >
       <div>

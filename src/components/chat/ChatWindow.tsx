@@ -625,7 +625,7 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
     <div
         className={`fixed z-[60] flex flex-col bg-zinc-900/95 backdrop-blur-xl border border-white/10 shadow-2xl transition-all duration-300 ease-in-out
         ${isMinimized
-            ? 'bottom-24 right-4 sm:bottom-6 sm:right-6 w-auto min-w-[210px] max-w-[300px] h-12 rounded-full cursor-pointer hover:border-blue-500/40 hover:bg-zinc-850 shadow-blue-500/10'
+            ? 'bottom-24 right-4 sm:bottom-6 sm:right-6 w-auto min-w-[210px] max-w-[300px] h-12 rounded-full cursor-pointer hover:border-blue-500/40 hover:bg-zinc-800 shadow-blue-500/10'
             : isMaximized
             ? 'inset-2 sm:inset-6 rounded-2xl'
             : 'bottom-24 right-3 left-3 sm:left-auto sm:bottom-6 sm:right-6 sm:w-[380px] h-[65vh] sm:h-[500px] rounded-2xl border'}
