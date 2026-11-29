@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { socket } from '@/lib/socket';
 import confetti from 'canvas-confetti';
 import { playDepositSuccessSound } from '@/lib/sound';
-import { Wallet, ArrowUpRight, ArrowDownLeft, History, CreditCard, Loader2, QrCode, Copy, Check, X, RefreshCw, XCircle, CheckCircle2, ShieldCheck, AlertCircle, ChevronLeft, ChevronRight, Clock, Lock, Search, Filter } from 'lucide-react';
+import { Wallet, ArrowUpRight, ArrowDownLeft, History, CreditCard, Loader2, QrCode, Copy, Check, X, RefreshCw, XCircle, CheckCircle2, ShieldCheck, AlertCircle, ChevronLeft, ChevronRight, Clock, Lock, Search, Filter, Zap, Crown, Sparkles, Heart, TrendingUp } from 'lucide-react';
 import DepositModal from '@/components/dashboard/DepositModal';
 import ConfirmModal from '@/components/ui/confirm-modal';
 
@@ -484,6 +484,22 @@ export default function WalletPage() {
 
   const getTransactionTypeMeta = (type: string, description?: string) => {
     switch (type) {
+      case 'BOOSTER_REGISTRATION_FEE':
+      case 'BOOSTER_FEE':
+        return {
+          label: 'Doanh thu Booster',
+          color: 'text-emerald-400',
+          bg: 'bg-emerald-950/40 border-emerald-500/20',
+          icon: Zap,
+        };
+      case 'VIP_PURCHASE':
+      case 'VIP_SUBSCRIPTION':
+        return {
+          label: 'Hội viên VIP',
+          color: 'text-amber-400',
+          bg: 'bg-amber-950/40 border-amber-500/20',
+          icon: Crown,
+        };
       case 'DEPOSIT':
         return {
           label: 'Nạp tiền',
@@ -499,6 +515,7 @@ export default function WalletPage() {
           icon: ArrowUpRight,
         };
       case 'PAYMENT_RELEASE':
+      case 'RELEASE':
         return {
           label: 'Tiền công cày thuê',
           color: 'text-blue-400',
@@ -506,6 +523,7 @@ export default function WalletPage() {
           icon: Wallet,
         };
       case 'PAYMENT_HOLD':
+      case 'HOLD':
         return {
           label: 'Tạm giữ cọc đơn',
           color: 'text-purple-400',
@@ -519,6 +537,13 @@ export default function WalletPage() {
           bg: 'bg-cyan-500/10 border-cyan-500/20',
           icon: RefreshCw,
         };
+      case 'COMMISSION':
+        return {
+          label: 'Hoa hồng sàn',
+          color: 'text-indigo-400',
+          bg: 'bg-indigo-500/10 border-indigo-500/20',
+          icon: TrendingUp,
+        };
       case 'DISPUTE_PENALTY':
         return {
           label: 'Truy thu khiếu nại',
@@ -526,13 +551,36 @@ export default function WalletPage() {
           bg: 'bg-rose-500/10 border-rose-500/20',
           icon: AlertCircle,
         };
-      default:
+      case 'TIP_SENT':
         return {
-          label: type || 'Giao dịch',
+          label: 'Tặng tiền Tip',
+          color: 'text-pink-400',
+          bg: 'bg-pink-500/10 border-pink-500/20',
+          icon: Heart,
+        };
+      case 'TIP_RECEIVED':
+        return {
+          label: 'Nhận tiền Tip',
+          color: 'text-pink-400',
+          bg: 'bg-pink-500/10 border-pink-500/20',
+          icon: Sparkles,
+        };
+      default: {
+        let friendlyLabel = type || 'Giao dịch';
+        if (friendlyLabel.includes('_')) {
+          friendlyLabel = friendlyLabel
+            .toLowerCase()
+            .split('_')
+            .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+        }
+        return {
+          label: friendlyLabel,
           color: 'text-zinc-400',
           bg: 'bg-zinc-800 border-zinc-700',
           icon: History,
         };
+      }
     }
   };
 
@@ -545,6 +593,12 @@ export default function WalletPage() {
         return desc;
       }
     }
+    if (tx.type === 'BOOSTER_REGISTRATION_FEE') {
+      return desc || 'Phí kích hoạt quyền Booster (Doanh thu hệ thống)';
+    }
+    if (tx.type === 'VIP_PURCHASE') {
+      return desc || 'Thanh toán gói Hội viên VIP LeoRank';
+    }
     if (tx.type === 'DEPOSIT') {
       return `Nạp tiền vào tài khoản (${formatCurrency(Math.abs(tx.amount))})`;
     }
@@ -554,7 +608,10 @@ export default function WalletPage() {
     if (tx.type === 'HOLD' || tx.type === 'PAYMENT_HOLD') return 'Tạm giữ tiền cọc đơn hàng';
     if (tx.type === 'RELEASE' || tx.type === 'PAYMENT_RELEASE') return 'Nhận tiền công cày thuê';
     if (tx.type === 'REFUND') return 'Hoàn tiền vào ví';
+    if (tx.type === 'COMMISSION') return 'Chiết khấu hoa hồng đơn hàng';
     if (tx.type === 'DISPUTE_PENALTY') return 'Truy thu tiền khiếu nại đơn';
+    if (tx.type === 'TIP_SENT') return 'Gửi tiền Tip cho Booster';
+    if (tx.type === 'TIP_RECEIVED') return 'Nhận tiền Tip từ khách hàng';
     return desc || tx.type;
   };
 
@@ -743,6 +800,8 @@ export default function WalletPage() {
                 { key: 'DEPOSIT', label: 'Nạp tiền' },
                 { key: 'WITHDRAWAL', label: 'Rút tiền' },
                 { key: 'PAYMENT_RELEASE', label: 'Tiền công' },
+                { key: 'BOOSTER_REGISTRATION_FEE', label: 'Phí Booster' },
+                { key: 'VIP_PURCHASE', label: 'Gói VIP' },
                 { key: 'PAYMENT_HOLD', label: 'Cọc đơn' },
                 { key: 'REFUND', label: 'Hoàn tiền' },
               ].map((tab) => (
@@ -785,19 +844,22 @@ export default function WalletPage() {
         </div>
 
         {/* Card List Feed */}
-        <div className="p-3 sm:p-5 space-y-2.5">
+        <div className="p-3 sm:p-5 space-y-3">
           {loading && transactions.length === 0 ? (
             // Skeleton loader
             [...Array(4)].map((_, i) => (
-              <div key={i} className="p-4 bg-zinc-950/40 border border-zinc-800/60 rounded-xl animate-pulse flex items-center justify-between">
-                <div className="flex items-center gap-3 w-2/3">
-                  <div className="w-10 h-10 bg-zinc-800 rounded-xl shrink-0"></div>
+              <div key={i} className="p-4 bg-zinc-950/40 border border-zinc-800/60 rounded-2xl animate-pulse space-y-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 bg-zinc-800 rounded-2xl shrink-0"></div>
                   <div className="space-y-2 w-full">
                     <div className="h-4 bg-zinc-800 rounded w-1/2"></div>
-                    <div className="h-3 bg-zinc-800 rounded w-1/3"></div>
+                    <div className="h-3 bg-zinc-800/60 rounded w-1/3"></div>
                   </div>
                 </div>
-                <div className="h-4 bg-zinc-800 rounded w-20"></div>
+                <div className="pt-2.5 border-t border-zinc-800/40 flex items-center justify-between">
+                  <div className="h-5 bg-zinc-800 rounded-full w-24"></div>
+                  <div className="h-5 bg-zinc-800 rounded w-20"></div>
+                </div>
               </div>
             ))
           ) : transactions.length > 0 ? (
@@ -807,93 +869,98 @@ export default function WalletPage() {
               const isPendingDeposit = tx.status === 'PENDING' && tx.type === 'DEPOSIT';
               const Icon = typeMeta.icon;
 
+              const dateObj = new Date(tx.createdAt);
+              const formattedTime = dateObj.toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              });
+              const formattedDate = dateObj.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              });
+              const fullDateTime = `${formattedTime} ${formattedDate}`;
+
               return (
                 <div
                   key={tx._id}
                   onClick={() => {
                     if (isPendingDeposit) handleResumeDeposit(tx);
                   }}
-                  className={`group relative p-3.5 sm:p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  className={`group relative p-4 rounded-2xl border transition-all ${
                     isPendingDeposit
                       ? 'bg-amber-500/[0.03] hover:bg-amber-500/[0.07] border-amber-500/30 cursor-pointer shadow-sm hover:shadow-amber-500/10'
-                      : 'bg-zinc-950/50 hover:bg-zinc-950/90 border-zinc-800/80 hover:border-zinc-700'
+                      : 'bg-zinc-950/60 hover:bg-zinc-950/90 border-zinc-800/80 hover:border-zinc-700/80 shadow-sm'
                   }`}
                 >
-                  {/* Left: Icon + Description + Metadata */}
-                  <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${typeMeta.bg}`}>
-                      <Icon className={`w-5 h-5 ${typeMeta.color}`} />
+                  {/* Top: Icon + Title + Metadata */}
+                  <div className="flex items-start gap-3.5">
+                    <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 border ${typeMeta.bg}`}>
+                      <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${typeMeta.color}`} />
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-white truncate group-hover:text-blue-300 transition-colors">
-                          {getTransactionTitle(tx)}
-                        </span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${typeMeta.bg} ${typeMeta.color} font-medium shrink-0`}>
-                          {typeMeta.label}
-                        </span>
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-sm sm:text-base font-bold text-zinc-100 group-hover:text-blue-300 transition-colors leading-snug line-clamp-2">
+                        {getTransactionTitle(tx)}
+                      </h4>
 
-                      <div className="flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
-                        <span className="flex items-center gap-1 font-mono">
-                          <Clock className="w-3.5 h-3.5 text-zinc-600" />
-                          {new Date(tx.createdAt).toLocaleDateString('vi-VN', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </span>
+                      <div className="flex items-center gap-2 text-xs text-zinc-400 font-medium mt-1 flex-wrap">
+                        <span className="font-mono text-zinc-300">{fullDateTime}</span>
+                        <span className="text-zinc-600">•</span>
+                        <span className={`${typeMeta.color} font-semibold`}>{typeMeta.label}</span>
 
                         {tx.type === 'WITHDRAWAL' && (
-                          <span className="text-zinc-400 text-[11px] bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-                            Thực nhận: <b className="text-white">{formatCurrency(Math.abs(tx.amount) - (tx.metadata?.fee || 0))}</b>
-                            {tx.metadata?.fee ? ` (Phí: ${formatCurrency(tx.metadata.fee)})` : ''}
-                          </span>
+                          <>
+                            <span className="text-zinc-600">•</span>
+                            <span className="text-zinc-400 text-[11px] bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                              Thực nhận: <b className="text-white">{formatCurrency(Math.abs(tx.amount) - (tx.metadata?.fee || 0))}</b>
+                              {tx.metadata?.fee ? ` (Phí: ${formatCurrency(tx.metadata.fee)})` : ''}
+                            </span>
+                          </>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  {/* Right: Amount + Status Badge + Actions */}
-                  <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-800/60 shrink-0">
-                    <div className="text-left sm:text-right space-y-1">
-                      <div className={`text-base font-black font-mono tracking-tight ${tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tx.amount > 0 ? '+' : ''}{formatCurrency(tx.amount)}
-                      </div>
+                  {/* Bottom: Status Pill Badge on Left, Amount + Chevron on Right */}
+                  <div className="mt-3.5 pt-3 border-t border-zinc-800/60 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${statusMeta.style}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`}></span>
+                        {statusMeta.label}
+                      </span>
 
-                      <div className="flex items-center sm:justify-end gap-1.5">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusMeta.style}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`}></span>
-                          {statusMeta.label}
-                        </span>
-                      </div>
+                      {/* Action Buttons for Pending Deposit */}
+                      {isPendingDeposit && (
+                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => handleResumeDeposit(tx)}
+                            className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 cursor-pointer"
+                            title="Tiếp tục thanh toán"
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            <span>Thanh toán</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCancelTxId(tx._id)}
+                            className="p-1 hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400 rounded-lg transition-colors border border-transparent hover:border-rose-500/20 cursor-pointer"
+                            title="Hủy yêu cầu nạp này"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Action Buttons for Pending Deposit */}
-                    {isPendingDeposit && (
-                      <div className="flex items-center gap-1.5 pl-2" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => handleResumeDeposit(tx)}
-                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 cursor-pointer"
-                          title="Tiếp tục thanh toán"
-                        >
-                          <CreditCard className="w-3.5 h-3.5" />
-                          <span>Thanh toán</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCancelTxId(tx._id)}
-                          className="p-1.5 hover:bg-rose-500/10 text-zinc-500 hover:text-rose-400 rounded-lg transition-colors border border-transparent hover:border-rose-500/20 cursor-pointer"
-                          title="Hủy yêu cầu nạp này"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                      <span className={`text-base sm:text-lg font-bold font-mono tracking-tight ${tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {tx.amount > 0 ? '+' : ''}{formatCurrency(tx.amount)}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-0.5 transition-all" />
+                    </div>
                   </div>
                 </div>
               );
