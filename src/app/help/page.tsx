@@ -5,7 +5,7 @@ import Navbar from '@/components/Navbar';
 import { Search, ChevronDown, BookOpen, Shield, CreditCard, Gamepad2, Award, Headphones, ArrowRight, MessageSquare, Zap } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import Link from 'next/link';
-import { FaDiscord, FaFacebookMessenger } from 'react-icons/fa';
+import { FaDiscord, FaFacebook } from 'react-icons/fa';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 
 const FAQ_CATEGORIES = [
@@ -263,12 +263,12 @@ export default function HelpCenterPage() {
               <ZaloIcon size={16} /> <span>Zalo Hỗ Trợ</span>
             </a>
             <a
-              href="https://m.me/leorank.site"
+              href="https://facebook.com/leorank.site"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-[#00B2FF] hover:bg-[#009CE0] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md"
+              className="px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md"
             >
-              <FaFacebookMessenger size={16} /> Messenger
+              <FaFacebook size={16} /> Facebook Fanpage
             </a>
             <Link
               href="/contact"

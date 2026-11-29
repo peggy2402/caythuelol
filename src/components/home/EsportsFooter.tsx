@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
-import { FaDiscord, FaFacebookMessenger, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 
@@ -43,15 +43,6 @@ export default function EsportsFooter() {
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#1877F2] hover:text-white hover:border-[#1877F2] transition-all shadow-md group"
               >
                 <FaFacebook size={18} />
-              </a>
-              <a
-                href="https://m.me/leorank.site"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Messenger Trực Tuyến"
-                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#00B2FF] hover:text-white hover:border-[#00B2FF] transition-all shadow-md group"
-              >
-                <FaFacebookMessenger size={18} />
               </a>
               <a
                 href="https://zalo.me/0862587229"
