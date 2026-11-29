@@ -690,9 +690,23 @@ export class WebhooksService {
   ) {
     this.logger.log(`⚡ [Webhook] Detecting Booster Registration Fee for candidate: "${usernameCandidate}", amount: ${data.transferAmount}`);
 
-    const user = await this.userModel.findOne({
-      username: new RegExp(`^${this.escapeRegex(usernameCandidate)}$`, 'i'),
+    const cleanCandidate = usernameCandidate.trim();
+    let user = await this.userModel.findOne({
+      $or: [
+        { username: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
+        { phoneNumber: cleanCandidate },
+        { 'profile.phoneNumber': cleanCandidate },
+        { email: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
+      ],
     });
+
+    if (!user) {
+      // Tìm fallback trong hồ sơ ứng tuyển theo số điện thoại
+      const appByPhone = await this.boosterAppModel.findOne({ phoneNumber: cleanCandidate });
+      if (appByPhone && appByPhone.userId) {
+        user = await this.userModel.findById(appByPhone.userId);
+      }
+    }
 
     if (!user) {
       this.logger.warn(`⚠️ [Webhook] User not found for Booster Apply: "${usernameCandidate}"`);

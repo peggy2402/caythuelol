@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { 
   Check, X, Eye, Loader2, ShieldAlert, Calendar, User as UserIcon, 
   Search, Filter, ChevronLeft, ChevronRight, Star, Trophy, MoreHorizontal, FileText, Receipt, ExternalLink, Copy, Download, RefreshCw, Trash2,
-  Plus, Edit, ShieldCheck, Ban, CheckCircle2, UserPlus, DollarSign, Clock
+  Plus, Edit, ShieldCheck, Ban, CheckCircle2, UserPlus, DollarSign, Clock, AlertTriangle
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -431,16 +431,16 @@ function ApplicationsTab() {
 
               {/* Registration Fee Status */}
               {app.depositStatus === 'paid' ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/70 border border-emerald-500/40 text-emerald-400">
-                  ✓ Đã nộp phí: {(app.depositAmount || 50000).toLocaleString('vi-VN')} đ
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 flex items-center gap-1 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+                  <CheckCircle2 size={11} className="text-emerald-400" /> Thanh toán: Đã Khớp Ngân Hàng ({(app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
                 </span>
               ) : app.billImageUrl ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/50 border border-amber-500/30 text-amber-300">
-                  Có Bill Phí (Chờ Duyệt)
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/60 border border-amber-500/40 text-amber-300 flex items-center gap-1">
+                  <AlertTriangle size={11} className="text-amber-400" /> Thanh toán: Chưa Khớp SePay (Chỉ Có Ảnh Bill)
                 </span>
               ) : (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700">
-                  Chưa nộp phí kích hoạt
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center gap-1">
+                  <X size={11} className="text-zinc-500" /> Thanh toán: Chưa Nộp Phí
                 </span>
               )}
             </div>
@@ -451,6 +451,27 @@ function ApplicationsTab() {
                 <span>{app.fullName}</span>
                 <span className="text-zinc-500 font-normal text-xs sm:text-sm font-mono">(@{app.userId?.username})</span>
               </h3>
+            </div>
+
+            {/* Payment Verification Status Line */}
+            <div className="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+              <span className="text-zinc-500 font-bold">Thanh toán:</span>
+              {app.depositStatus === 'paid' ? (
+                <span className="text-emerald-400 font-bold flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                  Đã nhận tiền tự động {(app.depositAmount || 50000).toLocaleString('vi-VN')} đ qua SePay (Khớp nội dung chuyển khoản)
+                </span>
+              ) : app.billImageUrl ? (
+                <span className="text-amber-400 font-medium flex items-center gap-1.5">
+                  <AlertTriangle size={13} className="text-amber-400 shrink-0" />
+                  Chưa ghi nhận biến động số dư tự động (Nghi vấn bill ảnh tải lên - cần đối soát sao kê ngân hàng)
+                </span>
+              ) : (
+                <span className="text-zinc-500 font-medium flex items-center gap-1.5">
+                  <Clock size={13} className="text-zinc-500 shrink-0" />
+                  Chưa thanh toán phí kích hoạt
+                </span>
+              )}
             </div>
 
             {/* Game & Rank Info Row */}
@@ -660,13 +681,13 @@ function ApplicationsTab() {
                   <div>
                     <span className="block text-xs text-zinc-500 mb-0.5">Trạng thái thanh toán</span>
                     <span className={`inline-flex items-center gap-1 font-bold text-sm ${selectedApp.depositStatus === 'paid' ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {selectedApp.depositStatus === 'paid' ? '✓ ĐÃ NỘP PHÍ KÍCH HOẠT' : selectedApp.billImageUrl ? 'Có Bill (Chờ Duyệt)' : 'Chưa Thanh Toán'}
+                      {selectedApp.depositStatus === 'paid' ? '✓ ĐÃ KHỚP TIỀN TỰ ĐỘNG' : selectedApp.billImageUrl ? '⚠️ Chưa khớp tiền (Chỉ có Bill ảnh)' : 'Chưa Thanh Toán'}
                     </span>
                   </div>
                   <div>
                     <span className="block text-xs text-zinc-500 mb-0.5">Phương thức ghi nhận</span>
                     <span className="text-zinc-300 text-xs">
-                      {selectedApp.depositStatus === 'paid' ? 'Hệ thống tự động đối soát' : selectedApp.billImageUrl ? 'Tải ảnh bill chuyển khoản' : 'Chưa có giao dịch'}
+                      {selectedApp.depositStatus === 'paid' ? 'SePay tự động nhận diện biến động số dư ngân hàng' : selectedApp.billImageUrl ? 'Ứng viên tự tải ảnh bill (Cần đối soát sao kê)' : 'Chưa có giao dịch'}
                     </span>
                   </div>
                 </div>
