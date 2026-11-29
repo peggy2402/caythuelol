@@ -131,6 +131,17 @@ export default function PromotionalEventModal() {
     return () => window.removeEventListener('events-catalog-updated', handleUpdate);
   }, []);
 
+  // Khóa cuộn trang nền khi mở modal để tránh xuất hiện thanh scroll dọc trên trình duyệt
+  useEffect(() => {
+    if (isOpen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     if (loading) return;
     // Nếu không có sự kiện nào đang active, không mở modal
@@ -205,40 +216,40 @@ export default function PromotionalEventModal() {
           handleClose();
         }
       }}
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/45 backdrop-blur-[3px] overflow-y-auto transition-all"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] transition-all overflow-hidden"
     >
-      {/* Outer Card Animation */}
+      {/* Outer Card Animation - Tối ưu kích thước nhỏ gọn, không bao giờ vượt chiều cao màn hình */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.9, y: 25 }}
+        initial={{ opacity: 0, scale: 0.92, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.9, y: 25 }}
+        exit={{ opacity: 0, scale: 0.92, y: 15 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
-        className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl border border-cyan-500/40 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
+        className="relative w-full max-w-[780px] rounded-2xl sm:rounded-3xl border border-cyan-500/40 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col justify-between max-h-[90vh] my-auto"
       >
         {/* Top Border Glow Line */}
-        <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent z-30" />
+        <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent z-30" />
 
         {/* Nút Đóng (Góc trên cùng bên phải) */}
         <button
           onClick={handleClose}
           aria-label="Đóng bảng tin"
-          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-40 p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white border border-zinc-700/80 hover:border-cyan-400 transition-all cursor-pointer backdrop-blur-md shadow-lg"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-40 p-1.5 sm:p-2 rounded-full bg-black/65 hover:bg-black/90 text-zinc-300 hover:text-white border border-zinc-700/80 hover:border-cyan-400 transition-all cursor-pointer backdrop-blur-md shadow-lg"
         >
-          <X className="w-5 h-5 sm:w-6 sm:h-6" />
+          <X className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        {/* Hero Showcase Area: Animated Carousel Content */}
-        <div className="relative min-h-[360px] sm:min-h-[420px] md:min-h-[460px] w-full flex items-end p-5 sm:p-8 md:p-10 overflow-hidden">
+        {/* Hero Showcase Area: Animated Carousel Content (Nhỏ gọn, vừa vặn mọi màn hình) */}
+        <div className="relative min-h-[250px] sm:min-h-[280px] md:min-h-[300px] w-full flex items-end p-4 sm:p-6 md:p-7 overflow-hidden">
           {/* Background Image kèm Zoom Effect mượt mà */}
           <motion.div
             key={`bg-${currentEvent.id}`}
-            initial={{ scale: 1.08, opacity: 0 }}
+            initial={{ scale: 1.06, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.65, ease: 'easeOut' }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
             className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${currentEvent.bannerImage})` }}
           />
@@ -251,59 +262,59 @@ export default function PromotionalEventModal() {
           <AnimatePresence mode="wait">
             <motion.div
               key={`content-${currentEvent.id}`}
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.35 }}
-              className="relative z-20 max-w-2xl"
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.3 }}
+              className="relative z-20 max-w-xl"
             >
               {/* Badge Tag & Thời hạn */}
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs font-black tracking-wider uppercase bg-cyan-950/80 text-cyan-300 border border-cyan-400/50 backdrop-blur-md shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '6s' }} />
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black tracking-wider uppercase bg-cyan-950/80 text-cyan-300 border border-cyan-400/50 backdrop-blur-md shadow-[0_0_12px_rgba(6,182,212,0.3)]">
+                  <Sparkles className="w-3 h-3 text-cyan-400 animate-spin" style={{ animationDuration: '6s' }} />
                   {currentEvent.tag}
                 </span>
 
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-extrabold uppercase bg-amber-950/80 text-amber-300 border border-amber-500/40 backdrop-blur-md">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase bg-amber-950/80 text-amber-300 border border-amber-500/40 backdrop-blur-md">
                   <Clock className="w-3 h-3 text-amber-400" />
                   {currentEvent.badge}
                 </span>
               </div>
 
               {/* Title & Subtitle */}
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight uppercase leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tight uppercase leading-snug drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]">
                 {currentEvent.title}
               </h2>
 
-              <p className="mt-2 text-xs sm:text-sm md:text-base text-zinc-300 font-medium line-clamp-2 drop-shadow">
+              <p className="mt-1.5 text-xs sm:text-sm text-zinc-300 font-medium line-clamp-2 drop-shadow">
                 {currentEvent.description}
               </p>
 
               {/* Dải Thời Gian & Tag Giảm Giá Lớn */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
-                <div className="px-3.5 py-1.5 rounded-lg bg-black/60 border border-cyan-500/40 text-cyan-300 text-xs sm:text-sm font-bold tracking-wider">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="px-2.5 py-1 rounded-lg bg-black/60 border border-cyan-500/40 text-cyan-300 text-xs font-bold tracking-wider">
                   ƯU ĐÃI: <span className="text-white">{currentEvent.timeRange}</span>
                 </div>
-                <div className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase">
+                <div className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase">
                   {currentEvent.discountHighlight}
                 </div>
               </div>
 
               {/* Hàng Nút Hành Động */}
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
                 <Link
                   href={currentEvent.ctaLink}
                   onClick={handleClose}
-                  className="relative group inline-flex items-center justify-center gap-2 px-6 sm:px-9 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_25px_rgba(6,182,212,0.6)] hover:shadow-[0_0_35px_rgba(6,182,212,0.9)] hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40"
+                  className="relative group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40"
                 >
                   <span>{currentEvent.ctaText}</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                 </Link>
 
                 <button
                   type="button"
                   onClick={() => setSelectedDetailEvent(currentEvent)}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 transition-all cursor-pointer"
                 >
                   <span>Xem thể lệ chi tiết</span>
                 </button>
@@ -317,109 +328,110 @@ export default function PromotionalEventModal() {
               <button
                 onClick={handlePrev}
                 aria-label="Sự kiện trước"
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
+                className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
               <button
                 onClick={handleNext}
                 aria-label="Sự kiện tiếp theo"
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
+                className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
               >
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </>
           )}
         </div>
 
-        {/* Khối Thumbnails Sự Kiện Dưới (Di Chuột Khối Nào Khối Đó Nổi Lên Trước + Thanh tiến độ Autoplay) */}
-        <div className="bg-[#0e121b] border-t border-zinc-800/80 p-3 sm:p-5">
-          <div className="flex items-center justify-between mb-2.5 px-1">
-            <span className="text-[11px] sm:text-xs font-bold text-zinc-400 tracking-wider uppercase flex items-center gap-1.5">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
-              {events.length} SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
-            </span>
-            <span className="text-[11px] text-zinc-500 font-semibold">
-              {(currentIndex % events.length) + 1} / {events.length}
-            </span>
-          </div>
+        {/* Khối Thumbnails Sự Kiện Dưới (CHỈ HIỂN THỊ KHI CÓ TỪ 2 SỰ KIỆN TRỞ LÊN ĐỂ TIẾT KIỆM KHÔNG GIAN) */}
+        {events.length > 1 && (
+          <div className="bg-[#0e121b] border-t border-zinc-800/80 p-2.5 sm:p-3">
+            <div className="flex items-center justify-between mb-1.5 px-1">
+              <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 tracking-wider uppercase flex items-center gap-1.5">
+                <Flame className="w-3 h-3 text-amber-400" />
+                {events.length} SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
+              </span>
+              <span className="text-[10px] sm:text-[11px] text-zinc-500 font-semibold">
+                {(currentIndex % events.length) + 1} / {events.length}
+              </span>
+            </div>
 
-          <div className={`grid gap-2 sm:gap-3 ${
-            events.length === 1 ? 'grid-cols-1' :
-            events.length === 2 ? 'grid-cols-2' :
-            events.length === 3 ? 'grid-cols-1 md:grid-cols-3' :
-            'grid-cols-2 md:grid-cols-4'
-          }`}>
-            {events.slice(0, 4).map((evt, idx) => {
-              const isSelected = idx === (currentIndex % events.length);
-              const tagStr = (evt.tag || 'SỰ KIỆN').split('•')[0];
-              const discount = evt.discountHighlight || (evt.type === 'DISCOUNT' ? 'GIẢM GIÁ ĐƠN' : 'ƯU ĐÃI ĐẶC BIỆT');
-              return (
-                <div
-                  key={evt.id}
-                  onClick={() => setCurrentIndex(idx)}
-                  onMouseEnter={() => {
-                    setIsPaused(true);
-                    setCurrentIndex(idx);
-                  }}
-                  className={`relative p-2.5 sm:p-3 rounded-xl border transition-all duration-300 cursor-pointer overflow-hidden group ${
-                    isSelected
-                      ? 'bg-cyan-950/40 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-[1.03] z-20'
-                      : 'bg-[#121722]/80 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#161d2a] hover:scale-[1.02] z-10 opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  {/* Active Autoplay Progress Bar chạy đầy trong 4.5s */}
-                  {isSelected && (
-                    <motion.div
-                      key={`progress-${idx}-${isPaused}`}
-                      initial={{ width: '0%' }}
-                      animate={{ width: isPaused ? '100%' : '100%' }}
-                      transition={{ duration: isPaused ? 0 : 4.5, ease: 'linear' }}
-                      className="absolute top-0 left-0 h-[2.5px] bg-gradient-to-r from-cyan-400 to-sky-300 z-30"
-                    />
-                  )}
-
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-cyan-400 truncate">
-                      {tagStr}
-                    </span>
+            <div className={`grid gap-2 ${
+              events.length === 2 ? 'grid-cols-2' :
+              events.length === 3 ? 'grid-cols-1 md:grid-cols-3' :
+              'grid-cols-2 md:grid-cols-4'
+            }`}>
+              {events.slice(0, 4).map((evt, idx) => {
+                const isSelected = idx === (currentIndex % events.length);
+                const tagStr = (evt.tag || 'SỰ KIỆN').split('•')[0];
+                const discount = evt.discountHighlight || (evt.type === 'DISCOUNT' ? 'GIẢM GIÁ ĐƠN' : 'ƯU ĐÃI ĐẶC BIỆT');
+                return (
+                  <div
+                    key={evt.id}
+                    onClick={() => setCurrentIndex(idx)}
+                    onMouseEnter={() => {
+                      setIsPaused(true);
+                      setCurrentIndex(idx);
+                    }}
+                    className={`relative p-2 sm:p-2.5 rounded-xl border transition-all duration-300 cursor-pointer overflow-hidden group ${
+                      isSelected
+                        ? 'bg-cyan-950/40 border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)] scale-[1.02] z-20'
+                        : 'bg-[#121722]/80 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#161d2a] z-10 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    {/* Active Autoplay Progress Bar chạy đầy trong 4.5s */}
                     {isSelected && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
+                      <motion.div
+                        key={`progress-${idx}-${isPaused}`}
+                        initial={{ width: '0%' }}
+                        animate={{ width: isPaused ? '100%' : '100%' }}
+                        transition={{ duration: isPaused ? 0 : 4.5, ease: 'linear' }}
+                        className="absolute top-0 left-0 h-[2px] bg-gradient-to-r from-cyan-400 to-sky-300 z-30"
+                      />
                     )}
+
+                    <div className="flex items-center justify-between gap-1 mb-0.5">
+                      <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-cyan-400 truncate">
+                        {tagStr}
+                      </span>
+                      {isSelected && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
+                      )}
+                    </div>
+
+                    <h3 className="text-xs font-bold text-white line-clamp-1 leading-snug group-hover:text-cyan-300 transition-colors">
+                      {evt.title}
+                    </h3>
+
+                    <p className="text-[10px] text-zinc-400 truncate mt-0.5">
+                      {discount}
+                    </p>
                   </div>
-
-                  <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-1 leading-snug group-hover:text-cyan-300 transition-colors">
-                    {evt.title}
-                  </h3>
-
-                  <p className="text-[10px] sm:text-[11px] text-zinc-400 truncate mt-0.5">
-                    {discount}
-                  </p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
+        )}
 
-          {/* Thanh Footer: Checkbox Không hiện lại hôm nay */}
-          <div className="mt-3 sm:mt-4 pt-2.5 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400 px-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none hover:text-zinc-300">
-              <input
-                type="checkbox"
-                checked={dontShowToday}
-                onChange={(e) => setDontShowToday(e.target.checked)}
-                className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-500"
-              />
-              <span className="text-[11px] sm:text-xs">Không hiện lại hôm nay</span>
-            </label>
+        {/* Thanh Footer: Checkbox Không hiện lại hôm nay */}
+        <div className="bg-[#0a0d14] py-2 px-4 sm:px-5 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
+          <label className="flex items-center gap-2 cursor-pointer select-none hover:text-zinc-300">
+            <input
+              type="checkbox"
+              checked={dontShowToday}
+              onChange={(e) => setDontShowToday(e.target.checked)}
+              className="w-3.5 h-3.5 rounded bg-zinc-900 border-zinc-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-500"
+            />
+            <span className="text-[11px] sm:text-xs">Không hiện lại hôm nay</span>
+          </label>
 
-            <button
-              type="button"
-              onClick={handleClose}
-              className="text-[11px] sm:text-xs text-zinc-400 hover:text-white font-medium underline transition-colors cursor-pointer"
-            >
-              Bỏ qua & Xem trang chủ →
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="text-[11px] sm:text-xs text-zinc-400 hover:text-white font-medium underline transition-colors cursor-pointer"
+          >
+            Bỏ qua & Xem trang chủ →
+          </button>
         </div>
       </motion.div>
 
@@ -431,7 +443,7 @@ export default function PromotionalEventModal() {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
-              className="relative w-full max-w-xl rounded-2xl bg-[#0f141f] border border-cyan-500/40 p-5 sm:p-7 shadow-2xl overflow-hidden"
+              className="relative w-full max-w-lg rounded-2xl bg-[#0f141f] border border-cyan-500/40 p-5 sm:p-6 shadow-2xl overflow-hidden"
             >
               <button
                 onClick={() => setSelectedDetailEvent(null)}
@@ -445,11 +457,11 @@ export default function PromotionalEventModal() {
                 Thể Lệ Tham Gia Chính Thức
               </div>
 
-              <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+              <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight">
                 {selectedDetailEvent.title}
               </h3>
 
-              <div className="my-4 p-4 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-2.5">
+              <div className="my-3.5 p-3.5 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-2">
                 <div>
                   <strong className="text-white block mb-0.5">Thời gian diễn ra:</strong>
                   <p className="text-cyan-300 font-semibold">
@@ -468,11 +480,11 @@ export default function PromotionalEventModal() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 mt-5">
+              <div className="flex items-center justify-end gap-3 mt-4">
                 <button
                   type="button"
                   onClick={() => setSelectedDetailEvent(null)}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-colors"
                 >
                   Đóng
                 </button>
@@ -482,7 +494,7 @@ export default function PromotionalEventModal() {
                     setSelectedDetailEvent(null);
                     handleClose();
                   }}
-                  className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-lg shadow-cyan-500/30 uppercase tracking-wide"
+                  className="px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-lg shadow-cyan-500/30 uppercase tracking-wide"
                 >
                   Tham Gia Ngay →
                 </Link>
