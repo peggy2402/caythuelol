@@ -805,17 +805,11 @@ function ApplicationsTab() {
               </div>
             </div>
             <div className="flex-1 bg-zinc-950 relative overflow-hidden flex flex-col">
-              <object
-                data={viewContract.replace('https://res.cloudinary.com/dgepbbgpb/', '/media/')}
-                type="application/pdf"
-                className="w-full h-full flex-1"
-              >
-                <iframe
-                  src={`https://docs.google.com/viewer?url=${encodeURIComponent(viewContract)}&embedded=true`}
-                  className="w-full h-full border-0 flex-1"
-                  title="Bản Khai Hợp Đồng PDF"
-                />
-              </object>
+              <iframe
+                src={viewContract.replace('https://res.cloudinary.com/dgepbbgpb/', '/media/')}
+                className="w-full h-full border-0 flex-1"
+                title="Bản Khai Hợp Đồng PDF"
+              />
             </div>
           </div>
         </div>
