@@ -1631,12 +1631,50 @@ export class BoostersService {
     };
   }
 
+  private generatePaymentCode(): string {
+    const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let code = 'BAPLY';
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
   async getMyApplication(userId: string) {
-    const application = await this.boosterAppModel
+    let application = await this.boosterAppModel
       .findOne({ userId })
-      .sort({ createdAt: -1 })
-      .lean();
-    return { success: true, application };
+      .sort({ createdAt: -1 });
+
+    if (application && !application.paymentCode) {
+      application.paymentCode = this.generatePaymentCode();
+      await application.save();
+    }
+
+    return { 
+      success: true, 
+      application: application ? application.toObject() : null 
+    };
+  }
+
+  async getPaymentStatus(userId: string) {
+    const app = await this.boosterAppModel.findOne({ userId });
+    if (!app) {
+      return { success: false, message: 'Chưa có hồ sơ ứng tuyển' };
+    }
+
+    const isPaid = app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
+    return {
+      success: true,
+      isPaid,
+      paymentStatus: app.paymentStatus || (isPaid ? 'PAID' : 'UNPAID'),
+      applicationStatus: app.applicationStatus || (isPaid ? 'PENDING_REVIEW' : 'PENDING_PAYMENT'),
+      status: app.status,
+      paymentCode: app.paymentCode,
+      paidAmount: app.paidAmount || (isPaid ? (app.depositAmount || 50000) : 0),
+      requiredAmount: app.depositAmount || 50000,
+      paidAt: app.paidAt,
+      expiresAt: app.expiresAt,
+    };
   }
 
   async apply(userId: string, body: any) {
@@ -1647,7 +1685,7 @@ export class BoostersService {
       }
 
       // Cập nhật lại thông tin hồ sơ (kể cả khi trước đó bị rejected hoặc đang pending)
-      // Đồng thời bảo lưu trạng thái nộp phí depositStatus nếu đã thanh toán
+      // Whitelist các trường được phép sửa từ client
       existing.fullName = body.fullName || existing.fullName;
       existing.phoneNumber = body.phoneNumber || existing.phoneNumber;
       existing.facebookUrl = body.facebookUrl || existing.facebookUrl;
@@ -1665,25 +1703,83 @@ export class BoostersService {
       existing.bankAccountNumber = body.bankAccountNumber || existing.bankAccountNumber;
       existing.agreementSigned_name = body.agreementSigned_name || existing.agreementSigned_name;
       existing.agreementSigned_at = new Date();
-      existing.status = 'pending'; // Đưa lại về trạng thái chờ duyệt
+      existing.status = 'pending';
       existing.reviewedAt = undefined;
       existing.reviewedBy = undefined;
+
+      // Bảo toàn trạng thái thanh toán nếu đã đóng phí
+      const isAlreadyPaid = existing.paymentStatus === 'PAID' || existing.depositStatus === 'paid';
+      if (isAlreadyPaid) {
+        existing.paymentStatus = 'PAID';
+        existing.depositStatus = 'paid';
+        existing.applicationStatus = 'PENDING_REVIEW';
+      } else {
+        existing.paymentStatus = 'UNPAID';
+        existing.depositStatus = 'unpaid';
+        existing.applicationStatus = 'PENDING_PAYMENT';
+        existing.expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 giờ
+      }
+
+      if (!existing.paymentCode) {
+        existing.paymentCode = this.generatePaymentCode();
+      }
+
       existing.note = (existing.note ? existing.note + '\n' : '') + `[${new Date().toLocaleDateString('vi-VN')}] Ứng viên nộp/cập nhật lại hồ sơ.`;
       await existing.save();
 
       return {
         success: true,
-        message: 'Hồ sơ ứng tuyển của bạn đã được nộp thành công! Vui lòng chờ Admin duyệt.',
+        isPaid: isAlreadyPaid,
+        paymentStatus: existing.paymentStatus,
+        applicationStatus: existing.applicationStatus,
+        paymentCode: existing.paymentCode,
+        requiredAmount: existing.depositAmount || 50000,
+        message: isAlreadyPaid
+          ? 'Hồ sơ ứng tuyển của bạn đã được nộp thành công! Vui lòng chờ Admin duyệt.'
+          : 'Hồ sơ đã được lưu tạm. Vui lòng thanh toán phí kích hoạt để chuyển hồ sơ sang hàng chờ xét duyệt.',
       };
     }
 
+    // Tạo mới hồ sơ
+    const paymentCode = this.generatePaymentCode();
     const application = new this.boosterAppModel({
       userId,
-      ...body,
+      fullName: body.fullName,
+      phoneNumber: body.phoneNumber,
+      facebookUrl: body.facebookUrl,
+      discordTag: body.discordTag,
+      primaryGame: body.primaryGame || 'LOL',
+      customGameName: body.customGameName,
+      currentRank: body.currentRank,
+      highestRank: body.highestRank,
+      opggLink: body.opggLink,
+      rankImageUrl: body.rankImageUrl,
+      billImageUrl: body.billImageUrl,
+      contractUrl: body.contractUrl,
+      bankName: body.bankName,
+      bankAccountName: body.bankAccountName,
+      bankAccountNumber: body.bankAccountNumber,
+      agreementSigned_name: body.agreementSigned_name,
+      agreementSigned_at: new Date(),
       status: 'pending',
+      paymentCode,
+      depositAmount: 50000,
+      paymentStatus: 'UNPAID',
+      depositStatus: 'unpaid',
+      applicationStatus: 'PENDING_PAYMENT',
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     });
     await application.save();
-    return { success: true, message: 'Nộp đơn ứng tuyển thành công. Vui lòng chờ duyệt.' };
+
+    return { 
+      success: true, 
+      isPaid: false,
+      paymentStatus: 'UNPAID',
+      applicationStatus: 'PENDING_PAYMENT',
+      paymentCode,
+      requiredAmount: 50000,
+      message: 'Nộp đơn ứng tuyển thành công. Vui lòng chuyển khoản phí kích hoạt theo mã chuyển khoản để hoàn tất.' 
+    };
   }
 
   async resign(userId: string) {

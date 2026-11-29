@@ -304,6 +304,39 @@ export default function BoosterApplyPage() {
       .finally(() => setLoadingExistingApp(false));
   }, []);
 
+  // Polling đối soát thanh toán tự động mỗi 3 giây (ở Bước 3 hoặc khi hồ sơ pending chưa thanh toán)
+  useEffect(() => {
+    const isPaid = existingApp?.paymentStatus === 'PAID' || existingApp?.depositStatus === 'paid';
+    const shouldPoll = Boolean(token && (step === 3 || (existingApp && existingApp.status === 'pending' && !isPaid)));
+    if (!shouldPoll) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/boosters/payment-status', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (data?.success && data.isPaid) {
+          toast.success("Thanh toán thành công!", {
+            description: `Hệ thống SePay đã khớp ${Number(data.paidAmount || 50000).toLocaleString('vi-VN')} đ phí kích hoạt quyền Booster!`,
+          });
+          setExistingApp((prev: any) => ({
+            ...(prev || {}),
+            paymentStatus: 'PAID',
+            depositStatus: 'paid',
+            applicationStatus: 'PENDING_REVIEW',
+            status: 'pending',
+            paidAmount: data.paidAmount,
+          }));
+        }
+      } catch (err) {
+        console.warn("Lỗi kiểm tra trạng thái thanh toán", err);
+      }
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [token, step, existingApp?.status, existingApp?.paymentStatus, existingApp?.depositStatus]);
+
   // Fetch Admin Settings
   useEffect(() => {
     const fetchAdminSettings = async () => {
@@ -528,9 +561,9 @@ export default function BoosterApplyPage() {
     });
   };
 
-  // QR Code Generation: Cú pháp chuẩn hóa "BAPLY" + username viết liền (chỉ lấy chữ và số)
+  // QR Code Generation: Ưu tiên mã paymentCode duy nhất, fallback "BAPLY" + username viết liền
   const cleanUsernameTag = (currentUsername || phoneNumber || 'USER').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const transferContent = `BAPLY${cleanUsernameTag}`;
+  const transferContent = existingApp?.paymentCode || `BAPLY${cleanUsernameTag}`;
   const qrCodeUrl = `https://img.vietqr.io/image/${adminSettings.adminBank.bankName}-${adminSettings.adminBank.accountNumber}-compact2.png?amount=${adminSettings.depositConfig.depositAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(adminSettings.adminBank.accountHolder)}`;
 
   // Upload Handlers (Deferred Upload - Tải lên cục bộ 0ms, chỉ upload Cloudinary khi nộp đơn chính thức)
@@ -809,16 +842,18 @@ export default function BoosterApplyPage() {
         }),
       });
 
+      const resData = await res.json();
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || err.error || "Đăng ký thất bại");
+        throw new Error(resData.message || resData.error || "Đăng ký thất bại");
       }
 
       // Xóa bản nháp trong localStorage sau khi nộp thành công
       localStorage.removeItem(DRAFT_STORAGE_KEY);
 
-      toast.success("Nộp hồ sơ thành công!", {
-        description: "Hồ sơ của bạn đang được Ban Quản Trị đối soát và xét duyệt.",
+      toast.success(resData.message || "Nộp hồ sơ thành công!", {
+        description: resData.isPaid 
+          ? "Hồ sơ của bạn đang được Ban Quản Trị đối soát và xét duyệt."
+          : "Hồ sơ đã lưu. Vui lòng hoàn tất thanh toán phí kích hoạt để được xét duyệt.",
       });
       
       const submittedApp = {
@@ -838,6 +873,10 @@ export default function BoosterApplyPage() {
         rankImageUrl: finalRankUrl,
         billImageUrl: finalBillUrl,
         contractUrl: result.url,
+        paymentCode: resData.paymentCode,
+        paymentStatus: resData.paymentStatus || 'UNPAID',
+        applicationStatus: resData.applicationStatus || 'PENDING_PAYMENT',
+        depositStatus: resData.isPaid ? 'paid' : 'unpaid',
         status: 'pending',
         createdAt: new Date().toISOString(),
       };
@@ -1072,6 +1111,69 @@ export default function BoosterApplyPage() {
                 </button>
               )}
             </div>
+
+            {/* Payment Status Banner & QR Realtime */}
+            {existingApp.paymentStatus === 'PAID' || existingApp.depositStatus === 'paid' ? (
+              <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div className="text-xs">
+                  <div className="font-bold uppercase tracking-wider text-emerald-300">
+                    Đã Xác Nhận Thanh Toán Phí Kích Hoạt ({Number(existingApp.paidAmount || existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ)
+                  </div>
+                  <div className="text-zinc-400 mt-0.5">
+                    Hệ thống SePay đã khớp giao dịch tự động. Hồ sơ đang nằm trong hàng đợi xét duyệt của Ban Quản Trị.
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div className="text-xs flex-1">
+                    <div className="font-bold uppercase tracking-wider text-amber-300 text-sm">
+                      Chờ Thanh Toán Phí Kích Hoạt (50.000 đ)
+                    </div>
+                    <div className="text-zinc-300 mt-1 leading-relaxed">
+                      Hồ sơ đã được ghi nhận. Để kích hoạt quy trình xét duyệt, vui lòng quét mã VietQR bên dưới hoặc chuyển khoản với nội dung <span className="font-mono font-bold text-white bg-black/40 px-2 py-0.5 rounded border border-amber-500/30">{existingApp.paymentCode || transferContent}</span>.
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-zinc-950/80 border border-zinc-800">
+                  <div className="relative w-36 h-36 bg-white p-2 rounded-xl shrink-0 overflow-hidden shadow-lg flex items-center justify-center">
+                    <img
+                      src={qrCodeUrl}
+                      alt="VietQR Booster Fee"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="space-y-2 text-xs text-zinc-300 flex-1 w-full">
+                    <div className="flex justify-between py-1 border-b border-zinc-800">
+                      <span className="text-zinc-500">Ngân hàng:</span>
+                      <span className="font-bold text-white">{adminSettings.adminBank.bankName || 'MBBank'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-zinc-800">
+                      <span className="text-zinc-500">Số tài khoản:</span>
+                      <span className="font-mono font-bold text-cyan-400">{adminSettings.adminBank.accountNumber}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-zinc-800">
+                      <span className="text-zinc-500">Chủ tài khoản:</span>
+                      <span className="font-bold text-white uppercase">{adminSettings.adminBank.accountHolder}</span>
+                    </div>
+                    <div className="flex justify-between py-1 items-center">
+                      <span className="text-zinc-500">Nội dung CK:</span>
+                      <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                        {existingApp.paymentCode || transferContent}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Information Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

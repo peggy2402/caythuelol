@@ -14,6 +14,7 @@ import {
 import { IWebhookLog } from '../../database/schemas/WebhookLog';
 import { IUnmatchedDeposit } from '../../database/schemas/UnmatchedDeposit';
 import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
+import { INotification } from '../../database/schemas/Notification';
 
 export interface SePayWebhookData {
   id: number;
@@ -41,6 +42,7 @@ export class WebhooksService {
     @InjectModel('WebhookLog') private webhookLogModel: Model<IWebhookLog>,
     @InjectModel('UnmatchedDeposit') private unmatchedDepositModel: Model<IUnmatchedDeposit>,
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
+    @InjectModel('Notification') private notificationModel: Model<INotification>,
     private readonly chatGateway: ChatGateway,
     private readonly discordService: DiscordService,
   ) {}
@@ -682,6 +684,10 @@ export class WebhooksService {
    * Xử lý giao dịch nộp Phí Kích Hoạt Quyền Booster: "BOOSTERAPPLY <username>"
    * Tuyệt đối KHÔNG cộng vào số dư ví của Booster, mà ghi nhận vào Doanh Thu Đăng Ký Booster
    */
+  /**
+   * Xử lý giao dịch nộp Phí Kích Hoạt Quyền Booster: "BAPLY<CODE>" hoặc "BOOSTERAPPLY <username>"
+   * Tuyệt đối KHÔNG cộng vào số dư ví của Booster, mà ghi nhận vào Doanh Thu Đăng Ký Booster
+   */
   private async handleBoosterRegistrationFee(
     data: SePayWebhookData,
     usernameCandidate: string,
@@ -692,53 +698,84 @@ export class WebhooksService {
     this.logger.log(`⚡ [Webhook] Detecting Booster Registration Fee for candidate: "${usernameCandidate}", amount: ${data.transferAmount}`);
 
     const cleanCandidate = usernameCandidate.trim();
-    let user = await this.userModel.findOne({
-      $or: [
-        { username: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
-        { phoneNumber: cleanCandidate },
-        { 'profile.phoneNumber': cleanCandidate },
-        { email: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
-      ],
+    let boosterApp: any = null;
+    let user: any = null;
+
+    // 1. ƯU TIÊN SỐ 1: Khớp chính xác theo mã paymentCode duy nhất (vd: BAPLYK8X2M9)
+    const codeCandidates = [
+      cleanCandidate.toUpperCase(),
+      `BAPLY${cleanCandidate}`.toUpperCase(),
+    ];
+    boosterApp = await this.boosterAppModel.findOne({
+      paymentCode: { $in: codeCandidates },
     });
 
-    if (!user) {
-      // Tìm fallback trong hồ sơ ứng tuyển theo số điện thoại
-      const appByPhone = await this.boosterAppModel.findOne({ phoneNumber: cleanCandidate });
-      if (appByPhone && appByPhone.userId) {
-        user = await this.userModel.findById(appByPhone.userId);
+    // 1.1 Quét trong rawContent nếu có mã thanh toán dạng BAPLY + alphanumeric
+    if (!boosterApp) {
+      const codeMatch = rawContent.match(/BAPLY([A-Z0-9]{4,10})/i);
+      if (codeMatch) {
+        boosterApp = await this.boosterAppModel.findOne({
+          paymentCode: codeMatch[0].toUpperCase(),
+        });
       }
     }
 
+    if (boosterApp && boosterApp.userId) {
+      user = await this.userModel.findById(boosterApp.userId);
+    }
+
+    // 2. ƯU TIÊN SỐ 2: Fallback tìm User theo username / phone / email / fuzzy matching
     if (!user) {
-      // Chuẩn hóa loại bỏ khoảng trắng và ký tự đặc biệt (ngân hàng thường bỏ ký tự gạch dưới "_" như "booster_sofm" -> "BOOSTERSOFM")
-      const normCandidate = cleanCandidate.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-      if (normCandidate.length >= 3) {
-        // 1. Regex cho phép tùy chọn ký tự _, -, . giữa các ký tự
-        const fuzzyPattern = normCandidate.split('').map(c => this.escapeRegex(c)).join('[_.-]*');
-        user = await this.userModel.findOne({
-          username: new RegExp(`^${fuzzyPattern}$`, 'i'),
-        });
+      user = await this.userModel.findOne({
+        $or: [
+          { username: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
+          { phoneNumber: cleanCandidate },
+          { 'profile.phoneNumber': cleanCandidate },
+          { email: new RegExp(`^${this.escapeRegex(cleanCandidate)}$`, 'i') },
+        ],
+      });
 
-        // 2. Tra cứu thêm trong danh sách hồ sơ Booster đang chờ xử lý
-        if (!user) {
-          const candidateApps = await this.boosterAppModel.find({
-            depositStatus: { $ne: 'paid' },
-          }).sort({ updatedAt: -1 }).limit(50);
+      if (!user) {
+        // Tìm fallback trong hồ sơ ứng tuyển theo số điện thoại
+        const appByPhone = await this.boosterAppModel.findOne({ phoneNumber: cleanCandidate });
+        if (appByPhone && appByPhone.userId) {
+          user = await this.userModel.findById(appByPhone.userId);
+          boosterApp = appByPhone;
+        }
+      }
 
-          for (const app of candidateApps) {
-            const appUser = app.userId ? await this.userModel.findById(app.userId) : null;
-            if (appUser) {
-              const normUser = appUser.username.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-              if (normUser === normCandidate) {
-                user = appUser;
-                break;
+      if (!user) {
+        // Chuẩn hóa loại bỏ khoảng trắng và ký tự đặc biệt (ngân hàng thường bỏ ký tự gạch dưới "_" như "booster_sofm" -> "BOOSTERSOFM")
+        const normCandidate = cleanCandidate.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+        if (normCandidate.length >= 3) {
+          const fuzzyPattern = normCandidate.split('').map(c => this.escapeRegex(c)).join('[_.-]*');
+          user = await this.userModel.findOne({
+            username: new RegExp(`^${fuzzyPattern}$`, 'i'),
+          });
+
+          if (!user) {
+            const candidateApps = await this.boosterAppModel.find({
+              paymentStatus: { $ne: 'PAID' },
+              depositStatus: { $ne: 'paid' },
+            }).sort({ updatedAt: -1 }).limit(50);
+
+            for (const app of candidateApps) {
+              const appUser = app.userId ? await this.userModel.findById(app.userId) : null;
+              if (appUser) {
+                const normUser = appUser.username.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+                if (normUser === normCandidate) {
+                  user = appUser;
+                  boosterApp = app;
+                  break;
+                }
               }
-            }
-            const normPhone = (app.phoneNumber || '').replace(/[^0-9]/g, '');
-            if (normPhone && normCandidate.includes(normPhone)) {
-              if (app.userId) {
-                user = await this.userModel.findById(app.userId);
-                break;
+              const normPhone = (app.phoneNumber || '').replace(/[^0-9]/g, '');
+              if (normPhone && normCandidate.includes(normPhone)) {
+                if (app.userId) {
+                  user = await this.userModel.findById(app.userId);
+                  boosterApp = app;
+                  break;
+                }
               }
             }
           }
@@ -751,14 +788,62 @@ export class WebhooksService {
       return null;
     }
 
-    let boosterApp = await this.boosterAppModel.findOne({ userId: user._id });
+    if (!boosterApp) {
+      boosterApp = await this.boosterAppModel.findOne({ userId: user._id });
+    }
+
+    const requiredAmount = Number(boosterApp?.depositAmount) || 50000;
+
+    // 3. KIỂM TRA SỐ TIỀN THANH TOÁN (UNDERPAID / PAID / OVERPAID)
+    if (data.transferAmount < requiredAmount) {
+      this.logger.warn(`⚠️ [Webhook] Booster fee UNDERPAID: ${data.transferAmount} < ${requiredAmount} for user ${user.username}`);
+      if (boosterApp) {
+        boosterApp.paymentStatus = 'UNDERPAID';
+        boosterApp.paidAmount = data.transferAmount;
+        boosterApp.paymentTransactionId = String(data.id);
+        boosterApp.note = (boosterApp.note ? boosterApp.note + '\n' : '') +
+          `[Cảnh báo] Chuyển khoản thiếu: Đã nhận ${data.transferAmount.toLocaleString('vi-VN')} đ / Yêu cầu ${requiredAmount.toLocaleString('vi-VN')} đ (GD #${data.id})`;
+        await boosterApp.save();
+      }
+
+      await this.unmatchedDepositModel.findOneAndUpdate(
+        { gatewayTransactionId: String(data.id) },
+        {
+          gateway: 'SePay',
+          gatewayTransactionId: String(data.id),
+          transferAmount: data.transferAmount,
+          content: rawContent,
+          description: `Phí Booster chuyển thiếu (${data.transferAmount}/${requiredAmount})`,
+          accountNumber: data.accountNumber,
+          status: 'PENDING',
+          suggestedUserId: user._id,
+          confidenceScore: 75,
+          reasons: [`Số tiền chuyển ${data.transferAmount} nhỏ hơn phí yêu cầu ${requiredAmount}`],
+        },
+        { upsert: true }
+      );
+
+      return { success: true, message: 'Underpaid transaction recorded for manual resolution', id: data.id };
+    }
+
+    const isOverpaid = data.transferAmount > requiredAmount;
+    const paymentStatus = isOverpaid ? 'OVERPAID' : 'PAID';
+
     if (boosterApp) {
+      boosterApp.paymentStatus = paymentStatus;
+      boosterApp.applicationStatus = (boosterApp.applicationStatus === 'PENDING_PAYMENT' || !boosterApp.applicationStatus)
+        ? 'PENDING_REVIEW'
+        : boosterApp.applicationStatus;
       boosterApp.depositStatus = 'paid';
       boosterApp.depositAmount = data.transferAmount;
-      boosterApp.note = (boosterApp.note ? boosterApp.note + '\n' : '') + `[Tự động] Đã thanh toán ${data.transferAmount.toLocaleString('vi-VN')} đ phí kích hoạt qua GD #${data.id}`;
+      boosterApp.paidAmount = data.transferAmount;
+      boosterApp.paidAt = new Date();
+      boosterApp.paymentTransactionId = String(data.id);
+      boosterApp.note = (boosterApp.note ? boosterApp.note + '\n' : '') +
+        `[Tự động] Đã thanh toán ${data.transferAmount.toLocaleString('vi-VN')} đ phí kích hoạt qua GD #${data.id} (${paymentStatus})`;
       await boosterApp.save();
     } else {
-      await this.boosterAppModel.create({
+      boosterApp = await this.boosterAppModel.create({
         userId: user._id,
         fullName: (user.profile as any)?.fullName || user.username,
         phoneNumber: (user.profile as any)?.phoneNumber || '0000000000',
@@ -771,8 +856,13 @@ export class WebhooksService {
         bankName: user.profile?.bank_info?.bankName || 'N/A',
         bankAccountName: user.profile?.bank_info?.accountHolder || user.username,
         bankAccountNumber: user.profile?.bank_info?.accountNumber || '00000000',
+        paymentStatus,
+        applicationStatus: 'PENDING_REVIEW',
         depositStatus: 'paid',
         depositAmount: data.transferAmount,
+        paidAmount: data.transferAmount,
+        paidAt: new Date(),
+        paymentTransactionId: String(data.id),
         status: 'pending',
         agreementSigned_name: user.username,
         agreementSigned_at: new Date(),
@@ -794,6 +884,20 @@ export class WebhooksService {
       createdAt: new Date(),
     });
 
+    // Thông báo cho User qua Notification Model
+    try {
+      await this.notificationModel.create({
+        userId: user._id,
+        title: '✅ Thanh toán phí kích hoạt Booster thành công',
+        message: `Hệ thống đã ghi nhận ${data.transferAmount.toLocaleString('vi-VN')} đ phí kích hoạt (GD #${data.id}). Hồ sơ của bạn đã được chuyển sang hàng chờ xét duyệt của Ban Quản Trị.`,
+        type: 'PAYMENT',
+        variant: 'success',
+        isRead: false,
+      });
+    } catch (e: any) {
+      this.logger.warn(`Failed to create user notification: ${e.message}`);
+    }
+
     // Bắn thông báo Discord cho Admin
     try {
       await this.discordService.sendEmbed({
@@ -803,6 +907,7 @@ export class WebhooksService {
           { name: '👤 Booster ứng tuyển', value: `**${user.username}**`, inline: true },
           { name: '💵 Phí đăng ký', value: `\`${data.transferAmount.toLocaleString('vi-VN')} đ\``, inline: true },
           { name: '🔖 Mã GD', value: `\`#${data.id}\``, inline: true },
+          { name: '🏷️ Trạng thái', value: `\`${paymentStatus}\``, inline: true },
           { name: '📌 Phân loại', value: 'Doanh thu Admin (Không cộng ví cá nhân)', inline: false },
         ],
       });
@@ -813,8 +918,9 @@ export class WebhooksService {
       this.chatGateway.broadcastNotification(user._id.toString(), {
         type: 'BOOSTER_PAYMENT_SUCCESS',
         title: 'Thanh toán phí Booster thành công',
-        message: `Hệ thống đã tự động đối soát ${data.transferAmount.toLocaleString('vi-VN')} đ phí kích hoạt quyền Booster! Admin sẽ duyệt hồ sơ của bạn sớm nhất.`,
-        amount: data.transferAmount,
+        message: `Đã xác nhận thanh toán ${data.transferAmount.toLocaleString('vi-VN')} đ cho hồ sơ Booster`,
+        paymentStatus,
+        transactionId: data.id,
       });
     } catch {}
 
@@ -825,16 +931,17 @@ export class WebhooksService {
       headers: { userAgent: context?.userAgent },
       rawPayload: data,
       status: 'SUCCESS',
-      matchedUserId: user._id as Types.ObjectId,
+      reason: `Booster registration fee processed (${paymentStatus})`,
       transactionId: tx._id as Types.ObjectId,
+      matchedUserId: user._id as Types.ObjectId,
       processingTimeMs: Date.now() - startTime,
     });
 
     return {
       success: true,
       message: 'Booster registration fee processed successfully',
-      id: tx._id,
-      boosterPaid: true,
+      transactionId: tx._id,
+      paymentStatus,
     };
   }
 

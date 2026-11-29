@@ -12,6 +12,7 @@ import { IVerificationCode } from '../../database/schemas/VerificationCode';
 import { INotification } from '../../database/schemas/Notification';
 import { IWebhookLog } from '../../database/schemas/WebhookLog';
 import { IAuditLog } from '../../database/schemas/AuditLog';
+import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
 import {
   ITransaction,
   TransactionType,
@@ -31,6 +32,7 @@ export class CronService {
     @InjectModel('Notification') private notificationModel: Model<INotification>,
     @InjectModel('WebhookLog') private webhookLogModel: Model<IWebhookLog>,
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
+    @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
     private readonly webhooksService: WebhooksService,
   ) {}
 
@@ -167,7 +169,7 @@ export class CronService {
   // 5. Job đối soát SePay dự phòng (chạy mỗi 30 giây): tự động kéo các giao dịch nạp tiền nếu webhook bị trễ
   @Cron(CronExpression.EVERY_30_SECONDS)
   async handleSepayReconciliation() {
-    const accessToken = process.env.SEPAY_ACCESS_TOKEN?.trim();
+    const accessToken = (process.env.SEPAY_ACCESS_TOKEN || process.env.SEPAY_API_KEY)?.trim();
     if (!accessToken) {
       return;
     }
@@ -330,5 +332,32 @@ export class CronService {
       scheduleDescription: '23:59 Chủ Nhật hàng tuần (Giờ Việt Nam)',
       lastRun,
     };
+  }
+
+  // 7. Job tự động quét và hết hạn các hồ sơ Booster chưa thanh toán sau 48h
+  @Cron(CronExpression.EVERY_HOUR)
+  async handleExpireUnpaidBoosterApplications() {
+    try {
+      const now = new Date();
+      const res = await this.boosterAppModel.updateMany(
+        {
+          paymentStatus: 'UNPAID',
+          applicationStatus: 'PENDING_PAYMENT',
+          expiresAt: { $lt: now },
+        },
+        {
+          $set: {
+            paymentStatus: 'EXPIRED',
+            applicationStatus: 'EXPIRED',
+            note: `[Tự động] Hồ sơ hết hạn thanh toán sau 48h lúc ${now.toISOString()}`,
+          },
+        }
+      );
+      if (res.modifiedCount > 0) {
+        this.logger.log(`⏰ [Cron] Đã tự động hết hạn ${res.modifiedCount} hồ sơ Booster chưa nộp phí sau 48h`);
+      }
+    } catch (err: any) {
+      this.logger.error('❌ [Cron] Lỗi khi xử lý hết hạn hồ sơ Booster:', err.message);
+    }
   }
 }

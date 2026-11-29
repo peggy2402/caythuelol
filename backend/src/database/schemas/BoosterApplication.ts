@@ -21,6 +21,14 @@ export interface IBoosterApplication {
   depositAmount: number;
   depositStatus: "unpaid" | "paid" | "refunded" | "forfeited";
   status: "pending" | "testing" | "approved" | "rejected";
+  // Quản lý trạng thái thanh toán và xét duyệt độc lập
+  paymentCode?: string; // Mã chuyển khoản duy nhất (vd: BAPLYK8X2M9)
+  paymentStatus: "UNPAID" | "PAID" | "UNDERPAID" | "OVERPAID" | "EXPIRED";
+  applicationStatus: "DRAFT" | "PENDING_PAYMENT" | "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "EXPIRED";
+  paidAmount?: number;
+  paidAt?: Date;
+  paymentTransactionId?: string;
+  expiresAt?: Date;
   boosterLevel: "new" | "verified" | "trusted" | "warned";
   validReportsCount: number;
   reviewedAt?: Date;
@@ -63,6 +71,25 @@ const BoosterApplicationSchema = new Schema<IBoosterApplication>(
       enum: ["unpaid", "paid", "refunded", "forfeited"], 
       default: "unpaid" 
     },
+
+    // Quản lý trạng thái thanh toán & xét duyệt độc lập
+    paymentCode: { type: String, index: true },
+    paymentStatus: { 
+      type: String, 
+      enum: ["UNPAID", "PAID", "UNDERPAID", "OVERPAID", "EXPIRED"], 
+      default: "UNPAID",
+      index: true 
+    },
+    applicationStatus: { 
+      type: String, 
+      enum: ["DRAFT", "PENDING_PAYMENT", "PENDING_REVIEW", "APPROVED", "REJECTED", "EXPIRED"], 
+      default: "PENDING_PAYMENT",
+      index: true 
+    },
+    paidAmount: { type: Number, default: 0 },
+    paidAt: { type: Date },
+    paymentTransactionId: { type: String },
+    expiresAt: { type: Date, index: true },
 
     status: { 
       type: String, 

@@ -141,6 +141,14 @@ export class BoostersController {
 
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
+  @Get('payment-status')
+  @ApiOperation({ summary: 'Get payment status of booster application' })
+  async getPaymentStatus(@ReqUser() user: any) {
+    return this.boostersService.getPaymentStatus(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Post('apply')
   @ApiOperation({ summary: 'Submit booster application' })
   async apply(@ReqUser() user: any, @Body() body: any) {

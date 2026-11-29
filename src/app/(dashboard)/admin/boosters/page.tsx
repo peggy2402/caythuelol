@@ -35,6 +35,11 @@ interface Application {
   contractUrl?: string;
   depositStatus: 'unpaid' | 'paid' | 'refunded';
   depositAmount?: number;
+  paymentCode?: string;
+  paymentStatus?: 'UNPAID' | 'PAID' | 'UNDERPAID' | 'OVERPAID' | 'EXPIRED';
+  applicationStatus?: 'DRAFT' | 'PENDING_PAYMENT' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+  paidAmount?: number;
+  paidAt?: string;
   bankName: string;
   bankAccountName: string;
   bankAccountNumber: string;
@@ -430,9 +435,13 @@ function ApplicationsTab() {
               </span>
 
               {/* Registration Fee Status */}
-              {app.depositStatus === 'paid' ? (
+              {app.paymentStatus === 'PAID' || app.depositStatus === 'paid' ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 flex items-center gap-1 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
-                  <CheckCircle2 size={11} className="text-emerald-400" /> Thanh toán: Đã Khớp Ngân Hàng ({(app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
+                  <CheckCircle2 size={11} className="text-emerald-400" /> Thanh toán: Đã Khớp Ngân Hàng ({Number(app.paidAmount || app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
+                </span>
+              ) : app.paymentStatus === 'UNDERPAID' ? (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 flex items-center gap-1">
+                  <AlertTriangle size={11} className="text-rose-400" /> Thanh toán: Chuyển thiếu ({Number(app.paidAmount || 0).toLocaleString('vi-VN')} đ / {(app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
                 </span>
               ) : app.billImageUrl ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/60 border border-amber-500/40 text-amber-300 flex items-center gap-1">

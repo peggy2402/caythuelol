@@ -856,8 +856,8 @@ export class AdminService {
     const activeBoostersCount = await this.userModel.countDocuments({ role: UserRole.BOOSTER });
 
     const totalRegistrationRevenue = apps
-      .filter((a) => a.depositStatus === 'paid')
-      .reduce((sum, a) => sum + (Number(a.depositAmount) || 50000), 0);
+      .filter((a) => a.paymentStatus === 'PAID' || a.depositStatus === 'paid')
+      .reduce((sum, a) => sum + (Number((a as any).paidAmount) || Number((a as any).depositAmount) || 50000), 0);
 
     return { 
       success: true, 
@@ -871,8 +871,15 @@ export class AdminService {
     const app = await this.boosterAppModel.findById(appId);
     if (!app) throw new NotFoundException('Không tìm thấy đơn ứng tuyển');
 
+    const isPaid = app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
+    if (!isPaid) {
+      throw new BadRequestException('Hồ sơ chưa thanh toán phí kích hoạt (paymentStatus != PAID). Không thể phê duyệt!');
+    }
+
     app.status = 'approved';
+    app.applicationStatus = 'APPROVED';
     app.depositStatus = 'paid';
+    app.paymentStatus = 'PAID';
     await app.save();
 
     // 1. Cập nhật User với đầy đủ thông tin từ đơn ứng tuyển
