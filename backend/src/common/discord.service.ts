@@ -5,15 +5,28 @@ import axios from 'axios';
 export class DiscordService {
   private readonly logger = new Logger(DiscordService.name);
 
-  private getWebhookUrl(): string | undefined {
+  private getWebhookUrl(channel?: 'DEFAULT' | 'BOOSTERS' | 'ORDERS' | 'DISPUTES'): string | undefined {
+    if (channel === 'BOOSTERS') {
+      return (process.env.DISCORD_WEBHOOK_BOOSTERS || process.env.DISCORD_WEBHOOK_URL)?.trim();
+    }
+    if (channel === 'ORDERS') {
+      return (process.env.DISCORD_WEBHOOK_ORDERS || process.env.DISCORD_WEBHOOK_URL)?.trim();
+    }
+    if (channel === 'DISPUTES') {
+      return (process.env.DISCORD_WEBHOOK_DISPUTES || process.env.DISCORD_WEBHOOK_URL)?.trim();
+    }
     return process.env.DISCORD_WEBHOOK_URL?.trim();
   }
 
   /**
    * Gửi Embed tùy biến tới Discord Webhook (An toàn 100%, không bao giờ throw lỗi làm gãy luồng chính)
+   * Hỗ trợ định tuyến theo từng Kênh riêng biệt (BOOSTERS, ORDERS, DISPUTES, DEFAULT)
    */
-  async sendEmbed(embed: Record<string, any>): Promise<boolean> {
-    const webhookUrl = this.getWebhookUrl();
+  async sendEmbed(
+    embed: Record<string, any>,
+    channel: 'DEFAULT' | 'BOOSTERS' | 'ORDERS' | 'DISPUTES' = 'DEFAULT',
+  ): Promise<boolean> {
+    const webhookUrl = this.getWebhookUrl(channel);
     if (!webhookUrl) return false;
 
     const payload = {
@@ -32,7 +45,7 @@ export class DiscordService {
       await axios.post(webhookUrl, payload, { timeout: 5000 });
       return true;
     } catch (err: any) {
-      this.logger.warn(`Failed to send Discord alert: ${err.message}`);
+      this.logger.warn(`Failed to send Discord alert to channel [${channel}]: ${err.message}`);
       return false;
     }
   }
@@ -163,5 +176,39 @@ export class DiscordService {
         },
       ],
     });
+  }
+
+  /**
+   * 6. Thông báo Hồ sơ Booster nộp phí 50.000 đ thành công (Chờ Admin duyệt khẩn cấp)
+   */
+  async notifyBoosterApplicationPaid(data: {
+    username: string;
+    fullName?: string;
+    amount: number;
+    transactionCode: string;
+    game?: string;
+    highestRank?: string;
+    currentRank?: string;
+    opggLink?: string;
+    adminUrl?: string;
+  }) {
+    const adminUrl = data.adminUrl || 'https://www.leorank.site/admin/boosters';
+    return this.sendEmbed(
+      {
+        title: '🛡️ [HỒ SƠ BOOSTER MỚI] ĐÃ NỘP PHÍ KÍCH HOẠT - CẦN DUYỆT!',
+        color: 0xf59e0b, // Amber Gold
+        description: `Một ứng viên vừa hoàn tất nộp phí kích hoạt qua SePay. Vui lòng kiểm tra hồ sơ và phê duyệt để cấp quyền nhận đơn cho Booster.\n\n👉 **[BẤM VÀO ĐÂY ĐỂ DUYỆT NGAY TRÊN DASHBOARD](${adminUrl})**`,
+        fields: [
+          { name: '👤 Ứng viên', value: `**${data.fullName || data.username}** (\`@${data.username}\`)`, inline: true },
+          { name: '💵 Phí kích hoạt', value: `\`${data.amount.toLocaleString('vi-VN')} đ\``, inline: true },
+          { name: '🔖 Mã GD SePay', value: `\`#${data.transactionCode}\``, inline: true },
+          { name: '🎯 Tựa game', value: data.game || 'Liên Minh Huyền Thoại', inline: true },
+          { name: '🏆 Mức Rank', value: `${data.currentRank || 'Cao Thủ'} (Peak: ${data.highestRank || 'Thách Đấu'})`, inline: true },
+          { name: '⚡ Trạng thái', value: '⏳ **CHỜ ADMIN PHÊ DUYỆT**', inline: true },
+          ...(data.opggLink && data.opggLink !== 'Pending' ? [{ name: '🔍 Check OP.GG', value: data.opggLink, inline: false }] : []),
+        ],
+      },
+      'BOOSTERS',
+    );
   }
 }

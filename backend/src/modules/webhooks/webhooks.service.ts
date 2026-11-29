@@ -898,20 +898,22 @@ export class WebhooksService {
       this.logger.warn(`Failed to create user notification: ${e.message}`);
     }
 
-    // Bắn thông báo Discord cho Admin
+    // Bắn thông báo Discord khẩn cấp cho Admin để duyệt hồ sơ ngay lập tức
     try {
-      await this.discordService.sendEmbed({
-        title: '💰 [DOANH THU ĐĂNG KÝ BOOSTER] PHÍ KÍCH HOẠT QUYỀN BOOSTER',
-        color: 0x10b981,
-        fields: [
-          { name: '👤 Booster ứng tuyển', value: `**${user.username}**`, inline: true },
-          { name: '💵 Phí đăng ký', value: `\`${data.transferAmount.toLocaleString('vi-VN')} đ\``, inline: true },
-          { name: '🔖 Mã GD', value: `\`#${data.id}\``, inline: true },
-          { name: '🏷️ Trạng thái', value: `\`${paymentStatus}\``, inline: true },
-          { name: '📌 Phân loại', value: 'Doanh thu Admin (Không cộng ví cá nhân)', inline: false },
-        ],
+      await this.discordService.notifyBoosterApplicationPaid({
+        username: user.username,
+        fullName: boosterApp?.fullName || (user.profile as any)?.fullName || user.username,
+        amount: data.transferAmount,
+        transactionCode: String(data.id),
+        game: boosterApp?.primaryGame || 'LOL',
+        currentRank: boosterApp?.currentRank,
+        highestRank: boosterApp?.highestRank,
+        opggLink: boosterApp?.opggLink,
+        adminUrl: `${process.env.FRONTEND_URL || 'https://www.leorank.site'}/admin/boosters`,
       });
-    } catch {}
+    } catch (e: any) {
+      this.logger.warn(`Failed to send Discord booster notification: ${e.message}`);
+    }
 
     // Gửi WebSocket thông báo
     try {

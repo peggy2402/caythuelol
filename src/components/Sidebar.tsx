@@ -51,6 +51,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
   const [user, setUser] = useState<any>(null);
   const [showResignModal, setShowResignModal] = useState(false);
   const [jobsCount, setJobsCount] = useState<number>(0);
+  const [pendingBoostersCount, setPendingBoostersCount] = useState<number>(0);
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
     ops: true,
     finance: true,
@@ -129,6 +130,39 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
       window.removeEventListener('booster-jobs-updated', handleJobsUpdated);
       window.removeEventListener('focus', fetchJobsCount);
       clearInterval(interval);
+    };
+  }, [user?.role]);
+
+  // Lấy số lượng hồ sơ Booster đang chờ duyệt cho Admin / Staff
+  useEffect(() => {
+    if (user?.role !== 'ADMIN' && user?.role !== 'STAFF') return;
+
+    let isMounted = true;
+    const fetchPendingBoosters = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/admin/boosters?tab=applications', {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.applications) && isMounted) {
+            const count = data.applications.filter((a: any) => a.status === 'pending').length;
+            setPendingBoostersCount(count);
+          }
+        }
+      } catch {}
+    };
+
+    fetchPendingBoosters();
+
+    const interval = setInterval(fetchPendingBoosters, 25000);
+    window.addEventListener('focus', fetchPendingBoosters);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      window.removeEventListener('focus', fetchPendingBoosters);
     };
   }, [user?.role]);
 
@@ -320,9 +354,16 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               </div>
 
               {hasOps && (
-                <NavFolder folderKey="ops" title="Vận Hành & Đơn Hàng" icon={ClipboardList}>
+                <NavFolder folderKey="ops" title="Vận Hành & Đơn Hàng" icon={ClipboardList} badge={pendingBoostersCount > 0 ? pendingBoostersCount : undefined}>
                   {staffPerms.includes('orders') && <NavItem href="/admin/orders" icon={ClipboardList} label={t('manageOrders')} />}
-                  {staffPerms.includes('boosters') && <NavItem href="/admin/boosters" icon={ShieldAlert} label={t('manageBoosters')} />}
+                  {staffPerms.includes('boosters') && (
+                    <NavItem 
+                      href="/admin/boosters" 
+                      icon={ShieldAlert} 
+                      label={t('manageBoosters')} 
+                      badge={pendingBoostersCount > 0 ? pendingBoostersCount : undefined} 
+                    />
+                  )}
                   {staffPerms.includes('users') && <NavItem href="/admin/users" icon={Users} label={t('manageCustomers')} />}
                   {staffPerms.includes('disputes') && <NavItem href="/admin/disputes" icon={AlertTriangle} label="Quản lý Tranh chấp" />}
                 </NavFolder>
@@ -367,9 +408,14 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
             <NavItem href="/admin/dashboard" icon={LayoutDashboard} label={t('dashboard')} />
 
             {/* Folder 1: Vận hành & Đơn hàng */}
-            <NavFolder folderKey="ops" title="Vận Hành & Đơn Hàng" icon={ClipboardList}>
+            <NavFolder folderKey="ops" title="Vận Hành & Đơn Hàng" icon={ClipboardList} badge={pendingBoostersCount > 0 ? pendingBoostersCount : undefined}>
               <NavItem href="/admin/orders" icon={ClipboardList} label={t('manageOrders')} />
-              <NavItem href="/admin/boosters" icon={ShieldAlert} label={t('manageBoosters')} />
+              <NavItem 
+                href="/admin/boosters" 
+                icon={ShieldAlert} 
+                label={t('manageBoosters')} 
+                badge={pendingBoostersCount > 0 ? pendingBoostersCount : undefined} 
+              />
               <NavItem href="/admin/users" icon={Users} label={t('manageCustomers')} />
               <NavItem href="/admin/disputes" icon={AlertTriangle} label="Quản lý Tranh chấp" />
             </NavFolder>
