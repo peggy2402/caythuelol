@@ -561,9 +561,9 @@ export default function BoosterApplyPage() {
     });
   };
 
-  // QR Code Generation: Ưu tiên mã paymentCode duy nhất, fallback "BAPLY" + username viết liền
+  // QR Code Generation: Luôn đồng nhất cú pháp "BAPLY" + username viết liền không dấu
   const cleanUsernameTag = (currentUsername || phoneNumber || 'USER').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const transferContent = existingApp?.paymentCode || `BAPLY${cleanUsernameTag}`;
+  const transferContent = `BAPLY${cleanUsernameTag}`;
   const qrCodeUrl = `https://img.vietqr.io/image/${adminSettings.adminBank.bankName}-${adminSettings.adminBank.accountNumber}-compact2.png?amount=${adminSettings.depositConfig.depositAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(adminSettings.adminBank.accountHolder)}`;
 
   // Upload Handlers (Deferred Upload - Tải lên cục bộ 0ms, chỉ upload Cloudinary khi nộp đơn chính thức)
@@ -1128,48 +1128,48 @@ export default function BoosterApplyPage() {
                 </div>
               </div>
             ) : (
-              <div className="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-4">
+              <div className="p-5 sm:p-6 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-5">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
                     <AlertTriangle className="w-5 h-5" />
                   </div>
                   <div className="text-xs flex-1">
                     <div className="font-bold uppercase tracking-wider text-amber-300 text-sm">
-                      Chờ Thanh Toán Phí Kích Hoạt (50.000 đ)
+                      Hồ Sơ Chờ Thanh Toán Phí Kích Hoạt ({Number(existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ)
                     </div>
                     <div className="text-zinc-300 mt-1 leading-relaxed">
-                      Hồ sơ đã được ghi nhận. Để kích hoạt quy trình xét duyệt, vui lòng quét mã VietQR bên dưới hoặc chuyển khoản với nội dung <span className="font-mono font-bold text-white bg-black/40 px-2 py-0.5 rounded border border-amber-500/30">{existingApp.paymentCode || transferContent}</span>.
+                      Để kích hoạt xét duyệt hồ sơ, vui lòng quét mã VietQR bên dưới. Hệ thống sẽ tự động đối soát và kích hoạt đơn ngay khi nhận được tiền.
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl bg-zinc-950/80 border border-zinc-800">
-                  <div className="relative w-36 h-36 bg-white p-2 rounded-xl shrink-0 overflow-hidden shadow-lg flex items-center justify-center">
+                {/* Big Clean QR Box */}
+                <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
+                  <div className="relative w-56 h-56 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
                     <img
                       src={qrCodeUrl}
                       alt="VietQR Booster Fee"
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <div className="space-y-2 text-xs text-zinc-300 flex-1 w-full">
-                    <div className="flex justify-between py-1 border-b border-zinc-800">
-                      <span className="text-zinc-500">Ngân hàng:</span>
-                      <span className="font-bold text-white">{adminSettings.adminBank.bankName || 'MBBank'}</span>
+
+                  <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 w-full max-w-sm">
+                    <span className="text-zinc-400 text-xs font-semibold">Nội dung CK:</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-black text-amber-400 text-sm tracking-wider select-all">{transferContent}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(transferContent, 'content')}
+                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition-colors cursor-pointer"
+                        title="Sao chép nội dung"
+                      >
+                        {copiedField === 'content' ? <CheckCheck size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                      </button>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-zinc-800">
-                      <span className="text-zinc-500">Số tài khoản:</span>
-                      <span className="font-mono font-bold text-cyan-400">{adminSettings.adminBank.accountNumber}</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-zinc-800">
-                      <span className="text-zinc-500">Chủ tài khoản:</span>
-                      <span className="font-bold text-white uppercase">{adminSettings.adminBank.accountHolder}</span>
-                    </div>
-                    <div className="flex justify-between py-1 items-center">
-                      <span className="text-zinc-500">Nội dung CK:</span>
-                      <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                        {existingApp.paymentCode || transferContent}
-                      </span>
-                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-zinc-500 text-center font-mono">
+                    {adminSettings.adminBank.bankName || 'MBBank'} &bull; STK: <span className="text-zinc-300 font-bold">{adminSettings.adminBank.accountNumber}</span> &bull; {adminSettings.adminBank.accountHolder}
                   </div>
                 </div>
               </div>
@@ -2007,99 +2007,81 @@ export default function BoosterApplyPage() {
 
                     {/* Registration Fee Section (VietQR + Bill Upload nếu Admin bật) */}
                     {adminSettings.depositConfig.depositRequired ? (
-                      <div className="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-5 sm:p-6 space-y-4">
-                        <div className="flex items-start gap-3">
-                          <ShieldAlert className="text-amber-400 shrink-0 mt-0.5 w-5 h-5" />
-                          <div className="w-full">
-                            <h4 className="font-black text-amber-300 text-sm">Phí Kích Hoạt Quyền Booster (Booster Registration Fee)</h4>
-                            <p className="text-xs text-zinc-300 mt-1 mb-4 leading-relaxed">
-                              Để hoàn tất thủ tục xét duyệt và nâng cấp tài khoản từ Khách hàng lên Booster, hệ thống yêu cầu thanh toán khoản phí kích hoạt là <span className="text-white font-bold">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(adminSettings.depositConfig.depositAmount)}</span>. Sau khi chuyển khoản, vui lòng tải ảnh bill bên dưới để Admin duyệt hồ sơ.
-                            </p>
-                            
-                            <div className="flex flex-col md:flex-row gap-5 items-center bg-black/40 p-4 rounded-2xl border border-white/5">
-                              {/* QR Code */}
-                              <div className="bg-white p-2.5 rounded-2xl shrink-0 shadow-lg">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={qrCodeUrl} alt="QR Chuyển khoản" className="w-32 h-32 md:w-36 md:h-36 object-contain" />
-                              </div>
+                      <div className="bg-amber-950/20 border border-amber-500/30 rounded-3xl p-5 sm:p-7 space-y-5">
+                        <div className="text-center space-y-1.5">
+                          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black uppercase tracking-wider">
+                            <ShieldAlert className="w-4 h-4 text-amber-400" />
+                            Phí Kích Hoạt Quyền Booster
+                          </div>
+                          <h4 className="font-black text-white text-lg sm:text-xl">
+                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(adminSettings.depositConfig.depositAmount)}
+                          </h4>
+                          <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
+                            Quét mã VietQR bên dưới để thanh toán phí kích hoạt. Hệ thống SePay sẽ tự động đối soát giao dịch và chuyển hồ sơ sang hàng chờ xét duyệt.
+                          </p>
+                        </div>
 
-                              {/* Bank Info */}
-                              <div className="flex-1 space-y-2 w-full text-xs">
-                                <div className="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800/80 space-y-2">
-                                  <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                                    <span className="text-zinc-500">Ngân hàng:</span>
-                                    <span className="font-bold text-white">{adminSettings.adminBank.bankName}</span>
-                                  </div>
-                                  <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                                    <span className="text-zinc-500">Số tài khoản:</span>
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-mono font-bold text-white tracking-wider">{adminSettings.adminBank.accountNumber}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCopy(adminSettings.adminBank.accountNumber, 'accNum')}
-                                        className="text-cyan-400 hover:text-cyan-300 cursor-pointer"
-                                      >
-                                        {copiedField === 'accNum' ? <CheckCheck size={14} /> : <Copy size={14} />}
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                                    <span className="text-zinc-500">Chủ tài khoản:</span>
-                                    <span className="font-bold text-white uppercase">{adminSettings.adminBank.accountHolder}</span>
-                                  </div>
-                                  <div className="flex justify-between items-center pt-0.5">
-                                    <span className="text-zinc-500">Nội dung CK:</span>
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded select-all">{transferContent}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCopy(transferContent, 'content')}
-                                        className="text-amber-400 hover:text-amber-300 cursor-pointer"
-                                      >
-                                        {copiedField === 'content' ? <CheckCheck size={14} /> : <Copy size={14} />}
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
+                        {/* Centered Large QR Code Box */}
+                        <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
+                          <div className="relative w-56 h-56 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.2)] border-2 border-amber-500/30 flex items-center justify-center">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={qrCodeUrl} alt="QR Chuyển khoản" className="w-full h-full object-contain" />
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 w-full max-w-sm">
+                            <span className="text-zinc-400 text-xs font-semibold">Nội dung CK:</span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-black text-amber-400 text-sm tracking-wider select-all">{transferContent}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(transferContent, 'content')}
+                                className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition-colors cursor-pointer"
+                                title="Sao chép nội dung"
+                              >
+                                {copiedField === 'content' ? <CheckCheck size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                              </button>
                             </div>
+                          </div>
 
-                            {/* Upload Bill */}
-                            <div className="mt-4 pt-4 border-t border-amber-500/20">
-                              <Label className="text-xs font-bold text-zinc-300 mb-2 block">
-                                Tải lên ảnh Bill chuyển khoản phí đăng ký thành công <span className="text-red-500 font-bold">*</span>
-                              </Label>
-                              <div className="flex items-center gap-3">
-                                <div className="relative group flex-1">
-                                  <input 
-                                    type="file" 
-                                    accept="image/*" 
-                                    onChange={handleBillUpload}
-                                    disabled={isUploadingBill}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 disabled:cursor-not-allowed"
-                                  />
-                                  <div className={cn(
-                                    "border border-dashed rounded-xl p-3 flex items-center justify-center gap-2 transition-all",
-                                    (billImagePreview || billImageUrl) ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-zinc-800 bg-zinc-950 hover:bg-zinc-900'
-                                  )}>
-                                    {(billImagePreview || billImageUrl) ? (
-                                      <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold">
-                                        <CheckCircle2 className="w-4 h-4" />
-                                        <span>Đã chọn ảnh Bill chuyển khoản</span>
-                                      </div>
-                                    ) : (
-                                      <span className="text-xs text-zinc-400">Nhấn để tải lên ảnh Bill chuyển khoản...</span>
-                                    )}
+                          <div className="text-[11px] text-zinc-500 text-center font-mono">
+                            {adminSettings.adminBank.bankName || 'MBBank'} &bull; STK: <span className="text-zinc-300 font-bold">{adminSettings.adminBank.accountNumber}</span> &bull; {adminSettings.adminBank.accountHolder}
+                          </div>
+                        </div>
+
+                        {/* Upload Bill */}
+                        <div className="pt-2">
+                          <Label className="text-xs font-bold text-zinc-300 mb-2 block">
+                            Tải lên ảnh Bill chuyển khoản <span className="text-zinc-500 font-normal">(Tùy chọn nếu muốn đối soát nhanh)</span>
+                          </Label>
+                          <div className="flex items-center gap-3">
+                            <div className="relative group flex-1">
+                              <input 
+                                type="file" 
+                                accept="image/*" 
+                                onChange={handleBillUpload}
+                                disabled={isUploadingBill}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 disabled:cursor-not-allowed"
+                              />
+                              <div className={cn(
+                                "border border-dashed rounded-xl p-3 flex items-center justify-center gap-2 transition-all",
+                                (billImagePreview || billImageUrl) ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-zinc-800 bg-zinc-950 hover:bg-zinc-900'
+                              )}>
+                                {(billImagePreview || billImageUrl) ? (
+                                  <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-bold">
+                                    <CheckCircle2 className="w-4 h-4" />
+                                    <span>Đã chọn ảnh Bill chuyển khoản</span>
                                   </div>
-                                </div>
-                                {(billImagePreview || billImageUrl) && (
-                                  <a href={billImagePreview || billImageUrl || '#'} target="_blank" rel="noreferrer" className="shrink-0 w-11 h-11 rounded-xl border border-zinc-800 overflow-hidden block">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={billImagePreview || billImageUrl} alt="Bill" className="w-full h-full object-cover" />
-                                  </a>
+                                ) : (
+                                  <span className="text-xs text-zinc-400">Nhấn để tải lên ảnh Bill chuyển khoản...</span>
                                 )}
                               </div>
                             </div>
+                            {(billImagePreview || billImageUrl) && (
+                              <a href={billImagePreview || billImageUrl || '#'} target="_blank" rel="noreferrer" className="shrink-0 w-11 h-11 rounded-xl border border-zinc-800 overflow-hidden block">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={billImagePreview || billImageUrl} alt="Bill" className="w-full h-full object-cover" />
+                              </a>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2118,23 +2100,23 @@ export default function BoosterApplyPage() {
                 )}
               </AnimatePresence>
 
-              {/* Navigation Buttons */}
-              <div className="flex justify-between items-center mt-10 pt-6 border-t border-zinc-800/80">
+              {/* Navigation Buttons: Responsive column-reverse on mobile, row on desktop */}
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 mt-8 pt-6 border-t border-zinc-800/80">
                 {step > 1 ? (
                   <Button 
                     type="button" 
                     onClick={prevStep} 
-                    className="border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs h-11 px-5 rounded-xl transition-all cursor-pointer"
+                    className="w-full sm:w-auto border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs h-12 px-6 rounded-xl transition-all cursor-pointer"
                   >
                     <ChevronLeft className="mr-1.5 h-4 w-4" /> Quay Lại
                   </Button>
-                ) : <div />}
+                ) : <div className="hidden sm:block" />}
 
                 {step < 3 ? (
                   <Button 
                     type="button" 
                     onClick={nextStep} 
-                    className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs h-11 px-6 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.02] cursor-pointer"
+                    className="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs h-12 px-8 rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.01] cursor-pointer"
                   >
                     <span>Tiếp Theo Bước {step + 1}</span>
                     <ChevronRight className="ml-1.5 h-4 w-4" />
@@ -2144,7 +2126,7 @@ export default function BoosterApplyPage() {
                     type="button" 
                     onClick={() => handleSubmit(onSubmit)()}
                     disabled={isSubmitting}
-                    className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-black text-xs h-12 px-8 rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+                    className="w-full sm:w-auto bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-black text-xs sm:text-sm h-12 px-8 rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.01] cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>

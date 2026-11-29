@@ -1631,13 +1631,10 @@ export class BoostersService {
     };
   }
 
-  private generatePaymentCode(): string {
-    const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-    let code = 'BAPLY';
-    for (let i = 0; i < 6; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return code;
+  private async getPaymentCodeForUser(userId: string): Promise<string> {
+    const user = await this.userModel.findById(userId);
+    const cleanUsername = (user?.username || 'BOOSTER').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    return `BAPLY${cleanUsername}`;
   }
 
   async getMyApplication(userId: string) {
@@ -1645,21 +1642,29 @@ export class BoostersService {
       .findOne({ userId })
       .sort({ createdAt: -1 });
 
-    if (application && !application.paymentCode) {
-      application.paymentCode = this.generatePaymentCode();
+    const expectedPaymentCode = await this.getPaymentCodeForUser(userId);
+
+    if (application && application.paymentCode !== expectedPaymentCode) {
+      application.paymentCode = expectedPaymentCode;
       await application.save();
     }
 
     return { 
       success: true, 
-      application: application ? application.toObject() : null 
+      application: application ? application.toObject() : null,
+      paymentCode: expectedPaymentCode,
     };
   }
 
   async getPaymentStatus(userId: string) {
     const app = await this.boosterAppModel.findOne({ userId });
+    const expectedPaymentCode = await this.getPaymentCodeForUser(userId);
     if (!app) {
-      return { success: false, message: 'Chưa có hồ sơ ứng tuyển' };
+      return { 
+        success: false, 
+        message: 'Chưa có hồ sơ ứng tuyển',
+        paymentCode: expectedPaymentCode,
+      };
     }
 
     const isPaid = app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
@@ -1669,7 +1674,7 @@ export class BoostersService {
       paymentStatus: app.paymentStatus || (isPaid ? 'PAID' : 'UNPAID'),
       applicationStatus: app.applicationStatus || (isPaid ? 'PENDING_REVIEW' : 'PENDING_PAYMENT'),
       status: app.status,
-      paymentCode: app.paymentCode,
+      paymentCode: app.paymentCode || expectedPaymentCode,
       paidAmount: app.paidAmount || (isPaid ? (app.depositAmount || 50000) : 0),
       requiredAmount: app.depositAmount || 50000,
       paidAt: app.paidAt,
@@ -1678,6 +1683,7 @@ export class BoostersService {
   }
 
   async apply(userId: string, body: any) {
+    const paymentCode = await this.getPaymentCodeForUser(userId);
     let existing = await this.boosterAppModel.findOne({ userId });
     if (existing) {
       if (existing.status === 'approved') {
@@ -1720,10 +1726,7 @@ export class BoostersService {
         existing.expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 giờ
       }
 
-      if (!existing.paymentCode) {
-        existing.paymentCode = this.generatePaymentCode();
-      }
-
+      existing.paymentCode = paymentCode;
       existing.note = (existing.note ? existing.note + '\n' : '') + `[${new Date().toLocaleDateString('vi-VN')}] Ứng viên nộp/cập nhật lại hồ sơ.`;
       await existing.save();
 
@@ -1741,7 +1744,6 @@ export class BoostersService {
     }
 
     // Tạo mới hồ sơ
-    const paymentCode = this.generatePaymentCode();
     const application = new this.boosterAppModel({
       userId,
       fullName: body.fullName,
