@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
 import { FaDiscord, FaFacebookMessenger, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
-import { SiZalo } from 'react-icons/si';
+import ZaloIcon from '@/components/icons/ZaloIcon';
 
 export default function EsportsFooter() {
   const currentYear = new Date().getFullYear();
@@ -60,7 +60,7 @@ export default function EsportsFooter() {
                 title="Zalo Hotline: 0862.587.229"
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#0068FF] hover:text-white hover:border-[#0068FF] transition-all shadow-md group"
               >
-                <SiZalo size={17} />
+                <ZaloIcon size={19} />
               </a>
               <a
                 href="https://discord.gg/leorank"

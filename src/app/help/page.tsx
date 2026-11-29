@@ -6,7 +6,7 @@ import { Search, ChevronDown, BookOpen, Shield, CreditCard, Gamepad2, Award, Hea
 import BackButton from '@/components/BackButton';
 import Link from 'next/link';
 import { FaDiscord, FaFacebookMessenger } from 'react-icons/fa';
-import { SiZalo } from 'react-icons/si';
+import ZaloIcon from '@/components/icons/ZaloIcon';
 
 const FAQ_CATEGORIES = [
   {
@@ -258,9 +258,9 @@ export default function HelpCenterPage() {
               href="https://zalo.me/0862587229"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-[#0068FF] hover:bg-[#0058DB] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md"
+              className="px-4 py-2.5 rounded-xl bg-[#0068FF] hover:bg-[#0058DB] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md group"
             >
-              <SiZalo size={16} /> Zalo Hỗ Trợ
+              <ZaloIcon size={16} /> <span>Zalo Hỗ Trợ</span>
             </a>
             <a
               href="https://m.me/leorank.site"
