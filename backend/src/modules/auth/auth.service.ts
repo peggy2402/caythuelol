@@ -42,9 +42,9 @@ export class AuthService {
     const cleanUsername = username.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    const usernameRegex = /^[a-zA-Z0-9_\-\.]+$/;
+    const usernameRegex = /^[a-zA-Z0-9]+$/;
     if (!usernameRegex.test(cleanUsername)) {
-      throw new BadRequestException('Tên đăng nhập không được chứa khoảng trắng hoặc ký tự đặc biệt');
+      throw new BadRequestException('Tên đăng nhập chỉ được chứa chữ cái và số (không dấu, không khoảng trắng, không ký tự đặc biệt)');
     }
 
     const t1 = Date.now();

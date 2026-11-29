@@ -76,10 +76,10 @@ export default function RegisterPage() {
       setLoading(false);
       return;
     }
-    // Regex: Chỉ cho phép chữ cái, số và dấu gạch dưới
-    const usernameRegex = /^[a-zA-Z0-9_]+$/;
+    // Regex: Chỉ cho phép chữ cái và số (không khoảng trắng, không ký tự đặc biệt)
+    const usernameRegex = /^[a-zA-Z0-9]+$/;
     if (!usernameRegex.test(formData.username)) {
-      setError(t('usernameInvalid'));
+      setError('Tên đăng nhập chỉ được chứa chữ cái và số (không khoảng trắng, không ký tự đặc biệt)');
       setLoading(false);
       return;
     }

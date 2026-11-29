@@ -131,21 +131,6 @@ export class BoostersController {
     return this.boostersService.getStats(user.userId);
   }
 
-  @Public()
-  @Get(':id')
-  @ApiOperation({ summary: 'Get booster profile by ID or username' })
-  async getBoosterById(@Param('id') id: string): Promise<any> {
-    return this.boostersService.getBoosterById(id);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @Post('become-booster')
-  @ApiOperation({ summary: 'Register and upgrade role to BOOSTER' })
-  async becomeBooster(@ReqUser() user: any, @Body() body: any) {
-    return this.boostersService.becomeBooster(user.userId, body);
-  }
-
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Get('my-application')
@@ -160,6 +145,21 @@ export class BoostersController {
   @ApiOperation({ summary: 'Submit booster application' })
   async apply(@ReqUser() user: any, @Body() body: any) {
     return this.boostersService.apply(user.userId, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('become-booster')
+  @ApiOperation({ summary: 'Register and upgrade role to BOOSTER' })
+  async becomeBooster(@ReqUser() user: any, @Body() body: any) {
+    return this.boostersService.becomeBooster(user.userId, body);
+  }
+
+  @Public()
+  @Get(':id')
+  @ApiOperation({ summary: 'Get booster profile by ID or username' })
+  async getBoosterById(@Param('id') id: string): Promise<any> {
+    return this.boostersService.getBoosterById(id);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

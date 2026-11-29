@@ -277,8 +277,9 @@ export class WebhooksService {
 
       const rawContent = data.content || data.transferContent || data.description || '';
 
-      // 3.5. Kiểm tra giao dịch nộp phí kích hoạt quyền Booster: "BOOSTERAPPLY <username>"
-      const boosterMatch = rawContent.match(/BOOSTERAPPLY\s+([A-Za-z0-9_.-]+)/i);
+      // 3.5. Kiểm tra giao dịch nộp phí kích hoạt quyền Booster: "BAPLY <username>" hoặc "BOOSTERAPPLY <username>"
+      const boosterMatch = rawContent.match(/(?:BAPLY|BOOSTERAPPLY)\s*([A-Za-z0-9_-]+)/i)
+        || (data.code ? data.code.match(/^(?:BAPLY|BOOSTERAPPLY)\s*([A-Za-z0-9_-]+)$/i) : null);
       if (boosterMatch) {
         const usernameCandidate = boosterMatch[1].trim();
         const boosterFeeResult = await this.handleBoosterRegistrationFee(
@@ -705,6 +706,43 @@ export class WebhooksService {
       const appByPhone = await this.boosterAppModel.findOne({ phoneNumber: cleanCandidate });
       if (appByPhone && appByPhone.userId) {
         user = await this.userModel.findById(appByPhone.userId);
+      }
+    }
+
+    if (!user) {
+      // Chuẩn hóa loại bỏ khoảng trắng và ký tự đặc biệt (ngân hàng thường bỏ ký tự gạch dưới "_" như "booster_sofm" -> "BOOSTERSOFM")
+      const normCandidate = cleanCandidate.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      if (normCandidate.length >= 3) {
+        // 1. Regex cho phép tùy chọn ký tự _, -, . giữa các ký tự
+        const fuzzyPattern = normCandidate.split('').map(c => this.escapeRegex(c)).join('[_.-]*');
+        user = await this.userModel.findOne({
+          username: new RegExp(`^${fuzzyPattern}$`, 'i'),
+        });
+
+        // 2. Tra cứu thêm trong danh sách hồ sơ Booster đang chờ xử lý
+        if (!user) {
+          const candidateApps = await this.boosterAppModel.find({
+            depositStatus: { $ne: 'paid' },
+          }).sort({ updatedAt: -1 }).limit(50);
+
+          for (const app of candidateApps) {
+            const appUser = app.userId ? await this.userModel.findById(app.userId) : null;
+            if (appUser) {
+              const normUser = appUser.username.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+              if (normUser === normCandidate) {
+                user = appUser;
+                break;
+              }
+            }
+            const normPhone = (app.phoneNumber || '').replace(/[^0-9]/g, '');
+            if (normPhone && normCandidate.includes(normPhone)) {
+              if (app.userId) {
+                user = await this.userModel.findById(app.userId);
+                break;
+              }
+            }
+          }
+        }
       }
     }
 

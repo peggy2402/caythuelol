@@ -204,6 +204,8 @@ export default function BoosterApplyPage() {
   // Existing Booster Application
   const [existingApp, setExistingApp] = useState<any | null>(null);
   const [loadingExistingApp, setLoadingExistingApp] = useState(true);
+  const [token, setToken] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [currentUsername, setCurrentUsername] = useState('');
   const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
 
@@ -252,13 +254,15 @@ export default function BoosterApplyPage() {
 
   // Fetch Existing Booster Application (nếu người dùng đã từng nộp)
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
+    const userToken = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    setToken(userToken);
+    setAuthChecked(true);
+    if (!userToken) {
       setLoadingExistingApp(false);
       return;
     }
     fetch('/api/boosters/my-application', {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${userToken}` },
     })
       .then((res) => res.json())
       .then((data) => {
@@ -316,7 +320,7 @@ export default function BoosterApplyPage() {
     checkUserRole();
   }, []);
 
-  // Khôi phục bản nháp từ localStorage (nếu có)
+  // Khôi phục bản nháp từ localStorage hoặc hồ sơ bị từ chối
   useEffect(() => {
     if (loadingExistingApp || (existingApp && existingApp.status === 'pending')) return;
     try {
@@ -340,7 +344,25 @@ export default function BoosterApplyPage() {
           if (parsed.agreements) setAgreements(parsed.agreements);
           if (parsed.signatureDataUrl) setSignatureDataUrl(parsed.signatureDataUrl);
           setHasRestoredDraft(true);
+          return;
         }
+      }
+
+      // Nếu hồ sơ trước đó bị từ chối và chưa có bản nháp mới, tự động điền thông tin cũ để người dùng chỉnh sửa
+      if (existingApp && existingApp.status === 'rejected') {
+        if (existingApp.fullName) setValue('fullName', existingApp.fullName);
+        if (existingApp.phoneNumber) setValue('phoneNumber', existingApp.phoneNumber);
+        if (existingApp.facebookUrl) setValue('facebookUrl', existingApp.facebookUrl);
+        if (existingApp.discordTag) setValue('discordTag', existingApp.discordTag);
+        if (existingApp.primaryGame) setValue('primaryGame', existingApp.primaryGame);
+        if (existingApp.customGameName) setValue('customGameName', existingApp.customGameName);
+        if (existingApp.currentRank) setValue('currentRank', existingApp.currentRank);
+        if (existingApp.highestRank) setValue('highestRank', existingApp.highestRank);
+        if (existingApp.opggLink) setValue('opggLink', existingApp.opggLink);
+        if (existingApp.bankName) setValue('bankName', existingApp.bankName);
+        if (existingApp.bankAccountNumber) setValue('bankAccountNumber', existingApp.bankAccountNumber);
+        if (existingApp.bankAccountName) setValue('bankAccountName', existingApp.bankAccountName);
+        if (existingApp.agreementSigned_name) setValue('agreementSigned_name', existingApp.agreementSigned_name);
       }
     } catch (e) {
       console.warn("Failed to restore draft from localStorage", e);
@@ -495,8 +517,9 @@ export default function BoosterApplyPage() {
     setAgreements(newState);
   };
 
-  // QR Code Generation
-  const transferContent = `BOOSTERAPPLY ${currentUsername || phoneNumber || 'USER'}`.toUpperCase();
+  // QR Code Generation: Cú pháp chuẩn hóa "BAPLY" + username viết liền (chỉ lấy chữ và số)
+  const cleanUsernameTag = (currentUsername || phoneNumber || 'USER').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const transferContent = `BAPLY${cleanUsernameTag}`;
   const qrCodeUrl = `https://img.vietqr.io/image/${adminSettings.adminBank.bankName}-${adminSettings.adminBank.accountNumber}-compact2.png?amount=${adminSettings.depositConfig.depositAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(adminSettings.adminBank.accountHolder)}`;
 
   // Upload Handlers (Deferred Upload - Tải lên cục bộ 0ms, chỉ upload Cloudinary khi nộp đơn chính thức)
@@ -846,6 +869,59 @@ export default function BoosterApplyPage() {
     setShowResignModal(false);
   };
 
+  // State: Đang tải thông tin hồ sơ
+  if (loadingExistingApp) {
+    return (
+      <div className="min-h-screen bg-[#050608] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
+        <Navbar />
+        <div className="fixed inset-0 bg-gradient-to-b from-cyan-600/10 via-transparent to-transparent pointer-events-none" />
+        <div className="text-center space-y-4 relative z-10">
+          <Loader2 className="w-10 h-10 animate-spin text-cyan-400 mx-auto" />
+          <p className="text-xs uppercase tracking-wider text-zinc-400 font-bold">Đang kiểm tra hồ sơ ứng tuyển...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // State: Yêu cầu đăng nhập tài khoản trước khi nộp hoặc theo dõi hồ sơ
+  if (authChecked && !token) {
+    return (
+      <div className="min-h-screen bg-[#050608] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
+        <Navbar />
+        <div className="fixed inset-0 bg-gradient-to-b from-amber-600/10 via-transparent to-transparent pointer-events-none" />
+        <Card className="border-amber-500/30 bg-zinc-900/90 backdrop-blur-2xl max-w-md w-full relative z-10 rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+          <div className="mx-auto w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center border border-amber-500/30 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
+            <Lock className="w-8 h-8 text-amber-400" />
+          </div>
+          <div>
+            <span className="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-black uppercase tracking-wider mb-2">
+              XÁC THỰC TÀI KHOẢN
+            </span>
+            <h2 className="text-2xl font-black text-white">Yêu Cầu Đăng Nhập</h2>
+            <p className="text-zinc-400 text-xs sm:text-sm mt-2 leading-relaxed">
+              Bạn cần đăng nhập tài khoản LeoRank để nộp hồ sơ ứng tuyển Booster hoặc theo dõi tiến độ xét duyệt hợp đồng của bạn.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <Button
+              onClick={() => router.push('/login?redirect=/boosters/apply')}
+              className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black h-12 rounded-xl shadow-lg shadow-cyan-500/25 transition-all hover:scale-[1.02]"
+            >
+              Đăng Nhập Ngay
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => router.push('/register')}
+              className="w-full border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white h-11 rounded-xl"
+            >
+              Chưa có tài khoản? Đăng ký
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   // State: Already Booster
   if (isAlreadyBooster) {
     return (
@@ -1174,6 +1250,22 @@ export default function BoosterApplyPage() {
             <p className="text-zinc-400 max-w-2xl mx-auto text-xs sm:text-sm leading-relaxed mb-6">
               Kiếm thu nhập <b className="text-cyan-300 font-bold">20.000.000đ – 50.000.000đ+/tháng</b> từ đam mê và kỹ năng của bạn. Hợp đồng pháp lý minh bạch, chia sẻ doanh thu tới 85% và rút tiền tức thì 24/7.
             </p>
+
+            {/* Notification if previous application was rejected */}
+            {existingApp && existingApp.status === 'rejected' && (
+              <div className="max-w-2xl mx-auto mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-left flex items-start gap-3 backdrop-blur-md">
+                <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <div className="text-xs">
+                  <div className="font-bold text-red-400 uppercase tracking-wider">Hồ Sơ Trước Đó Đã Bị Từ Chối</div>
+                  <div className="text-zinc-300 mt-1">
+                    Lý do: <span className="font-bold text-white">{existingApp.adminRejectionReason || existingApp.note || 'Không đáp ứng yêu cầu thẩm định.'}</span>
+                  </div>
+                  <div className="text-zinc-400 mt-1">
+                    Bạn có thể cập nhật lại thông tin bên dưới và nộp lại hồ sơ để Ban Quản Trị xem xét lại.
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Notification if draft was restored */}
             {hasRestoredDraft && (
