@@ -371,7 +371,7 @@ export default function BoosterApplyPage() {
           if (parsed.bankAccountNumber) setValue('bankAccountNumber', parsed.bankAccountNumber);
           if (parsed.bankAccountName) setValue('bankAccountName', parsed.bankAccountName);
           if (parsed.agreementSigned_name) setValue('agreementSigned_name', parsed.agreementSigned_name);
-          if (parsed.agreements) setAgreements(parsed.agreements);
+          setAgreements(DEFAULT_AGREEMENTS);
           if (parsed.signatureDataUrl) setSignatureDataUrl(parsed.signatureDataUrl);
           setHasRestoredDraft(true);
           return;
@@ -419,7 +419,7 @@ export default function BoosterApplyPage() {
           bankAccountNumber: formValues.bankAccountNumber,
           bankAccountName: formValues.bankAccountName,
           agreementSigned_name: formValues.agreementSigned_name,
-          agreements,
+          agreements: DEFAULT_AGREEMENTS,
           signatureDataUrl,
           updatedAt: Date.now(),
         };
@@ -457,7 +457,8 @@ export default function BoosterApplyPage() {
     { id: 3, title: 'Kích hoạt & Nộp đơn', subtitle: 'Xác thực thanh toán & Nộp hồ sơ' },
   ];
 
-  const allAgreementsChecked = COMMITMENTS.every(c => agreements[c.id]);
+  // 6 Cam kết nghề nghiệp là điều khoản tiên quyết bắt buộc 100% đối với toàn bộ Booster
+  const allAgreementsChecked = true;
   const isNameMatch = signature && fullName && signature.trim().toLowerCase() === fullName.trim().toLowerCase();
   const isSignatureValid = isNameMatch && (Boolean(signatureDataUrl) || !isCanvasEmpty());
 
@@ -491,12 +492,6 @@ export default function BoosterApplyPage() {
       }
     }
     if (step === 2) {
-      if (!allAgreementsChecked) {
-        toast.error("Chưa hoàn tất cam kết", {
-          description: "Vui lòng gạt bật toàn bộ 6 cam kết nghề nghiệp để tiếp tục."
-        });
-        return;
-      }
       if (!isNameMatch) {
         toast.error("Họ tên đối chiếu chưa khớp", {
           description: `Vui lòng nhập chính xác họ tên đối chiếu khớp với: ${fullName}`
@@ -662,10 +657,6 @@ export default function BoosterApplyPage() {
 
   // Preview bản khai trực tiếp tại Client bằng Blob URL (0 Cloudinary cost, không upload nháp)
   const handlePreviewContract = async () => {
-    if (!allAgreementsChecked) {
-      toast.error("Vui lòng gạt bật toàn bộ cam kết nghề nghiệp để xem trước hợp đồng.");
-      return;
-    }
     if (!isNameMatch) {
       toast.error("Họ tên đối chiếu chưa khớp với họ tên khai báo ở Bước 1.");
       return;
