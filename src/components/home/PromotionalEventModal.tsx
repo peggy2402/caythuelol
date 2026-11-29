@@ -97,6 +97,7 @@ export default function PromotionalEventModal() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dontShowToday, setDontShowToday] = useState(false);
   const [selectedDetailEvent, setSelectedDetailEvent] = useState<PromoEvent | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     // Kiểm tra xem người dùng đã chọn "Không hiện lại hôm nay" chưa
@@ -111,6 +112,17 @@ export default function PromotionalEventModal() {
       return () => clearTimeout(timer);
     }
   }, []);
+
+  // Tự động chuyển slide sau mỗi 4.5 giây (Tự động dừng khi di chuột vào hoặc mở xem thể lệ)
+  useEffect(() => {
+    if (!isOpen || isPaused || selectedDetailEvent) return;
+
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % PROMO_EVENTS.length);
+    }, 4500);
+
+    return () => clearInterval(interval);
+  }, [isOpen, isPaused, selectedDetailEvent]);
 
   const handleClose = () => {
     if (dontShowToday) {
@@ -132,14 +144,26 @@ export default function PromotionalEventModal() {
   const currentEvent = PROMO_EVENTS[currentIndex];
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
+    <div 
+      onClick={(e) => {
+        // Bấm ra ngoài khoảng trống overlay sẽ đóng modal nhẹ nhàng
+        if (e.target === e.currentTarget) {
+          handleClose();
+        }
+      }}
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/45 backdrop-blur-[3px] overflow-y-auto transition-all"
+    >
       {/* Outer Card Animation */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.88, y: 30 }}
+        initial={{ opacity: 0, scale: 0.9, y: 25 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.88, y: 30 }}
+        exit={{ opacity: 0, scale: 0.9, y: 25 }}
         transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-        className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl border border-cyan-500/30 bg-[#0a0d14] shadow-[0_0_60px_rgba(6,182,212,0.25)] overflow-hidden my-auto"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => setIsPaused(false)}
+        className="relative w-full max-w-4xl rounded-2xl sm:rounded-3xl border border-cyan-500/40 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
       >
         {/* Top Border Glow Line */}
         <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent z-30" />
@@ -155,13 +179,21 @@ export default function PromotionalEventModal() {
 
         {/* Khối Banner Hero Chính kiểu AIC 2026 Liên Quân */}
         <div className="relative min-h-[320px] sm:min-h-[380px] md:min-h-[420px] flex flex-col justify-end p-5 sm:p-8 md:p-10 overflow-hidden">
-          {/* Background Image với hiệu ứng Dark Overlay sâu */}
-          <div 
-            className="absolute inset-0 bg-cover bg-center transition-all duration-700 scale-105"
-            style={{ backgroundImage: `url(${currentEvent.bannerImage})` }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d14] via-[#0a0d14]/75 to-transparent z-10" />
-          <div className={`absolute inset-0 bg-gradient-to-r ${currentEvent.bgGradient} opacity-60 mix-blend-color-dodge z-10`} />
+          {/* Animated Background Image với chuyển cảnh mượt */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentEvent.id}
+              initial={{ opacity: 0, scale: 1.08 }}
+              animate={{ opacity: 1, scale: 1.02 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.6 }}
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${currentEvent.bannerImage})` }}
+            />
+          </AnimatePresence>
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d14] via-[#0a0d14]/75 to-transparent z-10 pointer-events-none" />
+          <div className={`absolute inset-0 bg-gradient-to-r ${currentEvent.bgGradient} opacity-60 mix-blend-color-dodge z-10 pointer-events-none`} />
 
           {/* Decorative Gaming Sparks / Neon Rings */}
           <div className="absolute top-4 left-5 z-20 flex items-center gap-2">
@@ -175,52 +207,61 @@ export default function PromotionalEventModal() {
             </span>
           </div>
 
-          {/* Tiêu đề Sự Kiện 3D Neon AIC Style */}
-          <div className="relative z-20 max-w-2xl mt-8">
-            <div className="inline-block px-3 py-0.5 rounded text-[11px] sm:text-xs font-extrabold tracking-wider text-amber-400 bg-amber-950/60 border border-amber-500/40 uppercase mb-2">
-              {currentEvent.badge}
-            </div>
-
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
-              {currentEvent.title}
-            </h2>
-
-            <p className="mt-2 text-xs sm:text-sm md:text-base text-zinc-300 font-medium line-clamp-2 drop-shadow">
-              {currentEvent.description}
-            </p>
-
-            {/* Dải Thời Gian & Tag Giảm Giá Lớn */}
-            <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
-              <div className="px-3.5 py-1.5 rounded-lg bg-black/60 border border-cyan-500/40 text-cyan-300 text-xs sm:text-sm font-bold tracking-wider">
-                ƯU ĐÃI: <span className="text-white">{currentEvent.timeRange}</span>
+          {/* Tiêu đề Sự Kiện 3D Neon AIC Style với Animation chuyển slide */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentEvent.id}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="relative z-20 max-w-2xl mt-8"
+            >
+              <div className="inline-block px-3 py-0.5 rounded text-[11px] sm:text-xs font-extrabold tracking-wider text-amber-400 bg-amber-950/60 border border-amber-500/40 uppercase mb-2">
+                {currentEvent.badge}
               </div>
-              <div className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase">
-                {currentEvent.discountHighlight}
+
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+                {currentEvent.title}
+              </h2>
+
+              <p className="mt-2 text-xs sm:text-sm md:text-base text-zinc-300 font-medium line-clamp-2 drop-shadow">
+                {currentEvent.description}
+              </p>
+
+              {/* Dải Thời Gian & Tag Giảm Giá Lớn */}
+              <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
+                <div className="px-3.5 py-1.5 rounded-lg bg-black/60 border border-cyan-500/40 text-cyan-300 text-xs sm:text-sm font-bold tracking-wider">
+                  ƯU ĐÃI: <span className="text-white">{currentEvent.timeRange}</span>
+                </div>
+                <div className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold uppercase">
+                  {currentEvent.discountHighlight}
+                </div>
               </div>
-            </div>
 
-            {/* Hàng Nút Hành Động (CTA Gaming Button Phao Lăng / Pha Lê) */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {/* Nút Kim Cương AIC Gaming Button */}
-              <Link
-                href={currentEvent.ctaLink}
-                onClick={handleClose}
-                className="relative group inline-flex items-center justify-center gap-2 px-6 sm:px-9 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_25px_rgba(6,182,212,0.6)] hover:shadow-[0_0_35px_rgba(6,182,212,0.9)] hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40"
-              >
-                <span>{currentEvent.ctaText}</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </Link>
+              {/* Hàng Nút Hành Động (CTA Gaming Button Phao Lăng / Pha Lê) */}
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                {/* Nút Kim Cương AIC Gaming Button */}
+                <Link
+                  href={currentEvent.ctaLink}
+                  onClick={handleClose}
+                  className="relative group inline-flex items-center justify-center gap-2 px-6 sm:px-9 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_25px_rgba(6,182,212,0.6)] hover:shadow-[0_0_35px_rgba(6,182,212,0.9)] hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40"
+                >
+                  <span>{currentEvent.ctaText}</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
 
-              {/* Nút Xem Thể Lệ Chi Tiết */}
-              <button
-                type="button"
-                onClick={() => setSelectedDetailEvent(currentEvent)}
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 transition-all cursor-pointer"
-              >
-                <span>Xem thể lệ chi tiết</span>
-              </button>
-            </div>
-          </div>
+                {/* Nút Xem Thể Lệ Chi Tiết */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedDetailEvent(currentEvent)}
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 transition-all cursor-pointer"
+                >
+                  <span>Xem thể lệ chi tiết</span>
+                </button>
+              </div>
+            </motion.div>
+          </AnimatePresence>
 
           {/* Nút Điều Hướng Trái / Phải dạng mũi tên nổi */}
           <button
@@ -239,12 +280,12 @@ export default function PromotionalEventModal() {
           </button>
         </div>
 
-        {/* Khối 4 Thumbnails Sự Kiện Dưới (Di Chuột Khối Nào Khối Đó Nổi Lên Trước) */}
+        {/* Khối 4 Thumbnails Sự Kiện Dưới (Di Chuột Khối Nào Khối Đó Nổi Lên Trước + Thanh tiến độ Autoplay) */}
         <div className="bg-[#0e121b] border-t border-zinc-800/80 p-3 sm:p-5">
           <div className="flex items-center justify-between mb-2.5 px-1">
             <span className="text-[11px] sm:text-xs font-bold text-zinc-400 tracking-wider uppercase flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-amber-400" />
-              4 SỰ KIỆN ĐANG DIỄN RA (BẤM HOẶC RÊ CHUỘT ĐỂ XEM)
+              4 SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
             </span>
             <span className="text-[11px] text-zinc-500 font-semibold">
               {currentIndex + 1} / {PROMO_EVENTS.length}
@@ -258,16 +299,25 @@ export default function PromotionalEventModal() {
                 <div
                   key={evt.id}
                   onClick={() => setCurrentIndex(idx)}
-                  onMouseEnter={() => setCurrentIndex(idx)}
+                  onMouseEnter={() => {
+                    setIsPaused(true);
+                    setCurrentIndex(idx);
+                  }}
                   className={`relative p-2.5 sm:p-3 rounded-xl border transition-all duration-300 cursor-pointer overflow-hidden group ${
                     isSelected
                       ? 'bg-cyan-950/40 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-[1.03] z-20'
                       : 'bg-[#121722]/80 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#161d2a] hover:scale-[1.02] z-10 opacity-75 hover:opacity-100'
                   }`}
                 >
-                  {/* Active Indicator Bar */}
+                  {/* Active Autoplay Progress Bar chạy đầy trong 4.5s */}
                   {isSelected && (
-                    <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-400 to-blue-500" />
+                    <motion.div
+                      key={`progress-${idx}-${isPaused}`}
+                      initial={{ width: '0%' }}
+                      animate={{ width: isPaused ? '100%' : '100%' }}
+                      transition={{ duration: isPaused ? 0 : 4.5, ease: 'linear' }}
+                      className="absolute top-0 left-0 h-[2.5px] bg-gradient-to-r from-cyan-400 to-sky-300 z-30"
+                    />
                   )}
 
                   <div className="flex items-center justify-between gap-1 mb-1">
