@@ -1271,7 +1271,11 @@ export default function BoosterApplyPage() {
                 <div className="text-xs">
                   <div className="font-bold text-red-400 uppercase tracking-wider">Hồ Sơ Trước Đó Đã Bị Từ Chối</div>
                   <div className="text-zinc-300 mt-1">
-                    Lý do: <span className="font-bold text-white">{existingApp.adminRejectionReason || existingApp.note || 'Không đáp ứng yêu cầu thẩm định.'}</span>
+                    Lý do: <span className="font-bold text-white">
+                      {existingApp.adminRejectionReason && !existingApp.adminRejectionReason.includes('[Tự động]')
+                        ? existingApp.adminRejectionReason
+                        : (existingApp.note && !existingApp.note.includes('[Tự động]') ? existingApp.note : 'Hồ sơ chưa đạt tiêu chuẩn phê duyệt của Ban Quản Trị.')}
+                    </span>
                   </div>
                   <div className="text-zinc-400 mt-1">
                     Bạn có thể cập nhật lại thông tin bên dưới và nộp lại hồ sơ để Ban Quản Trị xem xét lại.
