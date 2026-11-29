@@ -24,13 +24,25 @@ export class ActivityController {
   })
   async getActivityFeed(
     @Query('pureReal') pureReal?: string,
-  ): Promise<{ success: boolean; data: ActivityFeedItem[]; meta?: { pureReal: boolean; realCount: number; simulatedCount: number } }> {
+  ): Promise<{
+    success: boolean;
+    data: ActivityFeedItem[];
+    meta?: { pureReal: boolean; realCount: number; simulatedCount: number; maintenance?: boolean };
+    maintenance?: boolean;
+    message?: string;
+  }> {
     const isPureReal = pureReal === 'true' || pureReal === '1';
     const result = await this.activityService.getActivityFeed(isPureReal);
+    const isMaintenance = Boolean(result.meta?.maintenance);
+
     return {
       success: true,
       data: result.data,
       meta: result.meta,
+      ...(isMaintenance && {
+        maintenance: true,
+        message: 'Hệ thống đang trong chế độ bảo trì',
+      }),
     };
   }
 }

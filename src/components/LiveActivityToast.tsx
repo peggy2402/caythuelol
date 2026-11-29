@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   DollarSign,
@@ -28,23 +29,41 @@ export interface ActivityFeedItem {
 }
 
 export default function LiveActivityToast() {
+  const pathname = usePathname();
   const [feed, setFeed] = useState<ActivityFeedItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visible, setVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isMaintenance, setIsMaintenance] = useState(false);
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
+  // Nếu đang ở trang bảo trì /maintenance thì tắt hoàn toàn không gọi API
+  const isMaintenanceRoute = pathname?.startsWith('/maintenance');
+
   // Lấy dữ liệu feed từ Backend API
   const fetchFeed = async () => {
+    if (isMaintenanceRoute) return;
     try {
       const res = await fetch(`${API_BASE_URL}/api/activity/feed`, {
         cache: 'no-store',
       });
       if (res.ok) {
         const json = await res.json();
+        // Nếu hệ thống đang trong Chế độ Bảo trì (Maintenance Mode)
+        if (json.maintenance || json.meta?.maintenance) {
+          setIsMaintenance(true);
+          setFeed([]);
+          setVisible(false);
+          return;
+        }
+
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
           setFeed(json.data);
+          setIsMaintenance(false);
+        } else if (json.data && json.data.length === 0) {
+          setFeed([]);
+          setVisible(false);
         }
       }
     } catch {
@@ -53,11 +72,16 @@ export default function LiveActivityToast() {
   };
 
   useEffect(() => {
+    if (isMaintenanceRoute || isMaintenance) return;
+
     fetchFeed();
-    // Tự động làm mới dữ liệu feed sau mỗi 3 phút
-    const refreshInterval = setInterval(fetchFeed, 3 * 60 * 1000);
+    // Tự động làm mới dữ liệu feed sau mỗi 3 phút (ngắt nếu bảo trì)
+    const refreshInterval = setInterval(() => {
+      fetchFeed();
+    }, 3 * 60 * 1000);
+
     return () => clearInterval(refreshInterval);
-  }, []);
+  }, [isMaintenanceRoute, isMaintenance]);
 
   // Vòng lặp hiển thị ticker từ dưới lên bên phải
   useEffect(() => {
@@ -100,7 +124,7 @@ export default function LiveActivityToast() {
     setCurrentIndex((prev) => (prev + 1) % (feed.length || 1));
   };
 
-  if (feed.length === 0) return null;
+  if (isMaintenanceRoute || isMaintenance || feed.length === 0) return null;
 
   const currentItem = feed[currentIndex] || feed[0];
 

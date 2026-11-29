@@ -6,6 +6,7 @@ import { IOrder, OrderStatus } from '../../database/schemas/Order';
 import { IComment } from '../../database/schemas/Comment';
 import { IBlog } from '../../database/schemas/Blog';
 import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
+import { ISystemSetting } from '../../database/schemas/SystemSetting';
 
 export interface ActivityFeedItem {
   id: string;
@@ -32,6 +33,7 @@ export class ActivityService {
     @InjectModel('Comment') private commentModel: Model<IComment>,
     @InjectModel('Blog') private blogModel: Model<IBlog>,
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
+    @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
   ) {}
 
   /**
@@ -63,15 +65,44 @@ export class ActivityService {
    * Lấy danh sách activity feed:
    * - Hỗ trợ cờ pureReal (chỉ lấy 100% dữ liệu thật từ DB)
    * - Mô hình Hybrid thông minh (ưu tiên dữ liệu thật + bù đắp giả lập khi vắng khách)
+   * - Tự động ngắt hoàn toàn khi Hệ thống bật "Chế độ Bảo trì"
    */
   async getActivityFeed(
     pureReal = false,
-  ): Promise<{ data: ActivityFeedItem[]; meta: { pureReal: boolean; realCount: number; simulatedCount: number } }> {
+  ): Promise<{ data: ActivityFeedItem[]; meta: { pureReal: boolean; realCount: number; simulatedCount: number; maintenance?: boolean } }> {
     const now = Date.now();
     const envDisableSim =
       process.env.ENABLE_ACTIVITY_SIMULATION === 'false' ||
       process.env.DISABLE_ACTIVITY_SIMULATION === 'true';
     const shouldBePureReal = pureReal || envDisableSim;
+
+    // 0. Kiểm tra Chế độ Bảo trì (Maintenance Mode)
+    // Nếu hệ thống đang bật Chế độ Bảo trì, ngắt ngay lập tức, không truy vấn DB hoặc giả lập feed
+    try {
+      const maintenanceSetting = await this.settingModel.findOne({ key: 'maintenance_mode' }).lean();
+      const isMaintenance = Boolean(
+        maintenanceSetting?.value === true ||
+        maintenanceSetting?.value === 'true' ||
+        maintenanceSetting?.value === 1
+      );
+
+      if (isMaintenance) {
+        // Xóa sạch cache cũ để khi thoát bảo trì sẽ lấy mới
+        this.cachedFeed = null;
+        this.cachedPureRealFeed = null;
+        return {
+          data: [],
+          meta: {
+            pureReal: shouldBePureReal,
+            realCount: 0,
+            simulatedCount: 0,
+            maintenance: true,
+          },
+        };
+      }
+    } catch (err: any) {
+      this.logger.warn(`Lỗi kiểm tra maintenance_mode: ${err?.message}`);
+    }
 
     // Kiểm tra cache tương ứng
     if (shouldBePureReal && this.cachedPureRealFeed && this.cachedPureRealFeed.expiresAt > now) {
