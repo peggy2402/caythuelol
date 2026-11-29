@@ -81,22 +81,23 @@ export default function DashboardHeader({
           </div>
         </div>
 
-        {/* Quick Actions */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
-          {/* Primary CTA */}
+        {/* Quick Actions Bar - Sắp xếp 1 hàng ngang liền mạch trên Desktop, thích ứng 2 tầng trên Mobile */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full lg:w-auto pt-3 lg:pt-0 border-t lg:border-t-0 border-white/5">
+          {/* Primary CTA: Tạo Đơn Cày Mới */}
           <Link
             href="/orders/create"
-            className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-[0_0_25px_rgba(6,182,212,0.35)] hover:shadow-[0_0_35px_rgba(6,182,212,0.5)] transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs sm:text-sm font-bold shadow-[0_0_20px_rgba(6,182,212,0.35)] hover:shadow-[0_0_30px_rgba(6,182,212,0.5)] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap cursor-pointer shrink-0"
           >
             <Zap className="w-4 h-4 text-amber-300" />
-            <span>+ Tạo Đơn Cày Mới</span>
+            <span>Tạo Đơn Cày Mới</span>
           </Link>
 
-          {/* Secondary buttons - 2 columns on mobile */}
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3">
+          {/* Secondary buttons: Chia 2 cột trên Mobile (< sm), trải ngang cùng hàng trên Desktop (>= sm) */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:gap-3 shrink-0">
             <button
+              type="button"
               onClick={onOpenDeposit}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700/80 hover:border-cyan-500/50 text-white text-xs sm:text-sm font-bold transition-all hover:bg-zinc-800 backdrop-blur-md"
+              className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-700/80 hover:border-cyan-500/50 text-white text-xs sm:text-sm font-bold transition-all backdrop-blur-md shadow-sm hover:shadow-[0_0_20px_rgba(6,182,212,0.2)] whitespace-nowrap cursor-pointer active:scale-[0.98]"
             >
               <CreditCard className="w-4 h-4 text-cyan-400" />
               <span>Nạp VietQR</span>
@@ -104,9 +105,9 @@ export default function DashboardHeader({
 
             <Link
               href="/wallet"
-              className="flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-3 rounded-xl bg-zinc-950/60 border border-zinc-800 text-zinc-300 hover:text-white text-xs sm:text-sm font-semibold hover:border-zinc-700 transition-colors"
+              className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-700/80 hover:border-zinc-600 text-zinc-200 hover:text-white text-xs sm:text-sm font-bold transition-all backdrop-blur-md shadow-sm whitespace-nowrap cursor-pointer active:scale-[0.98]"
             >
-              <Wallet className="w-4 h-4 text-zinc-500" />
+              <Wallet className="w-4 h-4 text-zinc-400" />
               <span>Ví Tiền</span>
             </Link>
           </div>
