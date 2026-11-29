@@ -182,8 +182,8 @@ export class PublicController {
   @Public()
   @Post('feedback')
   @ApiOperation({ summary: 'Submit customer feedback' })
-  async submitFeedback(@Body() dto: any) {
-    return this.publicService.submitFeedback(dto);
+  async submitFeedback(@Body() dto: any, @Req() req: any) {
+    return this.publicService.submitFeedback(dto, req);
   }
 
   // 5. Thống kê Rank

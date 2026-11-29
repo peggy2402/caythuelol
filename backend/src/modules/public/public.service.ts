@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v2 as cloudinary } from 'cloudinary';
@@ -19,6 +19,7 @@ import {
 
 @Injectable()
 export class PublicService {
+  private readonly logger = new Logger(PublicService.name);
   private systemConfigCache: { data: any; expiresAt: number } | null = null;
   private readonly SYSTEM_CONFIG_TTL_MS = 10_000;
 
@@ -434,7 +435,60 @@ export class PublicService {
     return { success: true, message: 'Cảm ơn bạn đã gửi liên hệ, chúng tôi sẽ phản hồi sớm nhất!' };
   }
 
-  async submitFeedback(dto: any) {
+  async submitFeedback(dto: any, req?: any) {
+    const webhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
+    const isBug = dto.type === 'BUG';
+    const typeLabel = isBug ? 'BÁO LỖI HỆ THỐNG' : 'GÓP Ý CẢI TIẾN';
+    const content = (dto.message || dto.content || '').trim() || 'Không có nội dung';
+    const imageUrl = dto.imageUrl || dto.image || '';
+
+    let senderInfo = 'Khách vãng lai (Chưa đăng nhập)';
+    const authHeader = req?.headers?.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.substring(7);
+        const payloadBase64 = token.split('.')[1];
+        if (payloadBase64) {
+          const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString('utf8'));
+          if (payload?.username) {
+            senderInfo = `**${payload.username}** (${payload.email || 'Email N/A'}) • ID: \`${payload.userId || ''}\``;
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(`Could not parse sender token in feedback: ${err.message}`);
+      }
+    }
+
+    this.logger.log(`[Feedback Received] Type: ${typeLabel} | Sender: ${senderInfo} | Content: ${content}`);
+
+    if (webhookUrl) {
+      const payload = {
+        username: 'LeoRank Feedback Bot',
+        avatar_url: 'https://www.leorank.site/logo.png',
+        embeds: [
+          {
+            title: `📣 PHẢN HỒI MỚI TỪ NGƯỜI DÙNG [${typeLabel}]`,
+            color: isBug ? 0xf43f5e : 0xf59e0b, // Rose or Amber
+            fields: [
+              { name: '👤 Người gửi', value: senderInfo, inline: false },
+              { name: '🏷️ Phân loại', value: `\`${typeLabel}\``, inline: true },
+              { name: '⏰ Thời gian', value: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), inline: true },
+              { name: '📝 Nội dung phản hồi', value: content, inline: false },
+            ],
+            image: imageUrl ? { url: imageUrl } : undefined,
+            footer: { text: 'LeoRank Esports Alert System • User Feedback' },
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+
+      try {
+        await axios.post(webhookUrl, payload, { timeout: 5000 });
+      } catch (e: any) {
+        this.logger.warn(`Failed to push feedback to Discord: ${e.message}`);
+      }
+    }
+
     return { success: true, message: 'Cảm ơn đánh giá quý giá của bạn!' };
   }
 
