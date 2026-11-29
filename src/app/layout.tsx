@@ -7,6 +7,7 @@ import CookieConsent from "@/components/CookieConsent";
 import LiveActivityToast from "@/components/LiveActivityToast";
 import { ChatProvider } from "@/contexts/ChatContext"; // Import ChatProvider
 import ApiInterceptor from "@/components/ApiInterceptor";
+import FeedbackModal from "@/components/home/FeedbackModal";
 import { Toaster } from "sonner";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -251,6 +252,7 @@ export default function RootLayout({
             {children}
             <LiveActivityToast />
             <CookieConsent />
+            <FeedbackModal />
             <Toaster
               position="top-center"
               richColors

@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import Navbar from '@/components/Navbar';
-import { Mail, Phone, MapPin, Send, Loader2, MessageSquare, ShieldCheck, Clock } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Loader2, MessageSquare, ShieldCheck, Clock, MessageSquarePlus, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 import BackButton from '@/components/BackButton';
+import { openFeedbackModal } from '@/components/home/FeedbackModal';
 
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -104,6 +105,26 @@ export default function ContactPage() {
                   <div className="text-xs text-zinc-500 mb-0.5">Thời gian làm việc</div>
                   <div className="font-bold text-white">24/7 (Phục vụ xuyên lễ tết)</div>
                 </div>
+              </div>
+
+              {/* Góp ý & Báo lỗi hệ thống Link Card */}
+              <div 
+                onClick={() => openFeedbackModal()}
+                className="flex items-center justify-between p-4 bg-zinc-900/40 hover:bg-zinc-900/80 rounded-2xl border border-zinc-800/80 hover:border-cyan-500/40 transition-all cursor-pointer group shadow-sm"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 border border-cyan-500/20 group-hover:scale-105 transition-transform shrink-0">
+                    <MessageSquarePlus size={19} />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors flex items-center gap-2">
+                      <span>Góp ý & Báo lỗi hệ thống</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 font-semibold border border-cyan-500/30">Nhanh</span>
+                    </div>
+                    <div className="text-xs text-zinc-400 mt-0.5">Gửi ý kiến đóng góp hoặc báo lỗi web kèm ảnh chụp màn hình</div>
+                  </div>
+                </div>
+                <ArrowRight size={16} className="text-zinc-500 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all shrink-0 ml-2" />
               </div>
             </div>
 

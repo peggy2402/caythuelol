@@ -6,6 +6,7 @@ import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
 import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
+import { openFeedbackModal } from '@/components/home/FeedbackModal';
 
 export default function EsportsFooter() {
   const currentYear = new Date().getFullYear();
@@ -113,14 +114,24 @@ export default function EsportsFooter() {
             </ul>
           </div>
 
-          {/* Support Col */}
+          {/* Customer Support Col */}
           <div>
-            <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Chính Sách & Hỗ Trợ</h4>
+            <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Hỗ Trợ Khách Hàng</h4>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li><Link href="/help" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Trung tâm trợ giúp</Link></li>
+              <li><Link href="/contact" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Liên hệ hỗ trợ</Link></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openFeedbackModal()}
+                  className="hover:text-cyan-300 transition-colors flex items-center gap-1.5 text-left text-zinc-400 group cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-cyan-400 transition-colors" />
+                  <span>Góp ý & Báo lỗi</span>
+                </button>
+              </li>
               <li><Link href="/terms" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Điều khoản dịch vụ</Link></li>
               <li><Link href="/privacy" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chính sách bảo mật</Link></li>
-              <li><Link href="/contact" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Liên hệ hỗ trợ</Link></li>
             </ul>
           </div>
 

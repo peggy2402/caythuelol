@@ -10,7 +10,6 @@ import VipMembershipBanner from "@/components/home/VipMembershipBanner";
 import CustomerReviews from "@/components/home/CustomerReviews";
 import FaqAccordion from "@/components/home/FaqAccordion";
 import MetaNewsSpotlight from "@/components/home/MetaNewsSpotlight";
-import FeedbackModal from "@/components/home/FeedbackModal";
 import EsportsFooter from "@/components/home/EsportsFooter";
 
 // Reusable Scroll-driven Section Reveal Wrapper
@@ -130,9 +129,6 @@ export default function Home() {
           <MetaNewsSpotlight />
         </ScrollSection>
       </main>
-
-      {/* Floating Feedback Trigger & Modal */}
-      <FeedbackModal />
 
       {/* 8. Dark Luxury Gaming Footer */}
       <EsportsFooter />
