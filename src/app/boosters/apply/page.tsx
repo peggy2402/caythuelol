@@ -561,10 +561,14 @@ export default function BoosterApplyPage() {
     });
   };
 
-  // QR Code Generation: Luôn đồng nhất cú pháp "BAPLY" + username viết liền không dấu
+  // QR Code Generation: Sử dụng chuẩn vietqr.app với template=qronly&showinfo=false cho mã QR thuần túy, to rõ và tối ưu quét di động
   const cleanUsernameTag = (currentUsername || phoneNumber || 'USER').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   const transferContent = `BAPLY${cleanUsernameTag}`;
-  const qrCodeUrl = `https://img.vietqr.io/image/${adminSettings.adminBank.bankName}-${adminSettings.adminBank.accountNumber}-compact2.png?amount=${adminSettings.depositConfig.depositAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(adminSettings.adminBank.accountHolder)}`;
+  const qrBankName = adminSettings.adminBank.bankName || 'MBBank';
+  const qrAccNumber = adminSettings.adminBank.accountNumber || '0000716679906';
+  const qrHolder = adminSettings.adminBank.accountHolder || 'TRAN VAN CHIEN';
+  const qrAmount = adminSettings.depositConfig.depositAmount || 50000;
+  const qrCodeUrl = `https://vietqr.app/img?bank=${encodeURIComponent(qrBankName)}&acc=${encodeURIComponent(qrAccNumber)}&template=qronly&amount=${qrAmount}&des=${encodeURIComponent(transferContent)}&showinfo=false&holder=${encodeURIComponent(qrHolder)}`;
 
   // Upload Handlers (Deferred Upload - Tải lên cục bộ 0ms, chỉ upload Cloudinary khi nộp đơn chính thức)
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1144,8 +1148,8 @@ export default function BoosterApplyPage() {
                 </div>
 
                 {/* Big Clean QR Box */}
-                <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
-                  <div className="relative w-56 h-56 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
+                <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
+                  <div className="relative w-60 h-60 sm:w-72 sm:h-72 bg-white p-3.5 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
                     <img
                       src={qrCodeUrl}
                       alt="VietQR Booster Fee"
@@ -1153,23 +1157,51 @@ export default function BoosterApplyPage() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 w-full max-w-sm">
-                    <span className="text-zinc-400 text-xs font-semibold">Nội dung CK:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-black text-amber-400 text-sm tracking-wider select-all">{transferContent}</span>
+                  {/* Mobile-optimized Full Width Content Copy Card */}
+                  <div className="w-full max-w-sm space-y-1.5">
+                    <div className="flex items-center justify-between px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Nội Dung Chuyển Khoản
+                      </span>
+                      <span className="text-[10px] text-amber-400/80 font-normal">Bắt buộc chính xác</span>
+                    </div>
+
+                    <div 
+                      onClick={() => handleCopy(transferContent, 'content')}
+                      className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-900/90 border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/5 active:scale-[0.98]"
+                    >
+                      <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all">
+                        {transferContent}
+                      </span>
                       <button
                         type="button"
-                        onClick={() => handleCopy(transferContent, 'content')}
-                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
                         title="Sao chép nội dung"
                       >
-                        {copiedField === 'content' ? <CheckCheck size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                        {copiedField === 'content' ? (
+                          <>
+                            <CheckCheck size={15} className="text-emerald-400 group-hover:text-black" />
+                            <span className="text-emerald-400 group-hover:text-black">Đã chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={15} />
+                            <span>Chép</span>
+                          </>
+                        )}
                       </button>
                     </div>
-                  </div>
 
-                  <div className="text-[11px] text-zinc-500 text-center font-mono">
-                    {adminSettings.adminBank.bankName || 'MBBank'} &bull; STK: <span className="text-zinc-300 font-bold">{adminSettings.adminBank.accountNumber}</span> &bull; {adminSettings.adminBank.accountHolder}
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1 pt-0.5">
+                      <span>{adminSettings.adminBank.bankName || 'MBBank'} &bull; {adminSettings.adminBank.accountHolder}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(adminSettings.adminBank.accountNumber, 'accNum')}
+                        className="text-cyan-400 hover:underline flex items-center gap-1 font-mono"
+                      >
+                        STK: {adminSettings.adminBank.accountNumber} <Copy size={11} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1968,38 +2000,45 @@ export default function BoosterApplyPage() {
                       </p>
                     </div>
 
-                    {/* Summary Info Card */}
-                    <div className="bg-zinc-950 p-5 rounded-2xl border border-zinc-800/80 space-y-3">
-                      <div className="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center gap-2 border-b border-zinc-900 pb-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        Tóm Tắt Hồ Sơ Ứng Tuyển
+                    {/* Summary Info Card - Modern Responsive Tile Grid */}
+                    <div className="bg-zinc-950 p-4 sm:p-5 rounded-2xl border border-zinc-800/80 space-y-3.5">
+                      <div className="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center justify-between border-b border-zinc-900 pb-2.5">
+                        <span className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          Tóm Tắt Hồ Sơ Ứng Tuyển
+                        </span>
+                        <span className="text-[10px] text-zinc-500 font-normal">Bước 1 &bull; Bước 2</span>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Họ và tên:</span>
-                          <span className="font-bold text-white">{fullName}</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Họ và tên</span>
+                          <span className="text-xs sm:text-sm font-bold text-white truncate mt-0.5" title={fullName}>{fullName || 'N/A'}</span>
                         </div>
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Số điện thoại:</span>
-                          <span className="font-mono text-white">{phoneNumber}</span>
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Số điện thoại</span>
+                          <span className="text-xs sm:text-sm font-mono font-bold text-white truncate mt-0.5">{phoneNumber || 'N/A'}</span>
                         </div>
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Tựa game chính:</span>
-                          <span className="font-bold text-cyan-300">{displayGameName}</span>
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Tựa game chính</span>
+                          <span className="text-xs sm:text-sm font-bold text-cyan-300 truncate mt-0.5">{displayGameName}</span>
                         </div>
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Rank hiện tại / Peak:</span>
-                          <span className="font-bold text-amber-400">{watch('currentRank')} / {watch('highestRank')}</span>
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Rank hiện tại / Peak</span>
+                          <span className="text-xs sm:text-sm font-bold text-amber-400 truncate mt-0.5" title={`${watch('currentRank')} / ${watch('highestRank')}`}>
+                            {watch('currentRank')} / {watch('highestRank')}
+                          </span>
                         </div>
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Ngân hàng thụ hưởng:</span>
-                          <span className="font-mono text-emerald-400">{selectedBankName} - {watch('bankAccountNumber')}</span>
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Ngân hàng nhận</span>
+                          <span className="text-xs sm:text-sm font-mono font-bold text-emerald-400 truncate mt-0.5" title={`${selectedBankName} - ${watch('bankAccountNumber')}`}>
+                            {selectedBankName} - {watch('bankAccountNumber')}
+                          </span>
                         </div>
-                        <div className="flex justify-between py-1 border-b border-zinc-900">
-                          <span className="text-zinc-500">Cam kết &amp; Ký tên:</span>
-                          <span className="font-bold text-emerald-400 flex items-center gap-1">
-                            <BadgeCheck className="w-3.5 h-3.5" /> 6 Cam kết &amp; Đã ký Bên B
+                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1">
+                          <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Pháp lý &amp; Chữ ký</span>
+                          <span className="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-1.5 mt-0.5">
+                            <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" /> 6 Cam kết &bull; Đã ký Bên B
                           </span>
                         </div>
                       </div>
@@ -2023,28 +2062,56 @@ export default function BoosterApplyPage() {
 
                         {/* Centered Large QR Code Box */}
                         <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
-                          <div className="relative w-56 h-56 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.2)] border-2 border-amber-500/30 flex items-center justify-center">
+                          <div className="relative w-60 h-60 sm:w-72 sm:h-72 bg-white p-3.5 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={qrCodeUrl} alt="QR Chuyển khoản" className="w-full h-full object-contain" />
                           </div>
 
-                          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 w-full max-w-sm">
-                            <span className="text-zinc-400 text-xs font-semibold">Nội dung CK:</span>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-black text-amber-400 text-sm tracking-wider select-all">{transferContent}</span>
+                          {/* Mobile-optimized Full Width Content Copy Card */}
+                          <div className="w-full max-w-sm space-y-1.5">
+                            <div className="flex items-center justify-between px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                              <span className="flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Nội Dung Chuyển Khoản
+                              </span>
+                              <span className="text-[10px] text-amber-400/80 font-normal">Bắt buộc chính xác</span>
+                            </div>
+
+                            <div 
+                              onClick={() => handleCopy(transferContent, 'content')}
+                              className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-900/90 border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/5 active:scale-[0.98]"
+                            >
+                              <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all">
+                                {transferContent}
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => handleCopy(transferContent, 'content')}
-                                className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-amber-400 transition-colors cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
                                 title="Sao chép nội dung"
                               >
-                                {copiedField === 'content' ? <CheckCheck size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                                {copiedField === 'content' ? (
+                                  <>
+                                    <CheckCheck size={15} className="text-emerald-400 group-hover:text-black" />
+                                    <span className="text-emerald-400 group-hover:text-black">Đã chép</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy size={15} />
+                                    <span>Chép</span>
+                                  </>
+                                )}
                               </button>
                             </div>
-                          </div>
 
-                          <div className="text-[11px] text-zinc-500 text-center font-mono">
-                            {adminSettings.adminBank.bankName || 'MBBank'} &bull; STK: <span className="text-zinc-300 font-bold">{adminSettings.adminBank.accountNumber}</span> &bull; {adminSettings.adminBank.accountHolder}
+                            <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1 pt-0.5">
+                              <span>{adminSettings.adminBank.bankName || 'MBBank'} &bull; {adminSettings.adminBank.accountHolder}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(adminSettings.adminBank.accountNumber, 'accNum')}
+                                className="text-cyan-400 hover:underline flex items-center gap-1 font-mono"
+                              >
+                                STK: {adminSettings.adminBank.accountNumber} <Copy size={11} />
+                              </button>
+                            </div>
                           </div>
                         </div>
 
