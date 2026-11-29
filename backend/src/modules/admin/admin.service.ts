@@ -2118,6 +2118,127 @@ export class AdminService {
   }
 
   /**
+   * Lấy danh mục sự kiện (Admin)
+   */
+  async getAdminEvents(): Promise<{ success: boolean; data: any[] }> {
+    const setting = await this.settingModel.findOne({ key: 'PLATFORM_EVENTS_CONFIG' }).lean();
+    let events = setting?.value;
+    if (typeof events === 'string') {
+      try {
+        events = JSON.parse(events);
+      } catch {}
+    }
+    if (!setting || !Array.isArray(events)) {
+      events = [
+        {
+          id: 'aic-golden-hour',
+          title: 'Giờ Vàng Cày Thuê - Giảm 15% Toàn Sàn',
+          tag: 'AIC 2026 • SIÊU SỰ KIỆN',
+          type: 'DISCOUNT',
+          status: 'ACTIVE',
+          badge: 'GIỜ VÀNG 19:00 - 23:00',
+          discountHighlight: 'GIẢM 15% TRỰC TIẾP',
+          budgetTotal: 8000000,
+          budgetSpent: 6200000,
+          startDate: '2026-11-25',
+          endDate: '2026-12-05',
+          timeRange: '27.11 - 30.12.2026',
+          bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=80',
+          description: 'Vào khung giờ vàng mỗi tối từ 19:00 đến 23:00, toàn bộ đơn hàng đặt cày thuê trên sàn được Admin trợ giá trực tiếp 15% trích từ Quỹ phát triển LeoRank.',
+          rules: 'Hệ thống tự động trừ trực tiếp 15% vào tổng tiền khi bạn đặt đơn trong khung giờ vàng (19:00 - 23:00). Áp dụng song song với giảm giá VIP Pass.',
+          ctaText: 'ĐẶT ĐƠN GIẢM 15% NGAY',
+          ctaLink: '/services',
+          accentColor: 'cyan',
+          bgGradient: 'from-blue-900/40 via-cyan-900/30 to-purple-950/60',
+        },
+        {
+          id: 'top-challenger',
+          title: 'Đua Top Thách Đấu - Nhận Thưởng Tiền Mặt',
+          tag: 'ESPORTS LEAGUE • GIẢI ĐẤU',
+          type: 'LEADERBOARD',
+          status: 'ACTIVE',
+          badge: 'TỔNG THƯỞNG 10 TRIỆU ĐỒNG',
+          discountHighlight: 'TOP 1 NHẬN 5.000.000Đ',
+          budgetTotal: 10000000,
+          budgetSpent: 4500000,
+          startDate: '2026-11-20',
+          endDate: '2026-12-20',
+          timeRange: '01.12 - 31.12.2026',
+          bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&auto=format&fit=crop&q=80',
+          description: 'Chương trình đua top thành tích quy mô toàn sàn. Khách hàng có chuỗi thắng cao nhất và Booster hoàn thành nhiều đơn nhất sẽ nhận thưởng tiền mặt.',
+          rules: 'Top 1 nhận 5M, Top 2 nhận 3M, Top 3-5 nhận 1M. Tiền thưởng được cộng trực tiếp vào ví LeoRank và cho phép rút về ngân hàng.',
+          ctaText: 'XEM BẢNG XẾP HẠNG',
+          ctaLink: '/vip',
+          accentColor: 'amber',
+          bgGradient: 'from-amber-950/50 via-yellow-950/30 to-zinc-950/70',
+        },
+        {
+          id: 'newbie-gift',
+          title: 'Quà Tân Thủ - Tặng 50.000đ Cho Đơn Đầu Tiên',
+          tag: 'CHÀO BẠN MỚI • TÂN THỦ',
+          type: 'GIFTCODE',
+          status: 'ACTIVE',
+          badge: 'TẶNG VOUCHER 50.000Đ',
+          discountHighlight: 'VOUCHER TRỢ GIÁ 50K',
+          budgetTotal: 5000000,
+          budgetSpent: 2150000,
+          startDate: '2026-11-01',
+          endDate: '2026-12-31',
+          timeRange: 'DÀI HẠN • TOÀN SÀN',
+          bannerUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=1200&auto=format&fit=crop&q=80',
+          description: 'Khách hàng mới tạo tài khoản và hoàn tất nạp ví lần đầu sẽ được hệ thống tự động gửi tặng mã giảm giá trị giá 50.000đ vào kho voucher.',
+          rules: 'Mỗi tài khoản và số điện thoại được nhận ưu đãi 1 lần. Áp dụng cho mọi dịch vụ cày rank có giá trị từ 100.000đ trở lên.',
+          ctaText: 'NHẬN 50.000Đ NGAY',
+          ctaLink: '/services',
+          accentColor: 'purple',
+          bgGradient: 'from-purple-950/50 via-fuchsia-950/30 to-zinc-950/70',
+        },
+        {
+          id: 'cashback-deposit',
+          title: 'Siêu Hoàn Tiền 10% Nạp Ví Qua Chuyển Khoản',
+          tag: 'TRI ÂN KHÁCH HÀNG • HOÀN TIỀN',
+          type: 'CASHBACK',
+          status: 'ACTIVE',
+          badge: 'TẶNG 10% VÀO SỐ DƯ VÍ',
+          discountHighlight: 'CỘNG THÊM 10% VÍ',
+          budgetTotal: 12000000,
+          budgetSpent: 0,
+          startDate: '2026-12-10',
+          endDate: '2026-12-25',
+          timeRange: 'ÁP DỤNG THỨ 6, 7 & CN',
+          bannerUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&auto=format&fit=crop&q=80',
+          description: 'Chương trình tri ân cuối năm: Khách nạp ví từ 500.000đ qua VietQR được hoàn trực tiếp 10% vào ví LeoRank.',
+          rules: 'Tối đa hoàn 200.000đ/giao dịch. Tiền thưởng được sử dụng để thanh toán toàn bộ dịch vụ cày rank trên nền tảng.',
+          ctaText: 'NẠP VÍ NHẬN 10% NGAY',
+          ctaLink: '/wallet',
+          accentColor: 'emerald',
+          bgGradient: 'from-emerald-950/50 via-teal-950/30 to-zinc-950/70',
+        },
+      ];
+    }
+    return {
+      success: true,
+      data: events,
+    };
+  }
+
+  /**
+   * Cập nhật danh mục sự kiện vào Database MongoDB (Admin)
+   */
+  async saveAdminEvents(events: any[]): Promise<{ success: boolean; message: string; data: any[] }> {
+    await this.updateSetting(
+      'PLATFORM_EVENTS_CONFIG',
+      events,
+      'Danh sách các chương trình khuyến mãi & sự kiện kích cầu do Admin quản lý'
+    );
+    return {
+      success: true,
+      message: 'Cập nhật danh mục sự kiện vào Database thành công!',
+      data: events,
+    };
+  }
+
+  /**
    * Broadcast email thông báo sự kiện / khuyến mãi tới toàn bộ khách hàng
    */
   async broadcastEventEmail(dto: {

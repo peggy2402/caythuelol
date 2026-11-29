@@ -494,6 +494,29 @@ export class AdminController {
   }
 
   // 18. Quản lý Sự Kiện & Gửi Email Broadcast Toàn Sàn
+  @Get('events')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'Lấy toàn bộ danh sách sự kiện (Admin)' })
+  async getAdminEvents(): Promise<any> {
+    return this.adminService.getAdminEvents();
+  }
+
+  @Post('events')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Cập nhật danh mục sự kiện vào Database MongoDB (Admin)' })
+  async saveAdminEvents(@Body('events') events: any[], @ReqUser() admin?: any, @Req() req?: any): Promise<any> {
+    const res = await this.adminService.saveAdminEvents(events);
+    if (admin?.userId) {
+      this.adminService.createAuditLog({
+        actorId: admin.userId,
+        action: 'UPDATE_PLATFORM_EVENTS',
+        description: `Cập nhật danh sách ${events?.length || 0} sự kiện trên hệ thống`,
+        ipAddress: getClientIp(req),
+      });
+    }
+    return res;
+  }
+
   @Post('events/broadcast')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Gửi Email & Thông báo broadcast sự kiện tới toàn bộ khách hàng' })

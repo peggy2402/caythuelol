@@ -10,19 +10,24 @@ import Link from 'next/link';
 
 export interface PromoEvent {
   id: string;
-  tag: string;
+  tag?: string;
   title: string;
-  subtitle: string;
-  badge: string;
-  timeRange: string;
-  discountHighlight: string;
+  subtitle?: string;
+  type?: string;
+  badge?: string;
+  timeRange?: string;
+  startDate?: string;
+  endDate?: string;
+  discountHighlight?: string;
   description: string;
-  rules: string;
-  ctaText: string;
-  ctaLink: string;
-  accentColor: 'cyan' | 'amber' | 'purple' | 'emerald';
-  bgGradient: string;
-  bannerImage: string;
+  rules?: string;
+  ctaText?: string;
+  ctaLink?: string;
+  accentColor?: 'cyan' | 'amber' | 'purple' | 'emerald';
+  bgGradient?: string;
+  bannerImage?: string;
+  bannerUrl?: string;
+  status?: string;
 }
 
 export const PROMO_EVENTS: PromoEvent[] = [
@@ -93,13 +98,47 @@ export const PROMO_EVENTS: PromoEvent[] = [
 ];
 
 export default function PromotionalEventModal() {
+  const [events, setEvents] = useState<PromoEvent[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dontShowToday, setDontShowToday] = useState(false);
   const [selectedDetailEvent, setSelectedDetailEvent] = useState<PromoEvent | null>(null);
   const [isPaused, setIsPaused] = useState(false);
 
+  const fetchActiveEvents = async () => {
+    try {
+      const res = await fetch('/api/public/events', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setEvents(json.data);
+          return;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+    setEvents(PROMO_EVENTS);
+  };
+
   useEffect(() => {
+    fetchActiveEvents().finally(() => setLoading(false));
+
+    // Lắng nghe sự kiện cập nhật từ Admin Panel để reload tức thì
+    const handleUpdate = () => fetchActiveEvents();
+    window.addEventListener('events-catalog-updated', handleUpdate);
+    return () => window.removeEventListener('events-catalog-updated', handleUpdate);
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    // Nếu không có sự kiện nào đang active, không mở modal
+    if (events.length === 0) {
+      setIsOpen(false);
+      return;
+    }
+
     // Kiểm tra xem người dùng đã chọn "Không hiện lại hôm nay" chưa
     const hideDate = localStorage.getItem('hide_promotional_modal_date');
     const today = new Date().toDateString();
@@ -111,18 +150,18 @@ export default function PromotionalEventModal() {
       }, 1200);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [loading, events.length]);
 
   // Tự động chuyển slide sau mỗi 4.5 giây (Tự động dừng khi di chuột vào hoặc mở xem thể lệ)
   useEffect(() => {
-    if (!isOpen || isPaused || selectedDetailEvent) return;
+    if (!isOpen || isPaused || selectedDetailEvent || events.length === 0) return;
 
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % PROMO_EVENTS.length);
+      setCurrentIndex((prev) => (prev + 1) % events.length);
     }, 4500);
 
     return () => clearInterval(interval);
-  }, [isOpen, isPaused, selectedDetailEvent]);
+  }, [isOpen, isPaused, selectedDetailEvent, events.length]);
 
   const handleClose = () => {
     if (dontShowToday) {
@@ -132,16 +171,31 @@ export default function PromotionalEventModal() {
   };
 
   const handlePrev = () => {
-    setCurrentIndex((prev) => (prev === 0 ? PROMO_EVENTS.length - 1 : prev - 1));
+    if (events.length === 0) return;
+    setCurrentIndex((prev) => (prev === 0 ? events.length - 1 : prev - 1));
   };
 
   const handleNext = () => {
-    setCurrentIndex((prev) => (prev === PROMO_EVENTS.length - 1 ? 0 : prev + 1));
+    if (events.length === 0) return;
+    setCurrentIndex((prev) => (prev === events.length - 1 ? 0 : prev + 1));
   };
 
-  if (!isOpen) return null;
+  // Nếu không có sự kiện nào, biến mất hoàn toàn
+  if (!isOpen || events.length === 0) return null;
 
-  const currentEvent = PROMO_EVENTS[currentIndex];
+  const currentRaw = events[currentIndex % events.length] || events[0];
+  const currentEvent = {
+    ...currentRaw,
+    tag: currentRaw.tag || 'SỰ KIỆN NỔI BẬT',
+    subtitle: currentRaw.subtitle || 'Ưu đãi dành riêng cho thành viên LeoRank',
+    badge: currentRaw.badge || 'ĐANG DIỄN RA',
+    timeRange: currentRaw.timeRange || (currentRaw.startDate && currentRaw.endDate ? `${currentRaw.startDate} → ${currentRaw.endDate}` : 'Đang diễn ra'),
+    discountHighlight: currentRaw.discountHighlight || 'ƯU ĐÃI ĐẶC BIỆT',
+    ctaText: currentRaw.ctaText || 'THAM GIA NGAY',
+    ctaLink: currentRaw.ctaLink || '/services',
+    bannerImage: currentRaw.bannerImage || currentRaw.bannerUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=80',
+    rules: currentRaw.rules || 'Áp dụng cho mọi khách hàng trên sàn LeoRank. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.',
+  };
 
   return (
     <div 
@@ -168,60 +222,56 @@ export default function PromotionalEventModal() {
         {/* Top Border Glow Line */}
         <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent z-30" />
 
-        {/* Nút Đóng X Góc Trên Bên Phải phong cách Gaming */}
+        {/* Nút Đóng (Góc trên cùng bên phải) */}
         <button
           onClick={handleClose}
-          aria-label="Đóng sự kiện"
-          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-40 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/70 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg group"
+          aria-label="Đóng bảng tin"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-40 p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-zinc-300 hover:text-white border border-zinc-700/80 hover:border-cyan-400 transition-all cursor-pointer backdrop-blur-md shadow-lg"
         >
-          <X className="w-5 h-5 transition-transform group-hover:rotate-90 duration-200" />
+          <X className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
 
-        {/* Khối Banner Hero Chính kiểu AIC 2026 Liên Quân */}
-        <div className="relative min-h-[320px] sm:min-h-[380px] md:min-h-[420px] flex flex-col justify-end p-5 sm:p-8 md:p-10 overflow-hidden">
-          {/* Animated Background Image với chuyển cảnh mượt */}
+        {/* Hero Showcase Area: Animated Carousel Content */}
+        <div className="relative min-h-[360px] sm:min-h-[420px] md:min-h-[460px] w-full flex items-end p-5 sm:p-8 md:p-10 overflow-hidden">
+          {/* Background Image kèm Zoom Effect mượt mà */}
+          <motion.div
+            key={`bg-${currentEvent.id}`}
+            initial={{ scale: 1.08, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${currentEvent.bannerImage})` }}
+          />
+
+          {/* Dark Gaming Vignette & Cyber Gradient Overlays */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d14] via-[#0a0d14]/75 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0d14]/90 via-[#0a0d14]/40 to-transparent z-10" />
+
+          {/* Slide Text Content */}
           <AnimatePresence mode="wait">
             <motion.div
-              key={currentEvent.id}
-              initial={{ opacity: 0, scale: 1.08 }}
-              animate={{ opacity: 1, scale: 1.02 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url(${currentEvent.bannerImage})` }}
-            />
-          </AnimatePresence>
-
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d14] via-[#0a0d14]/75 to-transparent z-10 pointer-events-none" />
-          <div className={`absolute inset-0 bg-gradient-to-r ${currentEvent.bgGradient} opacity-60 mix-blend-color-dodge z-10 pointer-events-none`} />
-
-          {/* Decorative Gaming Sparks / Neon Rings */}
-          <div className="absolute top-4 left-5 z-20 flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-black tracking-widest uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300 animate-pulse" />
-              {currentEvent.tag}
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold text-amber-300 bg-amber-500/20 border border-amber-500/40">
-              <Clock className="w-3 h-3" />
-              {currentEvent.timeRange}
-            </span>
-          </div>
-
-          {/* Tiêu đề Sự Kiện 3D Neon AIC Style với Animation chuyển slide */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentEvent.id}
+              key={`content-${currentEvent.id}`}
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="relative z-20 max-w-2xl mt-8"
+              transition={{ duration: 0.35 }}
+              className="relative z-20 max-w-2xl"
             >
-              <div className="inline-block px-3 py-0.5 rounded text-[11px] sm:text-xs font-extrabold tracking-wider text-amber-400 bg-amber-950/60 border border-amber-500/40 uppercase mb-2">
-                {currentEvent.badge}
+              {/* Badge Tag & Thời hạn */}
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs font-black tracking-wider uppercase bg-cyan-950/80 text-cyan-300 border border-cyan-400/50 backdrop-blur-md shadow-[0_0_15px_rgba(6,182,212,0.3)]">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '6s' }} />
+                  {currentEvent.tag}
+                </span>
+
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-extrabold uppercase bg-amber-950/80 text-amber-300 border border-amber-500/40 backdrop-blur-md">
+                  <Clock className="w-3 h-3 text-amber-400" />
+                  {currentEvent.badge}
+                </span>
               </div>
 
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white uppercase drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+              {/* Title & Subtitle */}
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight uppercase leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
                 {currentEvent.title}
               </h2>
 
@@ -239,9 +289,8 @@ export default function PromotionalEventModal() {
                 </div>
               </div>
 
-              {/* Hàng Nút Hành Động (CTA Gaming Button Phao Lăng / Pha Lê) */}
+              {/* Hàng Nút Hành Động */}
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                {/* Nút Kim Cương AIC Gaming Button */}
                 <Link
                   href={currentEvent.ctaLink}
                   onClick={handleClose}
@@ -251,7 +300,6 @@ export default function PromotionalEventModal() {
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Link>
 
-                {/* Nút Xem Thể Lệ Chi Tiết */}
                 <button
                   type="button"
                   onClick={() => setSelectedDetailEvent(currentEvent)}
@@ -264,37 +312,48 @@ export default function PromotionalEventModal() {
           </AnimatePresence>
 
           {/* Nút Điều Hướng Trái / Phải dạng mũi tên nổi */}
-          <button
-            onClick={handlePrev}
-            aria-label="Sự kiện trước"
-            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            onClick={handleNext}
-            aria-label="Sự kiện tiếp theo"
-            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+          {events.length > 1 && (
+            <>
+              <button
+                onClick={handlePrev}
+                aria-label="Sự kiện trước"
+                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                onClick={handleNext}
+                aria-label="Sự kiện tiếp theo"
+                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-8 h-8 sm:w-11 sm:h-11 rounded-full bg-black/60 hover:bg-cyan-600 text-white border border-zinc-700/80 hover:border-cyan-400 flex items-center justify-center transition-all cursor-pointer"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
         </div>
 
-        {/* Khối 4 Thumbnails Sự Kiện Dưới (Di Chuột Khối Nào Khối Đó Nổi Lên Trước + Thanh tiến độ Autoplay) */}
+        {/* Khối Thumbnails Sự Kiện Dưới (Di Chuột Khối Nào Khối Đó Nổi Lên Trước + Thanh tiến độ Autoplay) */}
         <div className="bg-[#0e121b] border-t border-zinc-800/80 p-3 sm:p-5">
           <div className="flex items-center justify-between mb-2.5 px-1">
             <span className="text-[11px] sm:text-xs font-bold text-zinc-400 tracking-wider uppercase flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-amber-400" />
-              4 SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
+              {events.length} SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
             </span>
             <span className="text-[11px] text-zinc-500 font-semibold">
-              {currentIndex + 1} / {PROMO_EVENTS.length}
+              {(currentIndex % events.length) + 1} / {events.length}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
-            {PROMO_EVENTS.map((evt, idx) => {
-              const isSelected = idx === currentIndex;
+          <div className={`grid gap-2 sm:gap-3 ${
+            events.length === 1 ? 'grid-cols-1' :
+            events.length === 2 ? 'grid-cols-2' :
+            events.length === 3 ? 'grid-cols-1 md:grid-cols-3' :
+            'grid-cols-2 md:grid-cols-4'
+          }`}>
+            {events.slice(0, 4).map((evt, idx) => {
+              const isSelected = idx === (currentIndex % events.length);
+              const tagStr = (evt.tag || 'SỰ KIỆN').split('•')[0];
+              const discount = evt.discountHighlight || (evt.type === 'DISCOUNT' ? 'GIẢM GIÁ ĐƠN' : 'ƯU ĐÃI ĐẶC BIỆT');
               return (
                 <div
                   key={evt.id}
@@ -322,7 +381,7 @@ export default function PromotionalEventModal() {
 
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-cyan-400 truncate">
-                      {evt.tag.split('•')[0]}
+                      {tagStr}
                     </span>
                     {isSelected && (
                       <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
@@ -334,7 +393,7 @@ export default function PromotionalEventModal() {
                   </h3>
 
                   <p className="text-[10px] sm:text-[11px] text-zinc-400 truncate mt-0.5">
-                    {evt.discountHighlight}
+                    {discount}
                   </p>
                 </div>
               );
@@ -393,7 +452,9 @@ export default function PromotionalEventModal() {
               <div className="my-4 p-4 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-2.5">
                 <div>
                   <strong className="text-white block mb-0.5">Thời gian diễn ra:</strong>
-                  <p className="text-cyan-300 font-semibold">{selectedDetailEvent.timeRange}</p>
+                  <p className="text-cyan-300 font-semibold">
+                    {selectedDetailEvent.timeRange || (selectedDetailEvent.startDate && selectedDetailEvent.endDate ? `${selectedDetailEvent.startDate} → ${selectedDetailEvent.endDate}` : 'Đang diễn ra')}
+                  </p>
                 </div>
                 <div>
                   <strong className="text-white block mb-0.5">Mô tả sự kiện:</strong>
@@ -402,7 +463,7 @@ export default function PromotionalEventModal() {
                 <div>
                   <strong className="text-white block mb-0.5">Thể lệ & Cách áp dụng thực tế:</strong>
                   <p className="text-amber-300 font-medium bg-amber-950/30 p-2.5 rounded-lg border border-amber-500/20">
-                    {selectedDetailEvent.rules}
+                    {selectedDetailEvent.rules || 'Hệ thống tự động kích hoạt ưu đãi khi thỏa điều kiện đơn hàng. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.'}
                   </p>
                 </div>
               </div>
@@ -416,7 +477,7 @@ export default function PromotionalEventModal() {
                   Đóng
                 </button>
                 <Link
-                  href={selectedDetailEvent.ctaLink}
+                  href={selectedDetailEvent.ctaLink || '/services'}
                   onClick={() => {
                     setSelectedDetailEvent(null);
                     handleClose();

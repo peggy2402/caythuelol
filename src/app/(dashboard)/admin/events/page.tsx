@@ -87,7 +87,8 @@ const INITIAL_EVENTS: EventItem[] = [
 ];
 
 export default function AdminEventsPage() {
-  const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [search, setSearch] = useState('');
@@ -110,6 +111,42 @@ export default function AdminEventsPage() {
     description: '',
     rules: '',
   });
+
+  // Tải danh sách sự kiện từ Database MongoDB
+  const fetchEvents = async () => {
+    setLoading(true);
+    try {
+      const res: any = await apiFetch('/api/admin/events');
+      if (res && res.data && Array.isArray(res.data)) {
+        setEvents(res.data);
+      }
+    } catch {
+      // Nếu API lỗi, fallback sang INITIAL_EVENTS
+      setEvents(INITIAL_EVENTS);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  // Hàm lưu danh mục sự kiện vào Database MongoDB
+  const saveEventsToDb = async (updatedList: EventItem[]) => {
+    try {
+      await apiFetch('/api/admin/events', {
+        method: 'POST',
+        body: JSON.stringify({ events: updatedList }),
+      });
+      // Phát event để trang chủ hoặc các tab khác cập nhật tức thì
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('events-catalog-updated'));
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi lưu sự kiện vào Database');
+    }
+  };
 
   // Calculate stats
   const totalAllocated = events.reduce((s, e) => s + e.budgetTotal, 0);
@@ -152,6 +189,22 @@ export default function AdminEventsPage() {
     setShowModal(true);
   };
 
+  const handleToggleStatus = (id: string) => {
+    const updated = events.map((e) =>
+      e.id === id ? ({ ...e, status: e.status === 'ACTIVE' ? 'ENDED' : 'ACTIVE' } as EventItem) : e
+    );
+    setEvents(updated);
+    saveEventsToDb(updated);
+    toast.success('Đã cập nhật trạng thái sự kiện và lưu vào Database!');
+  };
+
+  const handleDelete = (id: string) => {
+    const updated = events.filter((e) => e.id !== id);
+    setEvents(updated);
+    saveEventsToDb(updated);
+    toast.success('Đã xóa sự kiện khỏi Database!');
+  };
+
   const handleBroadcast = async (evt: EventItem) => {
     setIsBroadcasting(true);
     try {
@@ -162,7 +215,7 @@ export default function AdminEventsPage() {
           description: evt.description,
           rules: evt.rules,
           bannerUrl: evt.bannerUrl,
-          ctaLink: '/#events',
+          ctaLink: '/services',
         }),
       });
       toast.success(res?.message || `Đã gửi email thông báo sự kiện tới toàn bộ khách hàng!`);
@@ -181,14 +234,16 @@ export default function AdminEventsPage() {
       return;
     }
 
-    let savedEvt: EventItem;
+    let updated: EventItem[];
 
     if (editingEvent) {
-      savedEvt = { ...editingEvent, ...formData } as EventItem;
-      setEvents(prev => prev.map(e => e.id === editingEvent.id ? savedEvt : e));
+      const savedEvt = { ...editingEvent, ...formData } as EventItem;
+      updated = events.map(e => e.id === editingEvent.id ? savedEvt : e);
+      setEvents(updated);
       toast.success("Cập nhật sự kiện thành công!");
+      saveEventsToDb(updated);
     } else {
-      savedEvt = {
+      const newEvt: EventItem = {
         id: `evt-${Date.now().toString().slice(-4)}`,
         title: formData.title || '',
         type: formData.type || 'DISCOUNT',
@@ -201,19 +256,17 @@ export default function AdminEventsPage() {
         description: formData.description || '',
         rules: formData.rules || '',
       };
-      setEvents(prev => [savedEvt, ...prev]);
+      updated = [newEvt, ...events];
+      setEvents(updated);
       toast.success("Thêm sự kiện mới thành công!");
+      saveEventsToDb(updated);
     }
     setShowModal(false);
 
     if (autoBroadcastOnSave) {
-      handleBroadcast(savedEvt);
+      const targetEvt = editingEvent ? ({ ...editingEvent, ...formData } as EventItem) : updated[0];
+      handleBroadcast(targetEvt);
     }
-  };
-
-  const handleDelete = (id: string) => {
-    setEvents(prev => prev.filter(e => e.id !== id));
-    toast.success("Đã xóa sự kiện");
   };
 
   const getTypeText = (type: string) => {
@@ -389,10 +442,7 @@ export default function AdminEventsPage() {
               {/* Action Buttons */}
               <div className="p-3.5 bg-zinc-950/80 border-t border-zinc-800/80 flex items-center justify-between gap-2">
                 <button
-                  onClick={() => {
-                    setEvents(prev => prev.map(e => e.id === evt.id ? { ...e, status: e.status === 'ACTIVE' ? 'ENDED' : 'ACTIVE' } : e));
-                    toast.success("Đã cập nhật trạng thái sự kiện!");
-                  }}
+                  onClick={() => handleToggleStatus(evt.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                     evt.status === 'ACTIVE' ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300' : 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30'
                   }`}

@@ -1,16 +1,73 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, Flame, Trophy, Percent, Gift, Zap, ArrowRight, 
-  ShieldCheck, Clock, CheckCircle2, ChevronRight, HelpCircle, X, ExternalLink
+  ShieldCheck, Clock, CheckCircle2, ChevronRight, HelpCircle, X, ExternalLink,
+  ChevronDown, ChevronUp
 } from 'lucide-react';
 import Link from 'next/link';
-import { PROMO_EVENTS, PromoEvent } from './PromotionalEventModal';
+import { PromoEvent, PROMO_EVENTS } from './PromotionalEventModal';
 
 export default function EventsSection() {
+  const [events, setEvents] = useState<PromoEvent[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<PromoEvent | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const fetchActiveEvents = async () => {
+    try {
+      const res = await fetch('/api/public/events', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setEvents(json.data);
+          return;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+    // Fallback sang PROMO_EVENTS nếu server chưa trả về
+    setEvents(PROMO_EVENTS);
+  };
+
+  useEffect(() => {
+    fetchActiveEvents().finally(() => setLoading(false));
+
+    // Lắng nghe sự kiện cập nhật từ Admin Panel để reload tức thì
+    const handleUpdate = () => fetchActiveEvents();
+    window.addEventListener('events-catalog-updated', handleUpdate);
+    return () => window.removeEventListener('events-catalog-updated', handleUpdate);
+  }, []);
+
+  // Nếu không có sự kiện nào hoặc đang tắt hết, ẩn toàn bộ section
+  if (!loading && events.length === 0) {
+    return null;
+  }
+
+  // Danh sách sự kiện hiển thị theo trạng thái mở rộng (> 4 sự kiện)
+  const displayedEvents = events.length > 4 && !isExpanded ? events.slice(0, 4) : events;
+
+  // Helper chuẩn hóa dữ liệu hiển thị cho từng sự kiện
+  const getEventData = (evt: any) => {
+    const banner = evt.bannerImage || evt.bannerUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&auto=format&fit=crop&q=80';
+    const timeStr = evt.timeRange || (evt.startDate && evt.endDate ? `${evt.startDate} → ${evt.endDate}` : 'Đang diễn ra');
+    const badgeStr = evt.badge || 'SỰ KIỆN HOT';
+    const discountStr = evt.discountHighlight || (evt.type === 'DISCOUNT' ? 'GIẢM GIÁ ĐƠN' : evt.type === 'CASHBACK' ? 'HOÀN TIỀN VÍ' : 'ƯU ĐÃI ĐẶC BIỆT');
+    const ctaLinkStr = evt.ctaLink || '/services';
+    const rulesStr = evt.rules || 'Áp dụng cho toàn bộ thành viên trên nền tảng LeoRank. Mọi thắc mắc vui lòng liên hệ CSKH 24/7.';
+
+    return {
+      banner,
+      timeStr,
+      badgeStr,
+      discountStr,
+      ctaLinkStr,
+      rulesStr,
+    };
+  };
 
   return (
     <section id="events" className="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -26,7 +83,7 @@ export default function EventsSection() {
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-cyan-500/15 text-amber-300 border border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.2)] mb-4"
         >
           <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
-          <span>ĐANG DIỄN RA • 4 SỰ KIỆN HOT</span>
+          <span>ĐANG DIỄN RA • {events.length} SỰ KIỆN HOT</span>
         </motion.div>
 
         <motion.h2
@@ -50,79 +107,257 @@ export default function EventsSection() {
         </motion.p>
       </div>
 
-      {/* 4 Cards Grid - Di chuyển chuột vào khối nào thì khối đó nổi lên trước (Hover Elevation) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 relative z-10">
-        {PROMO_EVENTS.map((evt, idx) => {
-          return (
-            <motion.div
-              key={evt.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: idx * 0.08 }}
-              className="group relative flex flex-col rounded-2xl bg-[#0c1017] border border-zinc-800/90 hover:border-cyan-500/60 transition-all duration-300 hover:shadow-[0_10px_35px_rgba(6,182,212,0.22)] hover:scale-[1.025] hover:z-20 overflow-hidden"
-            >
-              {/* Banner Cover Image */}
-              <div className="relative h-44 sm:h-48 w-full overflow-hidden">
-                <div 
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
-                  style={{ backgroundImage: `url(${evt.bannerImage})` }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
-                <div className="absolute top-3 left-3 z-10">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40">
-                    <Sparkles className="w-3 h-3 text-cyan-400" />
-                    {evt.badge}
-                  </span>
-                </div>
-                <div className="absolute top-3 right-3 z-10">
-                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40">
-                    {evt.discountHighlight}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400 mb-1.5">
-                    <Clock className="w-3.5 h-3.5 text-zinc-500" />
-                    <span>{evt.timeRange}</span>
+      {/* 
+        Dynamic Layout Rules:
+        - 3 sự kiện: 1 khối to nằm dưới 2 khối nhỏ (Top: 2 small cards, Bottom: 1 big card spanning across)
+        - 4 sự kiện: 4 khối nằm trên cùng 1 hàng (grid-cols-1 md:grid-cols-2 lg:grid-cols-4)
+        - > 4 sự kiện: Dạng mở rộng / thu nhỏ (4 khối ban đầu + nút mở rộng/thu gọn)
+        - 1 hoặc 2 sự kiện: Grid cân đối 1 hoặc 2 cột
+      */}
+      {events.length === 3 ? (
+        <div className="relative z-10 space-y-5 sm:space-y-6">
+          {/* Hàng trên: 2 khối nhỏ */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+            {events.slice(0, 2).map((evt, idx) => {
+              const data = getEventData(evt);
+              return (
+                <motion.div
+                  key={evt.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.08 }}
+                  className="group relative flex flex-col rounded-2xl bg-[#0c1017] border border-zinc-800/90 hover:border-cyan-500/60 transition-all duration-300 hover:shadow-[0_10px_35px_rgba(6,182,212,0.22)] hover:scale-[1.02] hover:z-20 overflow-hidden"
+                >
+                  <div className="relative h-48 sm:h-52 w-full overflow-hidden">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
+                      style={{ backgroundImage: `url(${data.banner})` }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
+                    <div className="absolute top-3 left-3 z-10">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40">
+                        <Sparkles className="w-3 h-3 text-cyan-400" />
+                        {data.badgeStr}
+                      </span>
+                    </div>
+                    <div className="absolute top-3 right-3 z-10">
+                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40">
+                        {data.discountStr}
+                      </span>
+                    </div>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-black text-white group-hover:text-cyan-300 transition-colors uppercase leading-snug line-clamp-2">
-                    {evt.title}
-                  </h3>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400 mb-1.5">
+                        <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{data.timeStr}</span>
+                      </div>
+                      <h3 className="text-lg font-black text-white group-hover:text-cyan-300 transition-colors uppercase leading-snug">
+                        {evt.title}
+                      </h3>
+                      <p className="mt-2 text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                        {evt.description}
+                      </p>
+                    </div>
 
-                  <p className="mt-2 text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                    {evt.description}
-                  </p>
+                    <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEvent(evt)}
+                        className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer py-1"
+                      >
+                        <span>Xem thể lệ</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                      <Link
+                        href={data.ctaLinkStr}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-md shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all"
+                      >
+                        <span>Tham gia</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Hàng dưới: 1 khối to nằm dưới (Nổi bật, trải rộng toàn chiều ngang) */}
+          {(() => {
+            const evt = events[2];
+            const data = getEventData(evt);
+            return (
+              <motion.div
+                key={evt.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.16 }}
+                className="group relative flex flex-col md:flex-row rounded-3xl bg-[#0c1017] border border-cyan-500/40 hover:border-cyan-400/80 transition-all duration-300 hover:shadow-[0_15px_45px_rgba(6,182,212,0.25)] hover:scale-[1.01] hover:z-20 overflow-hidden"
+              >
+                <div className="relative h-56 md:h-auto md:w-5/12 overflow-hidden shrink-0">
+                  <div 
+                    className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
+                    style={{ backgroundImage: `url(${data.banner})` }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#0c1017] via-transparent to-transparent" />
+                  <div className="absolute top-4 left-4 z-10">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-amber-300 border border-amber-400/50 shadow-lg">
+                      <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
+                      {data.badgeStr}
+                    </span>
+                  </div>
+                  <div className="absolute bottom-4 left-4 z-10 md:hidden">
+                    <span className="inline-block px-2.5 py-1 rounded text-xs font-bold text-cyan-300 bg-cyan-950/80 border border-cyan-500/40">
+                      {data.discountStr}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Bottom Actions */}
-                <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEvent(evt)}
-                    className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer py-1"
-                  >
-                    <span>Xem thể lệ</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
+                <div className="p-6 md:p-8 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400">
+                        <Clock className="w-4 h-4 text-cyan-400" />
+                        <span>{data.timeStr}</span>
+                      </div>
+                      <span className="hidden md:inline-block px-3 py-1 rounded-lg text-xs font-black text-amber-300 bg-amber-950/80 border border-amber-500/40">
+                        {data.discountStr}
+                      </span>
+                    </div>
 
-                  <Link
-                    href={evt.ctaLink}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-md shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all"
-                  >
-                    <span>Tham gia</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+                    <h3 className="text-xl sm:text-2xl font-black text-white group-hover:text-cyan-300 transition-colors uppercase leading-snug">
+                      {evt.title}
+                    </h3>
+
+                    <p className="mt-3 text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-3xl">
+                      {evt.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 pt-5 border-t border-zinc-800/80 flex items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEvent(evt)}
+                      className="text-xs sm:text-sm font-bold text-zinc-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer py-1"
+                    >
+                      <span>Xem thể lệ chi tiết</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <Link
+                      href={data.ctaLinkStr}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-sky-400 hover:scale-105 active:scale-95 shadow-lg shadow-cyan-500/30 transition-all"
+                    >
+                      <span>Tham gia ngay</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
+              </motion.div>
+            );
+          })()}
+        </div>
+      ) : (
+        /* Các trường hợp 4 sự kiện, > 4 sự kiện hoặc 1, 2 sự kiện */
+        <div className="relative z-10 space-y-6">
+          <div className={`grid gap-5 sm:gap-6 ${
+            displayedEvents.length === 1 
+              ? 'max-w-xl mx-auto grid-cols-1' 
+              : displayedEvents.length === 2 
+                ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto' 
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+          }`}>
+            {displayedEvents.map((evt, idx) => {
+              const data = getEventData(evt);
+              return (
+                <motion.div
+                  key={evt.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.08 }}
+                  className="group relative flex flex-col rounded-2xl bg-[#0c1017] border border-zinc-800/90 hover:border-cyan-500/60 transition-all duration-300 hover:shadow-[0_10px_35px_rgba(6,182,212,0.22)] hover:scale-[1.025] hover:z-20 overflow-hidden"
+                >
+                  {/* Banner Cover Image */}
+                  <div className="relative h-44 sm:h-48 w-full overflow-hidden">
+                    <div 
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110"
+                      style={{ backgroundImage: `url(${data.banner})` }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
+                    <div className="absolute top-3 left-3 z-10">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40">
+                        <Sparkles className="w-3 h-3 text-cyan-400" />
+                        {data.badgeStr}
+                      </span>
+                    </div>
+                    <div className="absolute top-3 right-3 z-10">
+                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40">
+                        {data.discountStr}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-400 mb-1.5">
+                        <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{data.timeStr}</span>
+                      </div>
+
+                      <h3 className="text-base sm:text-lg font-black text-white group-hover:text-cyan-300 transition-colors uppercase leading-snug line-clamp-2">
+                        {evt.title}
+                      </h3>
+
+                      <p className="mt-2 text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+                        {evt.description}
+                      </p>
+                    </div>
+
+                    {/* Bottom Actions */}
+                    <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEvent(evt)}
+                        className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer py-1"
+                      >
+                        <span>Xem thể lệ</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+
+                      <Link
+                        href={data.ctaLinkStr}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-md shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all"
+                      >
+                        <span>Tham gia</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Nút Xem thêm / Thu gọn khi số lượng > 4 sự kiện */}
+          {events.length > 4 && (
+            <div className="flex justify-center pt-4">
+              <button
+                type="button"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 hover:border-cyan-500/50 shadow-lg hover:shadow-cyan-500/20 transition-all cursor-pointer"
+              >
+                <span>{isExpanded ? 'Thu gọn sự kiện' : `Xem thêm (${events.length - 4} sự kiện khác)`}</span>
+                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modal Thể Lệ & Hướng Dẫn Tham Gia Chi Tiết */}
       <AnimatePresence>
@@ -157,7 +392,9 @@ export default function EventsSection() {
                     <Clock className="w-4 h-4 text-cyan-400" />
                     Thời gian diễn ra:
                   </strong>
-                  <p className="text-cyan-300 font-semibold pl-5">{selectedEvent.timeRange}</p>
+                  <p className="text-cyan-300 font-semibold pl-5">
+                    {selectedEvent.timeRange || (selectedEvent.startDate && selectedEvent.endDate ? `${selectedEvent.startDate} → ${selectedEvent.endDate}` : 'Đang diễn ra')}
+                  </p>
                 </div>
 
                 <div>
@@ -176,7 +413,7 @@ export default function EventsSection() {
                     2. Thể lệ & Cách áp dụng thực tế khi đặt đơn:
                   </strong>
                   <div className="ml-5 mt-1 bg-amber-950/30 p-2.5 rounded-lg border border-amber-500/30 text-amber-300 font-medium leading-relaxed">
-                    {selectedEvent.rules}
+                    {selectedEvent.rules || 'Hệ thống tự động kích hoạt ưu đãi khi thỏa điều kiện đơn hàng. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.'}
                   </div>
                 </div>
               </div>
@@ -190,7 +427,7 @@ export default function EventsSection() {
                   Đóng
                 </button>
                 <Link
-                  href={selectedEvent.ctaLink}
+                  href={selectedEvent.ctaLink || '/services'}
                   onClick={() => setSelectedEvent(null)}
                   className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-lg shadow-cyan-500/30 uppercase tracking-wide cursor-pointer"
                 >

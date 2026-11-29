@@ -171,6 +171,13 @@ export class PublicController {
     return this.publicService.getSystemConfig();
   }
 
+  @Public()
+  @Get('public/events')
+  @ApiOperation({ summary: 'Lấy danh sách các sự kiện đang diễn ra (ACTIVE) trên trang chủ' })
+  async getPublicEvents() {
+    return this.publicService.getPublicEvents();
+  }
+
   // 4. Form Liên hệ & Đánh giá
   @Public()
   @Post('contact')
