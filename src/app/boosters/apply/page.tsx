@@ -191,8 +191,19 @@ export default function BoosterApplyPage() {
   const [isPreviewingPdf, setIsPreviewingPdf] = useState(false);
 
   // Signature Ref & State
-  const sigCanvas = useRef<any>({});
+  const sigCanvas = useRef<any>(null);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+
+  const isCanvasEmpty = useCallback(() => {
+    if (!sigCanvas.current || typeof sigCanvas.current.isEmpty !== 'function') {
+      return true;
+    }
+    try {
+      return sigCanvas.current.isEmpty();
+    } catch {
+      return true;
+    }
+  }, []);
 
   // Admin Settings State
   const [adminSettings, setAdminSettings] = useState<AdminSettings>({
@@ -409,7 +420,7 @@ export default function BoosterApplyPage() {
     reset();
     setAgreements({});
     setSignatureDataUrl(null);
-    if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
+    if (sigCanvas.current && typeof sigCanvas.current.clear === 'function') {
       sigCanvas.current.clear();
     }
     setRankImageFile(null);
@@ -438,15 +449,17 @@ export default function BoosterApplyPage() {
 
   const allAgreementsChecked = COMMITMENTS.every(c => agreements[c.id]);
   const isNameMatch = signature && fullName && signature.trim().toLowerCase() === fullName.trim().toLowerCase();
-  const isSignatureValid = isNameMatch && (Boolean(signatureDataUrl) || !sigCanvas.current?.isEmpty());
+  const isSignatureValid = isNameMatch && (Boolean(signatureDataUrl) || !isCanvasEmpty());
 
   const clearSignature = () => {
-    sigCanvas.current?.clear();
+    if (sigCanvas.current && typeof sigCanvas.current.clear === 'function') {
+      sigCanvas.current.clear();
+    }
     setSignatureDataUrl(null);
   };
 
   const saveSignature = () => {
-    if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
+    if (!isCanvasEmpty() && sigCanvas.current && typeof sigCanvas.current.getCanvas === 'function') {
       const data = sigCanvas.current.getCanvas().toDataURL('image/png');
       setSignatureDataUrl(data);
       const sigImg = document.getElementById('contract-b-signature-img') as HTMLImageElement;
@@ -480,7 +493,7 @@ export default function BoosterApplyPage() {
         });
         return;
       }
-      if (!signatureDataUrl && (!sigCanvas.current || sigCanvas.current.isEmpty())) {
+      if (!signatureDataUrl && isCanvasEmpty()) {
         toast.error("Thiếu chữ ký", {
           description: "Vui lòng ký tên vào khung chữ ký điện tử bên dưới."
         });
@@ -573,7 +586,7 @@ export default function BoosterApplyPage() {
     try {
       // 1. Đồng bộ chữ ký trực tiếp từ canvas vào DOM trước khi chụp canvas
       let currentSig = signatureDataUrl;
-      if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
+      if (!isCanvasEmpty() && sigCanvas.current && typeof sigCanvas.current.getCanvas === 'function') {
         currentSig = sigCanvas.current.getCanvas().toDataURL('image/png');
         setSignatureDataUrl(currentSig);
       }
@@ -654,7 +667,7 @@ export default function BoosterApplyPage() {
       toast.error("Họ tên đối chiếu chưa khớp với họ tên khai báo ở Bước 1.");
       return;
     }
-    if (!signatureDataUrl && (!sigCanvas.current || sigCanvas.current.isEmpty())) {
+    if (!signatureDataUrl && isCanvasEmpty()) {
       toast.error("Vui lòng ký tên vào khung chữ ký điện tử.");
       return;
     }
