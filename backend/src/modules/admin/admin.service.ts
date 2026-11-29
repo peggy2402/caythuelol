@@ -935,6 +935,18 @@ export class AdminService {
       });
     }
 
+    // Bắn thông báo phê duyệt thành công vào chuông thông báo của User
+    if (app.userId) {
+      await this.notificationsService.notifyUser({
+        userId: app.userId.toString(),
+        title: 'Hồ sơ Booster đã được phê duyệt! 🎉',
+        message: 'Chúc mừng bạn đã gia nhập đội ngũ Booster LeoRank chính thức. Bạn có thể bắt đầu nhận đơn và tăng thu nhập ngay.',
+        type: 'SYSTEM',
+        variant: 'success',
+        link: '/booster/dashboard',
+      });
+    }
+
     return { success: true, message: 'Đã duyệt Booster và đồng bộ hồ sơ năng lực thành công' };
   }
 
@@ -942,9 +954,23 @@ export class AdminService {
     const app = await this.boosterAppModel.findById(appId);
     if (!app) throw new NotFoundException('Không tìm thấy đơn ứng tuyển');
 
+    const rejectionReason = note?.trim() || 'Hồ sơ chưa đạt tiêu chuẩn phê duyệt của Ban Quản Trị.';
     app.status = 'rejected';
-    app.note = note || '';
+    app.note = rejectionReason;
+    (app as any).adminRejectionReason = rejectionReason;
     await app.save();
+
+    // Bắn thông báo từ chối vào chuông thông báo của User
+    if (app.userId) {
+      await this.notificationsService.notifyUser({
+        userId: app.userId.toString(),
+        title: 'Hồ sơ ứng tuyển Booster bị từ chối',
+        message: `Hồ sơ ứng tuyển Booster của bạn đã bị từ chối. Lý do: ${rejectionReason}`,
+        type: 'SYSTEM',
+        variant: 'error',
+        link: '/boosters/apply',
+      });
+    }
 
     return { success: true, message: 'Đã từ chối đơn ứng tuyển' };
   }
