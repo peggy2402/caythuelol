@@ -1249,41 +1249,145 @@ export class AdminService {
     limit?: number;
     status?: string;
     search?: string;
+    game?: string;
+    timeRange?: string;
+    startDate?: string;
+    endDate?: string;
   }): Promise<any> {
     const page = Number(query.page || 1);
     const limit = Number(query.limit || 15);
     const skip = (page - 1) * limit;
 
-    const filter: any = {};
+    const andConditions: any[] = [];
+
+    // Filter status
     if (query.status && query.status !== 'ALL') {
-      filter.status = query.status;
+      andConditions.push({ status: query.status });
     }
 
-    if (query.search) {
-      const searchRegex = { $regex: query.search.trim(), $options: 'i' };
-      filter.$or = [
+    // Filter game
+    if (query.game && query.game !== 'ALL') {
+      const g = query.game.trim();
+      const gRegex = new RegExp(`^${g}$`, 'i');
+      andConditions.push({
+        $or: [
+          { 'snapshot.gameCode': gRegex },
+          { 'details.game': gRegex },
+          { 'details.gameCode': gRegex },
+          { game: gRegex },
+          { gameCode: gRegex },
+        ],
+      });
+    }
+
+    // Filter time range
+    if (query.timeRange && query.timeRange !== 'ALL') {
+      const now = new Date();
+      let start: Date | null = null;
+      let end: Date | null = null;
+
+      if (query.timeRange === 'TODAY') {
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      } else if (query.timeRange === 'YESTERDAY') {
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
+        end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
+      } else if (query.timeRange === '7DAYS') {
+        start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      } else if (query.timeRange === '30DAYS') {
+        start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      } else if (query.timeRange === 'THIS_MONTH') {
+        start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+      }
+
+      const dateClause: any = {};
+      if (start) dateClause.$gte = start;
+      if (end) dateClause.$lte = end;
+      if (start || end) {
+        andConditions.push({ createdAt: dateClause });
+      }
+    } else if (query.startDate || query.endDate) {
+      const dateClause: any = {};
+      if (query.startDate) dateClause.$gte = new Date(query.startDate);
+      if (query.endDate) {
+        const e = new Date(query.endDate);
+        e.setHours(23, 59, 59, 999);
+        dateClause.$lte = e;
+      }
+      andConditions.push({ createdAt: dateClause });
+    }
+
+    // Search query
+    if (query.search && query.search.trim()) {
+      const trimmed = query.search.trim();
+      const searchRegex = { $regex: trimmed, $options: 'i' };
+      const searchOr: any[] = [
         { orderCode: searchRegex },
         { service_type: searchRegex },
         { 'game_account.ingame_name': searchRegex },
+        { 'details.ingame_name': searchRegex },
+        { 'details.current_rank': searchRegex },
+        { 'details.desired_rank': searchRegex },
       ];
+
+      if (Types.ObjectId.isValid(trimmed)) {
+        searchOr.push({ _id: new Types.ObjectId(trimmed) });
+      }
+
+      // Check if matches user username / email
+      const matchedUsers = await this.userModel.find({
+        $or: [{ username: searchRegex }, { email: searchRegex }]
+      }).select('_id').limit(20).lean();
+
+      if (matchedUsers.length > 0) {
+        const userIds = matchedUsers.map(u => u._id);
+        searchOr.push({ customerId: { $in: userIds } });
+        searchOr.push({ boosterId: { $in: userIds } });
+      }
+
+      andConditions.push({ $or: searchOr });
     }
 
-    const [orders, total] = await Promise.all([
+    const filter = andConditions.length > 0 ? { $and: andConditions } : {};
+
+    const [orders, total, statsCounts] = await Promise.all([
       this.orderModel
         .find(filter)
-        .populate('customerId', 'username email profile')
-        .populate('boosterId', 'username email profile')
+        .populate('customerId', 'username email profile avatar')
+        .populate('boosterId', 'username email profile avatar')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       this.orderModel.countDocuments(filter),
+      this.orderModel.aggregate([
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
     ]);
 
     const totalPages = Math.ceil(total / limit) || 1;
 
+    // Convert aggregate stats to friendly key-value map
+    const summaryStats: Record<string, number> = {
+      TOTAL: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
+      DISPUTED: 0,
+      RANK_MISMATCH: 0,
+    };
+    statsCounts.forEach((sc: any) => {
+      summaryStats[sc._id] = sc.count;
+      summaryStats.TOTAL += sc.count;
+    });
+
     return {
       orders,
+      summaryStats,
       pagination: {
         total,
         page,
