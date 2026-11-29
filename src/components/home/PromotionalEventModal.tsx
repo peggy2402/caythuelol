@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  X, ChevronLeft, ChevronRight, Sparkles, Flame, Trophy, 
-  Percent, Gift, Zap, ArrowRight, ShieldCheck, Clock
+  ChevronLeft, ChevronRight, Sparkles, Flame, Trophy, 
+  Percent, Gift, Zap, ArrowRight, ShieldCheck, Clock, Check, X
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -218,7 +218,7 @@ export default function PromotionalEventModal() {
       }}
       className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-[4px] transition-all overflow-hidden"
     >
-      {/* Outer Card Animation - Tối ưu kích thước nhỏ gọn, không bao giờ vượt chiều cao màn hình */}
+      {/* Outer Card Animation - Không có viền dày, tỷ lệ gọn gàng, không bao giờ tràn màn hình */}
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -228,20 +228,8 @@ export default function PromotionalEventModal() {
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
-        className="relative w-full max-w-[780px] rounded-2xl sm:rounded-3xl border border-cyan-500/40 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col justify-between max-h-[90vh] my-auto"
+        className="relative w-full max-w-[760px] rounded-2xl sm:rounded-3xl border border-zinc-800/90 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col justify-between max-h-[88vh] my-auto"
       >
-        {/* Top Border Glow Line */}
-        <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent z-30" />
-
-        {/* Nút Đóng (Góc trên cùng bên phải) */}
-        <button
-          onClick={handleClose}
-          aria-label="Đóng bảng tin"
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-40 p-1.5 sm:p-2 rounded-full bg-black/65 hover:bg-black/90 text-zinc-300 hover:text-white border border-zinc-700/80 hover:border-cyan-400 transition-all cursor-pointer backdrop-blur-md shadow-lg"
-        >
-          <X className="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
-
         {/* Hero Showcase Area: Animated Carousel Content (Nhỏ gọn, vừa vặn mọi màn hình) */}
         <div className="relative min-h-[250px] sm:min-h-[280px] md:min-h-[300px] w-full flex items-end p-4 sm:p-6 md:p-7 overflow-hidden">
           {/* Background Image kèm Zoom Effect mượt mà */}
@@ -319,6 +307,28 @@ export default function PromotionalEventModal() {
                   <span>Xem thể lệ chi tiết</span>
                 </button>
               </div>
+
+              {/* Chấm Pagination Tự Động Nhảy Theo Slide (Đáp ứng đúng Ảnh 3) */}
+              {events.length > 1 && (
+                <div className="flex items-center gap-2 mt-4 pt-1">
+                  {events.map((_, idx) => {
+                    const isActive = idx === (currentIndex % events.length);
+                    return (
+                      <button
+                        key={`dot-${idx}`}
+                        type="button"
+                        onClick={() => setCurrentIndex(idx)}
+                        aria-label={`Chuyển tới sự kiện ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                          isActive
+                            ? 'w-7 bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.8)]'
+                            : 'w-2 bg-zinc-600/80 hover:bg-zinc-400'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
 
@@ -343,13 +353,13 @@ export default function PromotionalEventModal() {
           )}
         </div>
 
-        {/* Khối Thumbnails Sự Kiện Dưới (CHỈ HIỂN THỊ KHI CÓ TỪ 2 SỰ KIỆN TRỞ LÊN ĐỂ TIẾT KIỆM KHÔNG GIAN) */}
+        {/* Khối Thumbnails Sự Kiện Dưới (CHỈ VIỀN MỎNG KHI HOVER, KHÔNG VIỀN ĐẬM PHÍA TRÊN) */}
         {events.length > 1 && (
-          <div className="bg-[#0e121b] border-t border-zinc-800/80 p-2.5 sm:p-3">
-            <div className="flex items-center justify-between mb-1.5 px-1">
+          <div className="bg-[#0b0e16] border-t border-zinc-800/80 p-2.5 sm:p-3">
+            <div className="flex items-center justify-between mb-2 px-1">
               <span className="text-[10px] sm:text-[11px] font-bold text-zinc-400 tracking-wider uppercase flex items-center gap-1.5">
                 <Flame className="w-3 h-3 text-amber-400" />
-                {events.length} SỰ KIỆN ĐANG DIỄN RA (TỰ ĐỘNG CHUYỂN • RÊ CHUỘT ĐỂ DỪNG)
+                {events.length} SỰ KIỆN ĐANG DIỄN RA
               </span>
               <span className="text-[10px] sm:text-[11px] text-zinc-500 font-semibold">
                 {(currentIndex % events.length) + 1} / {events.length}
@@ -373,25 +383,16 @@ export default function PromotionalEventModal() {
                       setIsPaused(true);
                       setCurrentIndex(idx);
                     }}
-                    className={`relative p-2 sm:p-2.5 rounded-xl border transition-all duration-300 cursor-pointer overflow-hidden group ${
+                    className={`relative p-2.5 rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden ${
                       isSelected
-                        ? 'bg-cyan-950/40 border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.3)] scale-[1.02] z-20'
-                        : 'bg-[#121722]/80 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#161d2a] z-10 opacity-75 hover:opacity-100'
+                        ? 'bg-[#111723] border-cyan-500/60 shadow-[0_0_12px_rgba(6,182,212,0.2)]'
+                        : 'bg-[#0e131d]/90 border-zinc-800/80 hover:border-zinc-700 hover:bg-[#131926]'
                     }`}
                   >
-                    {/* Active Autoplay Progress Bar chạy đầy trong 4.5s */}
-                    {isSelected && (
-                      <motion.div
-                        key={`progress-${idx}-${isPaused}`}
-                        initial={{ width: '0%' }}
-                        animate={{ width: isPaused ? '100%' : '100%' }}
-                        transition={{ duration: isPaused ? 0 : 4.5, ease: 'linear' }}
-                        className="absolute top-0 left-0 h-[2px] bg-gradient-to-r from-cyan-400 to-sky-300 z-30"
-                      />
-                    )}
-
-                    <div className="flex items-center justify-between gap-1 mb-0.5">
-                      <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-cyan-400 truncate">
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <span className={`text-[9px] font-black uppercase tracking-wider truncate ${
+                        isSelected ? 'text-cyan-400' : 'text-zinc-500'
+                      }`}>
                         {tagStr}
                       </span>
                       {isSelected && (
@@ -399,7 +400,7 @@ export default function PromotionalEventModal() {
                       )}
                     </div>
 
-                    <h3 className="text-xs font-bold text-white line-clamp-1 leading-snug group-hover:text-cyan-300 transition-colors">
+                    <h3 className="text-xs font-bold text-white line-clamp-1 leading-snug">
                       {evt.title}
                     </h3>
 
@@ -413,24 +414,30 @@ export default function PromotionalEventModal() {
           </div>
         )}
 
-        {/* Thanh Footer: Checkbox Không hiện lại hôm nay */}
-        <div className="bg-[#0a0d14] py-2 px-4 sm:px-5 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-          <label className="flex items-center gap-2 cursor-pointer select-none hover:text-zinc-300">
-            <input
-              type="checkbox"
-              checked={dontShowToday}
-              onChange={(e) => setDontShowToday(e.target.checked)}
-              className="w-3.5 h-3.5 rounded bg-zinc-900 border-zinc-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-cyan-500"
-            />
-            <span className="text-[11px] sm:text-xs">Không hiện lại hôm nay</span>
-          </label>
+        {/* Thanh Footer: Thiết Kế Lại Toàn Bộ Theo Chuẩn Gaming Đẹp Mắt (Đáp ứng đúng Ảnh 2) */}
+        <div className="bg-[#0a0d14] py-2.5 px-4 sm:px-6 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
+          <button
+            type="button"
+            onClick={() => setDontShowToday(!dontShowToday)}
+            className="flex items-center gap-2.5 group cursor-pointer select-none text-zinc-400 hover:text-zinc-200 transition-colors"
+          >
+            <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${
+              dontShowToday 
+                ? 'bg-cyan-500 border-cyan-400 text-black shadow-[0_0_8px_rgba(6,182,212,0.5)]' 
+                : 'border-zinc-700 bg-zinc-900/90 text-transparent group-hover:border-zinc-500'
+            }`}>
+              <Check className="w-3 h-3 stroke-[3]" />
+            </div>
+            <span className="text-[11px] sm:text-xs font-semibold">Không hiện lại hôm nay</span>
+          </button>
 
           <button
             type="button"
             onClick={handleClose}
-            className="text-[11px] sm:text-xs text-zinc-400 hover:text-white font-medium underline transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold text-zinc-300 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/80 hover:border-cyan-500/40 transition-all cursor-pointer shadow-sm active:scale-95"
           >
-            Bỏ qua & Xem trang chủ →
+            <span>Bỏ qua & Xem trang chủ</span>
+            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
           </button>
         </div>
       </motion.div>
