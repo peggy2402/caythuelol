@@ -27,11 +27,15 @@ export class PublicService {
     @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
     @InjectModel('GameServiceTemplate') private templateModel: Model<any>,
   ) {
-    cloudinary.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
-    });
+    if (process.env.CLOUDINARY_URL) {
+      cloudinary.config(process.env.CLOUDINARY_URL);
+    } else {
+      cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+      });
+    }
   }
 
   async getPublicSettings() {
