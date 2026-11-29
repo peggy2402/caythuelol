@@ -884,8 +884,7 @@ export default function BoosterApplyPage() {
 
             <Button 
               onClick={() => setShowResignModal(true)}
-              variant="outline"
-              className="w-full border-red-500/20 text-red-400 hover:bg-red-500/10 hover:text-red-300 h-11 text-xs font-bold rounded-xl"
+              className="w-full border border-red-500/20 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300 h-11 text-xs font-bold rounded-xl"
             >
               <DoorOpen className="mr-2 h-4 w-4" /> Xin Nghỉ Việc (Về Tài Khoản Khách)
             </Button>
@@ -1120,8 +1119,7 @@ export default function BoosterApplyPage() {
               <div className="flex items-center gap-3 w-full sm:w-auto">
                 <Button
                   onClick={() => router.push('/profile')}
-                  variant="outline"
-                  className="flex-1 sm:flex-none border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700 text-xs font-bold rounded-xl h-11"
+                  className="flex-1 sm:flex-none border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white text-xs font-bold rounded-xl h-11"
                 >
                   Về Trang Cá Nhân
                 </Button>
@@ -1741,13 +1739,12 @@ export default function BoosterApplyPage() {
                         </div>
                         <Button
                           type="button"
-                          variant="outline"
                           onClick={handlePreviewContract}
                           disabled={isPreviewingPdf}
-                          className="w-full sm:w-auto border-cyan-500/40 bg-cyan-950/30 hover:bg-cyan-900/40 text-cyan-300 text-xs font-bold rounded-xl h-10 px-4 flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+                          className="w-full sm:w-auto border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-500 hover:text-black hover:border-cyan-400 text-cyan-300 text-xs font-black rounded-xl h-10 px-5 flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(6,182,212,0.2)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] hover:scale-[1.02] cursor-pointer"
                         >
-                          {isPreviewingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
-                          Xem Trước Bản Khai Hợp Đồng PDF
+                          {isPreviewingPdf ? <Loader2 className="w-4 h-4 animate-spin text-inherit" /> : <Eye className="w-4 h-4 text-inherit" />}
+                          <span>Xem Trước Bản Khai Hợp Đồng PDF</span>
                         </Button>
                       </div>
                     </div>
@@ -1931,9 +1928,8 @@ export default function BoosterApplyPage() {
                 {step > 1 ? (
                   <Button 
                     type="button" 
-                    variant="outline" 
                     onClick={prevStep} 
-                    className="border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 font-bold text-xs h-11 px-5 rounded-xl transition-all cursor-pointer"
+                    className="border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-white font-bold text-xs h-11 px-5 rounded-xl transition-all cursor-pointer"
                   >
                     <ChevronLeft className="mr-1.5 h-4 w-4" /> Quay Lại
                   </Button>
@@ -2105,9 +2101,8 @@ export default function BoosterApplyPage() {
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Button
                 type="button"
-                variant="outline"
                 onClick={handleDownloadDraftPdf}
-                className="flex-1 sm:flex-none border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700 text-xs font-bold rounded-xl"
+                className="flex-1 sm:flex-none border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-bold rounded-xl"
               >
                 <Download className="mr-1.5 h-4 w-4" /> Tải Bản Khai PDF (.pdf)
               </Button>
