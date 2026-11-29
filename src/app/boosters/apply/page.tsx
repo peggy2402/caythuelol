@@ -114,6 +114,25 @@ const GAME_OPTIONS = [
   },
 ];
 
+// 6 Cam kết nghề nghiệp BẮT BUỘC 100% đối với Booster trên LeoRank
+const COMMITMENTS = [
+  { id: 'tool', title: 'Không sử dụng phần mềm thứ ba', desc: 'Tuyệt đối không sử dụng tool, script, hack, bot hay bất kỳ phần mềm can thiệp gian lận nào trong quá trình thi đấu.' },
+  { id: 'security', title: 'Bảo mật tài khoản khách hàng', desc: 'Bảo mật thông tin đăng nhập, không tự ý đổi mật khẩu, không tiêu xài tài nguyên ingame (Tinh Hoa Lam, RP, Quân Huy, VP, Radianite, Vàng, Vé quay...) của khách.' },
+  { id: 'private', title: 'Giữ kín thông tin & Ẩn danh tuyệt đối', desc: 'Không chat trong trận, không kết bạn, không trả lời tin nhắn bạn bè của khách, luôn bật chế độ bảo mật hoặc Offline khi thực hiện đơn hàng.' },
+  { id: 'stream', title: 'Quy tắc Livestream (nếu có)', desc: 'Chỉ livestream khi khách hàng có đăng ký gói add-on xem trực tiếp và tuân thủ che tên tài khoản ingame của khách.' },
+  { id: 'penalty', title: 'Cam kết bồi thường vi phạm', desc: 'Chịu trách nhiệm bồi thường 100% nếu gây ra sự cố khóa tài khoản do lỗi chủ quan của Booster.' },
+  { id: 'deposit', title: 'Quy chế Escrow & Không phá đơn', desc: 'Tuyệt đối không lôi kéo khách giao dịch ngoài sàn né phí Escrow; nhận đơn có trách nhiệm, không tự ý bỏ đơn giữa chừng.' },
+];
+
+const DEFAULT_AGREEMENTS: Record<string, boolean> = {
+  tool: true,
+  security: true,
+  private: true,
+  stream: true,
+  penalty: true,
+  deposit: true,
+};
+
 // Form Validation Schema
 const formSchema = z.object({
   fullName: z.string({ message: "Vui lòng nhập họ và tên" }).min(2, "Họ tên quá ngắn (tối thiểu 2 ký tự)"),
@@ -175,7 +194,7 @@ export default function BoosterApplyPage() {
   const [billImageFile, setBillImageFile] = useState<File | null>(null);
   const [rankImagePreview, setRankImagePreview] = useState<string | null>(null);
   const [billImagePreview, setBillImagePreview] = useState<string | null>(null);
-  const [agreements, setAgreements] = useState<Record<string, boolean>>({});
+  const [agreements, setAgreements] = useState<Record<string, boolean>>(DEFAULT_AGREEMENTS);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const router = useRouter();
 
@@ -418,7 +437,7 @@ export default function BoosterApplyPage() {
   const handleClearDraft = () => {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     reset();
-    setAgreements({});
+    setAgreements(DEFAULT_AGREEMENTS);
     setSignatureDataUrl(null);
     if (sigCanvas.current && typeof sigCanvas.current.clear === 'function') {
       sigCanvas.current.clear();
@@ -436,15 +455,6 @@ export default function BoosterApplyPage() {
     { id: 1, title: 'Hồ sơ & Chuyên môn', subtitle: 'Thông tin cá nhân, Game & Ngân hàng' },
     { id: 2, title: 'Cam kết & Hợp đồng', subtitle: '6 cam kết nghề nghiệp & Chữ ký số' },
     { id: 3, title: 'Kích hoạt & Nộp đơn', subtitle: 'Xác thực thanh toán & Nộp hồ sơ' },
-  ];
-
-  const COMMITMENTS = [
-    { id: 'tool', title: 'Không sử dụng phần mềm thứ ba', desc: 'Tuyệt đối không sử dụng tool, script, hack, bot hay bất kỳ phần mềm can thiệp gian lận nào trong quá trình thi đấu.' },
-    { id: 'security', title: 'Bảo mật tài khoản khách hàng', desc: 'Bảo mật thông tin đăng nhập, không tự ý đổi mật khẩu, không tiêu xài tài nguyên ingame (Tinh Hoa Lam, RP, Quân Huy, VP, Radianite, Vàng, Vé quay...) của khách.' },
-    { id: 'private', title: 'Giữ kín thông tin & Ẩn danh tuyệt đối', desc: 'Không chat trong trận, không kết bạn, không trả lời tin nhắn bạn bè của khách, luôn bật chế độ bảo mật hoặc Offline khi thực hiện đơn hàng.' },
-    { id: 'stream', title: 'Quy tắc Livestream (nếu có)', desc: 'Chỉ livestream khi khách hàng có đăng ký gói add-on xem trực tiếp và tuân thủ che tên tài khoản ingame của khách.' },
-    { id: 'penalty', title: 'Cam kết bồi thường vi phạm', desc: 'Chịu trách nhiệm bồi thường 100% nếu gây ra sự cố khóa tài khoản do lỗi chủ quan của Booster.' },
-    { id: 'deposit', title: 'Quy chế Escrow & Không phá đơn', desc: 'Tuyệt đối không lôi kéo khách giao dịch ngoài sàn né phí Escrow; nhận đơn có trách nhiệm, không tự ý bỏ đơn giữa chừng.' },
   ];
 
   const allAgreementsChecked = COMMITMENTS.every(c => agreements[c.id]);
@@ -517,17 +527,10 @@ export default function BoosterApplyPage() {
     window.scrollTo({ top: 200, behavior: 'smooth' });
   };
 
-  const toggleAgreement = (id: string) => {
-    setAgreements(prev => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const toggleAllAgreements = () => {
-    const allChecked = COMMITMENTS.every(c => agreements[c.id]);
-    const newState: Record<string, boolean> = {};
-    COMMITMENTS.forEach(c => {
-      newState[c.id] = !allChecked;
+  const toggleAgreement = (_id: string) => {
+    toast.info("Cam kết bắt buộc 100%", {
+      description: "6 cam kết nghề nghiệp là điều khoản tiên quyết bắt buộc đối với toàn bộ Booster để bảo vệ quyền lợi và bảo mật tài khoản khách hàng."
     });
-    setAgreements(newState);
   };
 
   // QR Code Generation: Cú pháp chuẩn hóa "BAPLY" + username viết liền (chỉ lấy chữ và số)
@@ -1727,53 +1730,43 @@ export default function BoosterApplyPage() {
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={toggleAllAgreements}
-                        className="px-3.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-300 text-xs font-bold transition-colors shrink-0 self-start sm:self-auto border border-zinc-700 cursor-pointer"
-                      >
-                        {allAgreementsChecked ? 'Bỏ chọn tất cả' : 'Bật tất cả cam kết'}
-                      </button>
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black uppercase tracking-wider shrink-0 self-start sm:self-auto shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        <span>Bắt Buộc Cam Kết 100%</span>
+                      </div>
                     </div>
 
-                    {/* Commitments Switch List */}
+                    {/* Commitments Switch List (Bắt buộc 100%) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {COMMITMENTS.map((item) => {
-                        const isChecked = !!agreements[item.id];
                         return (
                           <div 
                             key={item.id} 
                             onClick={() => toggleAgreement(item.id)}
-                            className={cn(
-                              "p-4 rounded-2xl border transition-all cursor-pointer flex justify-between items-start gap-4 select-none group",
-                              isChecked 
-                                ? 'bg-emerald-950/20 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]' 
-                                : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/50'
-                            )}
+                            className="p-4 rounded-2xl border transition-all flex justify-between items-start gap-4 select-none bg-emerald-950/20 border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:border-emerald-500/60 cursor-pointer"
                           >
                             <div className="flex-1 pr-2">
-                              <h4 className={cn("text-xs font-bold flex items-center gap-2", isChecked ? 'text-emerald-300' : 'text-zinc-200')}>
-                                <span className={cn("w-2 h-2 rounded-full", isChecked ? "bg-emerald-400 animate-pulse" : "bg-zinc-600")} />
-                                {item.title}
-                              </h4>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                  {item.title}
+                                </h4>
+                                <span className="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                  Bắt buộc
+                                </span>
+                              </div>
                               <p className="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">{item.desc}</p>
                             </div>
                             
-                            {/* Custom Toggle Switch */}
+                            {/* Locked Active Toggle Switch */}
                             <div
                               role="switch"
-                              aria-checked={isChecked}
-                              className={cn(
-                                "w-11 h-6 rounded-full transition-colors p-0.5 shrink-0 mt-0.5 duration-200 ease-in-out relative flex items-center",
-                                isChecked ? "bg-emerald-500" : "bg-zinc-800 border border-zinc-700"
-                              )}
+                              aria-checked={true}
+                              className="w-11 h-6 rounded-full p-0.5 shrink-0 mt-0.5 relative flex items-center bg-emerald-500 shadow-md shadow-emerald-500/30"
                             >
-                              <div
-                                className={cn(
-                                  "w-5 h-5 rounded-full bg-white transition-transform duration-200 ease-in-out shadow-md",
-                                  isChecked ? "translate-x-5" : "translate-x-0"
-                                )}
-                              />
+                              <div className="w-5 h-5 rounded-full bg-white transition-transform duration-200 ease-in-out shadow-md translate-x-5 flex items-center justify-center">
+                                <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                              </div>
                             </div>
                           </div>
                         );
