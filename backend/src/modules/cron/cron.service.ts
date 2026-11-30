@@ -366,26 +366,17 @@ export class CronService {
   async handleAutoReleaseEscrowFunds() {
     try {
       const now = new Date();
-      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-      // Tìm các đơn hàng COMPLETED, booster đã nhận pending, chưa release, không có khiếu nại đang chờ xử lý
+      // Chỉ quét các đơn hàng COMPLETED có gắn hạn chót booster_hold_until rõ ràng và booster_released === false
       const eligibleOrders = await this.orderModel.find({
         status: OrderStatus.COMPLETED,
         'payment.booster_received_pending': true,
-        'payment.booster_released': { $ne: true },
+        'payment.booster_released': false, // Bắt buộc phải là false (không quét đơn cũ có released là undefined)
+        'payment.booster_hold_until': { $exists: true, $ne: null, $lte: now }, // Đã đến hạn giải ngân
         boosterId: { $exists: true, $ne: null },
         $or: [
           { 'dispute.status': { $exists: false } },
           { 'dispute.status': { $in: ['RESOLVED', 'REJECTED', null] } },
-        ],
-        $and: [
-          {
-            $or: [
-              { 'payment.booster_hold_until': { $lte: now } },
-              { completedAt: { $lte: twentyFourHoursAgo } },
-              { updatedAt: { $lte: twentyFourHoursAgo } },
-            ],
-          },
         ],
       });
 
