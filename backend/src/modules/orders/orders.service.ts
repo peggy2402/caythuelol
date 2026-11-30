@@ -2118,10 +2118,24 @@ export class OrdersService {
     let newClimbingStars: number | undefined = undefined;
 
     // 1. Nếu Booster/Admin truyền proposedPrice hợp lệ (> 0)
+    // Lưu ý: proposedPrice là GIÁ DỊCH VỤ CÀY THỰC TẾ của Booster (chưa bao gồm 2% phí sàn Admin)
     if (payload.proposedPrice && payload.proposedPrice > 0) {
-      newOrderTotal = Math.round(payload.proposedPrice);
-      platformFee = Math.round(newOrderTotal * (0.02 / 1.02));
-      newServiceAmount = newOrderTotal - platformFee;
+      newServiceAmount = Math.round(payload.proposedPrice);
+      platformFee = Math.round(newServiceAmount * 0.02);
+      const optionFees = order.pricing?.option_fees || 0;
+      newOrderTotal = newServiceAmount + platformFee + optionFees;
+
+      // Bổ sung tính toán số sao khoảng cách mới cho Liên Quân (AOV) để hiển thị badge minh bạch
+      const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
+      const isAov =
+        game === 'AOV' ||
+        game === 'LIENQUAN' ||
+        game.includes('LIÊN QUÂN') ||
+        (order.serviceType || '').toLowerCase().includes('lienquan');
+      if (isAov && targetRank && payload.verifiedRank) {
+        const starDiff = calculateAovStarDifferencePricing(payload.verifiedRank, targetRank);
+        newClimbingStars = starDiff.totalStars;
+      }
     } else {
       // 2. Tự động tính nếu là Liên Quân (AOV)
       const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
