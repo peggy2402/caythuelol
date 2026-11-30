@@ -1,18 +1,119 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Star, Shield, Flame, ArrowRight, Gamepad2, Zap, Lock } from 'lucide-react';
+import { Star, Shield, Flame, ArrowRight, Gamepad2 } from 'lucide-react';
+import { useLanguage, Language } from '@/lib/i18n';
 
-// Lightweight Custom Typewriter Hook
-const Typewriter = ({ words }: { words: string[] }) => {
+const HERO_COPY: Record<
+  Language,
+  {
+    trustRating: string;
+    trustCompleted: string;
+    headlineSub: string;
+    typewriterWords: string[];
+    descBefore: string;
+    descAfter: string;
+    ctaCalc: string;
+    ctaServices: string;
+    topGame: string;
+    tags: string[];
+  }
+> = {
+  vi: {
+    trustRating: 'Đánh giá 4.9/5 trên Trustpilot & Hệ thống',
+    trustCompleted: '25.000+ Đơn hoàn thành',
+    headlineSub: 'Nâng Tầm Đẳng Cấp Xếp Hạng',
+    typewriterWords: [
+      'Dịch vụ Cày Thuê LoL & Đa Game Uy Tín #1',
+      'Bảo chứng tài chính 100% qua LeoRank Escrow',
+      'Booster Thách Đấu 1000+ LP định danh KYC',
+      'Chế độ VPN riêng & Offline ẩn danh tuyệt đối',
+    ],
+    descBefore:
+      'Sàn giao dịch cày thuê esports đầu tiên bảo chứng giao dịch 100% bằng cơ chế ký quỹ ',
+    descAfter:
+      '. Booster Thách Đấu thi đấu ẩn danh, theo dõi trực tiếp từng trận qua Dashboard.',
+    ctaCalc: 'Tính Giá & Đặt Cày Ngay',
+    ctaServices: 'Khám Phá Dịch Vụ',
+    topGame: 'Top Game:',
+    tags: ['LMHT Rank Đơn', 'Valorant Radiant', 'TFT ĐTCL', 'Tốc Chiến', 'CS2 Faceit', 'Coaching 1-1'],
+  },
+  en: {
+    trustRating: 'Rated 4.9/5 on Trustpilot & Platform',
+    trustCompleted: '25,000+ Completed Orders',
+    headlineSub: 'Elevate Your Competitive Rank',
+    typewriterWords: [
+      '#1 Trusted LoL & Multi-Game Boosting Platform',
+      '100% Financial Guarantee via LeoRank Escrow',
+      'KYC-Verified 1000+ LP Challenger Boosters',
+      'Dedicated VPN & Full Offline Stealth Mode',
+    ],
+    descBefore:
+      'The first esports boosting marketplace with 100% protected transactions via ',
+    descAfter:
+      '. Challenger Boosters play anonymously while you track every match live on your Dashboard.',
+    ctaCalc: 'Calculate Price & Order Now',
+    ctaServices: 'Explore Services',
+    topGame: 'Top Games:',
+    tags: ['LoL Solo/Duo', 'Valorant Radiant', 'TFT', 'Wild Rift', 'CS2 Faceit', '1-on-1 Coaching'],
+  },
+  kr: {
+    trustRating: 'Trustpilot 및 시스템 평점 4.9/5',
+    trustCompleted: '25,000+건 완료',
+    headlineSub: '차원이 다른 랭크 상승의 시작',
+    typewriterWords: [
+      '신뢰도 1위 LoL & 멀티게임 대리 부스팅 플랫폼',
+      'LeoRank 에스크로 100% 안전 결제 보장',
+      'KYC 인증 1000+ LP 챌린저 부스터 팀',
+      '전용 VPN 및 오프라인 완벽 익명 모드 지원',
+    ],
+    descBefore:
+      '에스크로 보호 시스템으로 100% 안전 거래를 보장하는 최초의 이스포츠 부스팅 마켓플레이스 ',
+    descAfter:
+      '. 챌린저 부스터가 익명으로 진행하며 대시보드에서 매 경기를 실시간으로 확인할 수 있습니다.',
+    ctaCalc: '가격 계산 & 지금 주문',
+    ctaServices: '서비스 둘러보기',
+    topGame: '인기 게임:',
+    tags: ['롤 솔로랭크', '발로란트 레디언트', '전략적 팀 전투', '와일드 리프트', 'CS2 Faceit', '1:1 코칭'],
+  },
+  jp: {
+    trustRating: 'Trustpilot・プラットフォーム評価 4.9/5',
+    trustCompleted: '25,000件以上の実績',
+    headlineSub: 'ランク体験を次のステージへ',
+    typewriterWords: [
+      '信頼度No.1 LoL＆マルチゲーム・ブースティング',
+      'LeoRank エスクローで100%安全な決済保証',
+      'KYC認証済み 1000+ LP チャレンジャーブースター',
+      '専用VPN＆完全オフライン匿名モード対応',
+    ],
+    descBefore:
+      'エスクロー保護システムで取引を100%保証する初のeスポーツ・ブースティングプラットフォーム ',
+    descAfter:
+      '。チャレンジャーブースターが匿名でプレイし、ダッシュボードから全試合をリアルタイム追跡できます。',
+    ctaCalc: '料金計算＆今すぐ注文',
+    ctaServices: 'サービスを見る',
+    topGame: '人気ゲーム:',
+    tags: ['LoL ソロランク', 'Valorant レディアント', 'TFT', 'ワイルドリフト', 'CS2 Faceit', '1対1コーチング'],
+  },
+};
+
+// Lightweight Custom Typewriter Hook (resets cleanly on language change)
+const Typewriter = ({ words, resetKey }: { words: string[]; resetKey: string }) => {
   const [index, setIndex] = useState(0);
   const [subIndex, setSubIndex] = useState(0);
   const [reverse, setReverse] = useState(false);
 
   useEffect(() => {
-    if (subIndex === words[index].length + 1 && !reverse) {
+    setIndex(0);
+    setSubIndex(0);
+    setReverse(false);
+  }, [resetKey]);
+
+  useEffect(() => {
+    const currentWord = words[index] || words[0] || '';
+    if (subIndex === currentWord.length + 1 && !reverse) {
       const timeout = setTimeout(() => setReverse(true), 2500);
       return () => clearTimeout(timeout);
     }
@@ -21,31 +122,32 @@ const Typewriter = ({ words }: { words: string[] }) => {
       setIndex((prev) => (prev + 1) % words.length);
       return;
     }
-    const timeout = setTimeout(() => {
-      setSubIndex((prev) => prev + (reverse ? -1 : 1));
-    }, reverse ? 40 : 80);
+    const timeout = setTimeout(
+      () => {
+        setSubIndex((prev) => prev + (reverse ? -1 : 1));
+      },
+      reverse ? 40 : 75
+    );
     return () => clearTimeout(timeout);
   }, [subIndex, index, reverse, words]);
 
+  const activeWord = words[index] || words[0] || '';
+
   return (
-    <span className="inline-block min-w-[20px]">
-      {words[index].substring(0, subIndex)}
+    <span className="inline-block min-w-[20px]" data-no-translate="true">
+      {activeWord.substring(0, subIndex)}
       <span className="animate-pulse text-cyan-400">|</span>
     </span>
   );
 };
 
 export default function HeroSection() {
+  const { language } = useLanguage();
   const { scrollY } = useScroll();
   const yHeroGlow = useTransform(scrollY, [0, 600], [0, 150]);
   const opacityHero = useTransform(scrollY, [0, 500], [1, 0.4]);
 
-  const typewriterWords = [
-    "Dịch vụ Cày Thuê LoL & Đa Game Uy Tín #1",
-    "Bảo chứng tài chính 100% qua LeoRank Escrow",
-    "Booster Thách Đấu 1000+ LP định danh KYC",
-    "Chế độ VPN riêng & Offline ẩn danh tuyệt đối"
-  ];
+  const copy = useMemo(() => HERO_COPY[language] || HERO_COPY.vi, [language]);
 
   return (
     <section className="relative pt-32 pb-16 md:pt-40 md:pb-24 overflow-hidden min-h-[85vh] flex items-center">
@@ -72,9 +174,9 @@ export default function HeroSection() {
               <Star className="w-3.5 h-3.5 fill-current" />
             </div>
             <span className="text-zinc-400">|</span>
-            <span className="text-zinc-200">Đánh giá 4.9/5 trên Trustpilot & Hệ thống</span>
+            <span className="text-zinc-200">{copy.trustRating}</span>
             <span className="text-zinc-400">|</span>
-            <span className="text-cyan-400 font-bold">25.000+ Đơn hoàn thành</span>
+            <span className="text-cyan-400 font-bold">{copy.trustCompleted}</span>
           </motion.div>
 
           {/* Main Headline */}
@@ -86,7 +188,7 @@ export default function HeroSection() {
           >
             LeoRank Esports Marketplace <br />
             <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 bg-clip-text text-transparent">
-              Nâng Tầm Đẳng Cấp Xếp Hạng
+              {copy.headlineSub}
             </span>
           </motion.h1>
 
@@ -97,8 +199,8 @@ export default function HeroSection() {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="h-8 mb-8 text-lg sm:text-xl md:text-2xl font-medium text-zinc-300 flex items-center justify-center gap-2"
           >
-            <Shield className="w-5 h-5 text-cyan-400" />
-            <Typewriter words={typewriterWords} />
+            <Shield className="w-5 h-5 text-cyan-400 shrink-0" />
+            <Typewriter words={copy.typewriterWords} resetKey={language} />
           </motion.div>
 
           {/* Sub-description */}
@@ -108,7 +210,11 @@ export default function HeroSection() {
             transition={{ duration: 0.7, delay: 0.3 }}
             className="text-base sm:text-lg text-zinc-400 mb-10 max-w-2xl leading-relaxed"
           >
-            Sàn giao dịch cày thuê esports đầu tiên bảo chứng giao dịch 100% bằng cơ chế ký quỹ <span className="text-white font-semibold">Escrow Protection</span>. Booster Thách Đấu thi đấu ẩn danh, theo dõi trực tiếp từng trận qua Dashboard.
+            {copy.descBefore}
+            <span className="text-white font-semibold" data-no-translate="true">
+              Escrow Protection
+            </span>
+            {copy.descAfter}
           </motion.p>
 
           {/* Action Buttons */}
@@ -123,7 +229,7 @@ export default function HeroSection() {
               className="relative group flex h-14 w-full sm:w-auto items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-8 text-base font-bold text-white shadow-[0_0_35px_rgba(6,182,212,0.4)] hover:shadow-[0_0_50px_rgba(6,182,212,0.6)] transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <Flame className="w-5 h-5 text-amber-300 animate-pulse" />
-              <span>Tính Giá & Đặt Cày Ngay</span>
+              <span>{copy.ctaCalc}</span>
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </a>
 
@@ -132,14 +238,16 @@ export default function HeroSection() {
               className="flex h-14 w-full sm:w-auto items-center justify-center gap-3 rounded-xl bg-zinc-900/80 px-8 text-base font-bold text-zinc-300 border border-zinc-700/80 hover:border-zinc-500 hover:text-white hover:bg-zinc-800 transition-all backdrop-blur-md"
             >
               <Gamepad2 className="w-5 h-5 text-cyan-400" />
-              <span>Khám Phá Dịch Vụ</span>
+              <span>{copy.ctaServices}</span>
             </Link>
           </motion.div>
 
           {/* Quick Game Tags */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
-            <span className="text-zinc-500 font-semibold uppercase tracking-wider mr-2">Top Game:</span>
-            {['LMHT Rank Đơn', 'Valorant Radiant', 'TFT ĐTCL', 'Tốc Chiến', 'CS2 Faceit', 'Coaching 1-1'].map((tag, i) => (
+            <span className="text-zinc-500 font-semibold uppercase tracking-wider mr-2">
+              {copy.topGame}
+            </span>
+            {copy.tags.map((tag, i) => (
               <Link
                 key={i}
                 href="/services/lol"
@@ -149,7 +257,6 @@ export default function HeroSection() {
               </Link>
             ))}
           </div>
-
         </div>
       </div>
     </section>

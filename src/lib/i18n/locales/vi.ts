@@ -405,4 +405,14 @@ export const vi = {
     commitPenaltyDesc: "3 tố cáo hợp lệ/tháng sẽ bị khóa tài khoản vĩnh viễn.",
     commitDeposit: "Quy định cọc",
     commitDepositDesc: "Tiền cọc sẽ bị mất nếu vi phạm quy định nghiêm trọng.",
+
+    // Extra Shell & Navigation
+    vipMember: "Hội Viên VIP",
+    vipPass: "Hội Viên VIP Pass",
+    selectLanguage: "Chọn Ngôn Ngữ",
+    displayLanguage: "Ngôn ngữ hiển thị",
+    notifications: "Thông báo",
+    noNotifications: "Không có thông báo mới",
+    loyalty: "Tích điểm đổi quà",
+    favorites: "Yêu thích",
   } as const;

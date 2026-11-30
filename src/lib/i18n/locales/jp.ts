@@ -405,4 +405,14 @@ export const jp = {
     commitPenaltyDesc: "月に3回の有効な報告があった場合、アカウントは永久にロックされます。",
     commitDeposit: "デポジット規定",
     commitDepositDesc: "重大な規定違反があった場合、デポジットは没収されます。",
+
+    // Extra Shell & Navigation
+    vipMember: "VIP会員",
+    vipPass: "VIPパス",
+    selectLanguage: "言語を選択",
+    displayLanguage: "表示言語",
+    notifications: "通知",
+    noNotifications: "新しい通知はありません",
+    loyalty: "ポイント＆特典",
+    favorites: "お気に入り",
   } as const;

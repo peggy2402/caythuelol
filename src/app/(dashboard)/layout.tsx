@@ -478,6 +478,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       <button
                         key={lang.code}
                         type="button"
+                        data-no-translate="true"
                         onClick={() => {
                           setLanguage(lang.code);
                           setIsLangMenuOpen(false);

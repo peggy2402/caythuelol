@@ -405,4 +405,14 @@ export const en = {
     commitPenaltyDesc: "3 valid reports/month will result in permanent account lock.",
     commitDeposit: "Deposit Rules",
     commitDepositDesc: "Deposit will be lost if serious regulations are violated.",
+
+    // Extra Shell & Navigation
+    vipMember: "VIP Membership",
+    vipPass: "VIP Pass",
+    selectLanguage: "Select Language",
+    displayLanguage: "Display Language",
+    notifications: "Notifications",
+    noNotifications: "No new notifications",
+    loyalty: "Rewards & Loyalty",
+    favorites: "Favorites",
   } as const;

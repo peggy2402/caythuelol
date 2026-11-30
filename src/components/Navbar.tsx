@@ -74,10 +74,12 @@ function LanguageIcon({ className = 'w-4 h-4' }: { className?: string }) {
 function LanguageDropdown({
   language,
   setLanguage,
+  selectLanguageLabel,
   className = '',
 }: {
   language: Language;
   setLanguage: (lang: Language) => void;
+  selectLanguageLabel: string;
   className?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -108,8 +110,8 @@ function LanguageDropdown({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors group cursor-pointer flex items-center justify-center"
-        aria-label="Chọn ngôn ngữ"
-        title="Chọn ngôn ngữ (Language)"
+        aria-label={selectLanguageLabel}
+        title={selectLanguageLabel}
       >
         <LanguageIcon className="w-5 h-5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
       </button>
@@ -121,7 +123,7 @@ function LanguageDropdown({
             className="absolute right-0 mt-2 w-48 rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-xl shadow-2xl p-1.5 z-50 origin-top-right"
           >
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500 border-b border-white/5 mb-1">
-              Chọn Ngôn Ngữ (Language)
+              {selectLanguageLabel}
             </div>
             {LANGUAGES_LIST.map((lang) => {
               const isSelected = language === lang.code;
@@ -129,6 +131,7 @@ function LanguageDropdown({
                 <button
                   key={lang.code}
                   type="button"
+                  data-no-translate="true"
                   onClick={() => {
                     setLanguage(lang.code);
                     setIsOpen(false);
@@ -473,7 +476,7 @@ export default function Navbar() {
             <nav className="flex items-center gap-7 text-sm font-medium" suppressHydrationWarning>
               <NavLink href="/services" label={t('services')} />
               <NavLink href="/boosters" label={t('boosters')} />
-              <NavLink href="/vip" label="Hội Viên VIP" />
+              <NavLink href="/vip" label={t('vipMember')} />
               <NavLink href="/blogs" label={t('blog')} />
               {user?.role === 'BOOSTER' && (
                 <NavLink href="/booster/jobs" label={t('jobMarket')} />
@@ -492,6 +495,7 @@ export default function Navbar() {
               <LanguageDropdown
                 language={language}
                 setLanguage={setLanguage}
+                selectLanguageLabel={t('selectLanguage')}
               />
 
               {/* Notification Bell */}
@@ -501,7 +505,7 @@ export default function Navbar() {
                     type="button"
                     onClick={handleReadNoti}
                     className="relative p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                    aria-label="Thông báo"
+                    aria-label={t('notifications')}
                     aria-expanded={isNotiOpen}
                   >
                     <Bell className="w-5 h-5" />
@@ -516,10 +520,10 @@ export default function Navbar() {
                         {...DROPDOWN_MOTION}
                         className="absolute right-0 mt-3 w-80 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 rounded-xl shadow-2xl overflow-hidden z-50 origin-top-right"
                       >
-                        <div className="p-3 border-b border-zinc-800 font-bold text-white text-sm">Thông báo</div>
+                        <div className="p-3 border-b border-zinc-800 font-bold text-white text-sm">{t('notifications')}</div>
                         <div className="max-h-64 overflow-y-auto custom-dark-scrollbar">
                           {notifications.length === 0 ? (
-                            <div className="p-4 text-center text-zinc-500 text-xs">Không có thông báo mới</div>
+                            <div className="p-4 text-center text-zinc-500 text-xs">{t('noNotifications')}</div>
                           ) : (
                             notifications.map((noti, idx) => (
                               <Link href={noti.link || '#'} key={idx} onClick={() => setIsNotiOpen(false)} className="block p-3 hover:bg-zinc-800 transition-colors border-b border-zinc-800/50 last:border-0">
@@ -628,7 +632,7 @@ export default function Navbar() {
                             className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-emerald-400 font-semibold transition-colors"
                           >
                             <Crown className="h-4 w-4 text-emerald-400" />
-                            Hội Viên VIP Pass
+                            {t('vipPass')}
                           </Link>
 
                           {user.role === 'CUSTOMER' && (
@@ -647,7 +651,7 @@ export default function Navbar() {
                                 className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
                               >
                                 <Heart className="h-4 w-4" />
-                                Yêu thích
+                                {t('favorites')}
                               </Link>
                             </>
                           )}
@@ -870,8 +874,8 @@ export default function Navbar() {
                         <>
                           <Link href="/orders" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><FileText className="h-4 w-4 text-zinc-400" />{t('orders')}</Link>
                           <Link href="/wallet" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Wallet className="h-4 w-4 text-zinc-400" />{t('wallet')}</Link>
-                          <Link href="/vip" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400"><Crown className="h-4 w-4 text-emerald-400" />Hội Viên VIP</Link>
-                          <Link href="/favorites" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Heart className="h-4 w-4 text-zinc-400" />Yêu thích</Link>
+                          <Link href="/vip" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400"><Crown className="h-4 w-4 text-emerald-400" />{t('vipMember')}</Link>
+                          <Link href="/favorites" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Heart className="h-4 w-4 text-zinc-400" />{t('favorites')}</Link>
                           <Link href="/boosters/apply" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-semibold text-yellow-500"><Trophy className="h-4 w-4 text-yellow-500" />{t('becomeBooster')}</Link>
                         </>
                       )}
@@ -920,7 +924,7 @@ export default function Navbar() {
                     <div className="space-y-1.5" suppressHydrationWarning>
                       <Link href="/services" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('services')}</Link>
                       <Link href="/boosters" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('boosters')}</Link>
-                      <Link href="/vip" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400">Hội Viên VIP</Link>
+                      <Link href="/vip" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400">{t('vipMember')}</Link>
                       <Link href="/blogs" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('blog')}</Link>
                     </div>
 
@@ -938,13 +942,14 @@ export default function Navbar() {
                 <div className="pt-6 border-t border-white/10 flex flex-col items-center justify-center gap-2" suppressHydrationWarning>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
                     <LanguageIcon className="w-3.5 h-3.5 text-zinc-400" />
-                    <span>Ngôn ngữ hiển thị</span>
+                    <span>{t('displayLanguage')}</span>
                   </div>
                   <div className="flex items-center gap-1 p-1 rounded-2xl bg-zinc-950/80 border border-zinc-800">
                     {LANGUAGES_LIST.map((lang) => (
                       <button
                         key={lang.code}
                         type="button"
+                        data-no-translate="true"
                         onClick={() => setLanguage(lang.code)}
                         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           language === lang.code

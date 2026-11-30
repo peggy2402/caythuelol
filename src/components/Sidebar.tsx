@@ -306,10 +306,10 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
             <NavItem href="/dashboard" icon={LayoutDashboard} label={t('dashboard')} />
             <NavItem href="/services" icon={Zap} label={t('rentNow')} />
             <NavItem href="/orders" icon={FileText} label={t('orders')} />
-            <NavItem href="/vip" icon={Crown} label="Hội Viên VIP" badge="HOT" />
+            <NavItem href="/vip" icon={Crown} label={t('vipMember')} badge="HOT" />
             <NavItem href="/wallet" icon={Wallet} label={t('wallet')} />
-            <NavItem href="/loyalty" icon={Gift} label="Tích điểm đổi quà" />
-            <NavItem href="/favorites" icon={Heart} label="Yêu thích" />
+            <NavItem href="/loyalty" icon={Gift} label={t('loyalty')} />
+            <NavItem href="/favorites" icon={Heart} label={t('favorites')} />
             <NavItem href="/profile" icon={UserCircle} label={t('profile')} />
           </>
         )}

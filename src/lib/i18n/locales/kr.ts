@@ -404,4 +404,14 @@ export const kr = {
     commitPenaltyDesc: "월 3회 유효한 신고 접수 시 계정이 영구 정지됩니다.",
     commitDeposit: "보증금 규정",
     commitDepositDesc: "중대한 규정 위반 시 보증금은 몰수됩니다.",
+
+    // Extra Shell & Navigation
+    vipMember: "VIP 멤버십",
+    vipPass: "VIP 패스",
+    selectLanguage: "언어 선택",
+    displayLanguage: "표시 언어",
+    notifications: "알림",
+    noNotifications: "새 알림이 없습니다",
+    loyalty: "포인트 & 리워드",
+    favorites: "즐겨찾기",
   } as const;

@@ -13,6 +13,7 @@ import { kr } from './locales/kr';
 import { jp } from './locales/jp';
 import { Language, I18nTranslationKey, LanguageContextType } from './types';
 import { API_BASE_URL } from '@/lib/api';
+import AutoTranslateBridge from '@/components/AutoTranslateBridge';
 
 export * from './types';
 
@@ -79,6 +80,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem('language', lang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang === 'kr' ? 'ko' : lang === 'jp' ? 'ja' : lang;
+    }
   };
 
   const t = (key: I18nTranslationKey): string => {
@@ -91,6 +95,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t, isDetecting }}>
+      <AutoTranslateBridge />
       {children}
     </LanguageContext.Provider>
   );
