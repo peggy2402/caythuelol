@@ -579,6 +579,19 @@ function ServiceBookingContent() {
 
   // Helper chọn phân khúc sao/điểm (tự động set mốc sao hợp lý cho phân khúc Cao Thủ+ Liên Quân hoặc chọn rank lẻ)
   const handleSelectPointSegment = (tier: PointBoostTierSegment) => {
+    if (isRiotGame && !isAov && checkedAccount) {
+      const syncedApexTier = String(checkedAccount.tier || '').toUpperCase();
+      if (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(syncedApexTier)) {
+        const lockedSegmentId = syncedApexTier.toLowerCase();
+        if (tier.id !== lockedSegmentId) {
+          toast.info(
+            `Phân khúc hiện tại đã được khóa theo kết quả xác thực Riot (${checkedAccount.tierVi || syncedApexTier}). Để đổi tài khoản khác, vui lòng kiểm tra lại Riot ID ở trên.`
+          );
+          return;
+        }
+      }
+    }
+
     setSelectedPointSegment(tier.id);
     if (!isAov) return;
     const aovTier = AOV_STAR_TIERS.find((t) => t.id === tier.id);
@@ -1071,11 +1084,59 @@ function ServiceBookingContent() {
     return activeAccountTypes.find((a) => a.id === accountType) || activeAccountTypes[0];
   }, [activeAccountTypes, accountType]);
 
+  // Quy đổi tier/rank từ Riot API sang step trong activeRankSteps
+  const resolveRiotRankStep = (rawTier?: string, rawRank?: string) => {
+    const romanToNum: Record<string, string> = {
+      I: '1',
+      II: '2',
+      III: '3',
+      IV: '4',
+      '1': '1',
+      '2': '2',
+      '3': '3',
+      '4': '4',
+    };
+
+    const tierParts = String(rawTier || '').trim().split(/[\s_]+/).filter(Boolean);
+    const baseTier = (tierParts[0] || 'UNRANKED').toUpperCase();
+    const effectiveRawRank = String(rawRank || tierParts[1] || '').trim().toUpperCase();
+
+    let stepId = '';
+    if (baseTier === 'MASTER' || baseTier === 'RADIANT') {
+      stepId = baseTier;
+    } else if (baseTier !== 'UNRANKED' && baseTier !== 'UNRATED') {
+      const defaultDiv = isValorant ? '1' : '4';
+      const divNumber = romanToNum[effectiveRawRank] || defaultDiv;
+      stepId = `${baseTier}_${divNumber}`;
+    }
+
+    return activeRankSteps.find((s) => s.id === stepId) || null;
+  };
+
+  // Rank hiện tại đã được xác thực & đồng bộ từ Riot Games API
+  const syncedRiotRankStep = useMemo(() => {
+    if (!isRiotGame || !checkedAccount) return null;
+    return resolveRiotRankStep(checkedAccount.tier, checkedAccount.rank);
+  }, [isRiotGame, checkedAccount, activeRankSteps, isValorant]);
+
+  // Khóa chỉnh sửa thủ công Rank hiện tại sau khi đã kiểm tra & cập nhật từ Riot
+  const isCurrentRankLocked = Boolean(
+    isRiotGame && (isRankBoost || serviceSlug === 'rank-boost') && syncedRiotRankStep
+  );
+
   // Xử lý mở Modal chọn Rank
   const handleOpenRankModal = (target: 'CURRENT' | 'DESIRED') => {
     if (target === 'CURRENT' && isRiotGame && (isRankBoost || serviceSlug === 'rank-boost')) {
       if (!checkedAccount) {
         toast.info('Vui lòng nhập và kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Rank hiện tại!');
+        const el = document.getElementById('riot-account-check-box');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (isCurrentRankLocked && syncedRiotRankStep) {
+        toast.info(
+          `Rank hiện tại đã được khóa theo kết quả xác thực Riot (${syncedRiotRankStep.label}). Để đổi tài khoản khác, vui lòng kiểm tra lại Riot ID ở trên.`
+        );
         const el = document.getElementById('riot-account-check-box');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
@@ -1118,6 +1179,14 @@ function ServiceBookingContent() {
     }
 
     if (rankModalTarget === 'CURRENT') {
+      if (isCurrentRankLocked && syncedRiotRankStep) {
+        toast.warning(
+          `Rank hiện tại đã được khóa theo kết quả xác thực Riot (${syncedRiotRankStep.label}) và không thể chỉnh sửa thủ công.`
+        );
+        setCurrentRankId(syncedRiotRankStep.id);
+        setIsRankModalOpen(false);
+        return;
+      }
       // Validate: Rank hiện tại BẮT BUỘC phải thấp hơn Rank mong muốn
       if (newIdx >= desiredRankIndex) {
         toast.error(`Rank hiện tại (${activeRankSteps[newIdx].label}) phải thấp hơn Rank mong muốn (${desiredRankObj.label})!`);
@@ -1165,31 +1234,7 @@ function ServiceBookingContent() {
 
       setAccountCheckError('');
       // Tự động cập nhật Bậc Rank hiện tại (hỗ trợ cả LMHT I-IV & Valorant 1-3, kể cả dạng gộp "PLATINUM 1")
-      const romanToNum: Record<string, string> = {
-        I: '1',
-        II: '2',
-        III: '3',
-        IV: '4',
-        '1': '1',
-        '2': '2',
-        '3': '3',
-        '4': '4',
-      };
-
-      const tierParts = String(rawTier || '').trim().split(/[\s_]+/).filter(Boolean);
-      const baseTier = (tierParts[0] || 'UNRANKED').toUpperCase();
-      const effectiveRawRank = String(rawRank || tierParts[1] || '').trim().toUpperCase();
-
-      let stepId = '';
-      if (baseTier === 'MASTER' || baseTier === 'RADIANT') {
-        stepId = baseTier;
-      } else if (baseTier !== 'UNRANKED' && baseTier !== 'UNRATED') {
-        const defaultDiv = isValorant ? '1' : '4';
-        const divNumber = romanToNum[effectiveRawRank] || defaultDiv;
-        stepId = `${baseTier}_${divNumber}`;
-      }
-
-      const foundStep = activeRankSteps.find((s) => s.id === stepId);
+      const foundStep = resolveRiotRankStep(rawTier, rawRank);
       if (foundStep) {
         setCurrentRankId(foundStep.id);
         const curIdx = activeRankSteps.findIndex((s) => s.id === foundStep.id);
@@ -1819,9 +1864,9 @@ function ServiceBookingContent() {
             }
             : {
               game: game.id.toUpperCase(),
-              current_rank: currentRankObj?.label,
+              current_rank: isCurrentRankLocked && syncedRiotRankStep ? syncedRiotRankStep.label : currentRankObj?.label,
               desired_rank: desiredRankObj?.label,
-              current_rank_id: currentRankId,
+              current_rank_id: isCurrentRankLocked && syncedRiotRankStep ? syncedRiotRankStep.id : currentRankId,
               desired_rank_id: desiredRankId,
               lp_gain: isAov ? null : lpGain,
               queue_type: queueType,
@@ -2060,6 +2105,7 @@ function ServiceBookingContent() {
                   isAov={isAov}
                   isRiotGame={isRiotGame}
                   checkedAccount={checkedAccount}
+                  isCurrentRankLocked={isCurrentRankLocked}
                   currentRankObj={currentRankObj}
                   desiredRankObj={desiredRankObj}
                   currentTierMeta={currentTierMeta}

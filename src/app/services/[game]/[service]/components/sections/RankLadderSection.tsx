@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
+import { Trophy, ArrowRight, Sparkles, AlertCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { AOV_SINGLE_STEP_TIERS } from '../../constants/bookingConfig';
 import { AOV_TIER_PACKAGES, getAovTierPackageCurrentTotal } from '@/lib/aov';
@@ -9,6 +9,7 @@ interface RankLadderSectionProps {
   isAov: boolean;
   isRiotGame: boolean;
   checkedAccount: any;
+  isCurrentRankLocked?: boolean;
   currentRankObj: any;
   desiredRankObj: any;
   currentTierMeta: any;
@@ -34,6 +35,7 @@ export function RankLadderSection({
   isAov,
   isRiotGame,
   checkedAccount,
+  isCurrentRankLocked = false,
   currentRankObj,
   desiredRankObj,
   currentTierMeta,
@@ -68,7 +70,7 @@ export function RankLadderSection({
           <span className="text-red-500">*</span>
         </label>
         <span className="text-[11px] text-blue-400 font-semibold">
-          Nhấn vào thẻ để đổi rank
+          {isCurrentRankLocked ? 'Nhấn vào Rank mong muốn để chọn đích' : 'Nhấn vào thẻ để đổi rank'}
         </span>
       </div>
 
@@ -76,7 +78,17 @@ export function RankLadderSection({
         {/* Card Rank Hiện Tại */}
         <div
           onClick={() => handleOpenRankModal('CURRENT')}
-          className={`md:col-span-5 p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden bg-gradient-to-br ${currentTierMeta.bgGradient} ${currentTierMeta.borderColor} hover:border-blue-400/80 hover:shadow-lg hover:shadow-blue-500/10 active:scale-[0.99]`}
+          aria-disabled={isCurrentRankLocked}
+          title={
+            isCurrentRankLocked
+              ? 'Rank hiện tại đã được khóa theo kết quả kiểm tra tài khoản Riot'
+              : undefined
+          }
+          className={`md:col-span-5 p-4 rounded-2xl border transition-all group relative overflow-hidden bg-gradient-to-br ${currentTierMeta.bgGradient} ${currentTierMeta.borderColor} ${
+            isCurrentRankLocked
+              ? 'cursor-not-allowed opacity-95'
+              : 'cursor-pointer hover:border-blue-400/80 hover:shadow-lg hover:shadow-blue-500/10 active:scale-[0.99]'
+          }`}
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1">
@@ -84,19 +96,28 @@ export function RankLadderSection({
               <span className="text-red-500">*</span>
             </span>
             <span
-              className={`text-[10px] font-bold ${
-                isRiotGame && checkedAccount
+              className={`text-[10px] font-bold inline-flex items-center gap-1 ${
+                isCurrentRankLocked
+                  ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded'
+                  : isRiotGame && checkedAccount
                   ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded'
                   : isRiotGame
                   ? 'text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded group-hover:underline'
                   : 'text-blue-400 group-hover:underline'
               }`}
             >
-              {isRiotGame && checkedAccount
-                ? '✓ Đã đồng bộ Riot'
-                : isRiotGame
-                ? 'Cần kiểm tra Riot *'
-                : 'Thay đổi'}
+              {isCurrentRankLocked ? (
+                <>
+                  <Lock size={10} />
+                  <span>Đã khóa theo Riot</span>
+                </>
+              ) : isRiotGame && checkedAccount ? (
+                '✓ Đã đồng bộ Riot'
+              ) : isRiotGame ? (
+                'Cần kiểm tra Riot *'
+              ) : (
+                'Thay đổi'
+              )}
             </span>
           </div>
 
@@ -105,7 +126,9 @@ export function RankLadderSection({
               <img
                 src={currentRankImg}
                 alt={currentRankObj.label}
-                className="w-full h-full object-contain filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] group-hover:scale-110 transition-transform duration-200"
+                className={`w-full h-full object-contain filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] transition-transform duration-200 ${
+                  isCurrentRankLocked ? '' : 'group-hover:scale-110'
+                }`}
               />
             </div>
             <div className="min-w-0">
