@@ -1887,7 +1887,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               onOpenCancelModal={() => setIsCancelModalOpen(true)}
               onOpenDisputeModal={() => setIsDisputeModalOpen(true)}
               onOpenRatingModal={() => setIsRatingModalOpen(true)}
-              onOpenRankMismatchModal={() => setIsRankMismatchModalOpen(true)}
+              onOpenRankMismatchModal={
+                ['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT'].includes(
+                  (order?.details?.game || order?.snapshot?.gameCode || order?.service_id?.game || '').toUpperCase()
+                )
+                  ? undefined
+                  : () => setIsRankMismatchModalOpen(true)
+              }
               onUpdateStatus={handleUpdateStatus}
             />
           </div>
@@ -2152,29 +2158,33 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         dDragonVersion={dDragonVersion}
       />
 
-      {/* Report Rank Mismatch Modal */}
-      <ReportRankMismatchModal
-        orderId={order._id}
-        declaredRank={
-          order.details?.current_rank ||
-          order.details?.currentRank ||
-          order.snapshot?.initialState?.rankId ||
-          order.details?.rank_start
-        }
-        targetRank={
-          order.details?.desired_rank ||
-          order.details?.desiredRank ||
-          order.snapshot?.targetState?.rankId ||
-          order.details?.rank_target
-        }
-        serviceType={order.serviceType}
-        game={order.details?.game || order.snapshot?.gameCode || order.service_id?.game}
-        orderTotal={order.pricing?.total_amount}
-        depositAmount={order.pricing?.deposit_amount}
-        isOpen={isRankMismatchModalOpen}
-        onClose={() => setIsRankMismatchModalOpen(false)}
-        onSuccess={fetchOrder}
-      />
+      {/* Report Rank Mismatch Modal (Chỉ áp dụng cho game chưa có API check rank tự động như Liên Quân Mobile) */}
+      {!['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT'].includes(
+        (order?.details?.game || order?.snapshot?.gameCode || order?.service_id?.game || '').toUpperCase()
+      ) && (
+        <ReportRankMismatchModal
+          orderId={order._id}
+          declaredRank={
+            order.details?.current_rank ||
+            order.details?.currentRank ||
+            order.snapshot?.initialState?.rankId ||
+            order.details?.rank_start
+          }
+          targetRank={
+            order.details?.desired_rank ||
+            order.details?.desiredRank ||
+            order.snapshot?.targetState?.rankId ||
+            order.details?.rank_target
+          }
+          serviceType={order.serviceType}
+          game={order.details?.game || order.snapshot?.gameCode || order.service_id?.game}
+          orderTotal={order.pricing?.total_amount}
+          depositAmount={order.pricing?.deposit_amount}
+          isOpen={isRankMismatchModalOpen}
+          onClose={() => setIsRankMismatchModalOpen(false)}
+          onSuccess={fetchOrder}
+        />
+      )}
     </div>
   );
 }
