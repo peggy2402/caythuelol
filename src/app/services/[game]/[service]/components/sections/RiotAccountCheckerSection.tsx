@@ -312,6 +312,15 @@ export function RiotAccountCheckerSection({
                 <img
                   src={getRankImage(game.id, { tier: checkedAccount.tier, division: checkedAccount.rank })}
                   alt={checkedAccount.tierVi}
+                  onError={(e) => {
+                    const fallback =
+                      (game.id || '').toLowerCase() === 'valorant'
+                        ? '/images/valorant/Iron_1_Rank.png'
+                        : '/images/ranks/master.png';
+                    if (e.currentTarget.src !== window.location.origin + fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
                   className="w-10 h-10 object-contain drop-shadow"
                 />
               </div>

@@ -1034,6 +1034,11 @@ export class PublicService {
       const currentLp = mmrData?.current_data?.ranking_in_tier ?? 0;
       const elo = mmrData?.current_data?.elo ?? 0;
 
+      // Tách "Platinum 1" -> tier: "PLATINUM", rank: "1" (Radiant / Unrated -> rank: "")
+      const tierParts = currentTierPatched.trim().split(/\s+/);
+      const parsedTier = (tierParts[0] || 'UNRATED').toUpperCase();
+      const parsedRank = tierParts.length > 1 ? tierParts[1] : '';
+
       // 2. Lấy danh sách trận gần nhất (size=20)
       let recentMatches: string[] = [];
       try {
@@ -1059,8 +1064,8 @@ export class PublicService {
         leagues: [
           {
             queueType: 'COMPETITIVE',
-            tier: currentTierPatched.toUpperCase(),
-            rank: '',
+            tier: parsedTier,
+            rank: parsedRank,
             leaguePoints: currentLp,
             wins: mmrData?.by_season ? Object.values(mmrData.by_season).reduce((acc: number, s: any) => acc + (s?.wins || 0), 0) : 0,
             losses: 0,

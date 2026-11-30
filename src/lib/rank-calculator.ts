@@ -234,14 +234,25 @@ export function getRankSteps(gameCode: string): RankDivision[] {
 export function getRankImage(gameCode: string, step: RankDivision | any): string {
   const code = (gameCode || 'LOL').toUpperCase();
   if (code === 'VALORANT') {
-    if (step.tier === 'RADIANT') return '/images/valorant/Radiant_Rank.png';
-    const capTier = step.tier.charAt(0).toUpperCase() + step.tier.slice(1).toLowerCase();
-    return `/images/valorant/${capTier}_${step.division || '1'}_Rank.png`;
+    const rawParts = String(step?.tier || '').trim().split(/[\s_]+/).filter(Boolean);
+    const baseTier = (rawParts[0] || '').toUpperCase();
+    if (baseTier === 'RADIANT') return '/images/valorant/Radiant_Rank.png';
+
+    const validValTiers = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'ASCENDANT', 'IMMORTAL'];
+    if (!validValTiers.includes(baseTier)) {
+      return '/images/valorant/Iron_1_Rank.png';
+    }
+
+    const capTier = baseTier.charAt(0).toUpperCase() + baseTier.slice(1).toLowerCase();
+    const rawDiv = String(step?.division || rawParts[1] || '1').trim().toUpperCase();
+    const romanToNum: Record<string, string> = { I: '1', II: '2', III: '3', '1': '1', '2': '2', '3': '3' };
+    const divNum = romanToNum[rawDiv] || '1';
+    return `/images/valorant/${capTier}_${divNum}_Rank.png`;
   }
   if (code === 'AOV' || code === 'LIENQUAN' || code === 'ARENA_OF_VALOR') {
     return getAovRankImageByInput(step);
   }
-  const tierLower = (step.tier || '').toLowerCase();
+  const tierLower = (step?.tier || '').toLowerCase();
   return `/images/ranks/${tierLower || 'master'}.png`;
 }
 
