@@ -124,7 +124,7 @@ export const EXACT_GLOSSARY: Record<string, Record<TargetLanguage, string>> = {
   'Tiếp tục': { en: 'Continue', kr: '계속하기', jp: '次へ' },
   'Bắt đầu cày': { en: 'Start Boosting', kr: '작업 시작', jp: '作業開始' },
   'Báo cáo hoàn thành': { en: 'Mark Completed', kr: '완료 보고', jp: '完了報告' },
-  'Báo cáo sai lệch Rank (Khai khống)': {
+  'Báo cáo sai lệch rank': {
     en: 'Report Rank Mismatch',
     kr: '랭크 불일치 신고',
     jp: 'ランク相違を報告',

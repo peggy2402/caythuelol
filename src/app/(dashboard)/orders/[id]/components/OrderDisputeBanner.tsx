@@ -172,7 +172,7 @@ export default function OrderDisputeBanner({
             onClick={onOpenRankMismatchModal}
             className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-amber-500/30 text-xs sm:text-sm cursor-pointer"
           >
-            <AlertTriangle className="w-4 h-4 text-amber-400" /> Báo cáo sai lệch Rank (Khai khống)
+            <AlertTriangle className="w-4 h-4 text-amber-400" /> Báo cáo sai lệch rank
           </button>
         )}
 

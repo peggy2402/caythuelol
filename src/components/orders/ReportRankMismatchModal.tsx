@@ -378,7 +378,7 @@ export default function ReportRankMismatchModal({
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-bold text-white text-base truncate">
-                        Báo Cáo Sai Lệch Rank (Khai Khống)
+                        Báo cáo sai lệch rank
                       </h3>
                       <p className="text-xs text-zinc-400">
                         Đơn hàng sẽ tạm dừng để khách xác nhận bù phí
