@@ -1,7 +1,12 @@
 import mongoose from 'mongoose';
+import * as dotenv from 'dotenv';
+import * as path from 'path';
 
-const SOURCE_URI = 'mongodb+srv://caythuelol:kywAAjhZMYpUcG1V@cluster0.8cyal7t.mongodb.net/caythuelol?retryWrites=true&w=majority';
-const TARGET_URI = 'mongodb+srv://vtchn_admin_leorank:W3467o0ohOD5Vc90@cluster0.x1aha5z.mongodb.net/caythuelol_staging?retryWrites=true&w=majority';
+// Nạp biến môi trường từ .env
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+
+const SOURCE_URI = process.env.SYNC_SOURCE_MONGODB_URI || process.env.PROD_MONGODB_URI;
+const TARGET_URI = process.env.SYNC_TARGET_MONGODB_URI || process.env.STAGING_MONGODB_URI || process.env.MONGODB_URI;
 
 // Các collection cấu hình và dữ liệu cốt lõi cần đồng bộ sang Staging
 const COLLECTIONS_TO_CLONE = [
@@ -17,7 +22,15 @@ const COLLECTIONS_TO_CLONE = [
 ];
 
 async function main() {
-  console.log('🔄 Đang kết nối tới Database Source (caythuelol)...');
+  if (!SOURCE_URI || !TARGET_URI) {
+    console.error('❌ LỖI BẢO MẬT: Không tìm thấy thông tin kết nối MongoDB trong biến môi trường!');
+    console.error('Vui lòng khai báo trong file backend/.env:');
+    console.error('  - SYNC_SOURCE_MONGODB_URI: Connection string của DB nguồn (Prod)');
+    console.error('  - SYNC_TARGET_MONGODB_URI: Connection string của DB đích (Staging)');
+    process.exit(1);
+  }
+
+  console.log('🔄 Đang kết nối tới Database Source...');
   const sourceConn = await mongoose.createConnection(SOURCE_URI).asPromise();
   console.log('✅ Đã kết nối Source DB');
 
