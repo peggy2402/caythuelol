@@ -11,6 +11,7 @@ import {
   Zap,
   Plus,
   ExternalLink,
+  Gamepad2,
 } from 'lucide-react';
 import { getValorantTrackerUrl, getLolOpggUrl } from './orderHelpers';
 
@@ -63,7 +64,7 @@ export default function OrderMatchHistoryList({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-zinc-400">Kiểm tra trực tiếp thời gian thực:</span>
             <span className="font-mono font-bold text-white text-xs bg-zinc-900 px-2.5 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
-              <span>🎮</span>
+              <Gamepad2 size={13} className="text-zinc-400 shrink-0" />
               {order.details.ingame_name}
             </span>
           </div>

@@ -37,3 +37,31 @@ Tất cả các AI Agent, Subagent và lập trình viên khi làm việc trong 
 ## 🎨 TIÊU CHUẨN UI/UX CHUNG
 - Mọi modal phải có khả năng đóng bằng phím `ESC` hoặc bấm ra ngoài overlay (khi không ở trạng thái loading).
 - Không để layout bị giật/nhảy khi modal mở (sử dụng Portal gắn vào `document.body`).
+
+---
+
+## 🚨 BẮT BUỘC: TUYỆT ĐỐI KHÔNG DÙNG EMOJI LÀM ICON GIAO DIỆN (STRICT NO EMOJI AS UI ICONS)
+
+Tất cả các AI Agent, Subagent và lập trình viên khi code giao diện (UI/UX) trong dự án LeoRank **TUYỆT ĐỐI KHÔNG ĐƯỢC PHÉP** sử dụng ký tự Emoji Unicode để làm icon giao diện (ví dụ: `🔒`, `🎮`, `⚡`, `🏆`, `🎯`, `👑`, `🛡️`, `✅`, `❌`, `🔥`, `⚠️`, `⚙️`, v.v.).
+
+### Lý do:
+1. **Thiếu chuyên nghiệp & nghiệp dư:** Ký tự emoji có phong cách đồ họa hoạt hình ngẫu nhiên của từng hãng hệ điều hành (Apple, Google, Microsoft, Samsung đều render emoji khác hẳn nhau), làm vỡ vụn giao diện Cyberpunk / Dark Gaming hiện đại của LeoRank.
+2. **Không đồng bộ layout:** Emoji có line-height và baseline khác biệt giữa các trình duyệt/thiết bị, gây hiện tượng lệch dòng, nhảy layout hoặc vỡ padding/alignment.
+3. **Không tùy biến được màu sắc & hiệu ứng:** Emoji là ảnh bitmap/color glyph cố định, không thể đổi màu theo theme, hover state, neon glow hay tailwind utility classes (`text-amber-400`, `text-emerald-400`, v.v.).
+
+### ✅ QUY TẮC THAY THẾ CHUẨN MỰC:
+**LUÔN LUÔN sử dụng icon vector SVG từ thư viện `lucide-react`**:
+- `🔒` ➔ `<Lock size={12-16} className="..." />`
+- `🎮` ➔ `<Gamepad2 size={13-16} className="..." />`
+- `⚡` ➔ `<Zap size={14-16} className="..." />`
+- `🏆` ➔ `<Trophy size={14-16} className="..." />`
+- `🎯` ➔ `<Target size={14-16} className="..." />`
+- `👑` ➔ `<Crown size={14-16} className="..." />`
+- `🛡️` ➔ `<Shield size={14-16} className="..." />`
+- `✅` ➔ `<CheckCircle2 size={14-16} className="..." />`
+- `❌` ➔ `<XCircle size={14-16} className="..." />`
+- `⚠️` ➔ `<AlertTriangle size={14-16} className="..." />`
+- `🔄` ➔ `<RefreshCw size={14-16} className="..." />`
+- `🔥` ➔ `<Flame size={14-16} className="..." />`
+
+Tất cả icon phải có kích thước rõ ràng (`size={...}`) và màu sắc đồng bộ bằng class Tailwind (`text-zinc-400`, `text-amber-400`, `text-emerald-400`, `text-blue-500`, `shrink-0`).

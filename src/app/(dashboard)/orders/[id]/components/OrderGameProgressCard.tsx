@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Trophy, RefreshCw, Loader2, ExternalLink } from 'lucide-react';
+import { Trophy, RefreshCw, Loader2, ExternalLink, Lock, Gamepad2, Zap } from 'lucide-react';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import {
   getGameMeta,
@@ -177,8 +177,9 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   Cập nhật &amp; Đồng bộ tiến độ Rank
                 </label>
                 {order.details?.ingame_name && (
-                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                    <span>🔒</span> Đã khóa Ingame của khách
+                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                    <Lock size={12} className="shrink-0 text-emerald-400" />
+                    <span>Đã khóa Ingame của khách</span>
                   </span>
                 )}
               </div>
@@ -189,7 +190,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs text-zinc-500">Tài khoản:</span>
                       <span className="font-mono font-bold text-white text-xs sm:text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
-                        <span>🎮</span>
+                        <Gamepad2 size={14} className="text-zinc-400 shrink-0" />
                         {order.details.ingame_name}
                       </span>
                     </div>
@@ -262,8 +263,9 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   Tên nhân vật / Ingame trong tài khoản ({gameCode || 'Game'})
                 </label>
                 {order.details?.ingame_name && (
-                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                    <span>🔒</span> Đã cố định
+                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                    <Lock size={12} className="shrink-0 text-emerald-400" />
+                    <span>Đã cố định</span>
                   </span>
                 )}
               </div>
@@ -304,7 +306,8 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           {availableLeagues.length > 0 && (
             <div className="mt-3 p-3 bg-zinc-900/90 rounded-xl border border-zinc-800/80 space-y-2">
               <span className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1.5">
-                <span>⚡</span> Bậc xếp hạng tìm thấy:
+                <Zap size={13} className="text-amber-400 shrink-0" />
+                <span>Bậc xếp hạng tìm thấy:</span>
               </span>
               <div className="flex flex-wrap gap-2">
                 {availableLeagues.map((l: any, idx: number) => {
@@ -317,7 +320,6 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   const rankText = isApex ? tierVi : `${tierVi} ${l.rank || ''}`.trim();
                   const isSelected = liveLeagueInfo?.queueType === l.queueType;
                   const unit = isVal ? 'RR' : 'LP';
-                  const icon = isCompVal ? '🎯' : (isSolo ? '👑' : '🛡️');
 
                   return (
                     <button

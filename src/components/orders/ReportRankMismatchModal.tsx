@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Upload, X, Loader2, ShieldAlert, ZoomIn, Calculator } from 'lucide-react';
+import { AlertTriangle, Upload, X, Loader2, ShieldAlert, ZoomIn, Calculator, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 import ImageLightbox from '@/components/ui/ImageLightbox';
@@ -892,7 +892,8 @@ export default function ReportRankMismatchModal({
                     {isTargetExceeded && (
                       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs space-y-1.5 text-amber-300">
                         <div className="font-bold text-amber-200 flex items-center gap-1.5">
-                          <span>⚡</span> Rank thực tế đã đạt hoặc vượt mốc mục tiêu ({targetRank})
+                          <Zap size={14} className="text-amber-400 shrink-0" />
+                          <span>Rank thực tế đã đạt hoặc vượt mốc mục tiêu ({targetRank})</span>
                         </div>
                         <p className="text-zinc-300 text-[11.5px] leading-relaxed">
                           Tài khoản không cần cày tiếp lên mốc cũ. Khách hàng sẽ nhận được thông báo để chọn: <strong>Hủy đơn hoàn cọc 100%</strong> hoặc <strong>Gửi lại tài khoản khác đúng rank ban đầu</strong>.
