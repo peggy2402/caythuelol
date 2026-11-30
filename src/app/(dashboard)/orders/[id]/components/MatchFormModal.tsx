@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw } from 'lucide-react';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink } from 'lucide-react';
 
 interface MatchFormModalProps {
   isOpen: boolean;
@@ -145,6 +145,21 @@ export default function MatchFormModal({
                   </button>
                 </div>
               )}
+
+              {isValorant && order.details?.ingame_name && (
+                <div className="pt-1.5 border-t border-zinc-800/60 flex items-center justify-between text-[11px]">
+                  <span className="text-zinc-500">Xem trực tiếp từ Tracker.gg:</span>
+                  <a
+                    href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-rose-400 hover:underline flex items-center gap-1 font-semibold"
+                  >
+                    <span>Mở Tracker.gg</span>
+                    <ExternalLink size={10} />
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -153,7 +168,7 @@ export default function MatchFormModal({
           <div className="grid grid-cols-2 gap-4">
             <input
               type="text"
-              placeholder="Tướng (VD: Lee Sin)"
+              placeholder={isValorant ? "Đặc vụ (VD: Jett, Reyna)" : "Tướng (VD: Lee Sin)"}
               className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
               value={matchForm.champion}
               onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
@@ -170,7 +185,7 @@ export default function MatchFormModal({
           </div>
           <input
             type="number"
-            placeholder="Điểm (+/- LP)"
+            placeholder={isValorant ? "Điểm (+/- RR)" : "Điểm (+/- LP)"}
             className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
             value={matchForm.lp_change}
             onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}

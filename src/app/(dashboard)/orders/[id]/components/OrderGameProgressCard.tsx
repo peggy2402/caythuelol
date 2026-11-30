@@ -1,9 +1,27 @@
 'use client';
 
 import React from 'react';
-import { Trophy, RefreshCw, Loader2 } from 'lucide-react';
+import { Trophy, RefreshCw, Loader2, ExternalLink } from 'lucide-react';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { getGameMeta, formatServiceName } from './orderHelpers';
+
+const getRankBadgeImage = (tier: string, gameCode: string) => {
+  const g = (gameCode || 'LOL').toUpperCase();
+  if (g.includes('VAL')) {
+    const t = (tier || '').toLowerCase();
+    if (t.includes('radiant') || t.includes('rạng ngời')) return '/images/valorant/Radiant_Rank.png';
+    if (t.includes('immortal') || t.includes('bất tử')) return '/images/valorant/Immortal_1_Rank.png';
+    if (t.includes('ascendant') || t.includes('xuất sắc') || t.includes('huyền thoại')) return '/images/valorant/Ascendant_1_Rank.png';
+    if (t.includes('diamond') || t.includes('kim cương')) return '/images/valorant/Diamond_1_Rank.png';
+    if (t.includes('platinum') || t.includes('bạch kim')) return '/images/valorant/Platinum_1_Rank.png';
+    if (t.includes('gold') || t.includes('vàng')) return '/images/valorant/Gold_1_Rank.png';
+    if (t.includes('silver') || t.includes('bạc')) return '/images/valorant/Silver_1_Rank.png';
+    if (t.includes('bronze') || t.includes('đồng')) return '/images/valorant/Bronze_1_Rank.png';
+    return '/images/valorant/Iron_1_Rank.png';
+  }
+  const key = (tier || 'iron').toLowerCase();
+  return `/images/ranks/${key}.png`;
+};
 
 interface OrderGameProgressCardProps {
   order: any;
@@ -176,22 +194,52 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
               </div>
 
               {order.details?.ingame_name ? (
-                <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-zinc-400">Tài khoản:</span>
-                    <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
-                      <span>🎮</span>
-                      {order.details.ingame_name}
-                    </span>
+                <div className="space-y-2.5">
+                  <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-inner">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs text-zinc-500">Tài khoản:</span>
+                      <span className="font-mono font-bold text-white text-xs sm:text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
+                        <span>🎮</span>
+                        {order.details.ingame_name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        onClick={handleCheckAndSaveRank}
+                        disabled={isCheckingRank}
+                        className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-md shadow-blue-600/20 whitespace-nowrap cursor-pointer flex-1 sm:flex-none"
+                      >
+                        {isCheckingRank ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                        <span>Đồng bộ tiến độ Rank</span>
+                      </button>
+
+                      {isRiotGame && (
+                        (gameCode.includes('VAL')) ? (
+                          <a
+                            href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
+                            title="Xem lịch sử đấu thời gian thực trên Tracker.gg"
+                          >
+                            <ExternalLink size={12} />
+                            <span>Tracker.gg ↗</span>
+                          </a>
+                        ) : (
+                          <a
+                            href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
+                            title="Xem hồ sơ & lịch sử đấu trên OP.GG"
+                          >
+                            <ExternalLink size={12} />
+                            <span>OP.GG ↗</span>
+                          </a>
+                        )
+                      )}
+                    </div>
                   </div>
-                  <button
-                    onClick={handleCheckAndSaveRank}
-                    disabled={isCheckingRank}
-                    className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-md shadow-blue-600/20 whitespace-nowrap"
-                  >
-                    {isCheckingRank ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                    <span>Đồng bộ tiến độ Rank</span>
-                  </button>
                 </div>
               ) : (
                 <>
@@ -286,12 +334,19 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => applySelectedLeague(l)}
-                      className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2.5 transition-all border ${isSelected
+                      className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 transition-all border ${isSelected
                         ? 'bg-blue-600/20 border-blue-500 text-blue-300 ring-1 ring-blue-500/40 shadow-sm'
                         : 'bg-zinc-950/80 border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white'
                         }`}
                     >
-                      <span className="text-base">{icon}</span>
+                      <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 p-0.5 flex items-center justify-center shrink-0 shadow-inner">
+                        <img
+                          src={getRankBadgeImage(l.tier, gameCode)}
+                          alt={l.tier}
+                          className="w-full h-full object-contain drop-shadow"
+                          onError={(e: any) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      </div>
                       <div className="text-left">
                         <div className="text-[10px] text-zinc-400 font-medium">{queueLabel}</div>
                         <div className="font-bold text-white text-xs">{rankText} <span className="text-cyan-400 font-normal">({l.leaguePoints ?? 0} {unit})</span></div>
@@ -312,11 +367,36 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
 
       {/* Customer View of Ingame Name */}
       {!isBooster && (
-        <div className="pt-3 border-t border-zinc-800/80 flex justify-between items-center text-xs">
-          <span className="text-zinc-500">Tên Ingame:</span>
-          <span className="font-medium text-white font-mono bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
-            {order.details?.ingame_name || 'Chưa cập nhật'}
-          </span>
+        <div className="pt-3 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-zinc-500">Tên Ingame:</span>
+            <span className="font-medium text-white font-mono bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
+              {order.details?.ingame_name || 'Chưa cập nhật'}
+            </span>
+          </div>
+          {order.details?.ingame_name && isRiotGame && (
+            (gameCode.includes('VAL')) ? (
+              <a
+                href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline font-semibold"
+              >
+                <span>Xem trên Tracker.gg</span>
+                <ExternalLink size={11} />
+              </a>
+            ) : (
+              <a
+                href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline font-semibold"
+              >
+                <span>Xem trên OP.GG</span>
+                <ExternalLink size={11} />
+              </a>
+            )
+          )}
         </div>
       )}
     </div>

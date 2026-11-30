@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import SparklineChart from '@/components/SparklineChart';
 import Image from 'next/image';
 import { getAovRankImageByInput } from '@/lib/aov';
+import { formatRankDisplayVi } from '@/lib/riotRanks';
 
 interface RankBoostOrderViewProps {
     order: any;
@@ -20,14 +21,15 @@ const getRankImage = (rankName: string, gameCode: string = 'LOL') => {
 
     if (g === 'VALORANT' || g === 'VAL') {
         const lower = (rankName || '').toLowerCase();
-        if (lower.includes('radiant')) return '/images/valorant/Radiant_Rank.png';
-        if (lower.includes('immortal')) return '/images/valorant/Immortal_1_Rank.png';
-        if (lower.includes('ascendant')) return '/images/valorant/Ascendant_1_Rank.png';
-        if (lower.includes('diamond')) return '/images/valorant/Diamond_1_Rank.png';
-        if (lower.includes('platinum')) return '/images/valorant/Platinum_1_Rank.png';
-        if (lower.includes('gold')) return '/images/valorant/Gold_1_Rank.png';
-        if (lower.includes('silver')) return '/images/valorant/Silver_1_Rank.png';
-        if (lower.includes('bronze')) return '/images/valorant/Bronze_1_Rank.png';
+        if (lower.includes('radiant') || lower.includes('rạng ngời')) return '/images/valorant/Radiant_Rank.png';
+        if (lower.includes('immortal') || lower.includes('bất tử')) return '/images/valorant/Immortal_1_Rank.png';
+        if (lower.includes('ascendant') || lower.includes('xuất sắc') || lower.includes('huyền thoại')) return '/images/valorant/Ascendant_1_Rank.png';
+        if (lower.includes('diamond') || lower.includes('kim cương')) return '/images/valorant/Diamond_1_Rank.png';
+        if (lower.includes('platinum') || lower.includes('bạch kim')) return '/images/valorant/Platinum_1_Rank.png';
+        if (lower.includes('gold') || lower.includes('vàng')) return '/images/valorant/Gold_1_Rank.png';
+        if (lower.includes('silver') || lower.includes('bạc')) return '/images/valorant/Silver_1_Rank.png';
+        if (lower.includes('bronze') || lower.includes('đồng')) return '/images/valorant/Bronze_1_Rank.png';
+        if (lower.includes('iron') || lower.includes('sắt')) return '/images/valorant/Iron_1_Rank.png';
         return '/images/valorant/Iron_1_Rank.png';
     }
 
@@ -115,7 +117,7 @@ export default function RankBoostOrderView({ order }: RankBoostOrderViewProps) {
                         </div>
                         <div className="text-center">
                             <div className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Hiện tại</div>
-                            <div className="font-bold text-white text-sm sm:text-base">{current_rank || 'N/A'}</div>
+                            <div className="font-bold text-white text-sm sm:text-base">{formatRankDisplayVi(current_rank, gameCode)}</div>
                             <div className="text-xs text-blue-400 font-bold">
                                 {isAov
                                     ? (typeof current_lp === 'number' && current_lp > 0 ? `${current_lp} Sao` : 'Liên Quân Mobile')
@@ -149,7 +151,7 @@ export default function RankBoostOrderView({ order }: RankBoostOrderViewProps) {
                         </div>
                         <div className="text-center">
                             <div className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Mục tiêu</div>
-                            <div className="font-bold text-yellow-400 text-sm sm:text-base">{desired_rank || 'N/A'}</div>
+                            <div className="font-bold text-yellow-400 text-sm sm:text-base">{formatRankDisplayVi(desired_rank, gameCode)}</div>
                         </div>
                     </div>
                 </div>

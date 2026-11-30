@@ -24,10 +24,49 @@ export const getTierVi = (tier: string): string => {
   return TIER_VI_MAP[tier.toUpperCase()] || tier;
 };
 
+export const VALORANT_EN_MAP: Record<string, string> = {
+  'KIM CƯƠNG': 'Diamond',
+  'BẠCH KIM': 'Platinum',
+  'VÀNG': 'Gold',
+  'BẠC': 'Silver',
+  'ĐỒNG': 'Bronze',
+  'SẮT': 'Iron',
+  'BẤT TỬ': 'Immortal',
+  'XUẤT SẮC': 'Ascendant',
+  'HUYỀN THOẠI': 'Ascendant',
+  'TINH ANH': 'Ascendant',
+  'RẠNG NGỜI': 'Radiant',
+  'THẦN THOẠI': 'Radiant',
+  'CHƯA XẾP HẠNG': 'Unrated',
+};
+
 export const formatRankDisplayVi = (rankStr?: string, gameCode?: string): string => {
   if (!rankStr) return 'Khởi điểm';
   let str = rankStr.trim();
   const isVal = gameCode && (gameCode.toUpperCase().includes('VAL') || gameCode.toUpperCase().includes('VALORANT'));
+
+  // ĐỐI VỚI TỰA GAME VALORANT: Chuẩn hóa 100% sang tiếng Anh game thủ quen dùng (Diamond 3, Ascendant 1...)
+  if (isVal) {
+    // Xóa tiền tố/hậu tố thừa
+    str = str.replace(/\b(Ascendant|Radiant|Immortal|Diamond|Platinum|Gold|Silver|Bronze|Iron)\s+I\b/gi, (match, tier) => {
+      // Ascendant 1, 2, 3 thì giữ số
+      return match;
+    });
+
+    for (const [vi, en] of Object.entries(VALORANT_EN_MAP)) {
+      const reg = new RegExp(`\\b${vi}\\b`, 'gi');
+      if (reg.test(str)) {
+        str = str.replace(reg, en);
+      }
+    }
+
+    // Viết hoa chữ cái đầu (VD: diamond 3 -> Diamond 3)
+    str = str.replace(/\b(iron|bronze|silver|gold|platinum|diamond|ascendant|immortal|radiant)\b/gi, (match) => {
+      return match.charAt(0).toUpperCase() + match.slice(1).toLowerCase();
+    });
+
+    return str;
+  }
 
   // Xóa số La Mã I ở các bậc đơn nhánh: Cao Thủ, Đại Cao Thủ, Thách Đấu, Radiant
   str = str.replace(/\b(MASTER|GRANDMASTER|CHALLENGER|RADIANT|Cao Thủ|Đại Cao Thủ|Thách Đấu|Thần Thoại)\s+I\b/gi, '$1');

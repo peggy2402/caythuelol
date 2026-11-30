@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Zap,
   Plus,
+  ExternalLink,
 } from 'lucide-react';
 
 interface OrderMatchHistoryListProps {
@@ -51,8 +52,46 @@ export default function OrderMatchHistoryList({
     : order.match_history?.length || 0;
   const isLimitReached = maxAllowed !== null && currentProgress >= maxAllowed;
 
+  const isValorant = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || '').toUpperCase().includes('VAL');
+
   return (
     <div className="space-y-6">
+      {/* Tracker.gg live check banner */}
+      {order.details?.ingame_name && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-zinc-950/90 rounded-2xl border border-zinc-800 gap-3 shadow-inner">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs text-zinc-400">Kiểm tra trực tiếp thời gian thực:</span>
+            <span className="font-mono font-bold text-white text-xs bg-zinc-900 px-2.5 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
+              <span>🎮</span>
+              {order.details.ingame_name}
+            </span>
+          </div>
+          {isValorant ? (
+            <a
+              href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"
+              title="Xem lịch sử đấu, K/D, round đấu trên Tracker.gg"
+            >
+              <span>Xem Tracker.gg Live</span>
+              <ExternalLink size={12} />
+            </a>
+          ) : (
+            <a
+              href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"
+              title="Xem lịch sử đấu trên OP.GG"
+            >
+              <span>Xem OP.GG Live</span>
+              <ExternalLink size={12} />
+            </a>
+          )}
+        </div>
+      )}
+
       {/* Match History List */}
       <div className="space-y-3">
         <AnimatePresence mode="popLayout">
