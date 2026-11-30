@@ -416,8 +416,15 @@ export const jp = {
     loyalty: "ポイント＆特典",
     favorites: "お気に入り",
 
-    // Boosters Hero Title
+    // Boosters Hero
+    boostersHeroBadge: "認証済みブースターチーム",
     boostersHeroTitlePre: "頼れる",
     boostersHeroTitleHighlight: "Pro Booster",
     boostersHeroTitlePost: "を選ぶ",
+    boostersHeroDesc: "次世代ブースターカード：ランク、勝率、稼働時間帯をひと目で確認できます。",
+    gameTabAll: "すべて",
+    gameTabLol: "LoL",
+    gameTabAov: "伝説対決 (AoV)",
+    gameTabTft: "TFT",
+    gameTabWildrift: "ワイルドリフト",
   } as const;

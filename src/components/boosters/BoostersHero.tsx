@@ -4,13 +4,13 @@ import React from 'react';
 import { useLanguage } from '@/lib/i18n';
 
 export const ALL_SUPPORTED_GAMES = [
-  { id: 'ALL', name: 'Tất cả' },
-  { id: 'LOL', name: 'LMHT' },
-  { id: 'VALORANT', name: 'Valorant' },
-  { id: 'AOV', name: 'Liên Quân' },
-  { id: 'TFT', name: 'ĐTCL' },
-  { id: 'WILDRIFT', name: 'Tốc Chiến' },
-  { id: 'CS2', name: 'CS2' },
+  { id: 'ALL', name: 'Tất cả', i18nKey: 'gameTabAll' as const },
+  { id: 'LOL', name: 'LMHT', i18nKey: 'gameTabLol' as const },
+  { id: 'VALORANT', name: 'Valorant', i18nKey: null },
+  { id: 'AOV', name: 'Liên Quân', i18nKey: 'gameTabAov' as const },
+  { id: 'TFT', name: 'ĐTCL', i18nKey: 'gameTabTft' as const },
+  { id: 'WILDRIFT', name: 'Tốc Chiến', i18nKey: 'gameTabWildrift' as const },
+  { id: 'CS2', name: 'CS2', i18nKey: null },
 ];
 
 interface BoostersHeroProps {
@@ -43,7 +43,7 @@ export default function BoostersHero({
         <div className="min-w-0 lg:max-w-[460px] xl:max-w-[540px] shrink-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3 backdrop-blur-md">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span>Đội Ngũ Booster Xác Thực</span>
+            <span>{t('boostersHeroBadge')}</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase mb-3">
@@ -55,7 +55,7 @@ export default function BoostersHero({
           </h1>
 
           <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed">
-            Giao diện thẻ Booster thế hệ mới: Trực quan hóa bậc xếp hạng, tỷ lệ thắng và khung giờ hoạt động ngay trong tầm mắt.
+            {t('boostersHeroDesc')}
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export default function BoostersHero({
                       : 'text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-white/[0.02] border border-white/[0.05]'
                   }`}
                 >
-                  <span>{game.name}</span>
+                  <span>{game.i18nKey ? t(game.i18nKey) : game.name}</span>
                   {count > 0 && (
                     <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded-md leading-none ${
                       isSelected ? 'bg-white/20 text-white' : 'text-zinc-400 bg-white/[0.04]'

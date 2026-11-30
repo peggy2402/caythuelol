@@ -416,8 +416,15 @@ export const en = {
     loyalty: "Rewards & Loyalty",
     favorites: "Favorites",
 
-    // Boosters Hero Title
+    // Boosters Hero
+    boostersHeroBadge: "Verified Booster Team",
     boostersHeroTitlePre: "Choose Your",
     boostersHeroTitleHighlight: "Pro Booster",
     boostersHeroTitlePost: "Partner",
+    boostersHeroDesc: "Next-gen Booster cards: Visualize peak rank, win rate, and working hours at a glance.",
+    gameTabAll: "All",
+    gameTabLol: "LoL",
+    gameTabAov: "Arena of Valor",
+    gameTabTft: "TFT",
+    gameTabWildrift: "Wild Rift",
   } as const;

@@ -416,8 +416,15 @@ export const vi = {
     loyalty: "Tích điểm đổi quà",
     favorites: "Yêu thích",
 
-    // Boosters Hero Title
+    // Boosters Hero
+    boostersHeroBadge: "Đội Ngũ Booster Xác Thực",
     boostersHeroTitlePre: "Chọn",
     boostersHeroTitleHighlight: "Pro Booster",
     boostersHeroTitlePost: "Đồng Hành",
+    boostersHeroDesc: "Giao diện thẻ Booster thế hệ mới: Trực quan hóa bậc xếp hạng, tỷ lệ thắng và khung giờ hoạt động ngay trong tầm mắt.",
+    gameTabAll: "Tất cả",
+    gameTabLol: "LMHT",
+    gameTabAov: "Liên Quân",
+    gameTabTft: "ĐTCL",
+    gameTabWildrift: "Tốc Chiến",
   } as const;

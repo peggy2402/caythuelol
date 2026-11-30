@@ -415,8 +415,15 @@ export const kr = {
     loyalty: "포인트 & 리워드",
     favorites: "즐겨찾기",
 
-    // Boosters Hero Title
+    // Boosters Hero
+    boostersHeroBadge: "인증된 부스터 팀",
     boostersHeroTitlePre: "함께할",
     boostersHeroTitleHighlight: "Pro Booster",
     boostersHeroTitlePost: "선택",
+    boostersHeroDesc: "차세대 부스터 카드: 최고 랭크, 승률, 활동 시간대를 한눈에 확인하세요.",
+    gameTabAll: "전체",
+    gameTabLol: "LoL",
+    gameTabAov: "아레나 오브 발러",
+    gameTabTft: "TFT",
+    gameTabWildrift: "와일드 리프트",
   } as const;
