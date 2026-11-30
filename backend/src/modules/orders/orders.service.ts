@@ -2208,7 +2208,7 @@ export class OrdersService {
       order.details?.game ||
       order.snapshot?.gameCode ||
       order.details?.gameCode ||
-      (order as any).game ||
+      order.game ||
       order.serviceType ||
       ''
     ).toUpperCase();

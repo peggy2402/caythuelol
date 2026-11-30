@@ -75,6 +75,7 @@ export interface IOrderSnapshot {
 
 export interface IOrder {
   orderCode?: string; // Mã đơn hàng custom (VD: CTL-X8A9B2)
+  game?: string; // Tựa game (VD: LOL, VALORANT, TFT, LIENQUAN...)
   customerId: mongoose.Types.ObjectId;
   boosterId?: mongoose.Types.ObjectId;
   serviceType: string;
