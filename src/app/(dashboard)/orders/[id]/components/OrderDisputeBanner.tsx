@@ -13,6 +13,7 @@ import {
   Star,
   CheckCircle2,
 } from 'lucide-react';
+import { isApiVerifiedGame } from './orderHelpers';
 
 interface OrderDisputeBannerProps {
   order: any;
@@ -174,8 +175,8 @@ export default function OrderDisputeBanner({
           </button>
         )}
 
-        {/* Nút báo cáo sai lệch Rank cho Booster */}
-        {isBooster && ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) && onOpenRankMismatchModal && (
+        {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho các game không có API check rank tự động như Liên Quân Mobile) */}
+        {isBooster && ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) && !isApiVerifiedGame(order) && onOpenRankMismatchModal && (
           <button
             onClick={onOpenRankMismatchModal}
             className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-amber-500/30 text-xs sm:text-sm cursor-pointer"

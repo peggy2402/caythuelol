@@ -2190,10 +2190,28 @@ export class OrdersService {
     let newOrderTotal = 0;
     let newClimbingStars: number | undefined = undefined;
 
-    const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
-    if (['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT'].includes(game)) {
+    const game = String(
+      order.details?.game ||
+      order.snapshot?.gameCode ||
+      order.details?.gameCode ||
+      (order as any).game ||
+      order.serviceType ||
+      ''
+    ).toUpperCase();
+
+    const isRiotGame =
+      ['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT', 'WILDRIFT'].includes(game) ||
+      game.includes('LOL') ||
+      game.includes('VALORANT') ||
+      game.includes('LMHT') ||
+      game.includes('TFT') ||
+      game.includes('LIÊN MINH') ||
+      (order.serviceType || '').toUpperCase().startsWith('LOL_') ||
+      (order.serviceType || '').toUpperCase().startsWith('VALORANT_');
+
+    if (isRiotGame) {
       throw new BadRequestException(
-        'Tựa game này đã tích hợp API xác thực Rank tự động nên không áp dụng báo cáo sai lệch rank.',
+        'Tựa game này đã tích hợp API xác thực Rank tự động từ Riot Games nên không áp dụng báo cáo sai lệch rank.',
       );
     }
 

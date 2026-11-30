@@ -24,6 +24,33 @@ export function formatServiceName(serviceType?: string, details?: any) {
   return formatServiceNameVi(serviceType, details);
 }
 
+/**
+ * Kiểm tra xem đơn hàng có thuộc các tựa game có API tra cứu/xác thực Rank tự động (Riot Games: LOL, Valorant, TFT...) hay không.
+ * Với các tựa game này:
+ * - Khách hàng bắt buộc phải kiểm tra thông tin Riot API (Ingame + Tagline) khi đặt đơn.
+ * - Rank khởi đầu đã được lấy chính xác 100% từ Riot API và khóa cứng.
+ * - Do đó, KHÔNG áp dụng tính năng "Báo cáo sai lệch rank" (vốn chỉ dành cho game không có API công khai như Liên Quân Mobile).
+ */
+export function isApiVerifiedGame(order?: any): boolean {
+  if (!order) return false;
+  const rawCandidates = [
+    order.snapshot?.gameCode,
+    order.details?.game,
+    order.details?.gameCode,
+    order.game,
+    order.service_id?.game,
+    order.serviceType,
+  ]
+    .filter(Boolean)
+    .map((v) => String(v).toUpperCase().trim());
+
+  const riotTokens = ['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT', 'WILDRIFT', 'LIÊN MINH', 'LEAGUE'];
+
+  return rawCandidates.some((cand) =>
+    riotTokens.some((token) => cand === token || cand.includes(token))
+  );
+}
+
 // Helper tính KDA
 export const calculateKDA = (k: number, d: number, a: number): string => {
   return ((k + a) / Math.max(1, d)).toFixed(1);

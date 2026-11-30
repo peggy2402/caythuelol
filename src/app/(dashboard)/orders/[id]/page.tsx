@@ -31,6 +31,7 @@ import {
   formatServiceName,
   sanitizeMatchDetailClient,
   formatBoosterServiceLabel,
+  isApiVerifiedGame,
 } from './components/orderHelpers';
 import CancelOrderModal from './components/CancelOrderModal';
 import EditAccountModal from './components/EditAccountModal';
@@ -1888,9 +1889,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               onOpenDisputeModal={() => setIsDisputeModalOpen(true)}
               onOpenRatingModal={() => setIsRatingModalOpen(true)}
               onOpenRankMismatchModal={
-                ['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT'].includes(
-                  (order?.details?.game || order?.snapshot?.gameCode || order?.service_id?.game || '').toUpperCase()
-                )
+                isApiVerifiedGame(order)
                   ? undefined
                   : () => setIsRankMismatchModalOpen(true)
               }
@@ -2159,9 +2158,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       />
 
       {/* Report Rank Mismatch Modal (Chỉ áp dụng cho game chưa có API check rank tự động như Liên Quân Mobile) */}
-      {!['VALORANT', 'VAL', 'LOL', 'LMHT', 'TFT'].includes(
-        (order?.details?.game || order?.snapshot?.gameCode || order?.service_id?.game || '').toUpperCase()
-      ) && (
+      {!isApiVerifiedGame(order) && (
         <ReportRankMismatchModal
           orderId={order._id}
           declaredRank={

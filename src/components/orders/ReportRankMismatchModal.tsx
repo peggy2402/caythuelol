@@ -472,6 +472,14 @@ export default function ReportRankMismatchModal({
     setMounted(true);
   }, []);
 
+  // Tự động chặn và đóng modal nếu là game đã có API xác thực (LOL, Valorant, TFT...)
+  useEffect(() => {
+    if (isOpen && !isAov) {
+      toast.error('Tựa game này đã có API xác thực Riot Games tự động, không áp dụng báo cáo sai lệch rank!');
+      onClose();
+    }
+  }, [isOpen, isAov, onClose]);
+
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
