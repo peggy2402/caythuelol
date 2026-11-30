@@ -2168,7 +2168,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           order.details?.rank_target
         }
         serviceType={order.serviceType}
-        game={order.details?.game || order.snapshot?.gameCode}
+        game={order.details?.game || order.snapshot?.gameCode || order.service_id?.game}
         orderTotal={order.pricing?.total_amount}
         depositAmount={order.pricing?.deposit_amount}
         isOpen={isRankMismatchModalOpen}

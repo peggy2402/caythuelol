@@ -2190,35 +2190,113 @@ export class OrdersService {
     let newOrderTotal = 0;
     let newClimbingStars: number | undefined = undefined;
 
-    // 1. Nếu Booster/Admin truyền proposedPrice hợp lệ (> 0)
+    const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
+    const isAov =
+      game === 'AOV' ||
+      game === 'LIENQUAN' ||
+      game.includes('LIÊN QUÂN') ||
+      (order.serviceType || '').toLowerCase().includes('lienquan');
+    const isValorant = game === 'VALORANT' || game === 'VAL';
+
+    const VALORANT_RANK_LADDER = [
+      { id: 'IRON_1', stepPrice: 25000 },
+      { id: 'IRON_2', stepPrice: 25000 },
+      { id: 'IRON_3', stepPrice: 30000 },
+      { id: 'BRONZE_1', stepPrice: 30000 },
+      { id: 'BRONZE_2', stepPrice: 30000 },
+      { id: 'BRONZE_3', stepPrice: 35000 },
+      { id: 'SILVER_1', stepPrice: 35000 },
+      { id: 'SILVER_2', stepPrice: 40000 },
+      { id: 'SILVER_3', stepPrice: 45000 },
+      { id: 'GOLD_1', stepPrice: 45000 },
+      { id: 'GOLD_2', stepPrice: 50000 },
+      { id: 'GOLD_3', stepPrice: 55000 },
+      { id: 'PLATINUM_1', stepPrice: 60000 },
+      { id: 'PLATINUM_2', stepPrice: 65000 },
+      { id: 'PLATINUM_3', stepPrice: 75000 },
+      { id: 'DIAMOND_1', stepPrice: 85000 },
+      { id: 'DIAMOND_2', stepPrice: 95000 },
+      { id: 'DIAMOND_3', stepPrice: 110000 },
+      { id: 'ASCENDANT_1', stepPrice: 130000 },
+      { id: 'ASCENDANT_2', stepPrice: 150000 },
+      { id: 'ASCENDANT_3', stepPrice: 180000 },
+      { id: 'IMMORTAL_1', stepPrice: 220000 },
+      { id: 'IMMORTAL_2', stepPrice: 280000 },
+      { id: 'IMMORTAL_3', stepPrice: 350000 },
+      { id: 'RADIANT', stepPrice: 0 },
+    ];
+
+    const matchValorantLadderIndex = (rankStr?: string): number => {
+      if (!rankStr) return -1;
+      const norm = rankStr.trim().toLowerCase();
+      if (norm.includes('radiant') || norm.includes('tỏa sáng')) {
+        return VALORANT_RANK_LADDER.findIndex((s) => s.id === 'RADIANT');
+      }
+      const tierMap: Array<[string[], string]> = [
+        [['iron', 'sắt', 'sat'], 'IRON'],
+        [['bronze', 'đồng', 'dong'], 'BRONZE'],
+        [['silver', 'bạc', 'bac'], 'SILVER'],
+        [['gold', 'vàng', 'vang'], 'GOLD'],
+        [['platinum', 'plat', 'bạch kim', 'bach kim'], 'PLATINUM'],
+        [['diamond', 'kim cương', 'kim cuong'], 'DIAMOND'],
+        [['ascendant', 'huyền thoại', 'huyen thoai'], 'ASCENDANT'],
+        [['immortal', 'bất tử', 'bat tu'], 'IMMORTAL'],
+      ];
+      let matchedTier = '';
+      for (const [keywords, tier] of tierMap) {
+        if (keywords.some((k) => norm.includes(k))) {
+          matchedTier = tier;
+          break;
+        }
+      }
+      if (!matchedTier) return -1;
+      const divMatch = norm.match(/\b(3|2|1|iii|ii|i)\b/);
+      const romanToNum: Record<string, string> = { i: '1', ii: '2', iii: '3', '1': '1', '2': '2', '3': '3' };
+      const div = divMatch ? romanToNum[divMatch[1]] || '1' : '1';
+      return VALORANT_RANK_LADDER.findIndex((s) => s.id === `${matchedTier}_${div}`);
+    };
+
+    // Kiểm tra vượt mốc mục tiêu cho VALORANT trước tiên
+    if (isValorant && targetRank && payload.verifiedRank) {
+      const fromIdx = matchValorantLadderIndex(payload.verifiedRank);
+      const toIdx = matchValorantLadderIndex(targetRank);
+      if (fromIdx !== -1 && toIdx !== -1 && fromIdx >= toIdx) {
+        isTargetExceeded = true;
+        newServiceAmount = 0;
+        platformFee = 0;
+        newOrderTotal = order.pricing?.total_amount || 0;
+      }
+    }
+
+    // 1. Nếu Booster/Admin truyền proposedPrice hợp lệ (> 0) và chưa vượt mục tiêu
     // Lưu ý: proposedPrice là GIÁ DỊCH VỤ CÀY THỰC TẾ của Booster (chưa bao gồm 2% phí sàn Admin)
-    if (payload.proposedPrice && payload.proposedPrice > 0) {
+    if (!isTargetExceeded && payload.proposedPrice && payload.proposedPrice > 0) {
       newServiceAmount = Math.round(payload.proposedPrice);
       platformFee = Math.round(newServiceAmount * 0.02);
       const optionFees = order.pricing?.option_fees || 0;
       newOrderTotal = newServiceAmount + platformFee + optionFees;
 
       // Bổ sung tính toán số sao khoảng cách mới cho Liên Quân (AOV) để hiển thị badge minh bạch
-      const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
-      const isAov =
-        game === 'AOV' ||
-        game === 'LIENQUAN' ||
-        game.includes('LIÊN QUÂN') ||
-        (order.serviceType || '').toLowerCase().includes('lienquan');
       if (isAov && targetRank && payload.verifiedRank) {
         const starDiff = calculateAovStarDifferencePricing(payload.verifiedRank, targetRank);
         newClimbingStars = starDiff.totalStars;
       }
-    } else {
-      // 2. Tự động tính nếu là Liên Quân (AOV)
-      const game = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
-      const isAov =
-        game === 'AOV' ||
-        game === 'LIENQUAN' ||
-        game.includes('LIÊN QUÂN') ||
-        (order.serviceType || '').toLowerCase().includes('lienquan');
-
-      if (isAov) {
+    } else if (!isTargetExceeded) {
+      // 2. Tự động tính theo từng game (AOV / VALORANT)
+      if (isValorant && targetRank && payload.verifiedRank) {
+        const fromIdx = matchValorantLadderIndex(payload.verifiedRank);
+        const toIdx = matchValorantLadderIndex(targetRank);
+        if (fromIdx !== -1 && toIdx !== -1 && toIdx > fromIdx) {
+          let ladderTotal = 0;
+          for (let i = fromIdx; i < toIdx; i++) {
+            ladderTotal += VALORANT_RANK_LADDER[i].stepPrice;
+          }
+          newServiceAmount = ladderTotal;
+          platformFee = Math.round(newServiceAmount * 0.02);
+          const optionFees = order.pricing?.option_fees || 0;
+          newOrderTotal = newServiceAmount + platformFee + optionFees;
+        }
+      } else if (isAov) {
         // Kiểm tra xem Rank thực tế đã đạt hoặc vượt mốc mục tiêu ban đầu hay chưa (Trường hợp 3 & 4)
         if (isAovRankExceeded(payload.verifiedRank, targetRank)) {
           isTargetExceeded = true;

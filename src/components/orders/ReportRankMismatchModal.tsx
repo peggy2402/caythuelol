@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import { calculateAovStarDifferencePricing, isAovRankExceeded } from '@/lib/aov';
+import { VALORANT_RANK_STEPS, LOL_RANK_STEPS } from '@/lib/rank-calculator';
 
 interface ReportRankMismatchModalProps {
   orderId: string;
@@ -26,7 +27,7 @@ interface TierConfig {
   divisions?: string[];
   maxStars?: number;
   minStars?: number;
-  type: 'division' | 'star' | 'division_star';
+  type: 'division' | 'star' | 'division_star' | 'points';
   unit: string;
   defaultStars: number;
   quickStars?: number[];
@@ -115,7 +116,106 @@ const AOV_TIER_CONFIGS: Record<string, TierConfig> = {
   },
 };
 
-const RANK_TIERS = Object.keys(AOV_TIER_CONFIGS);
+const VALORANT_TIER_CONFIGS: Record<string, TierConfig> = {
+  Iron: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Bronze: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Silver: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Gold: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Platinum: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Diamond: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Ascendant: { divisions: ['1', '2', '3'], type: 'points', minStars: 0, maxStars: 99, unit: 'RR', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  Immortal: {
+    divisions: ['1', '2', '3'],
+    type: 'points',
+    minStars: 0,
+    maxStars: 999,
+    unit: 'RR',
+    defaultStars: 0,
+    quickStars: [0, 50, 100, 200],
+    note: 'Immortal tính điểm RR tích lũy',
+  },
+  Radiant: {
+    type: 'points',
+    minStars: 0,
+    maxStars: 2000,
+    unit: 'RR',
+    defaultStars: 0,
+    quickStars: [0, 200, 400, 600],
+    note: 'Bậc cao nhất VALORANT',
+  },
+};
+
+const LOL_TIER_CONFIGS: Record<string, TierConfig> = {
+  'Sắt': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Đồng': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Bạc': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Vàng': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Bạch Kim': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Lục Bảo': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Kim Cương': { divisions: ['IV', 'III', 'II', 'I'], type: 'points', minStars: 0, maxStars: 99, unit: 'LP', defaultStars: 0, quickStars: [0, 25, 50, 75] },
+  'Cao Thủ': { type: 'points', minStars: 0, maxStars: 2000, unit: 'LP', defaultStars: 0, quickStars: [0, 100, 200, 300] },
+  'Đại Cao Thủ': { type: 'points', minStars: 0, maxStars: 2000, unit: 'LP', defaultStars: 300, quickStars: [300, 400, 500, 600] },
+  'Thách Đấu': { type: 'points', minStars: 0, maxStars: 2500, unit: 'LP', defaultStars: 600, quickStars: [600, 800, 1000, 1200] },
+};
+
+function matchValorantStepIndex(rankStr?: string): number {
+  if (!rankStr) return -1;
+  const norm = rankStr.trim().toLowerCase();
+  if (norm.includes('radiant') || norm.includes('tỏa sáng')) {
+    return VALORANT_RANK_STEPS.findIndex((s) => s.id === 'RADIANT');
+  }
+  const tierMap: Array<[string[], string]> = [
+    [['iron', 'sắt', 'sat'], 'IRON'],
+    [['bronze', 'đồng', 'dong'], 'BRONZE'],
+    [['silver', 'bạc', 'bac'], 'SILVER'],
+    [['gold', 'vàng', 'vang'], 'GOLD'],
+    [['platinum', 'plat', 'bạch kim', 'bach kim'], 'PLATINUM'],
+    [['diamond', 'kim cương', 'kim cuong'], 'DIAMOND'],
+    [['ascendant', 'huyền thoại', 'huyen thoai'], 'ASCENDANT'],
+    [['immortal', 'bất tử', 'bat tu'], 'IMMORTAL'],
+  ];
+  let matchedTier = '';
+  for (const [keywords, tier] of tierMap) {
+    if (keywords.some((k) => norm.includes(k))) {
+      matchedTier = tier;
+      break;
+    }
+  }
+  if (!matchedTier) return -1;
+  const divMatch = norm.match(/\b(3|2|1|iii|ii|i)\b/);
+  const romanToNum: Record<string, string> = { i: '1', ii: '2', iii: '3', '1': '1', '2': '2', '3': '3' };
+  const div = divMatch ? romanToNum[divMatch[1]] || '1' : '1';
+  return VALORANT_RANK_STEPS.findIndex((s) => s.id === `${matchedTier}_${div}`);
+}
+
+function matchLolStepIndex(rankStr?: string): number {
+  if (!rankStr) return -1;
+  const norm = rankStr.trim().toLowerCase();
+  if (norm.includes('cao thủ') || norm.includes('cao thu') || norm.includes('master')) {
+    return LOL_RANK_STEPS.findIndex((s) => s.id === 'MASTER');
+  }
+  const tierMap: Array<[string[], string]> = [
+    [['sắt', 'sat', 'iron'], 'IRON'],
+    [['đồng', 'dong', 'bronze'], 'BRONZE'],
+    [['bạc', 'bac', 'silver'], 'SILVER'],
+    [['vàng', 'vang', 'gold'], 'GOLD'],
+    [['bạch kim', 'bach kim', 'platinum'], 'PLATINUM'],
+    [['lục bảo', 'luc bao', 'emerald'], 'EMERALD'],
+    [['kim cương', 'kim cuong', 'diamond'], 'DIAMOND'],
+  ];
+  let matchedTier = '';
+  for (const [keywords, tier] of tierMap) {
+    if (keywords.some((k) => norm.includes(k))) {
+      matchedTier = tier;
+      break;
+    }
+  }
+  if (!matchedTier) return -1;
+  const divMatch = norm.match(/\b(iv|iii|ii|i|4|3|2|1)\b/);
+  const romanToNum: Record<string, string> = { iv: '4', iii: '3', ii: '2', i: '1', '4': '4', '3': '3', '2': '2', '1': '1' };
+  const div = divMatch ? romanToNum[divMatch[1]] || '4' : '4';
+  return LOL_RANK_STEPS.findIndex((s) => s.id === `${matchedTier}_${div}`);
+}
 
 export default function ReportRankMismatchModal({
   orderId,
@@ -129,12 +229,36 @@ export default function ReportRankMismatchModal({
   onClose,
   onSuccess,
 }: ReportRankMismatchModalProps) {
+  const isAov =
+    (game || '').toUpperCase().includes('AOV') ||
+    (game || '').toUpperCase().includes('LIENQUAN') ||
+    (game || '').toUpperCase().includes('LIÊN QUÂN') ||
+    (serviceType || '').toLowerCase().includes('lienquan');
+
+  const isValorant =
+    (game || '').toUpperCase().includes('VALORANT') ||
+    (game || '').toUpperCase() === 'VAL';
+
+  const activeTierConfigs = isValorant
+    ? VALORANT_TIER_CONFIGS
+    : isAov
+    ? AOV_TIER_CONFIGS
+    : LOL_TIER_CONFIGS;
+
+  const activeRankTiers = Object.keys(activeTierConfigs);
+
+  const defaultTierKey = isValorant ? 'Gold' : isAov ? 'Tinh Anh' : 'Vàng';
+  const defaultDivKey = isValorant ? '1' : isAov ? 'III' : 'IV';
+  const defaultStarsVal = isAov ? 4 : 0;
+
   const [mounted, setMounted] = useState(false);
-  const [selectedTier, setSelectedTier] = useState<string>('Tinh Anh');
-  const [selectedDivision, setSelectedDivision] = useState<string>('III');
-  const [selectedStars, setSelectedStars] = useState<number>(4);
+  const [selectedTier, setSelectedTier] = useState<string>(defaultTierKey);
+  const [selectedDivision, setSelectedDivision] = useState<string>(defaultDivKey);
+  const [selectedStars, setSelectedStars] = useState<number>(defaultStarsVal);
   const [isManualInput, setIsManualInput] = useState<boolean>(false);
-  const [verifiedRank, setVerifiedRank] = useState('Tinh Anh III (4 sao)');
+  const [verifiedRank, setVerifiedRank] = useState(
+    isValorant ? 'Gold 1' : isAov ? 'Tinh Anh III (4 sao)' : 'Vàng IV'
+  );
   const [proofImage, setProofImage] = useState('');
   const [note, setNote] = useState('');
   const [proposedPrice, setProposedPrice] = useState<string>('');
@@ -142,16 +266,10 @@ export default function ReportRankMismatchModal({
   const [submitting, setSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [autoCalcInfo, setAutoCalcInfo] = useState<{
-    totalStars: number;
+    totalUnits: number;
+    unitLabel: string;
     totalPrice: number;
-    breakdown: Array<{ label: string; stars: number; rate: number; subtotal: number }>;
   } | null>(null);
-
-  const isAov =
-    (game || '').toUpperCase().includes('AOV') ||
-    (game || '').toUpperCase().includes('LIENQUAN') ||
-    (game || '').toUpperCase().includes('LIÊN QUÂN') ||
-    (serviceType || '').toLowerCase().includes('lienquan');
 
   const isNetWins =
     (serviceType || '').toUpperCase().includes('NET_WINS') ||
@@ -159,32 +277,14 @@ export default function ReportRankMismatchModal({
     (serviceType || '').toLowerCase().includes('thắng') ||
     (serviceType || '').toLowerCase().includes('sao');
 
-  const isTargetExceeded =
-    isAov && Boolean(targetRank) && Boolean(verifiedRank)
-      ? isAovRankExceeded(verifiedRank, targetRank as string)
-      : false;
-
-  // Tự động tính giá theo số sao Liên Quân nếu là AOV & Net Wins
-  useEffect(() => {
-    if (isAov && isNetWins && targetRank && verifiedRank) {
-      if (isTargetExceeded) {
-        setAutoCalcInfo(null);
-        setProposedPrice('');
-        return;
-      }
-      const calc = calculateAovStarDifferencePricing(verifiedRank, targetRank);
-      if (calc.totalPrice > 0) {
-        setAutoCalcInfo(calc);
-        setProposedPrice(calc.totalPrice.toString());
-      } else {
-        setAutoCalcInfo(null);
-      }
-    }
-  }, [isAov, isNetWins, targetRank, verifiedRank, isTargetExceeded]);
-
   // Cập nhật chuỗi verifiedRank khi thay đổi lựa chọn
   const buildRankString = (tier: string, div: string, stars: number) => {
-    const config = AOV_TIER_CONFIGS[tier] || AOV_TIER_CONFIGS['Tinh Anh'];
+    const config = activeTierConfigs[tier] || activeTierConfigs[defaultTierKey];
+    if (!config) return tier;
+    if (config.type === 'points') {
+      const base = config.divisions && config.divisions.length > 0 ? `${tier} ${div}` : tier;
+      return stars > 0 ? `${base} (${stars} ${config.unit})` : base;
+    }
     if (config.type === 'star') {
       return `${tier} (${stars} ${config.unit})`;
     }
@@ -194,9 +294,126 @@ export default function ReportRankMismatchModal({
     return `${tier} ${div} (${stars} sao)`;
   };
 
+  // Khởi tạo bậc rank mặc định khớp với game & declaredRank khi mở modal
+  useEffect(() => {
+    if (!isOpen) return;
+    if (isValorant) {
+      const idx = matchValorantStepIndex(declaredRank);
+      const step = idx >= 0 ? VALORANT_RANK_STEPS[idx] : VALORANT_RANK_STEPS.find((s) => s.id === 'GOLD_1');
+      if (step) {
+        const tierLabel = step.label.split(' ')[0] || 'Gold';
+        const divLabel = step.division || '1';
+        setSelectedTier(tierLabel);
+        setSelectedDivision(divLabel);
+        setSelectedStars(0);
+        setVerifiedRank(step.label);
+      }
+    } else if (!isAov) {
+      const idx = matchLolStepIndex(declaredRank);
+      const step = idx >= 0 ? LOL_RANK_STEPS[idx] : LOL_RANK_STEPS.find((s) => s.id === 'GOLD_4');
+      if (step) {
+        const parts = step.label.split(' ');
+        const hasDiv = Boolean(step.division);
+        const tierLabel = hasDiv ? parts.slice(0, -1).join(' ') : step.label;
+        const divLabel = step.division || 'IV';
+        setSelectedTier(tierLabel);
+        setSelectedDivision(divLabel);
+        setSelectedStars(0);
+        setVerifiedRank(step.label);
+      }
+    } else {
+      setSelectedTier('Tinh Anh');
+      setSelectedDivision('III');
+      setSelectedStars(4);
+      setVerifiedRank('Tinh Anh III (4 sao)');
+    }
+  }, [isOpen, isValorant, isAov, declaredRank]);
+
+  const isTargetExceeded = (() => {
+    if (!targetRank || !verifiedRank) return false;
+    if (isAov) {
+      return isAovRankExceeded(verifiedRank, targetRank);
+    }
+    if (isValorant) {
+      const fromIdx = matchValorantStepIndex(verifiedRank);
+      const toIdx = matchValorantStepIndex(targetRank);
+      return fromIdx !== -1 && toIdx !== -1 && fromIdx >= toIdx;
+    }
+    const fromIdx = matchLolStepIndex(verifiedRank);
+    const toIdx = matchLolStepIndex(targetRank);
+    return fromIdx !== -1 && toIdx !== -1 && fromIdx >= toIdx;
+  })();
+
+  // Tự động tính giá chênh lệch theo từng game (AOV sao, VALORANT bậc, LMHT bậc)
+  useEffect(() => {
+    if (!targetRank || !verifiedRank) {
+      setAutoCalcInfo(null);
+      return;
+    }
+    if (isTargetExceeded) {
+      setAutoCalcInfo(null);
+      setProposedPrice('');
+      return;
+    }
+
+    if (isAov && isNetWins) {
+      const calc = calculateAovStarDifferencePricing(verifiedRank, targetRank);
+      if (calc.totalPrice > 0) {
+        setAutoCalcInfo({
+          totalUnits: calc.totalStars,
+          unitLabel: 'sao',
+          totalPrice: calc.totalPrice,
+        });
+        setProposedPrice(calc.totalPrice.toString());
+      } else {
+        setAutoCalcInfo(null);
+      }
+      return;
+    }
+
+    if (isValorant) {
+      const fromIdx = matchValorantStepIndex(verifiedRank);
+      const toIdx = matchValorantStepIndex(targetRank);
+      if (fromIdx !== -1 && toIdx !== -1 && toIdx > fromIdx) {
+        let total = 0;
+        for (let i = fromIdx; i < toIdx; i++) {
+          total += VALORANT_RANK_STEPS[i].stepPrice;
+        }
+        setAutoCalcInfo({
+          totalUnits: toIdx - fromIdx,
+          unitLabel: 'bậc',
+          totalPrice: total,
+        });
+        setProposedPrice(total.toString());
+      } else {
+        setAutoCalcInfo(null);
+      }
+      return;
+    }
+
+    if (!isAov) {
+      const fromIdx = matchLolStepIndex(verifiedRank);
+      const toIdx = matchLolStepIndex(targetRank);
+      if (fromIdx !== -1 && toIdx !== -1 && toIdx > fromIdx) {
+        let total = 0;
+        for (let i = fromIdx; i < toIdx; i++) {
+          total += LOL_RANK_STEPS[i].stepPrice;
+        }
+        setAutoCalcInfo({
+          totalUnits: toIdx - fromIdx,
+          unitLabel: 'bậc',
+          totalPrice: total,
+        });
+        setProposedPrice(total.toString());
+      } else {
+        setAutoCalcInfo(null);
+      }
+    }
+  }, [isAov, isValorant, isNetWins, targetRank, verifiedRank, isTargetExceeded]);
+
   const handleSelectTier = (tier: string) => {
     setSelectedTier(tier);
-    const config = AOV_TIER_CONFIGS[tier];
+    const config = activeTierConfigs[tier];
     let newDiv = selectedDivision;
     let newStars = selectedStars;
 
@@ -211,9 +428,11 @@ export default function ReportRankMismatchModal({
         newStars = config.maxStars;
       }
       if (newStars < 1) newStars = 1;
-    } else {
+    } else if (config?.type === 'points') {
       newStars = config.defaultStars ?? 0;
-      if (tier === 'Đại Cao Thủ') {
+    } else {
+      newStars = config?.defaultStars ?? 0;
+      if (tier === 'Đại Cao Thủ' && isAov) {
         newDiv = 'III';
       }
     }
@@ -226,7 +445,7 @@ export default function ReportRankMismatchModal({
   const handleSelectDivision = (div: string) => {
     setSelectedDivision(div);
     let stars = selectedStars;
-    if (selectedTier === 'Đại Cao Thủ') {
+    if (isAov && selectedTier === 'Đại Cao Thủ') {
       if (div === 'IV' && (stars < 10 || stars > 20)) stars = 19;
       else if (div === 'III' && (stars < 20 || stars > 29)) stars = 25;
       else if (div === 'II' && (stars < 30 || stars > 39)) stars = 35;
@@ -239,7 +458,7 @@ export default function ReportRankMismatchModal({
   const handleSelectStars = (stars: number) => {
     setSelectedStars(stars);
     let div = selectedDivision;
-    if (selectedTier === 'Đại Cao Thủ') {
+    if (isAov && selectedTier === 'Đại Cao Thủ') {
       if (stars >= 40) div = 'I';
       else if (stars >= 30) div = 'II';
       else if (stars >= 20) div = 'III';
@@ -425,15 +644,23 @@ export default function ReportRankMismatchModal({
                         required
                         value={verifiedRank}
                         onChange={(e) => setVerifiedRank(e.target.value)}
-                        placeholder="Ví dụ: Tinh Anh III (4 sao), Cao Thủ (1 sao)..."
+                        placeholder={
+                          isValorant
+                            ? 'Ví dụ: Gold 2 (35 RR), Platinum 1, Ascendant 2...'
+                            : isAov
+                            ? 'Ví dụ: Tinh Anh III (4 sao), Cao Thủ (1 sao)...'
+                            : 'Ví dụ: Bạc II (20 LP), Vàng IV, Kim Cương I...'
+                        }
                         className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors"
                       />
                     ) : (
                       (() => {
-                        const currentConfig = AOV_TIER_CONFIGS[selectedTier] || AOV_TIER_CONFIGS['Tinh Anh'];
-                        const starList = currentConfig.maxStars
-                          ? Array.from({ length: currentConfig.maxStars }, (_, i) => i + 1)
-                          : [];
+                        const currentConfig =
+                          activeTierConfigs[selectedTier] || activeTierConfigs[defaultTierKey];
+                        const starList =
+                          currentConfig.type === 'division' && currentConfig.maxStars
+                            ? Array.from({ length: currentConfig.maxStars }, (_, i) => i + 1)
+                            : [];
 
                         return (
                           <div className="space-y-3">
@@ -441,7 +668,7 @@ export default function ReportRankMismatchModal({
                             <div>
                               <span className="text-[11px] text-zinc-400 block mb-1.5 font-medium">1. Bậc xếp hạng:</span>
                               <div className="flex flex-wrap gap-1.5">
-                                {RANK_TIERS.map((tier) => (
+                                {activeRankTiers.map((tier) => (
                                   <button
                                     type="button"
                                     key={tier}
@@ -481,12 +708,14 @@ export default function ReportRankMismatchModal({
                               </div>
                             )}
 
-                            {/* 3. Số sao / Điểm thực tế */}
+                            {/* 3. Số sao / Điểm RR / Điểm LP thực tế */}
                             <div>
                               <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
                                 <span className="text-[11px] text-zinc-400 font-medium">
                                   3.{' '}
-                                  {currentConfig.type === 'division'
+                                  {currentConfig.type === 'points'
+                                    ? `Điểm ${currentConfig.unit} hiện tại (tùy chọn):`
+                                    : currentConfig.type === 'division'
                                     ? `Số sao thực tế (1 – ${currentConfig.maxStars} sao):`
                                     : 'Số sao tích lũy thực tế (cày theo sao):'}
                                 </span>
@@ -512,7 +741,9 @@ export default function ReportRankMismatchModal({
                                   </button>
                                 ))}
 
-                                {(currentConfig.type === 'star' || currentConfig.type === 'division_star') && (
+                                {(currentConfig.type === 'star' ||
+                                  currentConfig.type === 'division_star' ||
+                                  currentConfig.type === 'points') && (
                                   <>
                                     {currentConfig.quickStars?.map((s) => (
                                       <button
@@ -535,11 +766,11 @@ export default function ReportRankMismatchModal({
                                         min={currentConfig.minStars ?? 0}
                                         max={currentConfig.maxStars ?? 999}
                                         value={selectedStars}
-                                        onChange={(e) => handleSelectStars(Number(e.target.value) || 0)}
+                                        onChange={(e) => handleSelectStars(Math.max(0, Number(e.target.value) || 0))}
                                         className="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1 text-xs text-white text-center font-bold focus:border-amber-500 outline-none"
                                         placeholder={`Số ${currentConfig.unit}`}
                                       />
-                                      <span className="text-xs text-zinc-400 font-medium">sao</span>
+                                      <span className="text-xs text-zinc-400 font-medium">{currentConfig.unit}</span>
                                     </div>
                                   </>
                                 )}
@@ -620,12 +851,18 @@ export default function ReportRankMismatchModal({
                       rows={2}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="VD: Tài khoản vào sảnh đã ở Tinh Anh 4 sao, cần bù thêm phí theo bảng giá..."
+                      placeholder={
+                        isValorant
+                          ? 'VD: Tài khoản vào sảnh thực tế đang ở Gold 2 (15 RR), cần bù thêm phí theo bảng giá...'
+                          : isAov
+                          ? 'VD: Tài khoản vào sảnh đã ở Tinh Anh 4 sao, cần bù thêm phí theo bảng giá...'
+                          : 'VD: Tài khoản vào game thực tế đang ở Bạc II (20 LP), cần bù thêm phí theo bảng giá...'
+                      }
                       className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors resize-none"
                     />
                   </div>
 
-                  {/* Báo giá điều chỉnh cho khách hàng (Tự động tính theo sao Liên Quân + Cho phép Booster tùy chỉnh) */}
+                  {/* Báo giá điều chỉnh cho khách hàng (Tự động tính theo bậc/sao từng game) */}
                   <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
@@ -636,9 +873,9 @@ export default function ReportRankMismatchModal({
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-medium">
                           Rank đã vượt mục tiêu
                         </span>
-                      ) : autoCalcInfo && autoCalcInfo.totalStars > 0 ? (
+                      ) : autoCalcInfo && autoCalcInfo.totalUnits > 0 ? (
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium">
-                          Cần cày {autoCalcInfo.totalStars} sao
+                          Cần cày {autoCalcInfo.totalUnits} {autoCalcInfo.unitLabel}
                         </span>
                       ) : null}
                     </div>
@@ -656,7 +893,7 @@ export default function ReportRankMismatchModal({
                     )}
 
                     {/* Chi tiết tài chính tính toán tự động theo nghiệp vụ */}
-                    {!isTargetExceeded && autoCalcInfo && autoCalcInfo.totalStars > 0 && (() => {
+                    {!isTargetExceeded && autoCalcInfo && autoCalcInfo.totalUnits > 0 && (() => {
                       const serviceVal = autoCalcInfo.totalPrice;
                       const fee = Math.round(serviceVal * 0.02);
                       const totalVal = serviceVal + fee;
@@ -669,7 +906,9 @@ export default function ReportRankMismatchModal({
                         <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 text-xs space-y-1.5">
                           <div className="flex justify-between text-zinc-400">
                             <span>Khoảng cách leo rank mới:</span>
-                            <span className="font-bold text-amber-300">{autoCalcInfo.totalStars} sao</span>
+                            <span className="font-bold text-amber-300">
+                              {autoCalcInfo.totalUnits} {autoCalcInfo.unitLabel}
+                            </span>
                           </div>
                           <div className="flex justify-between text-zinc-400">
                             <span>Giá trị dịch vụ mới:</span>
