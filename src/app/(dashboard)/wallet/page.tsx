@@ -99,7 +99,7 @@ export default function WalletPage() {
         setBalance(data.balance);
         setAvailableBalance(data.availableBalance ?? data.balance);
         setLockedBalance(data.lockedBalance || 0);
-        setPendingBalance(data.pending_balance || 0);
+        setPendingBalance(data.pendingBalance ?? data.pending_balance ?? 0);
         
         // --- LOGIC LỌC TRÙNG LẶP ---
         const rawTx = data.transactions || [];
@@ -734,9 +734,9 @@ export default function WalletPage() {
                 </div>
               )}
               {pendingBalance > 0 && (
-                <div className="flex items-center gap-2 text-yellow-500 bg-yellow-500/10 px-3 py-1.5 rounded-lg w-fit border border-yellow-500/20">
-                  <Clock className="w-4 h-4" />
-                  <span className="text-sm font-medium">Đang chờ duyệt/giữ: {formatCurrency(pendingBalance)}</span>
+                <div className="flex items-center gap-2 text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg w-fit border border-amber-500/20">
+                  <Clock className="w-4 h-4 text-amber-400 animate-pulse" />
+                  <span className="text-sm font-medium">Tạm giữ Escrow (24h đối soát): {formatCurrency(pendingBalance)}</span>
                 </div>
               )}
             </div>
@@ -1090,12 +1090,42 @@ export default function WalletPage() {
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
-            <div className="p-6 space-y-5">
-              <div className="bg-zinc-950 p-3 rounded-lg border border-zinc-800 text-sm">
-                <div className="text-zinc-400 mb-1">Nhận tiền qua:</div>
+            <div className="p-6 space-y-4">
+              <div className="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 text-sm">
+                <div className="text-zinc-400 mb-1 text-xs">Nhận tiền qua:</div>
                 <div className="font-bold text-white">{userBankInfo?.bankName} - {userBankInfo?.accountNumber}</div>
-                <div className="text-zinc-500 uppercase">{userBankInfo?.accountHolder}</div>
+                <div className="text-zinc-500 uppercase text-xs mt-0.5">{userBankInfo?.accountHolder}</div>
               </div>
+
+              {/* Bảng chi tiết trạng thái số dư */}
+              <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 space-y-2 text-xs">
+                <div className="flex justify-between items-center text-zinc-300">
+                  <span>Khả dụng để rút:</span>
+                  <strong className="text-emerald-400 font-mono text-sm">{formatCurrency(availableBalance)}</strong>
+                </div>
+                {pendingBalance > 0 && (
+                  <div className="flex justify-between items-center text-amber-400/90 pt-2 border-t border-zinc-800/60">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      Tạm giữ 24h đối soát:
+                    </span>
+                    <strong className="font-mono text-sm text-amber-400">{formatCurrency(pendingBalance)}</strong>
+                  </div>
+                )}
+              </div>
+
+              {/* Hộp thông báo giải thích cơ chế tạm giữ 24h nếu có tiền pending */}
+              {pendingBalance > 0 && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 leading-relaxed flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-amber-200">Bảo vệ Escrow 24h:</span>
+                    <p className="text-amber-300/80 mt-0.5">
+                      Số tiền <strong className="text-amber-200">{formatCurrency(pendingBalance)}</strong> từ đơn hàng mới hoàn tất đang trong thời hạn 24h bảo đảm khiếu nại. Tiền sẽ tự động khả dụng để rút sau khi khách hàng đánh giá hoặc hết 24h.
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-zinc-400 mb-2">Số tiền muốn rút</label>
@@ -1115,20 +1145,27 @@ export default function WalletPage() {
                   </button>
                 </div>
                 <div className="flex justify-between text-xs text-zinc-500 mt-2">
-                  <span>Khả dụng để rút: <strong className="text-white">{formatCurrency(availableBalance)}</strong></span>
+                  <span>Khả dụng tối đa: <strong className="text-zinc-300">{formatCurrency(availableBalance)}</strong></span>
                   <span>Phí rút: {formatCurrency(withdrawFee)}</span>
                 </div>
-                {withdrawAmountNum > 0 && (
+                {withdrawAmountNum > availableBalance && (
+                  <p className="text-xs text-rose-400 font-medium mt-1.5 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    Số tiền rút vượt quá số dư khả dụng ({formatCurrency(availableBalance)})
+                  </p>
+                )}
+                {withdrawAmountNum > 0 && withdrawAmountNum <= availableBalance && (
                   <div className="flex justify-between text-sm font-bold text-white mt-3 pt-3 border-t border-zinc-800">
                     <span>Thực nhận về bank:</span>
-                    <span className="text-green-500">{formatCurrency(netReceived)}</span>
+                    <span className="text-emerald-400 font-mono">{formatCurrency(netReceived)}</span>
                   </div>
                 )}
               </div>
 
               <button
                 onClick={handleConfirmWithdraw}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 rounded-xl transition-colors shadow-lg shadow-blue-600/20"
+                disabled={withdrawAmountNum > availableBalance || withdrawAmountNum < 50000}
+                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-600 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl transition-colors shadow-lg shadow-blue-600/20"
               >
                 Xác nhận rút tiền
               </button>

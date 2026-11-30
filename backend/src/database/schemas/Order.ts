@@ -108,6 +108,8 @@ export interface IOrder {
     deposit_paid: boolean;
     final_paid: boolean;
     booster_received_pending?: boolean; // Booster đã nhận tiền vào ví chờ chưa?
+    booster_hold_until?: Date; // Hạn chót tạm giữ Escrow 24h trước khi giải ngân tự động
+    booster_released?: boolean; // Đã giải ngân từ ví chờ sang ví khả dụng chưa?
   };
   snapshot?: IOrderSnapshot; // Bất biến lưu toàn bộ giá & chính sách tại thời điểm đặt đơn
   details: any;
@@ -213,7 +215,9 @@ const OrderSchema = new Schema<IOrder>(
       is_locked: { type: Boolean, default: false },
       deposit_paid: { type: Boolean, default: false },
       final_paid: { type: Boolean, default: false },
-      booster_received_pending: { type: Boolean, default: false }
+      booster_received_pending: { type: Boolean, default: false },
+      booster_hold_until: { type: Date },
+      booster_released: { type: Boolean, default: false }
     },
     snapshot: { type: Schema.Types.Mixed },
     details: { type: Schema.Types.Mixed },

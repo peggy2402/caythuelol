@@ -914,13 +914,16 @@ export class OrdersService {
       const isFullyPaid = Boolean(order.payment?.final_paid || order.pricing.deposit_amount >= order.pricing.total_amount);
 
       if (isFullyPaid) {
-        // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Giải phóng tiền công cho Booster an toàn (Idempotency check)
+        // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Tạm giữ tiền công cho Booster vào pending_balance trong 24h đối soát Escrow
+        const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
         if (!order.payment.booster_received_pending && boosterEarnings > 0) {
           order.payment.booster_received_pending = true;
+          order.payment.booster_released = false;
+          order.payment.booster_hold_until = holdUntil;
 
           const booster = await this.userModel.findByIdAndUpdate(
             order.boosterId,
-            { $inc: { wallet_balance: boosterEarnings } },
+            { $inc: { pending_balance: boosterEarnings } },
             { new: true, session },
           );
 
@@ -929,14 +932,16 @@ export class OrdersService {
               {
                 userId: order.boosterId,
                 orderId: order._id,
-                type: TransactionType.PAYMENT_RELEASE,
+                type: TransactionType.PAYMENT_HOLD,
                 amount: boosterEarnings,
                 balanceAfter: booster!.wallet_balance,
                 status: TransactionStatus.SUCCESS,
-                description: `Nhận tiền công cày thuê đơn #${order.orderCode || order._id.toString().slice(-6)}`,
+                description: `Tạm giữ tiền công đơn #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h chờ đối soát/nghiệm thu)`,
                 metadata: {
                   boosterEarnings,
                   orderCode: order.orderCode,
+                  holdUntil,
+                  isPendingHold: true,
                 },
               },
             ],
@@ -945,13 +950,14 @@ export class OrdersService {
         }
 
         order.status = OrderStatus.COMPLETED;
+        (order as any).completedAt = new Date();
         order.pricing.settlement_status = SettlementStatus.SETTLED;
         order.timeline = order.timeline || [];
         order.timeline.push({
           status: OrderStatus.COMPLETED,
           timestamp: new Date(),
           actor: new Types.ObjectId(boosterId),
-          note: `Booster báo cáo hoàn thành đơn hàng. Đã quyết toán: ${actualTotal.toLocaleString('vi-VN')} đ`,
+          note: `Booster báo cáo hoàn thành đơn hàng. Tiền công đang được tạm giữ 24h đối soát Escrow. Đã quyết toán: ${actualTotal.toLocaleString('vi-VN')} đ`,
         });
 
         await order.save({ session });
@@ -1087,6 +1093,48 @@ export class OrdersService {
           { upsert: true },
         );
       }
+
+      // TỰ ĐỘNG GIẢI NGÂN TIỀN CÔNG TỪ PENDING SANG VÍ KHẢ DỤNG KHI KHÁCH ĐÃ NGHIỆM THU & ĐÁNH GIÁ
+      if (order.status === OrderStatus.COMPLETED && order.payment?.booster_received_pending && !order.payment?.booster_released) {
+        const baseBoosterValue = Number(order.pricing?.booster_order_value)
+          || Number(order.pricing?.booster_earnings)
+          || (order.pricing?.service_fee > 0 ? Math.max(0, (order.pricing?.total_amount || 0) - order.pricing.service_fee) : 0)
+          || (order.pricing?.total_amount || 0);
+
+        if (baseBoosterValue > 0) {
+          order.payment.booster_released = true;
+          await order.save();
+
+          const booster = await this.userModel.findById(order.boosterId);
+          if (booster) {
+            booster.pending_balance = Math.max(0, (booster.pending_balance || 0) - baseBoosterValue);
+            booster.wallet_balance = (booster.wallet_balance || 0) + baseBoosterValue;
+            await booster.save();
+
+            await this.transactionModel.create({
+              userId: booster._id,
+              orderId: order._id,
+              type: TransactionType.PAYMENT_RELEASE,
+              amount: baseBoosterValue,
+              balanceAfter: booster.wallet_balance,
+              status: TransactionStatus.SUCCESS,
+              description: `Giải ngân tiền công đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Khách hàng đã nghiệm thu & đánh giá)`,
+              metadata: {
+                boosterEarnings: baseBoosterValue,
+                orderCode: order.orderCode,
+                releasedVia: 'CUSTOMER_RATING',
+              },
+            });
+
+            const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+            this.notificationsService.notifyUser({
+              userId: order.boosterId.toString(),
+              title: `🎉 Khách hàng đã đánh giá & nghiệm thu đơn #${orderCodeDisplay}`,
+              message: `Khách hàng đã đánh giá ${stars} sao cho bạn. Số tiền công (${baseBoosterValue.toLocaleString('vi-VN')} đ) đã được giải phóng vào số dư khả dụng!`,
+            }).catch(() => {});
+          }
+        }
+      }
     }
 
     return { success: true, message: 'Đánh giá Booster thành công!' };
@@ -1139,6 +1187,7 @@ export class OrdersService {
     let amountToHold = 0;
     if (order.boosterId) {
       // 1. Kiểm tra số tiền thực tế đã từng giải ngân cho Booster qua các giao dịch PAYMENT_RELEASE của đơn này
+      const isReleased = Boolean(order.payment?.booster_released);
       const boosterReleaseTxs = await this.transactionModel.find({
         orderId: order._id,
         type: TransactionType.PAYMENT_RELEASE,
@@ -1146,54 +1195,62 @@ export class OrdersService {
       });
       const actualPaidToBooster = boosterReleaseTxs.reduce((sum, tx) => sum + (tx.amount || 0), 0);
 
-      if (actualPaidToBooster > 0) {
-        amountToHold = actualPaidToBooster;
-      } else if (isCompletedBeforeDispute && order.pricing?.booster_earnings > 0 && order.payment?.booster_received_pending) {
-        amountToHold = order.pricing.booster_earnings;
+      const baseBoosterValue = Number(order.pricing?.booster_order_value)
+        || Number(order.pricing?.booster_earnings)
+        || (order.pricing?.service_fee > 0 ? Math.max(0, (order.pricing?.total_amount || 0) - order.pricing.service_fee) : 0)
+        || (order.pricing?.total_amount || 0);
+
+      if (isReleased || actualPaidToBooster > 0) {
+        amountToHold = actualPaidToBooster > 0 ? actualPaidToBooster : baseBoosterValue;
+        if (amountToHold > 0) {
+          const booster = await this.userModel.findById(order.boosterId);
+          if (booster) {
+            booster.wallet_balance -= amountToHold;
+            booster.pending_balance = (booster.pending_balance || 0) + amountToHold;
+            if (booster.wallet_balance < 0) {
+              booster.debt_info = booster.debt_info || { is_in_debt: false, reminder_count: 0 };
+              booster.debt_info.is_in_debt = true;
+              booster.debt_info.reminder_count = 0;
+              booster.debt_info.ban_deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            }
+            await booster.save();
+
+            await this.transactionModel.create({
+              userId: booster._id,
+              orderId: order._id,
+              type: TransactionType.PAYMENT_HOLD,
+              amount: -amountToHold,
+              balanceAfter: booster.wallet_balance,
+              status: TransactionStatus.SUCCESS,
+              description: `Tạm giữ tiền giải ngân/bồi thường đơn #${order.orderCode || order._id.toString().slice(-6)} do phát sinh khiếu nại từ khách hàng`,
+              metadata: {
+                amountHeld: amountToHold,
+                orderCode: order.orderCode,
+              },
+            });
+
+            fundsHeld = true;
+          }
+        }
+      } else if (order.payment?.booster_received_pending) {
+        // Tiền đang nằm trong pending_balance bảo vệ Escrow 24h, giữ nguyên trạng thái đóng băng
+        amountToHold = baseBoosterValue;
+        fundsHeld = true;
       }
 
-      if (amountToHold > 0) {
-        const booster = await this.userModel.findById(order.boosterId);
-        if (booster) {
-          booster.wallet_balance -= amountToHold;
-          booster.pending_balance = (booster.pending_balance || 0) + amountToHold;
-          if (booster.wallet_balance < 0) {
-            booster.debt_info = booster.debt_info || { is_in_debt: false, reminder_count: 0 };
-            booster.debt_info.is_in_debt = true;
-            booster.debt_info.reminder_count = 0;
-            booster.debt_info.ban_deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-          }
-          await booster.save();
-
-          await this.transactionModel.create({
-            userId: booster._id,
-            orderId: order._id,
-            type: TransactionType.PAYMENT_HOLD,
-            amount: -amountToHold,
-            balanceAfter: booster.wallet_balance,
-            status: TransactionStatus.SUCCESS,
-            description: `Tạm giữ tiền giải ngân/bồi thường đơn #${order.orderCode || order._id.toString().slice(-6)} do phát sinh khiếu nại từ khách hàng`,
-            metadata: {
-              amountHeld: amountToHold,
-              orderCode: order.orderCode,
-            },
-          });
-
-          fundsHeld = true;
-
-          // Thông báo cho Booster biết tiền đang được tạm giữ an toàn trong lúc Admin đối soát
-          const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
-          this.notificationsService
-            .notifyUser({
-              userId: order.boosterId,
-              title: `⚠️ Tạm giữ tiền công - Đơn #${orderCodeDisplay}`,
-              message: `Khách hàng vừa gửi khiếu nại: "${reason}". Số tiền (${amountToHold.toLocaleString('vi-VN')} đ) được tạm giữ vào số dư chờ (Pending) trong thời gian Admin phân xử.`,
-              type: 'ORDER_UPDATE',
-              variant: 'warning',
-              link: `/orders/${order._id}`,
-            })
-            .catch(() => {});
-        }
+      // Thông báo cho Booster biết tiền đang được tạm giữ an toàn trong lúc Admin đối soát
+      if (fundsHeld) {
+        const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+        this.notificationsService
+          .notifyUser({
+            userId: order.boosterId,
+            title: `⚠️ Tạm giữ tiền công - Đơn #${orderCodeDisplay}`,
+            message: `Khách hàng vừa gửi khiếu nại: "${reason}". Số tiền (${amountToHold.toLocaleString('vi-VN')} đ) được tạm giữ vào số dư chờ (Pending) trong thời gian Admin phân xử.`,
+            type: 'ORDER_UPDATE',
+            variant: 'warning',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
       }
     }
 
@@ -1797,20 +1854,23 @@ export class OrdersService {
       order.payment.final_paid = true;
       order.payment.is_locked = false;
 
-      // 3. Giải ngân thu nhập cho Booster (Idempotency check: chỉ 1 lần duy nhất)
+      // 3. Tạm giữ thu nhập cho Booster vào pending_balance trong 24h đối soát Escrow
       const baseBoosterValue = Number(order.pricing.booster_order_value)
         || Number(order.pricing.booster_earnings)
         || (order.pricing.service_fee > 0 ? Math.max(0, order.pricing.total_amount - order.pricing.service_fee) : 0)
         || totalAmount;
 
       const boosterEarnings = baseBoosterValue;
+      const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
       if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
         order.payment.booster_received_pending = true;
+        order.payment.booster_released = false;
+        order.payment.booster_hold_until = holdUntil;
 
         const booster = await this.userModel.findByIdAndUpdate(
           order.boosterId,
-          { $inc: { wallet_balance: boosterEarnings } },
+          { $inc: { pending_balance: boosterEarnings } },
           { new: true, session },
         );
 
@@ -1819,14 +1879,16 @@ export class OrdersService {
             {
               userId: order.boosterId,
               orderId: order._id,
-              type: TransactionType.PAYMENT_RELEASE,
+              type: TransactionType.PAYMENT_HOLD,
               amount: boosterEarnings,
               balanceAfter: booster!.wallet_balance,
               status: TransactionStatus.SUCCESS,
-              description: `Nhận tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)}`,
+              description: `Tạm giữ tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h)`,
               metadata: {
                 boosterEarnings,
                 orderCode: order.orderCode,
+                holdUntil,
+                isPendingHold: true,
               },
             },
           ],
@@ -1835,6 +1897,7 @@ export class OrdersService {
       }
 
       order.status = OrderStatus.COMPLETED;
+      (order as any).completedAt = new Date();
       order.pricing.settlement_status = SettlementStatus.SETTLED;
       if (!order.timeline) order.timeline = [];
       order.timeline.push({
@@ -1939,7 +2002,7 @@ export class OrdersService {
       order.pricing.remaining_amount = 0;
     }
 
-    // Nếu Booster chưa nhận tiền và đơn đã được settle 100% -> giải ngân cho Booster
+    // Nếu Booster chưa nhận tiền và đơn đã được settle 100% -> tạm giữ tiền công vào pending_balance 24h đối soát
     const totalAmount = Number(order.pricing?.total_amount || 0);
     const baseBoosterValue = Number(order.pricing?.booster_order_value)
       || Number(order.pricing?.booster_earnings)
@@ -1948,28 +2011,38 @@ export class OrdersService {
 
     if (order.boosterId && !order.payment?.booster_received_pending && baseBoosterValue > 0) {
       if (!order.payment) order.payment = {} as any;
+      const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
       order.payment.booster_received_pending = true;
+      order.payment.booster_released = false;
+      order.payment.booster_hold_until = holdUntil;
 
       const booster = await this.userModel.findByIdAndUpdate(
         order.boosterId,
-        { $inc: { wallet_balance: baseBoosterValue } },
+        { $inc: { pending_balance: baseBoosterValue } },
         { new: true },
       );
 
       await this.transactionModel.create({
         userId: order.boosterId,
         orderId: order._id,
-        type: TransactionType.PAYMENT_RELEASE,
+        type: TransactionType.PAYMENT_HOLD,
         amount: baseBoosterValue,
         balanceAfter: booster ? booster.wallet_balance : 0,
         status: TransactionStatus.SUCCESS,
-        description: `Nhận tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)}`,
+        description: `Tạm giữ tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h)`,
+        metadata: {
+          boosterEarnings: baseBoosterValue,
+          orderCode: order.orderCode,
+          holdUntil,
+          isPendingHold: true,
+        },
       });
     }
 
     order.pricing.settlement_status = SettlementStatus.SETTLED;
     order.payment.final_paid = true;
     order.status = OrderStatus.COMPLETED;
+    (order as any).completedAt = new Date();
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       status: OrderStatus.COMPLETED,

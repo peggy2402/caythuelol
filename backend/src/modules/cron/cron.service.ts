@@ -360,4 +360,84 @@ export class CronService {
       this.logger.error('❌ [Cron] Lỗi khi xử lý hết hạn hồ sơ Booster:', err.message);
     }
   }
+
+  // 8. Tự động giải ngân tiền công Booster từ pending_balance sang wallet_balance sau 24h đối soát Escrow
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async handleAutoReleaseEscrowFunds() {
+    try {
+      const now = new Date();
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+      // Tìm các đơn hàng COMPLETED, booster đã nhận pending, chưa release, không có khiếu nại đang chờ xử lý
+      const eligibleOrders = await this.orderModel.find({
+        status: OrderStatus.COMPLETED,
+        'payment.booster_received_pending': true,
+        'payment.booster_released': { $ne: true },
+        boosterId: { $exists: true, $ne: null },
+        $or: [
+          { 'dispute.status': { $exists: false } },
+          { 'dispute.status': { $in: ['RESOLVED', 'REJECTED', null] } },
+        ],
+        $and: [
+          {
+            $or: [
+              { 'payment.booster_hold_until': { $lte: now } },
+              { completedAt: { $lte: twentyFourHoursAgo } },
+              { updatedAt: { $lte: twentyFourHoursAgo } },
+            ],
+          },
+        ],
+      });
+
+      for (const order of eligibleOrders) {
+        if (order.dispute && order.dispute.status === 'PENDING') continue;
+
+        const baseBoosterValue = Number(order.pricing?.booster_order_value)
+          || Number(order.pricing?.booster_earnings)
+          || (order.pricing?.service_fee > 0 ? Math.max(0, (order.pricing?.total_amount || 0) - order.pricing.service_fee) : 0)
+          || (order.pricing?.total_amount || 0);
+
+        if (baseBoosterValue > 0 && order.boosterId) {
+          const booster = await this.userModel.findById(order.boosterId);
+          if (booster) {
+            booster.pending_balance = Math.max(0, (booster.pending_balance || 0) - baseBoosterValue);
+            booster.wallet_balance = (booster.wallet_balance || 0) + baseBoosterValue;
+            await booster.save();
+
+            order.payment.booster_released = true;
+            await order.save();
+
+            await this.transactionModel.create({
+              userId: booster._id,
+              orderId: order._id,
+              type: TransactionType.PAYMENT_RELEASE,
+              amount: baseBoosterValue,
+              balanceAfter: booster.wallet_balance,
+              status: TransactionStatus.SUCCESS,
+              description: `Tự động giải ngân tiền công đơn hàng #${order.orderCode || order._id.toString().slice(-6)} sau 24h đối soát an toàn`,
+              metadata: {
+                boosterEarnings: baseBoosterValue,
+                orderCode: order.orderCode,
+                releasedVia: 'AUTO_CRON_24H',
+              },
+            });
+
+            const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+            await this.notificationModel.create({
+              userId: booster._id,
+              title: `✅ Tiền công đơn #${orderCodeDisplay} đã khả dụng`,
+              message: `Đơn hàng #${orderCodeDisplay} đã qua 24h đối soát bảo đảm. Số tiền ${baseBoosterValue.toLocaleString('vi-VN')} đ đã được chuyển vào số dư khả dụng để bạn có thể rút tiền.`,
+              type: 'PAYMENT',
+              variant: 'success',
+              link: `/wallet`,
+            });
+
+            this.logger.log(`✅ [Cron] Auto-released escrow ${baseBoosterValue}đ for booster ${booster.username} on order #${orderCodeDisplay}`);
+          }
+        }
+      }
+    } catch (err: any) {
+      this.logger.error('❌ [Cron] Lỗi khi tự động giải ngân Escrow:', err.message);
+    }
+  }
 }
