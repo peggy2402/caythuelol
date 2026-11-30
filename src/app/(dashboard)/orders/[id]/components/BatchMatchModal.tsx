@@ -25,6 +25,7 @@ interface BatchMatchModalProps {
   onClose: () => void;
   order: any;
   recentMatches: string[];
+  recentMatchDetails?: any[];
   batchInputText: string;
   onParseBatchText: (text: string) => void;
   parsedBatchMatches: ParsedBatchMatch[];
@@ -40,6 +41,7 @@ export default function BatchMatchModal({
   onClose,
   order,
   recentMatches,
+  recentMatchDetails = [],
   batchInputText,
   onParseBatchText,
   parsedBatchMatches,
@@ -49,6 +51,58 @@ export default function BatchMatchModal({
   isSubmittingBatch,
   onSaveBatchMatches,
 }: BatchMatchModalProps) {
+  const [selectedBatchIds, setSelectedBatchIds] = React.useState<string[]>([]);
+
+  const existingMatchIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    if (Array.isArray(order?.details?.matches)) {
+      order.details.matches.forEach((m: any) => {
+        if (m?.matchId) ids.add(String(m.matchId).trim());
+      });
+    }
+    return ids;
+  }, [order?.details?.matches]);
+  const formatTimeAgo = (timestamp?: number | null) => {
+    if (!timestamp) return '';
+    const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+    if (diffSec < 60) return 'Vừa xong';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHour = Math.floor(diffMin / 60);
+    if (diffHour < 24) return `${diffHour} giờ trước`;
+    const diffDay = Math.floor(diffHour / 24);
+    return `${diffDay} ngày trước`;
+  };
+
+  const handleToggleSelectMatch = (mId: string) => {
+    setSelectedBatchIds((prev) =>
+      prev.includes(mId) ? prev.filter((id) => id !== mId) : [...prev, mId]
+    );
+  };
+
+  const handleApplySelectedMatches = () => {
+    if (selectedBatchIds.length === 0) return;
+    const selectedDetails = recentMatchDetails.filter((d) => selectedBatchIds.includes(d.matchId));
+
+    const newParsedMatches: ParsedBatchMatch[] = selectedDetails.map((d) => {
+      const isWin = d.result === 'WIN';
+      return {
+        matchId: d.matchId,
+        result: isWin ? 'WIN' : 'LOSS',
+        lp_change: isWin ? 20 : -16,
+        champion: d.agent !== 'Unknown' ? d.agent : (isValorant ? 'Valorant' : 'LoL'),
+        reason: `${d.map} (${d.score}) • KDA: ${d.kda}`,
+      };
+    });
+
+    setParsedBatchMatches(newParsedMatches);
+
+    const generatedText = selectedDetails
+      .map((d) => `${d.matchId} ${d.result === 'WIN' ? '+20' : '-16'}`)
+      .join('\n');
+    onParseBatchText(generatedText);
+  };
+
   const isValorant = (
     order?.snapshot?.gameCode ||
     order?.details?.game ||
@@ -77,15 +131,94 @@ export default function BatchMatchModal({
                 Nhập nhanh danh sách trận đấu
               </DialogTitle>
               <DialogDescription className="text-xs text-zinc-400">
-                Dán chuỗi Match ID kèm điểm LP để hệ thống tự động nhận diện và cập nhật
+                Dán chuỗi Match ID hoặc tích chọn nhanh các trận vừa cày xong
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-4 py-2 pr-1">
-          {/* Quick Helper Button: Điền trận gần nhất */}
-          {recentMatches.length > 0 && (
+          {/* Quick Helper Button / Selector */}
+          {recentMatchDetails && recentMatchDetails.length > 0 ? (
+            <div className="bg-zinc-900/70 border border-white/5 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-blue-400" />
+                  Chọn nhanh từ các trận vừa cày xong:
+                </span>
+                {selectedBatchIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleApplySelectedMatches}
+                    className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold transition-all shadow-md shadow-blue-600/20 cursor-pointer"
+                  >
+                    Nạp {selectedBatchIds.length} trận đã chọn
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                {recentMatchDetails.slice(0, 8).map((d) => {
+                  const isChecked = selectedBatchIds.includes(d.matchId);
+                  const isAlreadyAdded = existingMatchIds.has(d.matchId);
+                  const isWin = d.result === 'WIN';
+
+                  return (
+                    <div
+                      key={d.matchId}
+                      onClick={() => !isAlreadyAdded && handleToggleSelectMatch(d.matchId)}
+                      className={`w-full p-2 rounded-lg border text-left transition-all flex items-center justify-between gap-2 text-xs ${
+                        isAlreadyAdded
+                          ? 'bg-zinc-950/40 border-zinc-800/40 opacity-50 cursor-not-allowed'
+                          : isChecked
+                          ? 'bg-blue-950/40 border-blue-500/70 cursor-pointer'
+                          : 'bg-zinc-950/70 border-white/5 hover:border-zinc-700 cursor-pointer'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          disabled={isAlreadyAdded}
+                          onChange={() => handleToggleSelectMatch(d.matchId)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="rounded border-zinc-700 text-blue-600 focus:ring-0 cursor-pointer"
+                        />
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                            isWin
+                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                          }`}
+                        >
+                          {isWin ? 'THẮNG' : 'THUA'}
+                        </span>
+                        <span className="font-bold text-white text-xs truncate">{d.agent}</span>
+                        <span className="text-[11px] text-zinc-400">{d.map}</span>
+                        <span className="text-[10px] font-mono px-1 rounded bg-zinc-800 text-zinc-300">
+                          {d.score}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] text-zinc-500 font-mono">
+                          {d.kda}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">
+                          {formatTimeAgo(d.gameStart)}
+                        </span>
+                        {isAlreadyAdded && (
+                          <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-1 py-0.5 rounded border border-emerald-500/20">
+                            Đã có
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : recentMatches.length > 0 ? (
             <div className="flex items-center justify-between bg-zinc-900/60 border border-white/5 rounded-xl p-2.5 text-xs">
               <div className="flex items-center gap-1.5 text-zinc-300">
                 <History className="w-3.5 h-3.5 text-blue-400" />
@@ -107,7 +240,7 @@ export default function BatchMatchModal({
                 Dán nhanh {Math.min(5, recentMatches.length)} trận
               </button>
             </div>
-          )}
+          ) : null}
 
           {/* Textarea dán dữ liệu */}
           <div className="space-y-1.5">

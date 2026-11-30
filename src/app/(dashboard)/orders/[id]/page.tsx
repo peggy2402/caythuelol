@@ -333,6 +333,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isAddingMatch, setIsAddingMatch] = useState(false);
   const [riotMatchId, setRiotMatchId] = useState('');
   const [recentMatches, setRecentMatches] = useState<string[]>([]);
+  const [recentMatchDetails, setRecentMatchDetails] = useState<any[]>([]);
   const [isFetchingRiot, setIsFetchingRiot] = useState(false);
   const [liveLeagueInfo, setLiveLeagueInfo] = useState<any>(null);
   const [availableLeagues, setAvailableLeagues] = useState<any[]>([]);
@@ -416,6 +417,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         const data = await res.json();
         if (Array.isArray(data.recentMatches)) {
           setRecentMatches(data.recentMatches);
+        }
+        if (Array.isArray(data.recentMatchDetails)) {
+          setRecentMatchDetails(data.recentMatchDetails);
         }
       }
     } catch (e) { }
@@ -1380,6 +1384,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         if (Array.isArray(data.recentMatches) && data.recentMatches.length > 0) {
           setRecentMatches(data.recentMatches);
         }
+        if (Array.isArray(data.recentMatchDetails) && data.recentMatchDetails.length > 0) {
+          setRecentMatchDetails(data.recentMatchDetails);
+        }
 
         // Real-time broadcast
         socket.emit('update_order', { room: order._id, data: { details: { ...order.details, ...updateBody } } });
@@ -2121,6 +2128,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         onClose={() => setIsBatchModalOpen(false)}
         order={order}
         recentMatches={recentMatches}
+        recentMatchDetails={recentMatchDetails}
         batchInputText={batchInputText}
         onParseBatchText={handleParseBatchText}
         parsedBatchMatches={parsedBatchMatches}
@@ -2152,6 +2160,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         isFetchingRiot={isFetchingRiot}
         onFetchRiotMatch={handleFetchRiotMatch}
         recentMatches={recentMatches}
+        recentMatchDetails={recentMatchDetails}
         onRefreshRecentMatches={fetchRecentMatchesForOrder}
         matchForm={matchForm}
         setMatchForm={setMatchForm}

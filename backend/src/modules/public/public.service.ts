@@ -1114,13 +1114,63 @@ export class PublicService {
       const parsedTier = (tierParts[0] || 'UNRATED').toUpperCase();
       const parsedRank = tierParts.length > 1 ? tierParts[1] : '';
 
-      // 2. Lấy danh sách trận gần nhất (size=20)
+      // 2. Lấy danh sách trận gần nhất (size=20) kèm thông tin chi tiết
       let recentMatches: string[] = [];
+      const recentMatchDetails: any[] = [];
+
       try {
         const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}?mode=competitive&size=20`;
         const matchesRes = await axios.get(matchesUrl, { headers });
         if (Array.isArray(matchesRes.data?.data)) {
-          recentMatches = matchesRes.data.data.map((m: any) => m.metadata?.matchid).filter(Boolean);
+          const targetPuuid = mmrData?.puuid || '';
+          const cleanGameName = (gameName || '').toLowerCase().replace(/\s/g, '');
+          const cleanTag = (tagLine || '').toLowerCase().replace(/\s/g, '');
+
+          for (const m of matchesRes.data.data) {
+            const matchId = m.metadata?.matchid;
+            if (!matchId) continue;
+            recentMatches.push(matchId);
+
+            const allPlayers = m.players?.all_players || [];
+            let p = null;
+            if (targetPuuid) {
+              p = allPlayers.find((x: any) => x.puuid === targetPuuid);
+            }
+            if (!p) {
+              p = allPlayers.find((x: any) => {
+                const xName = (x.name || '').toLowerCase().replace(/\s/g, '');
+                const xTag = (x.tag || '').toLowerCase().replace(/\s/g, '');
+                return xName === cleanGameName && (!cleanTag || xTag === cleanTag);
+              });
+            }
+
+            const teamKey = (p?.team || '').toLowerCase(); // 'blue' | 'red'
+            const teamData = m.teams?.[teamKey];
+            const isWin = teamData ? Boolean(teamData.has_won) : false;
+            const roundsWon = teamData?.rounds_won ?? 0;
+            const roundsLost = teamData?.rounds_lost ?? 0;
+
+            const kills = p?.stats?.kills ?? 0;
+            const deaths = p?.stats?.deaths ?? 0;
+            const assists = p?.stats?.assists ?? 0;
+
+            recentMatchDetails.push({
+              matchId,
+              map: m.metadata?.map || 'Valorant',
+              agent: p?.character || 'Unknown',
+              agentIcon: p?.assets?.agent?.small || null,
+              result: isWin ? 'WIN' : 'LOSS',
+              score: `${roundsWon} - ${roundsLost}`,
+              kda: `${kills}/${deaths}/${assists}`,
+              kills,
+              deaths,
+              assists,
+              scoreNum: p?.stats?.score ?? 0,
+              tier: p?.currenttier_patched || 'Unrated',
+              gameStart: m.metadata?.game_start ? m.metadata.game_start * 1000 : null,
+              durationMinutes: Math.round((m.metadata?.game_length || 0) / 60),
+            });
+          }
         }
       } catch (err: any) {
         // Không block nếu lấy trận gần nhất gặp lỗi
@@ -1147,6 +1197,7 @@ export class PublicService {
           },
         ],
         recentMatches,
+        recentMatchDetails,
       };
     } catch (err: any) {
       const status = err.response?.status;

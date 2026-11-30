@@ -14,6 +14,7 @@ interface MatchFormModalProps {
   isFetchingRiot: boolean;
   onFetchRiotMatch: () => void;
   recentMatches: string[];
+  recentMatchDetails?: any[];
   onRefreshRecentMatches: () => void;
   matchForm: {
     champion: string;
@@ -37,6 +38,7 @@ export default function MatchFormModal({
   isFetchingRiot,
   onFetchRiotMatch,
   recentMatches,
+  recentMatchDetails = [],
   onRefreshRecentMatches,
   matchForm,
   setMatchForm,
@@ -44,6 +46,16 @@ export default function MatchFormModal({
   onSaveMatch,
 }: MatchFormModalProps) {
   const [showGuide, setShowGuide] = useState(false);
+
+  const existingMatchIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    if (Array.isArray(order?.details?.matches)) {
+      order.details.matches.forEach((m: any) => {
+        if (m?.matchId) ids.add(String(m.matchId).trim());
+      });
+    }
+    return ids;
+  }, [order?.details?.matches]);
 
   if (!isOpen) return null;
 
@@ -61,6 +73,28 @@ export default function MatchFormModal({
   ).toUpperCase();
   const isFlex = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
   const queueBadge = isFlex ? 'Linh Hoạt' : 'Đơn / Đôi';
+
+  const formatTimeAgo = (timestamp?: number | null) => {
+    if (!timestamp) return '';
+    const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+    if (diffSec < 60) return 'Vừa xong';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHour = Math.floor(diffMin / 60);
+    if (diffHour < 24) return `${diffHour} giờ trước`;
+    const diffDay = Math.floor(diffHour / 24);
+    return `${diffDay} ngày trước`;
+  };
+
+  const handleSelectMatch = (detail: any) => {
+    setRiotMatchId(detail.matchId);
+    setMatchForm((prev: any) => ({
+      ...prev,
+      champion: detail.agent !== 'Unknown' ? detail.agent : prev.champion,
+      result: detail.result || prev.result,
+      reason: `${detail.map} (${detail.score}) • KDA: ${detail.kda}`,
+    }));
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
@@ -166,22 +200,104 @@ export default function MatchFormModal({
                   <span className="text-[10px] text-zinc-500">Bấm để tự điền</span>
                 </div>
               </div>
-              {recentMatches.length > 0 ? (
+              {recentMatchDetails && recentMatchDetails.length > 0 ? (
+                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                  {recentMatchDetails.slice(0, 10).map((d) => {
+                    const isSelected = riotMatchId === d.matchId;
+                    const isAlreadyAdded = existingMatchIds.has(d.matchId);
+                    const isWin = d.result === 'WIN';
+
+                    return (
+                      <div
+                        key={d.matchId}
+                        onClick={() => handleSelectMatch(d)}
+                        className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                          isSelected
+                            ? 'bg-blue-950/40 border-blue-500 shadow-md shadow-blue-500/10'
+                            : isAlreadyAdded
+                            ? 'bg-zinc-900/40 border-zinc-800/60 opacity-60 hover:opacity-100'
+                            : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-850'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {/* Win/Loss Tag */}
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold tracking-wide shrink-0 ${
+                              isWin
+                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                            }`}
+                          >
+                            {isWin ? 'THẮNG' : 'THUA'}
+                          </span>
+
+                          {/* Agent & Map & Score */}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-white text-xs truncate">
+                                {d.agent}
+                              </span>
+                              <span className="text-[11px] text-zinc-400">
+                                {d.map}
+                              </span>
+                              <span className="text-[10px] font-mono px-1 rounded bg-zinc-800 text-zinc-300">
+                                {d.score}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-zinc-500 flex items-center gap-2 mt-0.5">
+                              <span>KDA: <strong className="text-zinc-400 font-mono">{d.kda || '--'}</strong></span>
+                              {d.durationMinutes > 0 && <span>• {d.durationMinutes} phút</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Status / Time / Action */}
+                        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                          <span className="text-[10px] text-zinc-400">
+                            {formatTimeAgo(d.gameStart)}
+                          </span>
+                          {isAlreadyAdded ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                              <CheckCircle2 size={10} />
+                              Đã nhập
+                            </span>
+                          ) : isSelected ? (
+                            <span className="text-[10px] text-blue-400 font-bold bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-500/30">
+                              Đang chọn
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-zinc-500 hover:text-blue-400">
+                              Bấm để điền
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : recentMatches.length > 0 ? (
+                /* Fallback cho LMHT hoặc khi chỉ có chuỗi match ID */
                 <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                  {recentMatches.slice(0, 10).map((mId) => (
-                    <button
-                      key={mId}
-                      type="button"
-                      onClick={() => setRiotMatchId(mId)}
-                      className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors cursor-pointer ${
-                        riotMatchId === mId
-                          ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 font-bold'
-                          : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white'
-                      }`}
-                    >
-                      {mId}
-                    </button>
-                  ))}
+                  {recentMatches.slice(0, 10).map((mId) => {
+                    const isAlreadyAdded = existingMatchIds.has(mId);
+                    return (
+                      <button
+                        key={mId}
+                        type="button"
+                        onClick={() => setRiotMatchId(mId)}
+                        className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors cursor-pointer flex items-center gap-1 ${
+                          riotMatchId === mId
+                            ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 font-bold'
+                            : isAlreadyAdded
+                            ? 'bg-zinc-900/50 text-zinc-500 border-white/5 opacity-60'
+                            : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white'
+                        }`}
+                      >
+                        {isAlreadyAdded && <CheckCircle2 size={10} className="text-emerald-400" />}
+                        <span>{mId}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="text-[11px] text-zinc-500 py-0.5 italic flex items-center justify-between">
