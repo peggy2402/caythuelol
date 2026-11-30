@@ -518,18 +518,72 @@ export default function Navbar() {
                     {isNotiOpen && (
                       <motion.div
                         {...DROPDOWN_MOTION}
-                        className="absolute right-0 mt-3 w-80 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 rounded-xl shadow-2xl overflow-hidden z-50 origin-top-right"
+                        className="absolute right-0 mt-3 w-[calc(100vw-2rem)] sm:w-[440px] md:w-[480px] bg-zinc-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden z-50 origin-top-right"
                       >
-                        <div className="p-3 border-b border-zinc-800 font-bold text-white text-sm">{t('notifications')}</div>
-                        <div className="max-h-64 overflow-y-auto custom-dark-scrollbar">
+                        <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
+                              <Bell className="w-4 h-4" />
+                            </div>
+                            <span className="font-bold text-white text-base tracking-tight">
+                              {t('notifications')}
+                            </span>
+                            {notifications.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-zinc-300 font-mono">
+                                {notifications.length}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsNotiOpen(false)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                            aria-label="Đóng"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="max-h-[70vh] sm:max-h-[520px] overflow-y-auto custom-dark-scrollbar divide-y divide-white/[0.06]">
                           {notifications.length === 0 ? (
-                            <div className="p-4 text-center text-zinc-500 text-xs">{t('noNotifications')}</div>
+                            <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-2.5">
+                              <div className="w-11 h-11 rounded-2xl bg-zinc-800/80 border border-white/5 flex items-center justify-center text-zinc-500">
+                                <Bell className="w-5 h-5" />
+                              </div>
+                              <p className="text-zinc-400 text-sm font-medium">{t('noNotifications')}</p>
+                            </div>
                           ) : (
                             notifications.map((noti, idx) => (
-                              <Link href={noti.link || '#'} key={idx} onClick={() => setIsNotiOpen(false)} className="block p-3 hover:bg-zinc-800 transition-colors border-b border-zinc-800/50 last:border-0">
-                                <div className="text-sm font-bold text-white mb-1">{noti.title}</div>
-                                <div className="text-xs text-zinc-400 line-clamp-2">{noti.message}</div>
-                                <div className="text-[10px] text-zinc-600 mt-1">{new Date(noti.createdAt).toLocaleDateString()}</div>
+                              <Link
+                                href={noti.link || '#'}
+                                key={noti._id || idx}
+                                onClick={() => setIsNotiOpen(false)}
+                                className={`block px-5 py-4 hover:bg-white/[0.05] transition-colors ${
+                                  noti.isRead === false ? 'bg-blue-500/[0.07]' : ''
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-3 mb-1.5">
+                                  <div className="text-sm font-bold text-white leading-snug">
+                                    {noti.title}
+                                  </div>
+                                  {noti.isRead === false && (
+                                    <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                                  )}
+                                </div>
+                                <p className="text-[13px] text-zinc-300 leading-relaxed break-words">
+                                  {noti.message}
+                                </p>
+                                <div className="text-[11px] text-zinc-400/90 font-medium mt-2">
+                                  {noti.createdAt
+                                    ? new Date(noti.createdAt).toLocaleString('vi-VN', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric',
+                                      })
+                                    : 'Vừa xong'}
+                                </div>
                               </Link>
                             ))
                           )}

@@ -517,41 +517,69 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {isNotiOpen && (
                   <motion.div
                     {...DROPDOWN_MOTION}
-                    className="absolute right-0 top-full mt-2 z-50 w-80 sm:w-96 rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-xl shadow-2xl overflow-hidden origin-top-right"
+                    className="absolute right-0 top-full mt-3 z-50 w-[calc(100vw-2rem)] sm:w-[440px] md:w-[480px] rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden origin-top-right"
                   >
-                    <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between">
-                      <span className="font-bold text-white text-sm">Thông báo</span>
-                      <span className="text-[11px] text-zinc-400">
-                        {notifications.length > 0 ? `${notifications.length} gần nhất` : 'Trống'}
-                      </span>
+                    <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
+                          <Bell className="w-4 h-4" />
+                        </div>
+                        <span className="font-bold text-white text-base tracking-tight">
+                          {t('notifications')}
+                        </span>
+                        {notifications.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-zinc-300 font-mono">
+                            {notifications.length}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsNotiOpen(false)}
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                        aria-label="Đóng"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
                     </div>
-                    <div className="max-h-96 overflow-y-auto custom-dark-scrollbar">
+
+                    <div className="max-h-[70vh] sm:max-h-[520px] overflow-y-auto custom-dark-scrollbar divide-y divide-white/[0.06]">
                       {notifications.length === 0 ? (
-                        <div className="p-6 text-center text-zinc-500 text-xs">Không có thông báo mới</div>
+                        <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-2.5">
+                          <div className="w-11 h-11 rounded-2xl bg-zinc-800/80 border border-white/5 flex items-center justify-center text-zinc-500">
+                            <Bell className="w-5 h-5" />
+                          </div>
+                          <p className="text-zinc-400 text-sm font-medium">{t('noNotifications')}</p>
+                        </div>
                       ) : (
                         notifications.map((noti, idx) => (
-                          <Link 
-                            href={noti.link || '#'} 
-                            key={noti._id || idx} 
+                          <Link
+                            href={noti.link || '#'}
+                            key={noti._id || idx}
                             onClick={() => setIsNotiOpen(false)}
-                            className={`block p-3.5 hover:bg-white/5 transition-colors border-b border-white/5 last:border-0 ${
-                              noti.isRead === false ? 'bg-blue-500/[0.06]' : ''
+                            className={`block px-5 py-4 hover:bg-white/[0.05] transition-colors ${
+                              noti.isRead === false ? 'bg-blue-500/[0.07]' : ''
                             }`}
                           >
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <div className="text-xs sm:text-sm font-bold text-white leading-snug">{noti.title}</div>
+                            <div className="flex items-start justify-between gap-3 mb-1.5">
+                              <div className="text-sm font-bold text-white leading-snug">
+                                {noti.title}
+                              </div>
                               {noti.isRead === false && (
-                                <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 mt-1.5" />
+                                <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
                               )}
                             </div>
-                            <div className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">{noti.message}</div>
-                            <div className="text-[10px] text-zinc-500 mt-1.5">
+                            <p className="text-[13px] text-zinc-300 leading-relaxed break-words">
+                              {noti.message}
+                            </p>
+                            <div className="text-[11px] text-zinc-400/90 font-medium mt-2">
                               {noti.createdAt
                                 ? new Date(noti.createdAt).toLocaleString('vi-VN', {
                                     hour: '2-digit',
                                     minute: '2-digit',
                                     day: '2-digit',
                                     month: '2-digit',
+                                    year: 'numeric',
                                   })
                                 : 'Vừa xong'}
                             </div>
