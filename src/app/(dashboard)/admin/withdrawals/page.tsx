@@ -511,113 +511,111 @@ export default function AdminWithdrawalsPage() {
         </div>
       )}
 
-      {/* REJECT WITHDRAWAL MODAL */}
+      {/* REJECT WITHDRAWAL MODAL - Gọn gàng, chiều cao tối ưu */}
       {rejectModal.isOpen && rejectModal.withdrawal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between p-5 border-b border-zinc-800 bg-red-950/20">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
-                  <Ban className="w-5 h-5" />
+            <div className="flex items-center justify-between py-3.5 px-4 border-b border-zinc-800 bg-red-950/20">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400">
+                  <Ban className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Từ chối yêu cầu rút tiền</h3>
-                  <p className="text-xs text-zinc-400">Hoàn tiền lại vào ví của người dùng</p>
+                  <h3 className="text-sm font-bold text-white leading-tight">Từ chối yêu cầu rút tiền</h3>
+                  <p className="text-[11px] text-zinc-400">Hoàn tiền lại vào ví của người dùng</p>
                 </div>
               </div>
               <button
                 onClick={() => setRejectModal({ isOpen: false, withdrawal: null, reason: '', submitting: false })}
-                className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
+                className="p-1 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="p-5 space-y-4">
-              {/* Order Info Card */}
-              <div className="p-3.5 bg-zinc-900/80 rounded-xl border border-zinc-800 space-y-2 text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-zinc-400">Người yêu cầu:</span>
-                  <span className="text-white font-bold">
+            <div className="p-4 space-y-3">
+              {/* Order Info Card (Grid 2 cột gọn gàng) */}
+              <div className="p-2.5 bg-zinc-900/70 rounded-xl border border-zinc-800/80 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="text-zinc-500 block text-[10px] uppercase font-semibold">Người yêu cầu</span>
+                  <span className="text-white font-bold truncate block">
                     {rejectModal.withdrawal.userId?.username}{' '}
                     <span className="text-zinc-500 font-normal">({rejectModal.withdrawal.userId?.role})</span>
                   </span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-zinc-400">Số tiền rút (Gốc):</span>
-                  <span className="text-white font-mono font-bold">
-                    {formatCurrency(rejectModal.withdrawal.amount)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-zinc-400">Thực nhận sau phí:</span>
-                  <span className="text-emerald-400 font-mono font-bold">
-                    {formatCurrency(rejectModal.withdrawal.netAmount)}
-                  </span>
-                </div>
-                <div className="pt-2 border-t border-zinc-800 flex justify-between items-center text-zinc-400">
-                  <span>Ngân hàng thụ hưởng:</span>
-                  <span className="text-zinc-200 font-mono">
+                <div>
+                  <span className="text-zinc-500 block text-[10px] uppercase font-semibold">Ngân hàng</span>
+                  <span className="text-zinc-300 font-mono truncate block" title={`${rejectModal.withdrawal.bankInfo.bankName} - ${rejectModal.withdrawal.bankInfo.accountNumber}`}>
                     {rejectModal.withdrawal.bankInfo.bankName} - {rejectModal.withdrawal.bankInfo.accountNumber}
                   </span>
                 </div>
-              </div>
-
-              {/* Quick Preset Chips */}
-              <div>
-                <label className="text-xs font-semibold text-zinc-300 block mb-2 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-blue-400" /> Chọn nhanh lý do từ chối:
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {REJECT_REASON_PRESETS.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setRejectModal((prev) => ({ ...prev, reason: preset }))}
-                      className={`text-[11px] text-left px-2.5 py-1.5 rounded-lg border transition-all ${
-                        rejectModal.reason === preset
-                          ? 'bg-red-500/15 border-red-500/40 text-red-300 font-medium'
-                          : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-                      }`}
-                    >
-                      {preset}
-                    </button>
-                  ))}
+                <div>
+                  <span className="text-zinc-500 block text-[10px] uppercase font-semibold">Số tiền rút gốc</span>
+                  <span className="text-white font-mono font-bold block">
+                    {formatCurrency(rejectModal.withdrawal.amount)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-zinc-500 block text-[10px] uppercase font-semibold">Thực nhận sau phí</span>
+                  <span className="text-emerald-400 font-mono font-bold block">
+                    {formatCurrency(rejectModal.withdrawal.netAmount)}
+                  </span>
                 </div>
               </div>
 
-              {/* Reason Textarea */}
+              {/* Quick Preset Dropdown & Reason Input */}
               <div>
-                <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
-                  Chi tiết lý do từ chối <span className="text-red-400">*</span>:
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-blue-400" /> Lý do từ chối <span className="text-red-400">*</span>:
+                  </label>
+                  <span className="text-[10px] text-zinc-500">Hoặc chọn mẫu:</span>
+                </div>
+                
+                <select
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      setRejectModal((prev) => ({ ...prev, reason: e.target.value }));
+                    }
+                  }}
+                  className="w-full mb-2 bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-red-500/50 cursor-pointer"
+                  defaultValue=""
+                >
+                  <option value="" disabled>-- Chọn mẫu lý do từ chối nhanh --</option>
+                  {REJECT_REASON_PRESETS.map((preset, idx) => (
+                    <option key={idx} value={preset} className="bg-zinc-900 text-white py-1">
+                      {preset}
+                    </option>
+                  ))}
+                </select>
+
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={rejectModal.reason}
                   onChange={(e) => setRejectModal((prev) => ({ ...prev, reason: e.target.value }))}
                   placeholder="Nhập lý do chi tiết để người dùng nhận được thông báo rõ ràng..."
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 resize-none"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 resize-none"
                 />
               </div>
 
-              {/* Warning Notice */}
-              <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-400 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>
-                  Hành động này sẽ hủy lệnh rút tiền và <strong>tự động hoàn lại {formatCurrency(rejectModal.withdrawal.amount)}</strong> vào số dư ví của {rejectModal.withdrawal.userId?.username}.
+              {/* Warning Notice (Nhỏ gọn) */}
+              <div className="py-2 px-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[11px] text-amber-400 flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span className="leading-tight">
+                  Hủy lệnh rút và <strong>tự động hoàn {formatCurrency(rejectModal.withdrawal.amount)}</strong> vào ví của {rejectModal.withdrawal.userId?.username}.
                 </span>
               </div>
             </div>
 
             {/* Footer Buttons */}
-            <div className="flex items-center justify-end gap-3 p-4 border-t border-zinc-800 bg-zinc-950">
+            <div className="flex items-center justify-end gap-2.5 py-3 px-4 border-t border-zinc-800/80 bg-zinc-950">
               <button
                 type="button"
                 disabled={rejectModal.submitting}
                 onClick={() => setRejectModal({ isOpen: false, withdrawal: null, reason: '', submitting: false })}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors"
               >
                 Hủy bỏ
               </button>
@@ -625,7 +623,7 @@ export default function AdminWithdrawalsPage() {
                 type="button"
                 disabled={rejectModal.submitting || !rejectModal.reason.trim()}
                 onClick={handleConfirmReject}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 disabled:opacity-50 disabled:hover:bg-red-600 transition-colors flex items-center gap-2 shadow-lg shadow-red-600/20"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-red-600 hover:bg-red-500 disabled:opacity-50 disabled:hover:bg-red-600 transition-colors flex items-center gap-1.5 shadow-md shadow-red-600/20 active:scale-95"
               >
                 {rejectModal.submitting ? (
                   <>
