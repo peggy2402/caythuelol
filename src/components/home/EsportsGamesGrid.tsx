@@ -8,12 +8,8 @@ import GameCard from '@/components/services/GameCard';
 
 export default function EsportsGamesGrid() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [games, setGames] = useState<GameDefinition[]>(() => {
-    if (typeof window !== 'undefined') {
-      return getStoredGamesCatalog();
-    }
-    return GAMES_CATALOG;
-  });
+  // Khởi tạo đồng nhất với SSR (GAMES_CATALOG), sau đó đồng bộ từ localStorage trong useEffect để tránh Hydration Mismatch
+  const [games, setGames] = useState<GameDefinition[]>(GAMES_CATALOG);
 
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -22,6 +18,7 @@ export default function EsportsGamesGrid() {
       setGames(getStoredGamesCatalog());
     };
 
+    syncGames();
     window.addEventListener('games-catalog-updated', syncGames);
     return () => window.removeEventListener('games-catalog-updated', syncGames);
   }, []);
