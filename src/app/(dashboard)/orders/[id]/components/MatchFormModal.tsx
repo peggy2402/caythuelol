@@ -97,21 +97,27 @@ export default function MatchFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-bold text-white flex items-center gap-2">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden">
+        {/* Modal Header cố định */}
+        <div className="flex justify-between items-center px-5 py-4 border-b border-zinc-800/80 shrink-0 bg-zinc-900/90 backdrop-blur-md">
+          <h3 className="text-lg font-bold text-white flex items-center gap-2">
             <Swords className="w-5 h-5 text-blue-500" />
             {editingMatchId ? 'Chỉnh sửa trận đấu' : 'Cập nhật trận đấu'}
           </h3>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white cursor-pointer">
-            <X size={20} />
+          <button
+            onClick={onClose}
+            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+          >
+            <X size={18} />
           </button>
         </div>
 
-        {/* Riot Match Fetcher (Only for new matches) */}
-        {!editingMatchId && (
-          <div className="space-y-2 mb-6">
+        {/* Scrollable Modal Content */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {/* Riot Match Fetcher (Only for new matches) */}
+          {!editingMatchId && (
+            <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-300">
                 {isValorant ? 'Match ID Valorant' : 'Match ID'}
@@ -381,5 +387,6 @@ export default function MatchFormModal({
         </form>
       </div>
     </div>
-  );
+  </div>
+);
 }
