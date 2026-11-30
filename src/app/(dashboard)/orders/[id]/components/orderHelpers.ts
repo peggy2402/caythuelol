@@ -209,15 +209,16 @@ export const calculateKDA = (k: number, d: number, a: number): string => {
 };
 
 // Helper tạo link Tracker.gg chuẩn cho Valorant (tránh lỗi double encoding %2523)
-export function getValorantTrackerUrl(ingameName?: string): string {
+export function getValorantTrackerUrl(ingameName?: string, tab: 'overview' | 'matches' = 'overview'): string {
   if (!ingameName) return 'https://tracker.gg/valorant';
   const parts = ingameName.trim().split('#');
   const name = parts[0]?.trim() || '';
   const tag = parts[1]?.trim() || '';
+  const targetTab = tab === 'matches' ? 'matches' : 'overview';
   if (!tag) {
-    return `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}/overview`;
+    return `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}/${targetTab}`;
   }
-  return `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}%23${encodeURIComponent(tag)}/overview`;
+  return `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}%23${encodeURIComponent(tag)}/${targetTab}`;
 }
 
 // Helper tạo link OP.GG chuẩn cho LMHT

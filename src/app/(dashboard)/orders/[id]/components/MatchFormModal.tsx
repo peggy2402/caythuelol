@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink } from 'lucide-react';
+import React, { useState } from 'react';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2 } from 'lucide-react';
 import { getValorantTrackerUrl } from './orderHelpers';
 
 interface MatchFormModalProps {
@@ -43,6 +43,8 @@ export default function MatchFormModal({
   isAddingMatch,
   onSaveMatch,
 }: MatchFormModalProps) {
+  const [showGuide, setShowGuide] = useState(false);
+
   if (!isOpen) return null;
 
   const isValorant = (
@@ -76,6 +78,53 @@ export default function MatchFormModal({
         {/* Riot Match Fetcher (Only for new matches) */}
         {!editingMatchId && (
           <div className="space-y-2 mb-6">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-zinc-300">
+                {isValorant ? 'Match ID Valorant' : 'Match ID'}
+              </label>
+              {isValorant && (
+                <button
+                  type="button"
+                  onClick={() => setShowGuide(!showGuide)}
+                  className="text-amber-400 hover:text-amber-300 flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer"
+                >
+                  <HelpCircle size={13} />
+                  <span>Lấy Match ID ở đâu?</span>
+                  {showGuide ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+              )}
+            </div>
+
+            {/* Guide Tooltip / Explainer for Valorant Boosters */}
+            {showGuide && isValorant && (
+              <div className="bg-amber-950/20 border border-amber-500/25 rounded-xl p-3 text-[11.5px] text-zinc-300 space-y-2 animate-in fade-in duration-200">
+                <div className="font-semibold text-amber-400 flex items-center gap-1.5">
+                  <Sparkles size={13} />
+                  <span>3 cách lấy Match ID Valorant cực nhanh:</span>
+                </div>
+                <div className="space-y-1.5 pl-1 leading-relaxed text-zinc-300">
+                  <div className="flex items-start gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-400 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <div>
+                      <strong className="text-white">Cách 1 (Nhanh nhất - 1 chạm):</strong> Bấm chọn 1 mã trận trong danh sách <span className="text-blue-400 font-medium">"Trận đấu gần đây"</span> bên dưới, hệ thống sẽ tự điền và tự lấy Đặc vụ, Thắng/Thua, RR.
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-rose-500/20 text-rose-400 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <div>
+                      <strong className="text-white">Cách 2 (Qua Tracker.gg):</strong> Bấm nút <span className="text-rose-400 font-medium">"Mở Tracker.gg"</span> bên dưới &gt; Chọn trận đấu vừa đánh &gt; Copy mã trận (dãy số UUID dạng <code className="bg-black/50 text-amber-300 px-1 py-0.5 rounded text-[10px] font-mono">ba7a9a92-...</code>) trên thanh URL trình duyệt &gt; Dán vào ô rồi bấm <span className="text-blue-400 font-medium">"Lấy Info"</span>.
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <div>
+                      <strong className="text-white">Cách 3 (Khi trận vừa xong):</strong> Nếu trận vừa đánh xong chưa hiện, bấm nút <span className="text-blue-400 font-medium">"Quét lại"</span> <RefreshCw className="inline w-3 h-3 text-blue-400" /> để đồng bộ danh sách mới nhất từ Riot.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
@@ -151,12 +200,12 @@ export default function MatchFormModal({
                 <div className="pt-1.5 border-t border-zinc-800/60 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-500">Xem trực tiếp từ Tracker.gg:</span>
                   <a
-                    href={getValorantTrackerUrl(order.details.ingame_name)}
+                    href={getValorantTrackerUrl(order.details.ingame_name, 'matches')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-rose-400 hover:underline flex items-center gap-1 font-semibold"
                   >
-                    <span>Mở Tracker.gg</span>
+                    <span>Mở Tracker.gg (/matches)</span>
                     <ExternalLink size={10} />
                   </a>
                 </div>
