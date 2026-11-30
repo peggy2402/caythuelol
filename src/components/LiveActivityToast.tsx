@@ -28,6 +28,19 @@ export interface ActivityFeedItem {
   createdAt: string;
 }
 
+// Các route xác thực hoặc hệ thống đặc biệt KHÔNG BAO GIỜ hiển thị Live Activity Toast
+const EXCLUDED_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/verify-otp',
+  '/reset-password',
+  '/change-password',
+  '/google-callback',
+  '/banned',
+  '/maintenance',
+];
+
 export default function LiveActivityToast() {
   const pathname = usePathname();
   const [feed, setFeed] = useState<ActivityFeedItem[]>([]);
@@ -35,19 +48,45 @@ export default function LiveActivityToast() {
   const [visible, setVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isMaintenance, setIsMaintenance] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  // Nếu đang ở trang bảo trì /maintenance thì tắt hoàn toàn không gọi API
-  const isMaintenanceRoute = pathname?.startsWith('/maintenance');
+  // Kiểm tra route bị loại trừ
+  const isExcludedRoute = EXCLUDED_ROUTES.some((route) => pathname?.startsWith(route));
 
-  // Lấy dữ liệu feed từ Backend API
+  // Kiểm tra trạng thái đăng nhập từ localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const token = localStorage.getItem('token');
+    setIsAuthenticated(Boolean(token));
+  }, [pathname]);
+
+  // Lấy dữ liệu feed từ Backend API (kèm Bearer Token)
   const fetchFeed = async () => {
-    if (isMaintenanceRoute) return;
+    if (isExcludedRoute || typeof window === 'undefined') return;
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setFeed([]);
+      setVisible(false);
+      return;
+    }
+
     try {
       const res = await fetch(`${API_BASE_URL}/api/activity/feed`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         cache: 'no-store',
       });
+
+      if (res.status === 401 || res.status === 403) {
+        // Token không hợp lệ hoặc chưa đăng nhập
+        setFeed([]);
+        setVisible(false);
+        return;
+      }
+
       if (res.ok) {
         const json = await res.json();
         // Nếu hệ thống đang trong Chế độ Bảo trì (Maintenance Mode)
@@ -72,16 +111,16 @@ export default function LiveActivityToast() {
   };
 
   useEffect(() => {
-    if (isMaintenanceRoute || isMaintenance) return;
+    if (isExcludedRoute || isMaintenance || !isAuthenticated) return;
 
     fetchFeed();
-    // Tự động làm mới dữ liệu feed sau mỗi 3 phút (ngắt nếu bảo trì)
+    // Tự động làm mới dữ liệu feed sau mỗi 3 phút
     const refreshInterval = setInterval(() => {
       fetchFeed();
     }, 3 * 60 * 1000);
 
     return () => clearInterval(refreshInterval);
-  }, [isMaintenanceRoute, isMaintenance]);
+  }, [isExcludedRoute, isMaintenance, isAuthenticated]);
 
   // Vòng lặp hiển thị ticker từ dưới lên bên phải
   useEffect(() => {
@@ -124,7 +163,7 @@ export default function LiveActivityToast() {
     setCurrentIndex((prev) => (prev + 1) % (feed.length || 1));
   };
 
-  if (isMaintenanceRoute || isMaintenance || feed.length === 0) return null;
+  if (isExcludedRoute || isMaintenance || !isAuthenticated || feed.length === 0) return null;
 
   const currentItem = feed[currentIndex] || feed[0];
 
@@ -214,7 +253,7 @@ export default function LiveActivityToast() {
   };
 
   return (
-    <div className="fixed top-[68px] left-3 sm:top-auto sm:bottom-5 sm:left-5 z-[9999] pointer-events-none select-none">
+    <div className="fixed bottom-20 left-3 sm:bottom-5 sm:left-5 z-40 pointer-events-none select-none">
       <AnimatePresence>
         {visible && currentItem && (
           <motion.div

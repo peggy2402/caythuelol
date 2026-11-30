@@ -1,6 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { ActivityService, ActivityFeedItem } from './activity.service';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 @ApiTags('Activity')
 @Controller('activity')
@@ -8,9 +9,11 @@ export class ActivityController {
   constructor(private readonly activityService: ActivityService) {}
 
   @Get('feed')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Lấy danh sách hoạt động trực tiếp gần đây (Social Proof Ticker)',
-    description: 'Mô hình Hybrid kết hợp dữ liệu thật từ MongoDB và cơ chế bù đắp thông minh khi vắng khách.',
+    summary: 'Lấy danh sách hoạt động trực tiếp gần đây (Social Proof Ticker - Yêu cầu đăng nhập)',
+    description: 'Chỉ khả dụng khi người dùng đã đăng nhập (Bearer Token). Mô hình Hybrid kết hợp dữ liệu thật từ MongoDB và cơ chế bù đắp thông minh khi vắng khách.',
   })
   @ApiQuery({
     name: 'pureReal',
