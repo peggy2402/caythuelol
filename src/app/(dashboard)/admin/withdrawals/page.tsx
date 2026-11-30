@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2, XCircle, Loader2, Settings, ChevronLeft, ChevronRight, Eye, Wallet, History, AlertTriangle, TrendingUp, ArrowDownLeft, X, FileText, Ban } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, Settings, ChevronLeft, ChevronRight, Eye, Wallet, History, AlertTriangle, TrendingUp, ArrowDownLeft, X, FileText, Ban, Clock } from 'lucide-react';
 
 const REJECT_REASON_PRESETS = [
   'Thông tin tài khoản ngân hàng không chính xác hoặc không trùng khớp tên chủ thẻ',
@@ -418,23 +418,59 @@ export default function AdminWithdrawalsPage() {
               {/* Risk Analysis */}
               <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
                   <h4 className="text-sm font-bold text-zinc-400 uppercase mb-3 flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-yellow-500" /> Phân tích rủi ro
+                      <AlertTriangle className="w-4 h-4 text-yellow-500" /> Phân tích nguồn tiền & Trạng thái số dư
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                       <div className="bg-zinc-900 p-3 rounded-lg border border-zinc-800">
-                          <span className="text-zinc-500 block mb-1">Ngày tham gia</span>
+                          <span className="text-zinc-500 text-xs block mb-1">Ngày tham gia</span>
                           <span className="text-white font-medium">{selectedUser.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString('vi-VN') : 'N/A'}</span>
                       </div>
                       <div className="bg-zinc-900 p-3 rounded-lg border border-zinc-800">
-                          <span className="text-zinc-500 block mb-1">Tổng số dư hiện tại</span>
+                          <span className="text-zinc-500 text-xs block mb-1">Khả dụng để rút</span>
                           <span className="text-emerald-400 font-bold font-mono">{formatCurrency(selectedUser.wallet_balance)}</span>
                       </div>
                       <div className="bg-zinc-900 p-3 rounded-lg border border-zinc-800">
-                          <span className="text-zinc-500 block mb-1">Đang chờ xử lý</span>
-                          <span className="text-yellow-500 font-bold font-mono">{formatCurrency(selectedUser.pending_balance)}</span>
+                          <span className="text-zinc-500 text-xs block mb-1">Đang chờ xử lý (Hold 24h)</span>
+                          <span className="text-amber-400 font-bold font-mono">{formatCurrency(selectedUser.pending_balance ?? userStats?.pendingBalance)}</span>
+                      </div>
+                      <div className="bg-zinc-900 p-3 rounded-lg border border-zinc-800">
+                          <span className="text-zinc-500 text-xs block mb-1">Tổng tài sản ví</span>
+                          <span className="text-cyan-400 font-bold font-mono">{formatCurrency((Number(selectedUser.wallet_balance) || 0) + (Number(selectedUser.pending_balance ?? userStats?.pendingBalance) || 0))}</span>
                       </div>
                   </div>
               </div>
+
+              {/* Chi tiết đơn hàng đang tạm giữ 24h chờ khiếu nại (Escrow Hold) */}
+              {(selectedUser.pending_balance > 0 || (userStats?.heldOrders && userStats.heldOrders.length > 0)) && (
+                <div className="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-3">
+                  <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
+                    <Clock className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+                    <span>Khoản tiền đang tạm giữ đối soát Escrow 24h</span>
+                  </div>
+                  <p className="text-xs text-zinc-300 leading-relaxed">
+                    Tài khoản có <strong className="text-amber-300">{formatCurrency(selectedUser.pending_balance || userStats?.totalHeldEscrow)}</strong> tiền công từ đơn mới hoàn tất đang trong thời hạn khiếu nại 24h. Khoản này <strong className="text-rose-400">CHƯA ĐƯỢC PHÉP RÚT</strong> để bảo đảm quyền khiếu nại của khách hàng. Chỉ duyệt rút tối đa trên số dư khả dụng <strong className="text-emerald-400">{formatCurrency(selectedUser.wallet_balance)}</strong>.
+                  </p>
+                  {userStats?.heldOrders && userStats.heldOrders.length > 0 && (
+                    <div className="space-y-2 pt-2 border-t border-amber-500/20">
+                      <div className="text-xs text-zinc-400 font-semibold">Danh sách đơn hàng đang chờ khiếu nại:</div>
+                      {userStats.heldOrders.map((ho: any) => (
+                        <div key={ho.orderCode} className="flex justify-between items-center text-xs bg-zinc-900/90 p-2.5 rounded-lg border border-zinc-800">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-blue-400">#{ho.orderCode}</span>
+                            <span className="text-zinc-500">•</span>
+                            <span className="text-zinc-400">Tạm giữ:</span>
+                            <strong className="text-amber-300 font-mono">{formatCurrency(ho.amount)}</strong>
+                          </div>
+                          <div className="text-zinc-400 text-[11px] flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Hạn chót: {ho.holdUntil ? `${new Date(ho.holdUntil).toLocaleTimeString('vi-VN')} • ${new Date(ho.holdUntil).toLocaleDateString('vi-VN')}` : 'Đang đối soát'}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Balances */}
               <div className="grid grid-cols-2 gap-4">
@@ -442,24 +478,30 @@ export default function AdminWithdrawalsPage() {
                   <div className="text-sm text-blue-400 mb-1 font-bold flex items-center gap-2">
                       <TrendingUp className="w-4 h-4" /> Nguồn thu (Credit)
                   </div>
-                  <div className="text-xs text-zinc-400 mt-2 space-y-1">
+                  <div className="text-xs text-zinc-400 mt-2 space-y-1.5">
                       <p className="flex justify-between">
                         <span>• Nạp tiền:</span> 
                         <span className="text-white font-mono">{userStats ? formatCurrency(userStats.totalDeposit ?? userStats.totalDeposits) : '...'}</span>
                       </p>
                       <p className="flex justify-between">
-                        <span>• Hoàn thành đơn:</span> 
-                        <span className="text-white font-mono">{userStats ? formatCurrency(userStats.totalEarned) : '...'}</span>
+                        <span>• Tiền công đã giải ngân:</span> 
+                        <span className="text-emerald-400 font-mono">{userStats ? formatCurrency(userStats.totalEarned) : '...'}</span>
                       </p>
+                      {(selectedUser.pending_balance > 0 || userStats?.pendingBalance > 0) && (
+                        <p className="flex justify-between text-amber-400/90 pt-1 border-t border-zinc-800/60">
+                          <span>• Tiền công đang giữ (Escrow):</span> 
+                          <span className="font-mono font-bold">{formatCurrency(selectedUser.pending_balance ?? userStats?.pendingBalance)}</span>
+                        </p>
+                      )}
                   </div>
                 </div>
                 <div className="p-4 bg-red-900/10 rounded-xl border border-red-500/20">
                   <div className="text-sm text-red-400 mb-1 font-bold flex items-center gap-2">
                       <ArrowDownLeft className="w-4 h-4" /> Đã chi (Debit)
                   </div>
-                  <div className="text-xs text-zinc-400 mt-2 space-y-1">
+                  <div className="text-xs text-zinc-400 mt-2 space-y-1.5">
                       <p className="flex justify-between">
-                        <span>• Rút tiền:</span> <span className="text-white font-mono">{userStats ? formatCurrency(userStats.totalWithdrawal ?? userStats.totalWithdrawals) : '...'}</span>
+                        <span>• Rút tiền đã duyệt:</span> <span className="text-white font-mono">{userStats ? formatCurrency(userStats.totalWithdrawal ?? userStats.totalWithdrawals) : '...'}</span>
                       </p>
                       <p className="flex justify-between"><span>• Thuê Booster:</span> <span className="text-white font-mono">{userStats ? formatCurrency(userStats.totalSpent) : '...'}</span></p>
                   </div>

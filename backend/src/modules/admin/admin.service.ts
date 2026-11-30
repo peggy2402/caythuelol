@@ -1759,7 +1759,8 @@ export class AdminService {
   async getUserStats(id: string): Promise<any> {
     const userObjId = new Types.ObjectId(id);
 
-    const [orderStats, txStats, recentTransactions] = await Promise.all([
+    const [user, orderStats, txStats, recentTransactions, heldOrders] = await Promise.all([
+      this.userModel.findById(userObjId).select('-password_hash').lean(),
       this.orderModel.aggregate([
         { $match: { customerId: userObjId } },
         {
@@ -1797,6 +1798,15 @@ export class AdminService {
         .sort({ createdAt: -1 })
         .limit(10)
         .lean(),
+      this.orderModel
+        .find({
+          boosterId: userObjId,
+          status: OrderStatus.COMPLETED,
+          'payment.booster_released': false,
+          'payment.booster_hold_until': { $gt: new Date() },
+        })
+        .select('orderCode pricing payment completedAt createdAt')
+        .lean(),
     ]);
 
     const totalDeposits = txStats.find((t) => t._id === TransactionType.DEPOSIT)?.total || 0;
@@ -1805,8 +1815,24 @@ export class AdminService {
     );
     const totalEarned = txStats.find((t) => t._id === TransactionType.PAYMENT_RELEASE)?.total || 0;
 
+    const formattedHeldOrders = (heldOrders || []).map((o: any) => {
+      const val = Number(o.pricing?.booster_order_value)
+        || Number(o.pricing?.booster_earnings)
+        || (o.pricing?.service_fee > 0 ? Math.max(0, (o.pricing?.total_amount || 0) - o.pricing.service_fee) : 0)
+        || (o.pricing?.total_amount || 0);
+      return {
+        orderCode: o.orderCode,
+        amount: val,
+        holdUntil: o.payment?.booster_hold_until,
+        completedAt: o.completedAt || o.createdAt,
+      };
+    });
+
+    const totalHeldEscrow = formattedHeldOrders.reduce((sum: number, o: any) => sum + (o.amount || 0), 0);
+
     return {
       success: true,
+      user,
       stats: {
         totalOrders: orderStats[0]?.totalOrders || 0,
         completedOrders: orderStats[0]?.completedOrders || 0,
@@ -1816,6 +1842,11 @@ export class AdminService {
         totalWithdrawals,
         totalWithdrawal: totalWithdrawals,
         totalEarned,
+        walletBalance: user?.wallet_balance || 0,
+        pendingBalance: user?.pending_balance || 0,
+        totalBalance: (user?.wallet_balance || 0) + (user?.pending_balance || 0),
+        totalHeldEscrow,
+        heldOrders: formattedHeldOrders,
       },
       recentTransactions,
     };

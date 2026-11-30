@@ -721,7 +721,14 @@ export default function WalletPage() {
           </div>
           
           <div className="relative z-10">
-            <p className="text-zinc-400 font-medium mb-1">{t('currentBalance')}</p>
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+              <p className="text-zinc-400 font-medium">{t('currentBalance')} (Khả dụng rút)</p>
+              {pendingBalance > 0 && (
+                <span className="text-xs bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2.5 py-1 rounded-full font-medium">
+                  Tổng tài sản: {formatCurrency(balance + pendingBalance)}
+                </span>
+              )}
+            </div>
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
               {formatCurrency(balance)}
             </h2>

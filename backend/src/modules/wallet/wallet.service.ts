@@ -196,7 +196,9 @@ export class WalletService {
     }
 
     if (user.wallet_balance < amount) {
-      throw new BadRequestException('Số dư ví không đủ để thực hiện yêu cầu rút tiền');
+      throw new BadRequestException(
+        `Số dư khả dụng không đủ để thực hiện rút tiền (${user.wallet_balance.toLocaleString('vi-VN')} đ). Tiền từ đơn hàng mới hoàn thành đang được tạm giữ 24h chờ đối soát khiếu nại.`
+      );
     }
 
     // Lấy phí rút tiền từ SystemSetting (mặc định 5.000đ)
