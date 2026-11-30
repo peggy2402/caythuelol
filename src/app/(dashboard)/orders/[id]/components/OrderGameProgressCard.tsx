@@ -218,7 +218,11 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                           </a>
                         ) : (
                           <a
-                            href={getLolOpggUrl(order.details.ingame_name)}
+                            href={getLolOpggUrl(
+                              order.details?.ingame_name,
+                              order.details?.queueType || order.details?.queue_type || order.serviceType || order.details?.service_name,
+                              order.details?.server
+                            )}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
@@ -379,7 +383,11 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
               </a>
             ) : (
               <a
-                href={getLolOpggUrl(order.details.ingame_name)}
+                href={getLolOpggUrl(
+                  order.details?.ingame_name,
+                  order.details?.queueType || order.details?.queue_type || order.serviceType || order.details?.service_name,
+                  order.details?.server
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline font-semibold"

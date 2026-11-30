@@ -221,16 +221,51 @@ export function getValorantTrackerUrl(ingameName?: string, tab: 'overview' | 'ma
   return `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(name)}%23${encodeURIComponent(tag)}/${targetTab}`;
 }
 
-// Helper tạo link OP.GG chuẩn cho LMHT
-export function getLolOpggUrl(ingameName?: string): string {
-  if (!ingameName) return 'https://www.op.gg';
+// Server mapping chuẩn cho OP.GG LMHT
+const LOL_SERVER_OPGG_MAP: Record<string, string> = {
+  VN: 'vn', VN2: 'vn',
+  KR: 'kr',
+  JP: 'jp', JP1: 'jp',
+  NA: 'na', NA1: 'na',
+  EUW: 'euw', EUW1: 'euw',
+  EUNE: 'eune', EUN1: 'eune',
+  SG: 'sg', SG2: 'sg',
+  TW: 'tw', TW2: 'tw',
+  TH: 'th', TH2: 'th',
+  PH: 'ph', PH2: 'ph',
+  OCE: 'oce', OC1: 'oce',
+  BR: 'br', BR1: 'br',
+  LAS: 'las', LA2: 'las',
+  LAN: 'lan', LA1: 'lan',
+};
+
+// Helper tạo link OP.GG chuẩn cho LMHT (Hỗ trợ tách bạch Đơn/Đôi: SOLORANKED và Linh Hoạt: FLEXRANKED)
+export function getLolOpggUrl(
+  ingameName?: string,
+  queueType?: string | null,
+  server?: string | null
+): string {
+  if (!ingameName) return 'https://op.gg/lol';
   const parts = ingameName.trim().split('#');
   const name = parts[0]?.trim() || '';
   const tag = parts[1]?.trim() || '';
+
+  const rawServer = String(server || '').toUpperCase().trim();
+  const cleanRegion = LOL_SERVER_OPGG_MAP[rawServer] || 'vn';
+
+  // Xác định queue_type cho OP.GG:
+  // - Linh Hoạt -> FLEXRANKED
+  // - Đơn / Đôi hoặc mặc định -> SOLORANKED
+  const rawQueue = String(queueType || '').toUpperCase().trim();
+  const isFlex = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
+  const queueParam = isFlex ? '?queue_type=FLEXRANKED' : '?queue_type=SOLORANKED';
+
+  const encodedName = encodeURIComponent(name);
   if (!tag) {
-    return `https://www.op.gg/summoners/vn/${encodeURIComponent(name)}`;
+    return `https://op.gg/lol/summoners/${cleanRegion}/${encodedName}${queueParam}`;
   }
-  return `https://www.op.gg/summoners/vn/${encodeURIComponent(name)}-${encodeURIComponent(tag)}`;
+  const encodedTag = encodeURIComponent(tag);
+  return `https://op.gg/lol/summoners/${cleanRegion}/${encodedName}-${encodedTag}${queueParam}`;
 }
 
 // Helper tính Team KDA
