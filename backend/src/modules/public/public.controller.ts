@@ -91,6 +91,9 @@ export class PublicController {
     if (gameCode === 'AOV' || gameCode === 'LIENQUAN' || gameCode === 'LQ') {
       return this.publicService.getAovHeroes();
     }
+    if (gameCode === 'VALORANT' || gameCode === 'VAL') {
+      return this.publicService.getValorantAgents(lang);
+    }
     let targetLang = lang;
     if (!targetLang) {
       // Tự động nhận diện ngôn ngữ theo IP: Việt Nam -> vi_VN, quốc tế -> en_US

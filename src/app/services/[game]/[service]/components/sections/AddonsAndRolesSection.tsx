@@ -22,6 +22,8 @@ interface AddonsAndRolesSectionProps {
   onOpenChampionModal?: () => void;
   championsList?: any[];
   boosterChampions?: string[];
+  isValorant?: boolean;
+  isAov?: boolean;
 }
 
 export function AddonsAndRolesSection({
@@ -40,6 +42,8 @@ export function AddonsAndRolesSection({
   onOpenChampionModal,
   championsList = [],
   boosterChampions = [],
+  isValorant = false,
+  isAov = false,
 }: AddonsAndRolesSectionProps) {
   const hasRandom = mobaLanes.some((l) => l.id === 'random');
   const defaultFirstRole = hasRandom ? 'random' : (mobaLanes[0]?.id || 'jungle');
@@ -276,7 +280,7 @@ export function AddonsAndRolesSection({
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40 cursor-pointer"
           />
           <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
-            <span>Tùy chọn tướng</span>
+            <span>{isValorant ? 'Tùy chọn Đặc vụ' : 'Tùy chọn tướng'}</span>
             {specificChampsCfg.enabled ? (
               <span className="text-blue-400 font-bold">
                 +{Math.round(specificChampsCfg.percent)}%
@@ -288,13 +292,17 @@ export function AddonsAndRolesSection({
           </div>
         </label>
 
-        {/* KHỐI HIỂN THỊ DANH SÁCH TƯỚNG ĐÃ CHỈ ĐỊNH */}
+        {/* KHỐI HIỂN THỊ DANH SÁCH TƯỚNG / ĐẶC VỤ ĐÃ CHỈ ĐỊNH */}
         {addons.specificChamps && specificChampsCfg.enabled && (
           <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/90 border border-cyan-500/30 space-y-3 shadow-lg shadow-cyan-950/20 animate-in fade-in duration-200">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-xs font-bold text-white flex items-center gap-2">
                 <Sparkles size={15} className="text-cyan-400" />
-                <span>Chỉ định tướng muốn Booster đánh (1 – 3 tướng)</span>
+                <span>
+                  {isValorant
+                    ? 'Chỉ định Đặc vụ muốn Booster chơi (1 – 3 Đặc vụ)'
+                    : 'Chỉ định tướng muốn Booster đánh (1 – 3 tướng)'}
+                </span>
               </span>
 
               <button
@@ -305,7 +313,11 @@ export function AddonsAndRolesSection({
                 <Plus size={13} />
                 <span>
                   {addons.selectedChampions && addons.selectedChampions.length > 0
-                    ? 'Đổi danh sách tướng'
+                    ? isValorant
+                      ? 'Đổi danh sách Đặc vụ'
+                      : 'Đổi danh sách tướng'
+                    : isValorant
+                    ? 'Mở bảng chọn Đặc vụ'
                     : 'Mở bảng chọn tướng'}
                 </span>
               </button>
@@ -357,7 +369,7 @@ export function AddonsAndRolesSection({
                           }));
                         }}
                         className="ml-1 text-zinc-500 hover:text-red-400 hover:bg-zinc-800 p-1 rounded-lg transition-colors cursor-pointer"
-                        title="Bỏ tướng này"
+                        title={isValorant ? 'Bỏ Đặc vụ này' : 'Bỏ tướng này'}
                       >
                         <X size={13} />
                       </button>
@@ -375,10 +387,14 @@ export function AddonsAndRolesSection({
                   <Plus size={18} />
                 </div>
                 <span className="font-bold text-white group-hover:text-cyan-300">
-                  Bấm vào đây để chọn 1 – 3 tướng yêu thích của bạn
+                  {isValorant
+                    ? 'Bấm vào đây để chọn 1 – 3 Đặc vụ yêu thích của bạn'
+                    : 'Bấm vào đây để chọn 1 – 3 tướng yêu thích của bạn'}
                 </span>
                 <span className="text-[10px] text-zinc-500">
-                  Hệ thống hỗ trợ tìm kiếm theo tên và lọc theo đặc tính (Sát thủ, Đấu sĩ, Pháp sư...)
+                  {isValorant
+                    ? 'Hệ thống hỗ trợ tìm kiếm theo tên và lọc theo vai trò (Đối đầu, Khởi tranh, Kiểm soát, Hộ vệ)'
+                    : 'Hệ thống hỗ trợ tìm kiếm theo tên và lọc theo đặc tính (Sát thủ, Đấu sĩ, Pháp sư...)'}
                 </span>
               </button>
             )}
@@ -389,7 +405,8 @@ export function AddonsAndRolesSection({
                 <span className="text-amber-400 font-bold flex items-center gap-1 shrink-0">
                   <Star size={12} className="fill-amber-400" />
                   <span>
-                    Tướng tủ {assignedBooster?.displayName || assignedBooster?.username || 'Booster'}:
+                    {isValorant ? 'Đặc vụ tủ' : 'Tướng tủ'}{' '}
+                    {assignedBooster?.displayName || assignedBooster?.username || 'Booster'}:
                   </span>
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">

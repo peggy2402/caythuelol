@@ -76,6 +76,7 @@ import {
 import { StarIcon, renderWithStarIcon } from './components/StarIcon';
 import { getMobaLanes, getLaneMeta, isMobaGame, LaneMeta } from '@/lib/lanes';
 import { getServersForGame } from '@/lib/servers';
+import { VALORANT_AGENTS_DATA } from '@/lib/valorantAgents';
 import { ProviderLogo } from './components/ProviderLogo';
 import {
   LolServer,
@@ -338,14 +339,80 @@ function ServiceBookingContent() {
     const gameCode = isAov ? 'AOV' : (game.id || '').toUpperCase();
     if (isAov && Array.isArray(aovHeroesFallback) && aovHeroesFallback.length > 0) {
       setChampionsList(aovHeroesFallback);
+    } else if (isValorant && Array.isArray(VALORANT_AGENTS_DATA) && VALORANT_AGENTS_DATA.length > 0) {
+      setChampionsList(VALORANT_AGENTS_DATA);
     }
+
     fetch(`/api/champions?game=${gameCode}`)
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) setChampionsList(data);
+        if (Array.isArray(data) && data.length > 0) {
+          setChampionsList(data);
+        } else if (isValorant) {
+          fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=vi-VN')
+            .then((r) => r.json())
+            .then((valData) => {
+              if (valData?.status === 200 && Array.isArray(valData?.data)) {
+                const mapped = valData.data
+                  .filter((a: any) => a.isPlayableCharacter !== false)
+                  .map((a: any) => ({
+                    id: a.displayName,
+                    uuid: a.uuid,
+                    name: a.displayName,
+                    title: a.role?.displayName || 'Đặc vụ',
+                    imageUrl: a.displayIconSmall || a.displayIcon,
+                    displayIcon: a.displayIcon,
+                    fullPortrait: a.fullPortrait || a.bustPortrait,
+                    tags: [a.role?.displayName || 'Đặc vụ'],
+                    role: a.role ? { name: a.role.displayName, description: a.role.description } : null,
+                    description: a.description,
+                    info: {
+                      difficulty: a.role?.displayName === 'Đối đầu' ? 7 : 5,
+                      attack: a.role?.displayName === 'Đối đầu' ? 9 : 6,
+                      magic: a.role?.displayName === 'Khởi tranh' ? 8 : 4,
+                      defense: a.role?.displayName === 'Hộ vệ' ? 9 : 5,
+                    },
+                  }));
+                setChampionsList(mapped);
+              }
+            })
+            .catch(() => {});
+        }
       })
-      .catch((err) => console.error('Failed to load champions:', err));
-  }, [isAov, game.id]);
+      .catch((err) => {
+        console.error('Failed to load champions:', err);
+        if (isValorant) {
+          fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=vi-VN')
+            .then((r) => r.json())
+            .then((valData) => {
+              if (valData?.status === 200 && Array.isArray(valData?.data)) {
+                const mapped = valData.data
+                  .filter((a: any) => a.isPlayableCharacter !== false)
+                  .map((a: any) => ({
+                    id: a.displayName,
+                    uuid: a.uuid,
+                    name: a.displayName,
+                    title: a.role?.displayName || 'Đặc vụ',
+                    imageUrl: a.displayIconSmall || a.displayIcon,
+                    displayIcon: a.displayIcon,
+                    fullPortrait: a.fullPortrait || a.bustPortrait,
+                    tags: [a.role?.displayName || 'Đặc vụ'],
+                    role: a.role ? { name: a.role.displayName, description: a.role.description } : null,
+                    description: a.description,
+                    info: {
+                      difficulty: a.role?.displayName === 'Đối đầu' ? 7 : 5,
+                      attack: a.role?.displayName === 'Đối đầu' ? 9 : 6,
+                      magic: a.role?.displayName === 'Khởi tranh' ? 8 : 4,
+                      defense: a.role?.displayName === 'Hộ vệ' ? 9 : 5,
+                    },
+                  }));
+                setChampionsList(mapped);
+              }
+            })
+            .catch(() => {});
+        }
+      });
+  }, [isAov, isValorant, game.id]);
 
   const boosterChampions: string[] = useMemo(() => {
     if (!assignedBooster) return [];
@@ -1687,7 +1754,11 @@ function ServiceBookingContent() {
     if (addons.specificChamps) {
       const selected = addons.selectedChampions || [];
       if (selected.length === 0) {
-        toast.error('Vui lòng chọn ít nhất 1 tướng ưu tiên hoặc tắt tùy chọn tướng!');
+        toast.error(
+          isValorant
+            ? 'Vui lòng chọn ít nhất 1 Đặc vụ ưu tiên hoặc tắt tùy chọn Đặc vụ!'
+            : 'Vui lòng chọn ít nhất 1 tướng ưu tiên hoặc tắt tùy chọn tướng!'
+        );
         setIsChampionModalOpen(true);
         return;
       }
@@ -2173,6 +2244,8 @@ function ServiceBookingContent() {
                 onOpenChampionModal={() => setIsChampionModalOpen(true)}
                 championsList={championsList}
                 boosterChampions={boosterChampions}
+                isValorant={isValorant}
+                isAov={isAov}
               />
 
               <AccountCredentialsSection
@@ -2300,7 +2373,7 @@ function ServiceBookingContent() {
           onSelectBooster={handleSelectBooster}
         />
 
-        {/* Modal Chọn Tướng Chỉ Định (+30%) */}
+        {/* Modal Chọn Tướng / Đặc vụ Chỉ Định (+30%) */}
         <ChampionModal
           isOpen={isChampionModalOpen}
           onClose={() => setIsChampionModalOpen(false)}
@@ -2309,7 +2382,14 @@ function ServiceBookingContent() {
           maxSelect={3}
           selectedIds={addons.selectedChampions || []}
           boosterChampions={boosterChampions}
-          title={isAov ? "Chỉ định tướng Liên Quân Mobile (1 – 3 tướng)" : "Chỉ định tướng Liên Minh Huyền Thoại (1 – 3 tướng)"}
+          isValorant={isValorant}
+          title={
+            isValorant
+              ? "Chỉ định Đặc vụ Valorant (1 – 3 Đặc vụ)"
+              : isAov
+              ? "Chỉ định tướng Liên Quân Mobile (1 – 3 tướng)"
+              : "Chỉ định tướng Liên Minh Huyền Thoại (1 – 3 tướng)"
+          }
           onSelectMultiple={(selectedChamps) => {
             const names = selectedChamps.map((c) => c.name || c.id);
             setAddons((prev) => ({
@@ -2318,7 +2398,7 @@ function ServiceBookingContent() {
               selectedChampions: names,
             }));
             if (names.length > 0) {
-              toast.success(`Đã chọn ${names.length} tướng ưu tiên!`);
+              toast.success(`Đã chọn ${names.length} ${isValorant ? 'Đặc vụ' : 'tướng'} ưu tiên!`);
             }
           }}
         />

@@ -13,13 +13,14 @@ interface ChampionModalProps {
   champions: any[];
   onSelect?: (champion: any) => void;
   selectedId?: string;
-  // Hỗ trợ chế độ chọn nhiều tướng
+  // Hỗ trợ chế độ chọn nhiều tướng / đặc vụ
   multiSelect?: boolean;
   maxSelect?: number;
   selectedIds?: string[];
   onSelectMultiple?: (champions: any[]) => void;
   title?: string;
   boosterChampions?: string[];
+  isValorant?: boolean;
 }
 
 export default function ChampionModal({
@@ -34,6 +35,7 @@ export default function ChampionModal({
   onSelectMultiple,
   title,
   boosterChampions = [],
+  isValorant = false,
 }: ChampionModalProps) {
   const { t } = useLanguage();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -209,7 +211,7 @@ export default function ChampionModal({
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
               <input
                 type="text"
-                placeholder={title ? `Tìm kiếm tướng...` : t('searchChamp')}
+                placeholder={isValorant ? 'Tìm kiếm Đặc vụ...' : (title ? 'Tìm kiếm tướng...' : t('searchChamp'))}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all outline-none placeholder:text-zinc-500"
@@ -222,7 +224,7 @@ export default function ChampionModal({
               )}
             </div>
 
-            {/* Nút lọc nhanh tướng tủ của Booster nếu có */}
+            {/* Nút lọc nhanh tướng tủ / đặc vụ tủ của Booster nếu có */}
             {boosterChampions.length > 0 && (
               <button
                 type="button"
@@ -234,7 +236,9 @@ export default function ChampionModal({
                 }`}
               >
                 <Star size={13} className={onlyBoosterFavs ? 'fill-amber-400 text-amber-400' : 'text-amber-400'} />
-                <span>Tướng tủ Booster ({boosterChampions.length})</span>
+                <span>
+                  {isValorant ? 'Đặc vụ tủ' : 'Tướng tủ'} Booster ({boosterChampions.length})
+                </span>
               </button>
             )}
             
@@ -264,6 +268,7 @@ export default function ChampionModal({
               filters={filters} 
               setFilters={setFilters} 
               onReset={() => setFilters({ roles: [], difficulty: [], attackType: [], resource: [] })} 
+              isValorant={isValorant}
             />
           </div>
 
@@ -272,7 +277,9 @@ export default function ChampionModal({
             <div className="absolute inset-0 z-20 bg-zinc-950 md:hidden flex flex-col animate-in slide-in-from-bottom-10">
               <div className="flex-1 overflow-y-auto p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-white">Bộ lọc tướng</h3>
+                  <h3 className="text-lg font-bold text-white">
+                    {isValorant ? 'Bộ lọc Đặc vụ' : 'Bộ lọc tướng'}
+                  </h3>
                   <button onClick={() => setShowMobileFilters(false)} className="p-2 text-zinc-400">
                     <X className="w-5 h-5" />
                   </button>
@@ -287,7 +294,9 @@ export default function ChampionModal({
                       }`}
                     >
                       <Star size={14} className="text-amber-400" />
-                      <span>Chỉ xem tướng tủ Booster ({boosterChampions.length})</span>
+                      <span>
+                        {isValorant ? 'Chỉ xem Đặc vụ tủ Booster' : 'Chỉ xem tướng tủ Booster'} ({boosterChampions.length})
+                      </span>
                     </button>
                   </div>
                 )}
@@ -295,6 +304,7 @@ export default function ChampionModal({
                   filters={filters} 
                   setFilters={setFilters} 
                   onReset={() => setFilters({ roles: [], difficulty: [], attackType: [], resource: [] })} 
+                  isValorant={isValorant}
                 />
               </div>
               <div className="p-4 border-t border-white/10 bg-zinc-900">
@@ -318,12 +328,16 @@ export default function ChampionModal({
             {champions.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-zinc-400 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
-                <span className="text-xs">Đang tải danh sách tướng Riot Games...</span>
+                <span className="text-xs">
+                  Đang tải danh sách {isValorant ? 'Đặc vụ Valorant' : 'tướng Riot Games'}...
+                </span>
               </div>
             ) : filteredChampions.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-zinc-500 py-12">
                 <AlertCircle className="w-12 h-12 mb-3 opacity-40 text-cyan-400" />
-                <p className="text-sm font-semibold">Không tìm thấy tướng phù hợp với bộ lọc</p>
+                <p className="text-sm font-semibold">
+                  Không tìm thấy {isValorant ? 'Đặc vụ' : 'tướng'} phù hợp với bộ lọc
+                </p>
                 <button 
                   onClick={() => { setSearch(''); setOnlyBoosterFavs(false); setFilters({ roles: [], difficulty: [], attackType: [], resource: [] }); }}
                   className="mt-3 text-cyan-400 hover:underline text-xs font-bold cursor-pointer"
@@ -406,7 +420,7 @@ export default function ChampionModal({
                 </div>
               ) : (
                 <span className="text-xs text-zinc-500 italic">
-                  Chưa chọn tướng nào (Chọn tối đa {maxSelect} tướng ưu tiên)
+                  Chưa chọn {isValorant ? 'Đặc vụ' : 'tướng'} nào (Chọn tối đa {maxSelect} {isValorant ? 'Đặc vụ' : 'tướng'} ưu tiên)
                 </span>
               )
             ) : tempSelected ? (
@@ -420,7 +434,9 @@ export default function ChampionModal({
                 </div>
               </div>
             ) : (
-              <span className="text-xs text-zinc-500 italic">Chưa chọn tướng nào</span>
+              <span className="text-xs text-zinc-500 italic">
+                Chưa chọn {isValorant ? 'Đặc vụ' : 'tướng'} nào
+              </span>
             )}
           </div>
 
@@ -443,7 +459,7 @@ export default function ChampionModal({
               }`}
             >
               {multiSelect
-                ? `Xác nhận (${tempSelectedList.length} tướng)`
+                ? `Xác nhận (${tempSelectedList.length} ${isValorant ? 'Đặc vụ' : 'tướng'})`
                 : t('confirmSelection')}
             </button>
           </div>

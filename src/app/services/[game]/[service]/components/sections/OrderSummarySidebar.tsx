@@ -498,7 +498,7 @@ export function OrderSummarySidebar({
 
             {addons.specificChamps && (
               <div className="flex justify-between items-start text-zinc-400 pt-2 border-t border-zinc-800/80">
-                <span className="shrink-0">Tướng chỉ định:</span>
+                <span className="shrink-0">{isValorant ? 'Đặc vụ chỉ định:' : 'Tướng chỉ định:'}</span>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   {addons.selectedChampions && addons.selectedChampions.length > 0 ? (
                     addons.selectedChampions.map((champName) => (
@@ -510,7 +510,9 @@ export function OrderSummarySidebar({
                       </span>
                     ))
                   ) : (
-                    <span className="text-zinc-400 italic text-xs">Chưa chọn tướng</span>
+                    <span className="text-zinc-400 italic text-xs">
+                      {isValorant ? 'Chưa chọn Đặc vụ' : 'Chưa chọn tướng'}
+                    </span>
                   )}
                 </div>
               </div>

@@ -20,9 +20,10 @@ interface ChampionFiltersProps {
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   onReset: () => void;
+  isValorant?: boolean;
 }
 
-export default function ChampionFilters({ filters, setFilters, onReset }: ChampionFiltersProps) {
+export default function ChampionFilters({ filters, setFilters, onReset, isValorant = false }: ChampionFiltersProps) {
   const { t } = useLanguage();
 
   const toggleFilter = (category: keyof FilterState, value: string) => {
@@ -35,14 +36,21 @@ export default function ChampionFilters({ filters, setFilters, onReset }: Champi
     });
   };
 
-  const roleOptions: FilterOption[] = [
-    { value: 'Fighter', label: 'Đấu Sĩ' },
-    { value: 'Tank', label: 'Đỡ Đòn' },
-    { value: 'Mage', label: 'Pháp Sư' },
-    { value: 'Assassin', label: 'Sát Thủ' },
-    { value: 'Marksman', label: 'Xạ Thủ' },
-    { value: 'Support', label: 'Hỗ Trợ' },
-  ];
+  const roleOptions: FilterOption[] = isValorant
+    ? [
+        { value: 'Đối đầu', label: 'Đối đầu (Duelist)' },
+        { value: 'Khởi tranh', label: 'Khởi tranh (Initiator)' },
+        { value: 'Kiểm soát', label: 'Kiểm soát (Controller)' },
+        { value: 'Hộ vệ', label: 'Hộ vệ (Sentinel)' },
+      ]
+    : [
+        { value: 'Fighter', label: 'Đấu Sĩ' },
+        { value: 'Tank', label: 'Đỡ Đòn' },
+        { value: 'Mage', label: 'Pháp Sư' },
+        { value: 'Assassin', label: 'Sát Thủ' },
+        { value: 'Marksman', label: 'Xạ Thủ' },
+        { value: 'Support', label: 'Hỗ TrỢ' },
+      ];
 
   const difficultyOptions: FilterOption[] = [
     { value: 'Easy', label: 'Dễ' },
@@ -100,7 +108,7 @@ export default function ChampionFilters({ filters, setFilters, onReset }: Champi
       <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/5">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <Filter className="w-4 h-4 text-cyan-400" />
-          <span>Bộ lọc tướng</span>
+          <span>{isValorant ? 'Bộ lọc Đặc vụ' : 'Bộ lọc tướng'}</span>
         </h3>
         <button 
           type="button"
@@ -113,7 +121,7 @@ export default function ChampionFilters({ filters, setFilters, onReset }: Champi
       </div>
 
       <FilterSection 
-        title={t('filterRole') || 'Vai trò'} 
+        title={t('filterRole') || (isValorant ? 'Vai trò Đặc vụ' : 'Vai trò')} 
         category="roles" 
         options={roleOptions} 
       />
@@ -124,17 +132,21 @@ export default function ChampionFilters({ filters, setFilters, onReset }: Champi
         options={difficultyOptions} 
       />
 
-      <FilterSection 
-        title={t('filterAttack') || 'Loại sát thương'} 
-        category="attackType" 
-        options={attackOptions} 
-      />
+      {!isValorant && (
+        <>
+          <FilterSection 
+            title={t('filterAttack') || 'Loại sát thương'} 
+            category="attackType" 
+            options={attackOptions} 
+          />
 
-      <FilterSection 
-        title={t('filterResource') || 'Tài nguyên sử dụng'} 
-        category="resource" 
-        options={resourceOptions} 
-      />
+          <FilterSection 
+            title={t('filterResource') || 'Tài nguyên sử dụng'} 
+            category="resource" 
+            options={resourceOptions} 
+          />
+        </>
+      )}
     </div>
   );
 }

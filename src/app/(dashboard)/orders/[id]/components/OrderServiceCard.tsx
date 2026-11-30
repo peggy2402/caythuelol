@@ -57,6 +57,11 @@ export default function OrderServiceCard({
   onUpdateVodLink,
   isUpdatingVod,
 }: OrderServiceCardProps) {
+  const isValorant = String(
+    order?.snapshot?.gameCode || order?.details?.game || (order as any)?.game || ''
+  )
+    .toUpperCase()
+    .includes('VAL');
   const router = useRouter();
   const [isEditOptionsOpen, setIsEditOptionsOpen] = useState(false);
 
@@ -322,10 +327,12 @@ export default function OrderServiceCard({
             </div>
           )}
 
-          {/* Tướng chỉ định (Tùy chọn tướng tủ) */}
+          {/* Tướng / Đặc vụ chỉ định */}
           {hasSpecificChamps && (
             <div className="flex justify-between items-start pt-3 border-t border-zinc-800 gap-3">
-              <span className="text-zinc-500 shrink-0">Tướng chỉ định:</span>
+              <span className="text-zinc-500 shrink-0">
+                {isValorant ? 'Đặc vụ chỉ định:' : 'Tướng chỉ định:'}
+              </span>
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {extractedChampions.length > 0 ? (
                   extractedChampions.map((champ: string) => (

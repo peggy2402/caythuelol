@@ -377,6 +377,81 @@ export class PublicService {
     return Array.isArray(aovHeroesData) ? aovHeroesData : [];
   }
 
+  async getValorantAgents(lang?: string) {
+    const isEn = (lang || '').toLowerCase().startsWith('en');
+    const valorantLang = isEn ? 'en-US' : 'vi-VN';
+    const cacheKey = `valorant_agents_${valorantLang}`;
+    const now = Date.now();
+
+    const cached = this.championCache.get(cacheKey);
+    if (cached && now - cached.timestamp < 24 * 3600 * 1000) {
+      return cached.data;
+    }
+
+    try {
+      const url = `https://valorant-api.com/v1/agents?isPlayableCharacter=true&language=${valorantLang}`;
+      const res = await axios.get(url, { timeout: 8000 });
+      if (res.data?.status === 200 && Array.isArray(res.data?.data)) {
+        const list = res.data.data
+          .filter((a: any) => a.isPlayableCharacter !== false)
+          .map((a: any) => ({
+            id: a.displayName,
+            uuid: a.uuid,
+            name: a.displayName,
+            title: a.role?.displayName || 'Đặc vụ',
+            imageUrl: a.displayIconSmall || a.displayIcon,
+            displayIcon: a.displayIcon,
+            fullPortrait: a.fullPortrait || a.bustPortrait,
+            tags: [a.role?.displayName || 'Đặc vụ'],
+            role: a.role ? { name: a.role.displayName, description: a.role.description } : null,
+            description: a.description,
+            info: {
+              difficulty: a.role?.displayName === 'Đối đầu' ? 7 : 5,
+              attack: a.role?.displayName === 'Đối đầu' ? 9 : 6,
+              magic: a.role?.displayName === 'Khởi tranh' ? 8 : 4,
+              defense: a.role?.displayName === 'Hộ vệ' ? 9 : 5,
+            },
+          }));
+
+        this.championCache.set(cacheKey, { data: list, timestamp: now });
+        return list;
+      }
+    } catch (err: any) {
+      this.logger.warn(`Failed to fetch Valorant agents from valorant-api.com: ${err?.message}`);
+      const stale = this.championCache.get(cacheKey);
+      if (stale) return stale.data;
+    }
+
+    // Fallback nếu API ngoài gặp sự cố hoặc timeout
+    return [
+      { id: 'Jett', name: 'Jett', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Reyna', name: 'Reyna', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/a3bfb854-4341-bb38-a779-d904e1b4a7e6/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Raze', name: 'Raze', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/f94c3b30-42be-e959-889c-5aa313dba261/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Phoenix', name: 'Phoenix', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/eb9333ab-405b-71b9-7e78-0f4016dd24c3/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Yoru', name: 'Yoru', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/7f94d92c-4234-0a36-9646-3a87eb8b5c89/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Neon', name: 'Neon', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/bb2a4828-46eb-8cd1-e765-15848195d73a/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Iso', name: 'Iso', title: 'Đối đầu', imageUrl: 'https://media.valorant-api.com/agents/0e38b510-41a8-5780-5e8f-568b2a4f2d6c/displayicon.png', tags: ['Đối đầu'] },
+      { id: 'Omen', name: 'Omen', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/8e252d0a-4ee6-4ae8-a45b-49e40c50ca6e/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Brimstone', name: 'Brimstone', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/9f0d8ba9-42c0-b18e-7521-bd08b783aac1/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Viper', name: 'Viper', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Clove', name: 'Clove', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/1dbf2edd-4729-0984-3115-ffb5dde52212/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Astra', name: 'Astra', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/41fb69c4-4152-4e11-807e-399a0ed3514e/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Harbor', name: 'Harbor', title: 'Kiểm soát', imageUrl: 'https://media.valorant-api.com/agents/95b78d77-474e-98e4-20f3-618256e88918/displayicon.png', tags: ['Kiểm soát'] },
+      { id: 'Sova', name: 'Sova', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/320745e4-4ed9-8888-4441-f09b4e02b785/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'Fade', name: 'Fade', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/dade69b4-4f5a-8528-247b-219e5a1facd6/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'Breach', name: 'Breach', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/5f8d3a7f-467b-97f3-062c-13acf203c006/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'Skye', name: 'Skye', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/6f2a04ca-43e0-be17-7f36-b3908627744d/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'KAY/O', name: 'KAY/O', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/601db835-4377-804b-8ac4-e492df96330d/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'Gekko', name: 'Gekko', title: 'Khởi tranh', imageUrl: 'https://media.valorant-api.com/agents/e370fa57-4757-3604-3648-499e1f642d3f/displayicon.png', tags: ['Khởi tranh'] },
+      { id: 'Sage', name: 'Sage', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/displayicon.png', tags: ['Hộ vệ'] },
+      { id: 'Killjoy', name: 'Killjoy', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/1e58de9c-4950-5125-93e9-a0aee9f98746/displayicon.png', tags: ['Hộ vệ'] },
+      { id: 'Cypher', name: 'Cypher', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/117ed9e3-49f3-6512-3ccf-0cada7e3823b/displayicon.png', tags: ['Hộ vệ'] },
+      { id: 'Chamber', name: 'Chamber', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/22697a3d-45bf-8dd7-4fec-84a9e28c69d7/displayicon.png', tags: ['Hộ vệ'] },
+      { id: 'Deadlock', name: 'Deadlock', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/cc8b64c8-4b25-4ff9-6e7f-37b4da43d235/displayicon.png', tags: ['Hộ vệ'] },
+      { id: 'Vyse', name: 'Vyse', title: 'Hộ vệ', imageUrl: 'https://media.valorant-api.com/agents/efba5359-4016-a1e5-7626-b1ae76895940/displayicon.png', tags: ['Hộ vệ'] },
+    ];
+  }
+
   async getWithdrawFee() {
     const setting = await this.settingModel.findOne({ key: 'withdraw_fee' }).lean();
     return { fee: Number(setting?.value || 0) };
