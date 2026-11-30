@@ -9,7 +9,8 @@ import {
   translateInstant,
 } from '@/lib/i18n/glossary';
 
-const CACHE_PREFIX = 'leorank_i18n_v2_';
+const CACHE_PREFIX = 'leorank_i18n_v3_';
+const LEGACY_CACHE_PREFIXES = ['leorank_i18n_v1_', 'leorank_i18n_v2_'];
 const MAX_LOCAL_CACHE_ENTRIES = 2500;
 const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'] as const;
 
@@ -53,12 +54,16 @@ function ensureCacheLoaded(lang: TargetLanguage) {
   if (loadedFromStorage[lang] || typeof window === 'undefined') return;
   loadedFromStorage[lang] = true;
   try {
+    // Purge legacy caches so old untranslated entries cannot linger
+    for (const prefix of LEGACY_CACHE_PREFIXES) {
+      localStorage.removeItem(`${prefix}${lang}`);
+    }
     const raw = localStorage.getItem(`${CACHE_PREFIX}${lang}`);
     if (!raw) return;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object') {
       for (const [k, v] of Object.entries(parsed)) {
-        if (typeof v === 'string') {
+        if (typeof v === 'string' && v.trim() && v.trim() !== k.trim()) {
           memCache[lang].set(k, v);
         }
       }
@@ -278,7 +283,11 @@ export default function AutoTranslateBridge() {
 
           for (const originalText of batchTexts) {
             const translated = map[originalText];
-            if (typeof translated === 'string' && translated.trim()) {
+            if (
+              typeof translated === 'string' &&
+              translated.trim() &&
+              translated.trim() !== originalText.trim()
+            ) {
               memCache[targetLang].set(originalText, translated.trim());
               addedCount++;
               const cbs = inFlightCallbacks.get(originalText);

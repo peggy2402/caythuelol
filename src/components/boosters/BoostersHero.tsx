@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useLanguage } from '@/lib/i18n';
 
 export const ALL_SUPPORTED_GAMES = [
   { id: 'ALL', name: 'Tất cả' },
@@ -25,6 +26,8 @@ export default function BoostersHero({
   totalBoosters,
   gameCounts = {},
 }: BoostersHeroProps) {
+  const { t } = useLanguage();
+
   // Lọc chỉ hiển thị các nhánh tựa game đang THỰC SỰ CÓ Booster (hoặc tab Tất cả)
   const displayBranches = ALL_SUPPORTED_GAMES.filter((game) => {
     if (game.id === 'ALL') return true;
@@ -44,7 +47,11 @@ export default function BoostersHero({
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase mb-3">
-            Chọn <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent">Pro Booster</span> Đồng Hành
+            {t('boostersHeroTitlePre')}{' '}
+            <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 bg-clip-text text-transparent">
+              {t('boostersHeroTitleHighlight')}
+            </span>{' '}
+            {t('boostersHeroTitlePost')}
           </h1>
 
           <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed">

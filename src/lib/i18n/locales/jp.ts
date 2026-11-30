@@ -415,4 +415,9 @@ export const jp = {
     noNotifications: "新しい通知はありません",
     loyalty: "ポイント＆特典",
     favorites: "お気に入り",
+
+    // Boosters Hero Title
+    boostersHeroTitlePre: "頼れる",
+    boostersHeroTitleHighlight: "Pro Booster",
+    boostersHeroTitlePost: "を選ぶ",
   } as const;

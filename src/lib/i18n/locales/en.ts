@@ -415,4 +415,9 @@ export const en = {
     noNotifications: "No new notifications",
     loyalty: "Rewards & Loyalty",
     favorites: "Favorites",
+
+    // Boosters Hero Title
+    boostersHeroTitlePre: "Choose Your",
+    boostersHeroTitleHighlight: "Pro Booster",
+    boostersHeroTitlePost: "Partner",
   } as const;

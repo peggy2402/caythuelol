@@ -154,6 +154,7 @@ export const EXACT_GLOSSARY: Record<string, Record<TargetLanguage, string>> = {
   'Phân khúc:': { en: 'Tier:', kr: '구간:', jp: 'ランク帯:' },
 
   // Games
+  'LMHT': { en: 'LoL', kr: 'LoL', jp: 'LoL' },
   'Liên Minh Huyền Thoại': { en: 'League of Legends', kr: '리그 오브 레전드', jp: 'リーグ・オブ・レジェンド' },
   'Liên Quân Mobile': { en: 'Arena of Valor', kr: '아레나 오브 발러', jp: '伝説対決 (AoV)' },
   'Liên Quân': { en: 'Arena of Valor', kr: '아레나 오브 발러', jp: '伝説対決 (AoV)' },
@@ -162,6 +163,56 @@ export const EXACT_GLOSSARY: Record<string, Record<TargetLanguage, string>> = {
   'Tốc Chiến': { en: 'Wild Rift', kr: '와일드 리프트', jp: 'ワイルドリフト' },
   'LMHT Rank Đơn': { en: 'LoL Solo/Duo', kr: '롤 솔로랭크', jp: 'LoL ソロランク' },
   'TFT ĐTCL': { en: 'TFT', kr: '전략적 팀 전투', jp: 'TFT' },
+
+  // Boosters Page, Filter Bar & Booster Cards (0ms native quality)
+  'Đội Ngũ Booster Xác Thực': { en: 'Verified Booster Team', kr: '인증된 부스터 팀', jp: '認証済みブースターチーム' },
+  'ĐỘI NGŨ BOOSTER XÁC THỰC': { en: 'VERIFIED BOOSTER TEAM', kr: '인증된 부스터 팀', jp: '認証済みブースターチーム' },
+  'Chọn': { en: 'Choose', kr: '선택', jp: '選ぶ' },
+  'CHỌN': { en: 'CHOOSE', kr: '선택', jp: '選ぶ' },
+  'Đồng Hành': { en: 'Partner', kr: '파트너', jp: 'パートナー' },
+  'ĐỒNG HÀNH': { en: 'PARTNER', kr: '파트너', jp: 'パートナー' },
+  'Giao diện thẻ Booster thế hệ mới: Trực quan hóa bậc xếp hạng, tỷ lệ thắng và khung giờ hoạt động ngay trong tầm mắt.': {
+    en: 'Next-gen Booster cards: Visualize peak rank, win rate, and working hours at a glance.',
+    kr: '차세대 부스터 카드: 최고 랭크, 승률, 활동 시간대를 한눈에 확인하세요.',
+    jp: '次世代ブースターカード：ランク、勝率、稼働時間帯をひと目で確認できます。',
+  },
+  'Tìm kiếm Booster theo tên hoặc nickname...': {
+    en: 'Search Booster by name or nickname...',
+    kr: '이름 또는 닉네임으로 부스터 검색...',
+    jp: '名前やニックネームでブースターを検索...',
+  },
+  'Tất cả dịch vụ': { en: 'All Services', kr: '전체 서비스', jp: 'すべてのサービス' },
+  'Đánh giá cao nhất': { en: 'Highest Rated', kr: '최고 평점순', jp: '高評価順' },
+  'Nhiều đơn hoàn thành nhất': { en: 'Most Orders', kr: '완료 주문 많은순', jp: '完了件数順' },
+  'Tỷ lệ thắng cao nhất': { en: 'Highest Win Rate', kr: '최고 승률순', jp: '高勝率順' },
+  'Sẵn sàng nhận đơn': { en: 'Ready for Orders', kr: '주문 접수 가능', jp: '受注可能' },
+  'Đang tạm nghỉ': { en: 'Currently Away', kr: '일시 휴식 중', jp: '一時休止中' },
+  'Đơn xong': { en: 'Orders', kr: '완료', jp: '完了数' },
+  'Tỷ lệ thắng': { en: 'Win Rate', kr: '승률', jp: '勝率' },
+  'Xem dịch vụ & Bảng giá': { en: 'View Services & Pricing', kr: '서비스 및 요금표 보기', jp: 'サービス・料金表を見る' },
+  'Lên Hạng': { en: 'Promotion', kr: '승급전', jp: '昇格戦' },
+  'Thắng Trận': { en: 'Net Wins', kr: '승수 보장', jp: '勝利数' },
+  'Phân Hạng': { en: 'Placements', kr: '배치 경기', jp: 'プレースメント' },
+  'Cày Level': { en: 'Leveling', kr: '레벨 육성', jp: 'レベル上げ' },
+  'Thông Thạo': { en: 'Mastery', kr: '숙련도', jp: '熟練度' },
+  'Huấn Luyện': { en: 'Coaching', kr: '코칭', jp: 'コーチング' },
+  'Đấu Đỉnh Cao': { en: 'Apex Queue', kr: '최상위 큐', jp: '上位帯マッチ' },
+  'Duo Cùng Booster': { en: 'Duo with Booster', kr: '부스터 듀오', jp: 'ブースターとデュオ' },
+  'Duo Booster': { en: 'Duo Boost', kr: '듀오 부스팅', jp: 'デュオブースト' },
+  'Cày Sao': { en: 'Star Boost', kr: '별 부스팅', jp: 'スターブースト' },
+  'Cày Số Trận': { en: 'Match Boost', kr: '판수 부스팅', jp: '試合数ブースト' },
+  'Cày Điểm LP': { en: 'LP Boost', kr: 'LP 부스팅', jp: 'LPブースト' },
+  'Cày Rank / Elo Siêu Tốc': { en: 'Express Rank / Elo Boost', kr: '초고속 랭크 / 티어 부스팅', jp: '高速ランクブースト' },
+  'Cày Điểm LP Cao Thủ / Thách Đấu': { en: 'Master / Challenger LP Boost', kr: '마스터 / 챌린저 LP 부스팅', jp: 'マスター/チャレンジャーLPブースト' },
+  'Phân Hạng Đầu Mùa (5 Trận)': { en: 'Season Placements (5 Games)', kr: '시즌 배치 경기 (5판)', jp: 'プレースメント戦（5試合）' },
+  'Cày Cấp Độ 1-30': { en: 'Level 1-30 Leveling', kr: '레벨 1-30 육성', jp: 'レベル1〜30育成' },
+  'Cày Thông Thạo Tướng': { en: 'Champion Mastery Boost', kr: '챔피언 숙련도 부스팅', jp: 'チャンピオン熟練度ブースト' },
+  'Huấn Luyện Coaching 1-1': { en: '1-on-1 Pro Coaching', kr: '1:1 프로 코칭', jp: '1対1プロコーチング' },
+  'Cày Trận Thắng Đảm Bảo': { en: 'Guaranteed Net Wins', kr: '승수 보장 부스팅', jp: '勝利数保証ブースト' },
+  'Cày Trận Thắng & LP Cao Thủ': { en: 'Net Wins & Master LP', kr: '승수 보장 & 마스터 LP', jp: '勝利数＆マスターLP' },
+  'Cày Rank Liên Quân (Theo Bậc)': { en: 'AoV Rank Boost (By Tier)', kr: '아레나 오브 발러 티어 부스팅', jp: '伝説対決ランクブースト（ティア別）' },
+  'Cày Theo Số Trận Liên Quân': { en: 'AoV Net Wins Boost', kr: '아레나 오브 발러 승수 부스팅', jp: '伝説対決勝利数ブースト' },
+  'Booster tìm gần đây': { en: 'Recent Booster Searches', kr: '최근 검색한 부스터', jp: '最近の検索履歴' },
 
   // Ranks (LOL / TFT / AOV / Valorant)
   'Sắt': { en: 'Iron', kr: '아이언', jp: 'アイアン' },
@@ -349,6 +400,7 @@ export function needsTranslation(raw: string): boolean {
   if (UNACCENTED_VI_EXACT.has(lower)) return true;
   if (/^[+-]?\d+\s*sao\b/i.test(text)) return true;
   if (/đ\s*\/\s*sao/i.test(text)) return true;
+  if (/(?:T2\s*-\s*(?:T[3-7]|CN))/i.test(text)) return true;
 
   return false;
 }
@@ -462,6 +514,40 @@ export function translateInstant(raw: string, target: TargetLanguage): string | 
         ? `단가: ${p} ₫/성`
         : `単価: ${p} ₫/星`;
     return `${leadingSpace}${out}${trailingSpace}`;
+  }
+
+  // 8. Booster schedule strings: "T2 - T7 • 08:00 - 17:30 (trừ CN)", "Hàng ngày • 09:00 - 18:00", "Làm từ 8:00 -> 17:30 Thứ 7, CN"
+  if (/(?:Hàng ngày|T2\s*-|trừ CN|Thứ\s*[2-7]|Làm từ\s*\d)/i.test(trimmed)) {
+    let out = trimmed;
+    const schedReplacements: Array<[RegExp, Record<TargetLanguage, string>]> = [
+      [/Hàng ngày/gi, { en: 'Daily', kr: '매일', jp: '毎日' }],
+      [/Làm từ\s*/gi, { en: '', kr: '', jp: '' }],
+      [/\(trừ CN\)/gi, { en: '(excl. Sun)', kr: '(일 제외)', jp: '(日除く)' }],
+      [/trừ CN/gi, { en: 'excl. Sun', kr: '일 제외', jp: '日除く' }],
+      [/T2\s*-\s*T7/gi, { en: 'Mon - Sat', kr: '월 - 토', jp: '月〜土' }],
+      [/T2\s*-\s*T6/gi, { en: 'Mon - Fri', kr: '월 - 금', jp: '月〜金' }],
+      [/T2\s*-\s*CN/gi, { en: 'Mon - Sun', kr: '월 - 일', jp: '月〜日' }],
+      [/Thứ 2/gi, { en: 'Mon', kr: '월', jp: '月' }],
+      [/Thứ 3/gi, { en: 'Tue', kr: '화', jp: '火' }],
+      [/Thứ 4/gi, { en: 'Wed', kr: '수', jp: '水' }],
+      [/Thứ 5/gi, { en: 'Thu', kr: '목', jp: '木' }],
+      [/Thứ 6/gi, { en: 'Fri', kr: '금', jp: '金' }],
+      [/Thứ 7/gi, { en: 'Sat', kr: '토', jp: '土' }],
+      [/Chủ nhật/gi, { en: 'Sun', kr: '일', jp: '日' }],
+      [/\bCN\b/g, { en: 'Sun', kr: '일', jp: '日' }],
+      [/\bT2\b/g, { en: 'Mon', kr: '월', jp: '月' }],
+      [/\bT3\b/g, { en: 'Tue', kr: '화', jp: '火' }],
+      [/\bT4\b/g, { en: 'Wed', kr: '수', jp: '水' }],
+      [/\bT5\b/g, { en: 'Thu', kr: '목', jp: '木' }],
+      [/\bT6\b/g, { en: 'Fri', kr: '금', jp: '金' }],
+      [/\bT7\b/g, { en: 'Sat', kr: '토', jp: '土' }],
+    ];
+    for (const [re, m] of schedReplacements) {
+      out = out.replace(re, m[target]);
+    }
+    if (out !== trimmed && !VIETNAMESE_DIACRITIC_REGEX.test(out)) {
+      return `${leadingSpace}${out.trim()}${trailingSpace}`;
+    }
   }
 
   return null;

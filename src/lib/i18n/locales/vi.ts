@@ -415,4 +415,9 @@ export const vi = {
     noNotifications: "Không có thông báo mới",
     loyalty: "Tích điểm đổi quà",
     favorites: "Yêu thích",
+
+    // Boosters Hero Title
+    boostersHeroTitlePre: "Chọn",
+    boostersHeroTitleHighlight: "Pro Booster",
+    boostersHeroTitlePost: "Đồng Hành",
   } as const;

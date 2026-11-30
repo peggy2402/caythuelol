@@ -414,4 +414,9 @@ export const kr = {
     noNotifications: "새 알림이 없습니다",
     loyalty: "포인트 & 리워드",
     favorites: "즐겨찾기",
+
+    // Boosters Hero Title
+    boostersHeroTitlePre: "함께할",
+    boostersHeroTitleHighlight: "Pro Booster",
+    boostersHeroTitlePost: "선택",
   } as const;
