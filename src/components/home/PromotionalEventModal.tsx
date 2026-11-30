@@ -172,7 +172,7 @@ export default function PromotionalEventModal() {
         className="relative w-full max-w-[760px] rounded-2xl sm:rounded-3xl border border-zinc-800/90 bg-[#0a0d14] shadow-[0_20px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col justify-between max-h-[88vh] my-auto transform-gpu will-change-transform"
       >
         {/* Hero Showcase Area: Animated Carousel Content */}
-        <div className="relative min-h-[250px] sm:min-h-[280px] md:min-h-[300px] w-full flex items-end p-4 sm:p-6 md:p-7 overflow-hidden">
+        <div className="relative min-h-[250px] sm:min-h-[280px] md:min-h-[300px] w-full flex flex-col justify-end p-4 sm:p-6 md:p-7 overflow-hidden">
           {/* Background Image kèm Zoom Effect mượt mà chạy trên GPU */}
           <motion.div
             key={`bg-${currentEvent.id}`}
@@ -187,7 +187,7 @@ export default function PromotionalEventModal() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0d14] via-[#0a0d14]/75 to-transparent z-10" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0a0d14]/90 via-[#0a0d14]/40 to-transparent z-10" />
 
-          {/* Slide Text Content */}
+          {/* Slide Text Content (Chỉ khối text + nút thay đổi theo slide) */}
           <AnimatePresence mode="wait">
             <motion.div
               key={`content-${currentEvent.id}`}
@@ -248,30 +248,47 @@ export default function PromotionalEventModal() {
                   <span>Xem thể lệ chi tiết</span>
                 </button>
               </div>
-
-              {/* Chấm Pagination Tự Động Nhảy Theo Slide (Đáp ứng chuẩn Ảnh 1) */}
-              {events.length > 1 && (
-                <div className="flex items-center gap-2 mt-4 pt-1">
-                  {events.map((_, idx) => {
-                    const isActive = idx === (currentIndex % events.length);
-                    return (
-                      <button
-                        key={`dot-${idx}`}
-                        type="button"
-                        onClick={() => setCurrentIndex(idx)}
-                        aria-label={`Chuyển tới sự kiện ${idx + 1}`}
-                        className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                          isActive
-                            ? 'w-7 bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.8)]'
-                            : 'w-2 bg-zinc-600/80 hover:bg-zinc-400'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-              )}
             </motion.div>
           </AnimatePresence>
+
+          {/* Chấm Pagination CỐ ĐỊNH TÁCH BIỆT NGOÀI ANIMATEPRESENCE: Viên cyan trượt nhảy từ trái qua phải */}
+          {events.length > 1 && (
+            <div className="relative z-20 flex items-center gap-2 mt-3.5 select-none">
+              {events.map((_, idx) => {
+                const isActive = idx === (currentIndex % events.length);
+                return (
+                  <button
+                    key={`promo-dot-${idx}`}
+                    type="button"
+                    onClick={() => setCurrentIndex(idx)}
+                    aria-label={`Chuyển tới sự kiện ${idx + 1}`}
+                    className="relative h-4 flex items-center justify-center cursor-pointer p-0 group focus:outline-none"
+                  >
+                    {/* Vị trí slot chấm nền xám giữ layout */}
+                    <span
+                      className={`block h-2 rounded-full transition-all duration-300 ${
+                        isActive ? 'w-7 bg-transparent' : 'w-2 bg-zinc-600/80 group-hover:bg-zinc-400'
+                      }`}
+                    />
+
+                    {/* Viên nhộng Cyan trượt nhảy từ trái qua phải (Spring Gliding Animation) */}
+                    {isActive && (
+                      <motion.span
+                        layoutId="promoActiveDotPill"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 450,
+                          damping: 30,
+                          mass: 0.8,
+                        }}
+                        className="absolute inset-y-0 my-auto left-0 h-2 w-7 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.95)]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Nút Điều Hướng Trái / Phải dạng mũi tên nổi */}
           {events.length > 1 && (
