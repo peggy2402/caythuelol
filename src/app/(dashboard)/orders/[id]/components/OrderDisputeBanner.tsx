@@ -185,8 +185,14 @@ export default function OrderDisputeBanner({
           </button>
         )}
 
-        {/* Nút báo lỗi chung CHỈ hiển thị khi đơn đã có Booster nhận việc hoặc hoàn thành (Customer trong vòng 24h và CHƯA nghiệm thu/đánh giá) */}
-        {(isCustomer || isBooster) && ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(order.status) && (
+        {/* Nút báo lỗi / khiếu nại:
+            - Phía Customer: Hiển thị khi đơn đang thực hiện ('APPROVED', 'IN_PROGRESS') hoặc vừa hoàn thành ('COMPLETED' - trong thời hạn 24h đối soát Escrow)
+            - Phía Booster: CHỈ hiển thị trong lúc cày ('APPROVED', 'IN_PROGRESS') để báo sự cố mật khẩu/acc. Khi đơn ĐÃ HOÀN THÀNH ('COMPLETED'), Booster không báo lỗi đơn nữa mà chỉ chờ giải ngân tiền Escrow.
+        */}
+        {(
+          (isCustomer && ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(order.status)) ||
+          (isBooster && ['APPROVED', 'IN_PROGRESS'].includes(order.status))
+        ) && (
           hasRated ? (
             <div className="w-full py-3 px-4 bg-emerald-950/20 text-emerald-400 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 border border-emerald-500/25 text-center">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -202,7 +208,8 @@ export default function OrderDisputeBanner({
               onClick={onOpenDisputeModal}
               className="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-red-500/20 cursor-pointer"
             >
-              <AlertTriangle className="w-4 h-4" /> Báo lỗi / Có vấn đề
+              <AlertTriangle className="w-4 h-4" />
+              <span>{isBooster ? 'Báo sự cố tài khoản / Không thể cày' : 'Báo lỗi / Có vấn đề'}</span>
             </button>
           )
         )}

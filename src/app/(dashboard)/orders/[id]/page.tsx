@@ -2147,6 +2147,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         setDisputeReason={setDisputeReason}
         isSubmittingDispute={isSubmittingDispute}
         onConfirmDispute={handleDispute}
+        isBooster={isBooster}
       />
 
       {/* Match Form Modal */}
