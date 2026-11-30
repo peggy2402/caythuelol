@@ -33,6 +33,7 @@ import { apiFetch } from '@/lib/api';
 import UserBadge from '@/components/UserBadge';
 import { AnimatePresence, motion } from 'framer-motion';
 import ServerFlag from '@/components/ServerFlag';
+import NotificationDropdownPanel, { NotificationItem } from '@/components/NotificationDropdownPanel';
 
 const DROPDOWN_MOTION = {
   initial: { opacity: 0, y: -8, scale: 0.96 },
@@ -59,6 +60,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isNotiOpen, setIsNotiOpen] = useState(false);
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
   const [showResignModal, setShowResignModal] = useState(false);
   const [boosterJobsCount, setBoosterJobsCount] = useState<number>(0);
   const pathname = usePathname();
@@ -228,7 +230,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         showSystemNotification(data);
         
         // Cập nhật danh sách thông báo
-        setNotifications((prev) => [data, ...prev]);
+        setNotifications((prev) => [{ ...data, isRead: data.isRead ?? false }, ...prev]);
         setUnreadCount((prev) => prev + 1);
       };
 
@@ -264,20 +266,46 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, []);
 
-  const handleReadNoti = async () => {
+  const handleToggleNoti = () => {
     const nextOpen = !isNotiOpen;
     setIsNotiOpen(nextOpen);
     if (nextOpen) {
       setIsLangMenuOpen(false);
       setIsUserMenuOpen(false);
     }
-    if (nextOpen && unreadCount > 0) {
+  };
+
+  const handleMarkOneRead = async (noti: NotificationItem) => {
+    if (!noti?._id || noti.isRead) return;
+    setNotifications((prev) =>
+      prev.map((item) => (item._id === noti._id ? { ...item, isRead: true } : item))
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`/api/notifications/${noti._id}/read`, {
+        method: 'PATCH',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+    } catch {}
+  };
+
+  const handleMarkAllRead = async () => {
+    if (unreadCount === 0 && !notifications.some((n) => n.isRead === false)) return;
+    setIsMarkingAllRead(true);
+    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+    setUnreadCount(0);
+    try {
       const token = localStorage.getItem('token');
       await fetch('/api/notifications', {
         method: 'PATCH',
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      setUnreadCount(0);
+      toast.success('Đã đánh dấu tất cả thông báo là đã đọc');
+    } catch {
+      toast.error('Không thể cập nhật trạng thái thông báo');
+    } finally {
+      setIsMarkingAllRead(false);
     }
   };
 
@@ -501,7 +529,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div ref={notiRef} className="relative">
               <button 
                 type="button"
-                onClick={handleReadNoti}
+                onClick={handleToggleNoti}
                 aria-expanded={isNotiOpen}
                 className="relative rounded-full p-2 text-zinc-400 transition-colors hover:bg-white/5 hover:text-white cursor-pointer"
               >
@@ -515,79 +543,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
               <AnimatePresence>
                 {isNotiOpen && (
-                  <motion.div
-                    {...DROPDOWN_MOTION}
-                    className="absolute right-0 top-full mt-3 z-50 w-[calc(100vw-2rem)] sm:w-[440px] md:w-[480px] rounded-2xl border border-white/10 bg-zinc-900/95 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden origin-top-right"
-                  >
-                    <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
-                          <Bell className="w-4 h-4" />
-                        </div>
-                        <span className="font-bold text-white text-base tracking-tight">
-                          {t('notifications')}
-                        </span>
-                        {notifications.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-zinc-300 font-mono">
-                            {notifications.length}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsNotiOpen(false)}
-                        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                        aria-label="Đóng"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    <div className="max-h-[70vh] sm:max-h-[520px] overflow-y-auto custom-dark-scrollbar divide-y divide-white/[0.06]">
-                      {notifications.length === 0 ? (
-                        <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-2.5">
-                          <div className="w-11 h-11 rounded-2xl bg-zinc-800/80 border border-white/5 flex items-center justify-center text-zinc-500">
-                            <Bell className="w-5 h-5" />
-                          </div>
-                          <p className="text-zinc-400 text-sm font-medium">{t('noNotifications')}</p>
-                        </div>
-                      ) : (
-                        notifications.map((noti, idx) => (
-                          <Link
-                            href={noti.link || '#'}
-                            key={noti._id || idx}
-                            onClick={() => setIsNotiOpen(false)}
-                            className={`block px-5 py-4 hover:bg-white/[0.05] transition-colors ${
-                              noti.isRead === false ? 'bg-blue-500/[0.07]' : ''
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-3 mb-1.5">
-                              <div className="text-sm font-bold text-white leading-snug">
-                                {noti.title}
-                              </div>
-                              {noti.isRead === false && (
-                                <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                              )}
-                            </div>
-                            <p className="text-[13px] text-zinc-300 leading-relaxed break-words">
-                              {noti.message}
-                            </p>
-                            <div className="text-[11px] text-zinc-400/90 font-medium mt-2">
-                              {noti.createdAt
-                                ? new Date(noti.createdAt).toLocaleString('vi-VN', {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric',
-                                  })
-                                : 'Vừa xong'}
-                            </div>
-                          </Link>
-                        ))
-                      )}
-                    </div>
-                  </motion.div>
+                  <NotificationDropdownPanel
+                    notifications={notifications}
+                    unreadCount={unreadCount}
+                    onClose={() => setIsNotiOpen(false)}
+                    onMarkOneRead={handleMarkOneRead}
+                    onMarkAllRead={handleMarkAllRead}
+                    isMarkingAll={isMarkingAllRead}
+                  />
                 )}
               </AnimatePresence>
             </div>
