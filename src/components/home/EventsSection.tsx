@@ -8,36 +8,35 @@ import {
   ChevronDown, ChevronUp
 } from 'lucide-react';
 import Link from 'next/link';
-import { PromoEvent, PROMO_EVENTS } from './PromotionalEventModal';
+import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
 
 export default function EventsSection() {
-  const [events, setEvents] = useState<PromoEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [events, setEvents] = useState<PromoEvent[]>(PROMO_EVENTS);
+  const [loading, setLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<PromoEvent | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const fetchActiveEvents = async () => {
+  const loadEvents = async (forceRefresh = false) => {
     try {
-      const res = await fetch('/api/public/events', { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data)) {
-          setEvents(json.data);
-          return;
-        }
+      const data = await getPublicEvents(forceRefresh);
+      if (Array.isArray(data)) {
+        setEvents(data);
       }
     } catch {
       // Fallback
+    } finally {
+      setLoading(false);
     }
-    // Fallback sang PROMO_EVENTS nếu server chưa trả về
-    setEvents(PROMO_EVENTS);
   };
 
   useEffect(() => {
-    fetchActiveEvents().finally(() => setLoading(false));
+    loadEvents();
 
     // Lắng nghe sự kiện cập nhật từ Admin Panel để reload tức thì
-    const handleUpdate = () => fetchActiveEvents();
+    const handleUpdate = () => {
+      invalidateEventsCache();
+      loadEvents(true);
+    };
     window.addEventListener('events-catalog-updated', handleUpdate);
     return () => window.removeEventListener('events-catalog-updated', handleUpdate);
   }, []);
@@ -72,7 +71,7 @@ export default function EventsSection() {
   return (
     <section id="events" className="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       {/* Background Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-gradient-to-r from-cyan-600/10 via-amber-600/10 to-purple-600/10 blur-[130px] pointer-events-none rounded-full" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-gradient-to-r from-cyan-600/10 via-amber-600/10 to-purple-600/10 blur-[130px] pointer-events-none rounded-full transform-gpu" />
 
       {/* Section Header */}
       <div className="text-center relative z-10 max-w-3xl mx-auto mb-12 sm:mb-16">

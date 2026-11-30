@@ -83,19 +83,19 @@ export default function Home() {
         {/* Top Glowing Orb with Downward Parallax */}
         <motion.div
           style={{ y: yOrbTop, rotate: rotateOrb }}
-          className="absolute top-[-160px] left-1/2 -translate-x-1/2 w-[1050px] h-[550px] bg-gradient-to-b from-cyan-600/18 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full"
+          className="absolute top-[-160px] left-1/2 -translate-x-1/2 w-[1050px] h-[550px] bg-gradient-to-b from-cyan-600/18 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full transform-gpu will-change-transform"
         />
 
         {/* Middle Glowing Orb with Upward Parallax */}
         <motion.div
           style={{ y: yOrbMid }}
-          className="absolute top-[900px] left-[-220px] w-[550px] h-[550px] bg-amber-500/12 blur-[160px] pointer-events-none rounded-full"
+          className="absolute top-[900px] left-[-220px] w-[550px] h-[550px] bg-amber-500/12 blur-[160px] pointer-events-none rounded-full transform-gpu will-change-transform"
         />
 
         {/* Bottom Glowing Orb with Slow Parallax */}
         <motion.div
           style={{ y: yOrbBot }}
-          className="absolute top-[2000px] right-[-220px] w-[650px] h-[650px] bg-cyan-600/12 blur-[170px] pointer-events-none rounded-full"
+          className="absolute top-[2000px] right-[-220px] w-[650px] h-[650px] bg-cyan-600/12 blur-[170px] pointer-events-none rounded-full transform-gpu will-change-transform"
         />
 
         {/* 1. Hero Section (Parallax Native Entrance) */}
