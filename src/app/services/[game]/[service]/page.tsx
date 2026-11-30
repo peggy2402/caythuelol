@@ -75,6 +75,7 @@ import {
 
 import { StarIcon, renderWithStarIcon } from './components/StarIcon';
 import { getMobaLanes, getLaneMeta, isMobaGame, LaneMeta } from '@/lib/lanes';
+import { getServersForGame } from '@/lib/servers';
 import { ProviderLogo } from './components/ProviderLogo';
 import {
   LolServer,
@@ -1074,10 +1075,15 @@ function ServiceBookingContent() {
     return activeRankSteps.findIndex((r) => r.id === desiredRankId);
   }, [activeRankSteps, desiredRankId]);
 
+  // Server List theo game (Valorant dùng 7 cụm máy chủ chính thức, LMHT dùng 16 máy chủ, AoV dùng VN/TW/SEA)
+  const activeServers = useMemo(() => {
+    return getServersForGame(game.id);
+  }, [game.id]);
+
   // Server Object
   const currentServerObj = useMemo(() => {
-    return LOL_SERVERS.find((s) => s.code === server) || LOL_SERVERS[0];
-  }, [server]);
+    return activeServers.find((s) => s.code === server) || activeServers[0];
+  }, [activeServers, server]);
 
   // Account Type Object
   const currentAccountTypeObj = useMemo(() => {
@@ -2275,7 +2281,7 @@ function ServiceBookingContent() {
           onClose={() => setIsServerModalOpen(false)}
           server={server}
           onSelectServer={(code) => setServer(code)}
-          servers={LOL_SERVERS}
+          servers={activeServers}
         />
 
         <AccountTypeModal

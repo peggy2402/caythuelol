@@ -25,7 +25,7 @@ import {
 import ConfirmModal from '@/components/ui/confirm-modal';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
-import { GAME_SERVERS, getServerByCode } from '@/lib/servers';
+import { GAME_SERVERS, VALORANT_SERVERS, AOV_SERVERS, getServerByCode } from '@/lib/servers';
 import ServerFlag from '@/components/ServerFlag';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import { ProviderLogo } from '@/app/services/[game]/[service]/components/ProviderLogo';
@@ -50,9 +50,6 @@ const VALORANT_PLATFORM_OPTIONS = [
   { id: 'Xbox', label: 'Xbox' },
   { id: 'PlayStation', label: 'PlayStation' },
 ];
-
-const AOV_SERVER_CODES = ['VN', 'TW', 'SEA'];
-const VALORANT_SERVER_CODES = ['VN', 'SEA', 'KR', 'JP', 'NA', 'EUW', 'OCE', 'BR', 'LAN', 'LAS', 'TR', 'ME'];
 
 interface RankMismatchCardProps {
   order: any;
@@ -125,9 +122,9 @@ export default function RankMismatchCard({
     : RIOT_PLATFORM_OPTIONS;
 
   const availableServers = isAov
-    ? GAME_SERVERS.filter((s) => AOV_SERVER_CODES.includes(s.code))
+    ? AOV_SERVERS
     : isValorant
-    ? GAME_SERVERS.filter((s) => VALORANT_SERVER_CODES.includes(s.code))
+    ? VALORANT_SERVERS
     : GAME_SERVERS;
 
   const defaultPlatform = isAov ? 'Garena' : 'Riot';

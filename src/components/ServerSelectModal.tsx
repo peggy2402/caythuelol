@@ -8,7 +8,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Search, X, Check, Globe, RotateCcw } from 'lucide-react';
-import { GAME_SERVERS } from '@/lib/servers';
+import { GameServer, getServersForGame, isValorantGame } from '@/lib/servers';
 import ServerFlag from '@/components/ServerFlag';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +17,8 @@ interface ServerSelectModalProps {
   onClose: () => void;
   selectedServer?: string;
   onSelectServer: (serverCode: string) => void;
+  game?: string;
+  servers?: GameServer[];
 }
 
 const normalizeText = (str: string) =>
@@ -31,10 +33,17 @@ export default function ServerSelectModal({
   onClose,
   selectedServer,
   onSelectServer,
+  game,
+  servers,
 }: ServerSelectModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [regionFilter, setRegionFilter] = useState('ALL');
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const activeServers = useMemo(
+    () => servers ?? getServersForGame(game),
+    [servers, game]
+  );
 
   // Reset bộ lọc khi mở modal & auto-focus ô tìm kiếm trên PC
   useEffect(() => {
@@ -52,13 +61,13 @@ export default function ServerSelectModal({
 
   const regions = useMemo(() => {
     const set = new Set<string>();
-    GAME_SERVERS.forEach((s) => set.add(s.region));
+    activeServers.forEach((s) => set.add(s.region));
     return ['ALL', ...Array.from(set)];
-  }, []);
+  }, [activeServers]);
 
   const filteredServers = useMemo(() => {
     const q = normalizeText(searchTerm.trim());
-    return GAME_SERVERS.filter((s) => {
+    return activeServers.filter((s) => {
       const matchRegion = regionFilter === 'ALL' || s.region === regionFilter;
       const matchSearch =
         !q ||
@@ -68,7 +77,7 @@ export default function ServerSelectModal({
         normalizeText(s.platformId || '').includes(q);
       return matchRegion && matchSearch;
     });
-  }, [searchTerm, regionFilter]);
+  }, [activeServers, searchTerm, regionFilter]);
 
   const handleSelect = (code: string) => {
     onSelectServer(code);
@@ -102,7 +111,9 @@ export default function ServerSelectModal({
                 Chọn Máy Chủ (Server)
               </DialogTitle>
               <DialogDescription className="text-xs text-zinc-400 mt-0.5 truncate">
-                Hỗ trợ {GAME_SERVERS.length} máy chủ toàn cầu · Mặc định Vietnam (VN)
+                {isValorantGame(game)
+                  ? `Hỗ trợ ${activeServers.length} cụm máy chủ VALORANT chính thức · Mặc định Vietnam (VN)`
+                  : `Hỗ trợ ${activeServers.length} máy chủ · Mặc định Vietnam (VN)`}
               </DialogDescription>
             </div>
           </div>
@@ -273,7 +284,7 @@ export default function ServerSelectModal({
         {/* 4. FOOTER */}
         <div className="w-full min-w-0 shrink-0 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5 bg-[#0E121B] border-t border-white/10 flex items-center justify-between gap-3 text-xs text-zinc-400">
           <span className="tabular-nums">
-            Hiển thị <strong className="text-zinc-200 font-semibold">{filteredServers.length}</strong> / {GAME_SERVERS.length} máy chủ
+            Hiển thị <strong className="text-zinc-200 font-semibold">{filteredServers.length}</strong> / {activeServers.length} máy chủ
           </span>
           <button
             type="button"

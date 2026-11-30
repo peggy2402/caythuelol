@@ -85,7 +85,7 @@ export function ServerSelectModal({
                 <div>
                   <h3 className="text-base font-extrabold text-white">Chọn Máy Chủ (Server)</h3>
                   <p className="text-xs text-zinc-400">
-                    Mặc định là Vietnam (VN) · Hỗ trợ toàn bộ 16 máy chủ toàn cầu
+                    Mặc định là Vietnam (VN) · Hỗ trợ {servers.length} cụm máy chủ
                   </p>
                 </div>
               </div>

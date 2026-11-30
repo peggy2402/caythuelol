@@ -2036,6 +2036,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       <EditAccountModal
         isOpen={isEditAccountModalOpen}
         onClose={() => setIsEditAccountModalOpen(false)}
+        game={order?.details?.game || order?.service_id?.game}
         form={editAccountForm}
         setForm={setEditAccountForm}
         onOpenServerModal={() => setIsServerModalOpen(true)}
@@ -2047,6 +2048,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       <ServerSelectModal
         isOpen={isServerModalOpen}
         onClose={() => setIsServerModalOpen(false)}
+        game={order?.details?.game || order?.service_id?.game}
         selectedServer={editAccountForm.server}
         onSelectServer={(code: string) => setEditAccountForm((prev) => ({ ...prev, server: code }))}
       />

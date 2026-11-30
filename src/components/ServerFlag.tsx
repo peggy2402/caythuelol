@@ -18,6 +18,7 @@ const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
 const FLAG_IMAGE_MAP: Record<string, { src: string; alt: string }> = {
   VN: { src: '/images/flags/vn.png', alt: 'Vietnam' },
   SEA: { src: '/images/flags/sea.png', alt: 'Southeast Asia' },
+  AP: { src: '/images/flags/sea.png', alt: 'Asia-Pacific' },
   NA: { src: '/images/flags/na.png', alt: 'North America' },
   US: { src: '/images/flags/na.png', alt: 'United States' },
   EUW: { src: '/images/flags/eu.png', alt: 'Europe West' },
@@ -32,6 +33,7 @@ const FLAG_IMAGE_MAP: Record<string, { src: string; alt: string }> = {
   OCE: { src: '/images/flags/oce.png', alt: 'Oceania' },
   LAN: { src: '/images/flags/lan.png', alt: 'Latin America North' },
   LAS: { src: '/images/flags/las.png', alt: 'Latin America South' },
+  LATAM: { src: '/images/flags/lan.png', alt: 'Latin America' },
   ME: { src: '/images/flags/me.png', alt: 'Middle East' },
   PBE: { src: '/images/flags/pbe.png', alt: 'Public Beta Environment' },
 };
