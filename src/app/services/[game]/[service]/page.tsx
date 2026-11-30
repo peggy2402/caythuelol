@@ -1164,7 +1164,7 @@ function ServiceBookingContent() {
       }
 
       setAccountCheckError('');
-      // Rank <= Cao Thủ: Tự động cập nhật Bậc Rank hiện tại
+      // Tự động cập nhật Bậc Rank hiện tại (hỗ trợ cả LMHT I-IV & Valorant 1-3, kể cả dạng gộp "PLATINUM 1")
       const romanToNum: Record<string, string> = {
         I: '1',
         II: '2',
@@ -1176,12 +1176,17 @@ function ServiceBookingContent() {
         '4': '4',
       };
 
+      const tierParts = String(rawTier || '').trim().split(/[\s_]+/).filter(Boolean);
+      const baseTier = (tierParts[0] || 'UNRANKED').toUpperCase();
+      const effectiveRawRank = String(rawRank || tierParts[1] || '').trim().toUpperCase();
+
       let stepId = '';
-      if (rawTier === 'MASTER') {
-        stepId = 'MASTER';
-      } else if (rawTier !== 'UNRANKED') {
-        const divNumber = romanToNum[rawRank] || '4';
-        stepId = `${rawTier}_${divNumber}`;
+      if (baseTier === 'MASTER' || baseTier === 'RADIANT') {
+        stepId = baseTier;
+      } else if (baseTier !== 'UNRANKED' && baseTier !== 'UNRATED') {
+        const defaultDiv = isValorant ? '1' : '4';
+        const divNumber = romanToNum[effectiveRawRank] || defaultDiv;
+        stepId = `${baseTier}_${divNumber}`;
       }
 
       const foundStep = activeRankSteps.find((s) => s.id === stepId);
@@ -1196,7 +1201,8 @@ function ServiceBookingContent() {
       }
 
       if (!isSilent) {
-        toast.success(`Đã nhận diện hàng chờ ${queueName}: ${fullName} (${cleanRankDisplay} - ${rawLp} LP)!`);
+        const unitLabel = isValorant ? 'RR' : 'LP';
+        toast.success(`Đã nhận diện hàng chờ ${queueName}: ${fullName} (${cleanRankDisplay} - ${rawLp} ${unitLabel})!`);
       }
     }
 
@@ -1309,8 +1315,9 @@ function ServiceBookingContent() {
           ? data.leagues.find((l: any) => l.queueType === targetQueue) || null
           : null;
 
-      const rawTier = (matchedLeague?.tier || 'UNRANKED').toUpperCase();
-      const rawRank = (matchedLeague?.rank || '').toUpperCase();
+      const rawTierParts = String(matchedLeague?.tier || 'UNRANKED').trim().split(/[\s_]+/).filter(Boolean);
+      const rawTier = (rawTierParts[0] || 'UNRANKED').toUpperCase();
+      const rawRank = String(matchedLeague?.rank || rawTierParts[1] || '').trim().toUpperCase();
       const rawLp = Number(matchedLeague?.leaguePoints ?? 0);
       const wins = Number(matchedLeague?.wins ?? 0);
       const losses = Number(matchedLeague?.losses ?? 0);
@@ -1318,7 +1325,11 @@ function ServiceBookingContent() {
       const isApex = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(rawTier);
       const cleanRankDisplay = isApex ? tierVi : `${tierVi}${rawRank ? ' ' + rawRank : ''}`;
       const fullName = data.gameName ? `${data.gameName}#${data.tagLine}` : nameToCheck;
-      const currentQueueTitle = queueType === 'FLEX' ? 'Linh Hoạt' : 'Đơn / Đôi';
+      const currentQueueTitle = isValorant
+        ? 'Competitive'
+        : queueType === 'FLEX'
+          ? 'Linh Hoạt'
+          : 'Đơn / Đôi';
 
       // Lưu thông tin tài khoản Riot đã xác thực
       setCheckedAccount({
@@ -1369,12 +1380,17 @@ function ServiceBookingContent() {
         ? 'RANKED_FLEX_SR'
         : 'RANKED_SOLO_5x5';
 
-    const currentQueueTitle = queueType === 'FLEX' ? 'Linh Hoạt' : 'Đơn / Đôi';
+    const currentQueueTitle = isValorant
+      ? 'Competitive'
+      : queueType === 'FLEX'
+        ? 'Linh Hoạt'
+        : 'Đơn / Đôi';
 
     if (Array.isArray(checkedAccount.allLeagues) && checkedAccount.allLeagues.length > 0) {
       const matchedLeague = checkedAccount.allLeagues.find((l: any) => l.queueType === targetQueue) || null;
-      const rawTier = (matchedLeague?.tier || 'UNRANKED').toUpperCase();
-      const rawRank = (matchedLeague?.rank || '').toUpperCase();
+      const rawTierParts = String(matchedLeague?.tier || 'UNRANKED').trim().split(/[\s_]+/).filter(Boolean);
+      const rawTier = (rawTierParts[0] || 'UNRANKED').toUpperCase();
+      const rawRank = String(matchedLeague?.rank || rawTierParts[1] || '').trim().toUpperCase();
       const rawLp = Number(matchedLeague?.leaguePoints ?? 0);
       const wins = Number(matchedLeague?.wins ?? 0);
       const losses = Number(matchedLeague?.losses ?? 0);
