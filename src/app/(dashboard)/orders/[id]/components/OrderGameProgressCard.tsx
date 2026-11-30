@@ -111,7 +111,8 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   order.details?.initial_rank ||
                   order.details?.current_rank ||
                   order.details?.segment_label ||
-                  (order.details?.is_point_boost ? 'Cao Thủ' : 'Khởi điểm')
+                  (order.details?.is_point_boost ? 'Cao Thủ' : 'Khởi điểm'),
+                  gameCode
                 )}
               </span>
               {(order.details?.desired_rank || order.details?.is_point_boost || order.snapshot?.targetState?.rankLabel) && (
@@ -119,9 +120,9 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   <span className="text-blue-400 font-bold text-lg">&rarr;</span>
                   <span className="text-xl sm:text-2xl font-black text-cyan-300">
                     {order.details?.desired_rank
-                      ? formatRankDisplayVi(order.details.desired_rank)
+                      ? formatRankDisplayVi(order.details.desired_rank, gameCode)
                       : order.snapshot?.targetState?.rankLabel
-                        ? formatRankDisplayVi(order.snapshot.targetState.rankLabel)
+                        ? formatRankDisplayVi(order.snapshot.targetState.rankLabel, gameCode)
                         : `${order.details?.segment_label || 'Cao Thủ'} (${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'})`
                     }
                   </span>
@@ -136,12 +137,12 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 {liveLeagueInfo
                   ? (['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(liveLeagueInfo.tier?.toUpperCase())
-                    ? `${formatRankDisplayVi(liveLeagueInfo.tier)} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`
-                    : `${formatRankDisplayVi(liveLeagueInfo.tier)} ${liveLeagueInfo.rank || ''} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`)
+                    ? `${formatRankDisplayVi(liveLeagueInfo.tier, gameCode)} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`
+                    : `${formatRankDisplayVi(liveLeagueInfo.tier, gameCode)} ${liveLeagueInfo.rank || ''} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`)
                   : order.details?.is_point_boost
                     ? `${order.details?.current_points ?? 0} / ${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'} (+${order.details?.gained_points ?? 0} ${order.details?.unit || 'LP'})`
                     : (order.details?.current_rank
-                      ? `${formatRankDisplayVi(order.details.current_rank)}${order.details?.current_lp !== undefined && order.details?.current_lp !== null ? ` (${order.details.current_lp} ${gameCode.includes('VAL') ? 'RR' : 'LP'})` : ''}`
+                      ? `${formatRankDisplayVi(order.details.current_rank, gameCode)}${order.details?.current_lp !== undefined && order.details?.current_lp !== null ? ` (${order.details.current_lp} ${gameCode.includes('VAL') ? 'RR' : 'LP'})` : ''}`
                       : 'Chưa cập nhật')
                 }
               </span>
@@ -274,7 +275,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   const isCompVal = l.queueType === 'COMPETITIVE';
                   const queueLabel = isCompVal ? 'Competitive' : (isSolo ? 'Đơn / Đôi' : 'Linh Hoạt');
                   const isApex = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(l.tier?.toUpperCase());
-                  const tierVi = formatRankDisplayVi(l.tier);
+                  const tierVi = formatRankDisplayVi(l.tier, gameCode);
                   const rankText = isApex ? tierVi : `${tierVi} ${l.rank || ''}`.trim();
                   const isSelected = liveLeagueInfo?.queueType === l.queueType;
                   const unit = isVal ? 'RR' : 'LP';

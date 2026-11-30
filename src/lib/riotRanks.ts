@@ -9,9 +9,12 @@ export const TIER_VI_MAP: Record<string, string> = {
   MASTER: 'Cao Thủ',
   GRANDMASTER: 'Đại Cao Thủ',
   CHALLENGER: 'Thách Đấu',
-  ASCENDANT: 'Tinh Anh',
+  ASCENDANT: 'Ascendant', // Chuẩn Valorant (tuyệt đối không để Tinh Anh của Liên Quân)
   IMMORTAL: 'Bất Tử',
-  RADIANT: 'Thần Thoại',
+  RADIANT: 'Radiant',     // Chuẩn Valorant
+  VETERAN: 'Tinh Anh',    // Chuẩn Liên Quân Mobile (AOV)
+  COMMANDER: 'Chiến Tướng',
+  CONQUEROR: 'Chiến Tướng',
   UNRANKED: 'Chưa xếp hạng',
   UNRATED: 'Chưa xếp hạng',
 };
@@ -21,9 +24,11 @@ export const getTierVi = (tier: string): string => {
   return TIER_VI_MAP[tier.toUpperCase()] || tier;
 };
 
-export const formatRankDisplayVi = (rankStr?: string): string => {
+export const formatRankDisplayVi = (rankStr?: string, gameCode?: string): string => {
   if (!rankStr) return 'Khởi điểm';
   let str = rankStr.trim();
+  const isVal = gameCode && (gameCode.toUpperCase().includes('VAL') || gameCode.toUpperCase().includes('VALORANT'));
+
   // Xóa số La Mã I ở các bậc đơn nhánh: Cao Thủ, Đại Cao Thủ, Thách Đấu, Radiant
   str = str.replace(/\b(MASTER|GRANDMASTER|CHALLENGER|RADIANT|Cao Thủ|Đại Cao Thủ|Thách Đấu|Thần Thoại)\s+I\b/gi, '$1');
 
@@ -41,7 +46,7 @@ export const formatRankDisplayVi = (rankStr?: string): string => {
   }
 
   // Dọn dẹp hoàn toàn hiện tượng lặp lại như "Cao Thủ (Cao Thủ)" -> "Cao Thủ"
-  str = str.replace(/(Cao Thủ|Đại Cao Thủ|Thách Đấu|Kim Cương|Bạch Kim|Lục Bảo|Vàng|Bạc|Đồng|Sắt|Thần Thoại|Bất Tử|Tinh Anh)\s*\(\1\)/gi, '$1');
+  str = str.replace(/(Cao Thủ|Đại Cao Thủ|Thách Đấu|Kim Cương|Bạch Kim|Lục Bảo|Vàng|Bạc|Đồng|Sắt|Thần Thoại|Bất Tử|Tinh Anh|Ascendant|Radiant)\s*\(\1\)/gi, '$1');
 
   return str;
 };

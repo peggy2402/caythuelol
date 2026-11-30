@@ -247,7 +247,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
   },
   ASCENDANT: {
-    name: 'Huyền Thoại (Asc)',
+    name: 'Ascendant',
     image: '/images/valorant/Ascendant_1_Rank.png',
     textColor: 'text-emerald-400',
     borderColor: 'border-emerald-900/40',
