@@ -40,6 +40,8 @@ export default function AdminSettingsPage() {
   const [bannerConfig, setBannerConfig] = useState({ imageUrl: '', link: '', active: false });
   // State cho Riot API Key
   const [riotApiKey, setRiotApiKey] = useState('');
+  // State cho Valorant HenrikDev API Key
+  const [valorantApiKey, setValorantApiKey] = useState('');
   // State cho tài khoản ngân hàng Admin
   const [adminBankInfo, setAdminBankInfo] = useState<{
     bankName: string;
@@ -78,9 +80,10 @@ export default function AdminSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const [res, resRiot] = await Promise.all([
+      const [res, resRiot, resValorant] = await Promise.all([
         fetch('/api/admin/settings'),
-        fetch('/api/admin/settings/riot')
+        fetch('/api/admin/settings/riot'),
+        fetch('/api/admin/settings/valorant')
       ]);
 
       if (res.ok) {
@@ -138,6 +141,11 @@ export default function AdminSettingsPage() {
         const dataRiot = await resRiot.json();
         if (dataRiot.apiKey) setRiotApiKey(dataRiot.apiKey);
       }
+
+      if (resValorant.ok) {
+        const dataValorant = await resValorant.json();
+        if (dataValorant.apiKey) setValorantApiKey(dataValorant.apiKey);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Lỗi tải cài đặt');
@@ -183,6 +191,11 @@ export default function AdminSettingsPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ apiKey: riotApiKey })
+        }),
+        fetch('/api/admin/settings/valorant', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ apiKey: valorantApiKey })
         })
       ]);
       toast.success('Đã lưu tất cả cài đặt');
@@ -581,8 +594,8 @@ export default function AdminSettingsPage() {
                     <Key className="w-6 h-6" />
                 </div>
                 <div>
-                    <h3 className="text-lg font-bold text-white">Riot API Key</h3>
-                    <p className="text-sm text-zinc-400">Kết nối Riot Games API.</p>
+                    <h3 className="text-lg font-bold text-white">Riot API Key (LOL / TFT)</h3>
+                    <p className="text-sm text-zinc-400">Kết nối Riot Games Developer API.</p>
                 </div>
             </div>
 
@@ -597,7 +610,36 @@ export default function AdminSettingsPage() {
                         placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                     />
                     <p className="text-[10px] text-zinc-500 mt-2">
-                        Key development hết hạn sau 24h. Dùng để lấy thông tin trận đấu.
+                        Key development hết hạn sau 24h. Dùng để lấy thông tin rank và trận đấu LMHT / ĐTCL.
+                    </p>
+                </div>
+            </div>
+          </div>
+
+          {/* Valorant API Key (HenrikDev) */}
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 transition-colors">
+            <div className="flex items-center gap-3 mb-6">
+                <div className="p-3 bg-rose-500/10 rounded-xl text-rose-500 border border-rose-500/20">
+                    <Key className="w-6 h-6" />
+                </div>
+                <div>
+                    <h3 className="text-lg font-bold text-white">Valorant API Key (HenrikDev)</h3>
+                    <p className="text-sm text-zinc-400">Kết nối API tra cứu Rank &amp; Lịch sử đấu Valorant.</p>
+                </div>
+            </div>
+
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-xs text-zinc-500 mb-1">HenrikDev API Key (HDEV-...)</label>
+                    <input 
+                        type="text" 
+                        value={valorantApiKey}
+                        onChange={(e) => setValorantApiKey(e.target.value)}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-rose-500 outline-none font-mono"
+                        placeholder="HDEV-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    />
+                    <p className="text-[10px] text-zinc-500 mt-2">
+                        Đăng ký API Key tại <a href="https://henrikdev.xyz" target="_blank" rel="noreferrer" className="text-rose-400 hover:underline">henrikdev.xyz</a> để hệ thống tự động nhận diện Rank Valorant.
                     </p>
                 </div>
             </div>

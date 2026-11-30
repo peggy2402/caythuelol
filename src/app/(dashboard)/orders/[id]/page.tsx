@@ -1236,8 +1236,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   // Hàm check Rank và Lưu (Dùng chung cho cả nút Check & Lưu của Booster và nút Refresh)
   const handleCheckAndSaveRank = async () => {
-    // Ưu tiên lấy từ input state (nếu booster đang nhập), nếu không thì lấy từ order details
-    const nameToCheck = (ingameName && ingameName.trim()) || order.details?.ingame_name || order.details?.account_username;
+    // Nếu đơn hàng đã có ingame_name (do khách khai báo từ đầu), KHÓA CHẶT tên này, Booster không thể can thiệp
+    const lockedIngame = order.details?.ingame_name;
+    const nameToCheck = lockedIngame || (ingameName && ingameName.trim()) || order.details?.account_username;
 
     if (!nameToCheck) return toast.error('Vui lòng nhập tên Ingame');
 
@@ -1250,6 +1251,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     // ĐỐI VỚI GAME NON-RIOT (NHƯ LIÊN QUÂN AOV, CS2, PUBG, TRUY KÍCH...):
     // Không có Riot API, chỉ lưu tên nhân vật/ingame trực tiếp vào đơn hàng
     if (!isRiot) {
+      if (lockedIngame) {
+        return toast.info('Tên nhân vật đã được cố định với đơn hàng');
+      }
       setIsCheckingRank(true);
       try {
         const updateBody = { ingame_name: nameToCheck.trim() };
@@ -1336,8 +1340,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         // Tự động lưu vào DB luôn
         // ĐỐI VỚI ĐƠN PHÂN HẠNG: Không tự động đè current_rank (vì current_rank là Rank Tạm Tính sau từng trận phân hạng)
         const updateBody: any = {
-          ingame_name: formattedName,
+          ingame_name: lockedIngame || formattedName,
         };
+
+        // Bảo toàn mốc khởi điểm ban đầu của đơn hàng
+        if (!order.details?.start_rank && (order.snapshot?.initialState?.rankLabel || order.details?.current_rank)) {
+          updateBody.start_rank = order.snapshot?.initialState?.rankLabel || order.details?.current_rank;
+        }
 
         if (!isPlacements) {
           updateBody.current_rank = formattedRank;

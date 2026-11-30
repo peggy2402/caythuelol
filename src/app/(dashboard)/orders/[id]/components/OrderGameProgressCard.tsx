@@ -101,40 +101,50 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           </div>
         ) : (
           <div>
-            <span className="text-xs text-zinc-500 block mb-1">Tiến độ rank mục tiêu:</span>
+            <span className="text-xs text-zinc-500 block mb-1">Mục tiêu cày rank:</span>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl sm:text-2xl font-black text-white">
                 {formatRankDisplayVi(
-                  liveLeagueInfo
-                    ? (['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(liveLeagueInfo.tier?.toUpperCase())
-                      ? liveLeagueInfo.tier
-                      : `${liveLeagueInfo.tier} ${liveLeagueInfo.rank || ''}`.trim())
-                    : (order.details?.current_rank || order.details?.segment_label || (order.details?.is_point_boost ? 'Cao Thủ' : 'Khởi điểm'))
+                  order.snapshot?.initialState?.rankLabel ||
+                  order.snapshot?.initialState?.rankId ||
+                  order.details?.start_rank ||
+                  order.details?.initial_rank ||
+                  order.details?.current_rank ||
+                  order.details?.segment_label ||
+                  (order.details?.is_point_boost ? 'Cao Thủ' : 'Khởi điểm')
                 )}
               </span>
-              {(order.details?.desired_rank || order.details?.is_point_boost) && (
+              {(order.details?.desired_rank || order.details?.is_point_boost || order.snapshot?.targetState?.rankLabel) && (
                 <>
                   <span className="text-blue-400 font-bold text-lg">&rarr;</span>
                   <span className="text-xl sm:text-2xl font-black text-cyan-300">
                     {order.details?.desired_rank
                       ? formatRankDisplayVi(order.details.desired_rank)
-                      : `${order.details?.segment_label || 'Cao Thủ'} (${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'})`
+                      : order.snapshot?.targetState?.rankLabel
+                        ? formatRankDisplayVi(order.snapshot.targetState.rankLabel)
+                        : `${order.details?.segment_label || 'Cao Thủ'} (${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'})`
                     }
                   </span>
                 </>
               )}
             </div>
-            <div className="text-xs text-blue-400 font-bold mt-1">
-              {liveLeagueInfo
-                ? `${liveLeagueInfo.leaguePoints ?? 0} LP`
-                : order.details?.is_point_boost
-                  ? `${order.details?.current_points ?? 0} / ${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'} (+${order.details?.gained_points ?? 0} ${order.details?.unit || 'LP'})`
-                  : (order.details?.current_lp !== undefined && order.details?.current_lp !== null)
-                    ? `${order.details.current_lp} LP`
-                    : order.details?.steps_count
-                      ? `${order.details.steps_count} Bậc Rank`
-                      : ''
-              }
+
+            {/* Tiến độ thực tế hiện tại */}
+            <div className="flex items-center gap-2 mt-2 flex-wrap text-xs">
+              <span className="text-zinc-400">Tiến độ thực tế:</span>
+              <span className="font-bold text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {liveLeagueInfo
+                  ? (['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(liveLeagueInfo.tier?.toUpperCase())
+                    ? `${formatRankDisplayVi(liveLeagueInfo.tier)} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`
+                    : `${formatRankDisplayVi(liveLeagueInfo.tier)} ${liveLeagueInfo.rank || ''} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`)
+                  : order.details?.is_point_boost
+                    ? `${order.details?.current_points ?? 0} / ${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'} (+${order.details?.gained_points ?? 0} ${order.details?.unit || 'LP'})`
+                    : (order.details?.current_rank
+                      ? `${formatRankDisplayVi(order.details.current_rank)}${order.details?.current_lp !== undefined && order.details?.current_lp !== null ? ` (${order.details.current_lp} ${gameCode.includes('VAL') ? 'RR' : 'LP'})` : ''}`
+                      : 'Chưa cập nhật')
+                }
+              </span>
             </div>
           </div>
         )}
@@ -153,53 +163,101 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
         <div className="pt-3 border-t border-zinc-800">
           {isRiotGame ? (
             <>
-              <label className="text-xs font-bold text-zinc-500 uppercase mb-2 block">
-                Cập nhật Ingame &amp; Check Rank (Riot API)
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={ingameName}
-                  onChange={(e) => setIngameName(e.target.value)}
-                  className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
-                  placeholder="Tên Ingame#Tag..."
-                />
-                <button
-                  onClick={handleCheckAndSaveRank}
-                  disabled={isCheckingRank}
-                  className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap w-full sm:w-auto"
-                >
-                  {isCheckingRank ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Kiểm tra'}
-                </button>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold text-zinc-400 uppercase block">
+                  Cập nhật &amp; Đồng bộ tiến độ Rank
+                </label>
+                {order.details?.ingame_name && (
+                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                    <span>🔒</span> Đã khóa Ingame của khách
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] text-zinc-500 mt-2">
-                * Nhập tên ingame chính xác để hệ thống tự động lấy Rank và {gameCode.includes('VAL') ? 'RR' : 'LP'} từ {gameCode.includes('VAL') ? 'Valorant' : 'Riot Games'}.
-              </p>
+
+              {order.details?.ingame_name ? (
+                <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-zinc-400">Tài khoản:</span>
+                    <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
+                      <span>🎮</span>
+                      {order.details.ingame_name}
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleCheckAndSaveRank}
+                    disabled={isCheckingRank}
+                    className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-md shadow-blue-600/20 whitespace-nowrap"
+                  >
+                    {isCheckingRank ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    <span>Đồng bộ tiến độ Rank</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={ingameName}
+                      onChange={(e) => setIngameName(e.target.value)}
+                      className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
+                      placeholder="Tên Ingame#Tag..."
+                    />
+                    <button
+                      onClick={handleCheckAndSaveRank}
+                      disabled={isCheckingRank}
+                      className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap w-full sm:w-auto"
+                    >
+                      {isCheckingRank ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Xác nhận Ingame'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-zinc-500 mt-2">
+                    * Nhập tên ingame chính xác của tài khoản để đồng bộ. Sau khi lưu, Ingame sẽ được cố định với đơn hàng để bảo vệ dữ liệu khách.
+                  </p>
+                </>
+              )}
             </>
           ) : (
             <>
-              <label className="text-xs font-bold text-zinc-500 uppercase mb-2 block">
-                Tên nhân vật / Ingame trong tài khoản ({gameCode || 'Game'})
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={ingameName}
-                  onChange={(e) => setIngameName(e.target.value)}
-                  className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500 outline-none"
-                  placeholder="Nhập tên nhân vật trong game..."
-                />
-                <button
-                  onClick={handleCheckAndSaveRank}
-                  disabled={isCheckingRank}
-                  className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap w-full sm:w-auto border border-zinc-700"
-                >
-                  {isCheckingRank ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu Tên Ingame'}
-                </button>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold text-zinc-400 uppercase block">
+                  Tên nhân vật / Ingame trong tài khoản ({gameCode || 'Game'})
+                </label>
+                {order.details?.ingame_name && (
+                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                    <span>🔒</span> Đã cố định
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] text-zinc-500 mt-2">
-                * Tựa game này không có Riot API tự động. Booster đăng nhập tài khoản khách hàng để cày và cập nhật tiến độ theo số Sao / Trận thắng.
-              </p>
+              {order.details?.ingame_name ? (
+                <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex items-center gap-2">
+                  <span className="text-xs text-zinc-400">Tên nhân vật:</span>
+                  <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80">
+                    {order.details.ingame_name}
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={ingameName}
+                      onChange={(e) => setIngameName(e.target.value)}
+                      className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500 outline-none"
+                      placeholder="Nhập tên nhân vật trong game..."
+                    />
+                    <button
+                      onClick={handleCheckAndSaveRank}
+                      disabled={isCheckingRank}
+                      className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 whitespace-nowrap w-full sm:w-auto border border-zinc-700"
+                    >
+                      {isCheckingRank ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu Tên Ingame'}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-zinc-500 mt-2">
+                    * Booster đăng nhập tài khoản khách hàng để cày và cập nhật tiến độ theo số Sao / Trận thắng.
+                  </p>
+                </>
+              )}
             </>
           )}
 

@@ -1394,9 +1394,23 @@ export class OrdersService {
     }
 
     const currentDetails = order.details || {};
+
+    // BẢO VỆ TÊN INGAME: Nếu là Booster và đơn đã có Ingame, Booster KHÔNG ĐƯỢC PHÉP đổi sang account khác
+    if (isBooster && !isAdmin && !isCustomer) {
+      const existingIngame = (currentDetails.ingame_name || '').trim().toLowerCase();
+      const newIngame = (updateData.ingame_name || '').trim().toLowerCase();
+      if (existingIngame && newIngame && existingIngame !== newIngame) {
+        throw new ForbiddenException('Booster không được phép thay đổi tên Ingame đã đăng ký của khách hàng');
+      }
+    }
+
+    // Bảo toàn mốc khởi điểm ban đầu
+    const preservedStartRank = currentDetails.start_rank || order.snapshot?.initialState?.rankLabel || currentDetails.current_rank;
+
     order.details = {
       ...currentDetails,
       ...updateData,
+      ...(preservedStartRank ? { start_rank: preservedStartRank } : {}),
     };
     order.markModified('details');
 
