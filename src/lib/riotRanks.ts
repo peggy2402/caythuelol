@@ -43,27 +43,53 @@ export const VALORANT_EN_MAP: Record<string, string> = {
 export const formatRankDisplayVi = (rankStr?: string, gameCode?: string): string => {
   if (!rankStr) return 'Khởi điểm';
   let str = rankStr.trim();
-  const isVal = gameCode && (gameCode.toUpperCase().includes('VAL') || gameCode.toUpperCase().includes('VALORANT'));
+
+  // Tự động nhận diện Valorant nếu gameCode chứa VAL hoặc rankStr chứa các bậc/thuật ngữ độc quyền của Valorant
+  const isVal = Boolean(
+    (gameCode && (gameCode.toUpperCase().includes('VAL') || gameCode.toUpperCase().includes('VALORANT'))) ||
+    /\b(Ascendant|Radiant|Immortal)\b/i.test(str) ||
+    /\bRR\b/i.test(str)
+  );
 
   // ĐỐI VỚI TỰA GAME VALORANT: Chuẩn hóa 100% sang tiếng Anh game thủ quen dùng (Diamond 3, Ascendant 1...)
   if (isVal) {
-    // Xóa tiền tố/hậu tố thừa
-    str = str.replace(/\b(Ascendant|Radiant|Immortal|Diamond|Platinum|Gold|Silver|Bronze|Iron)\s+I\b/gi, (match, tier) => {
-      // Ascendant 1, 2, 3 thì giữ số
-      return match;
-    });
+    // 1. Loại bỏ các nhãn chú thích cũ trong ngoặc đơn như (Dia), (Plat), (Bronze), (Gold), (Silver), (Iron), (Immortal), (Diamond)...
+    str = str.replace(/\s*\((?:Dia|Plat|Gold|Silver|Bronze|Iron|Immortal|Diamond|Platinum)\)/gi, '');
 
-    for (const [vi, en] of Object.entries(VALORANT_EN_MAP)) {
-      const reg = new RegExp(`\\b${vi}\\b`, 'gi');
-      if (reg.test(str)) {
-        str = str.replace(reg, en);
-      }
+    // 2. Chuyển đổi toàn bộ tên bậc tiếng Việt sang chuẩn tiếng Anh chính thức của Valorant
+    const VAL_TRANSLATE = [
+      { pattern: /Kim\s*Cương/gi, en: 'Diamond' },
+      { pattern: /Bạch\s*Kim/gi, en: 'Platinum' },
+      { pattern: /Vàng/gi, en: 'Gold' },
+      { pattern: /Bạc/gi, en: 'Silver' },
+      { pattern: /Đồng/gi, en: 'Bronze' },
+      { pattern: /Sắt/gi, en: 'Iron' },
+      { pattern: /Bất\s*Tử/gi, en: 'Immortal' },
+      { pattern: /(?:Xuất\s*Sắc|Huyền\s*Thoại|Tinh\s*Anh)/gi, en: 'Ascendant' },
+      { pattern: /(?:Rạng\s*Ngời|Thần\s*Thoại)/gi, en: 'Radiant' },
+      { pattern: /Chưa\s*xếp\s*hạng/gi, en: 'Unrated' },
+    ];
+
+    for (const { pattern, en } of VAL_TRANSLATE) {
+      str = str.replace(pattern, en);
     }
 
-    // Viết hoa chữ cái đầu (VD: diamond 3 -> Diamond 3)
-    str = str.replace(/\b(iron|bronze|silver|gold|platinum|diamond|ascendant|immortal|radiant)\b/gi, (match) => {
+    // 3. Chuẩn hóa số đoàn: Valorant chỉ dùng số Ả Rập 1, 2, 3 thay vì La Mã IV, III, II, I
+    str = str.replace(/\bIV\b/g, '3');
+    str = str.replace(/\bIII\b/g, '3');
+    str = str.replace(/\bII\b/g, '2');
+    str = str.replace(/\bI\b/g, '1');
+
+    // 4. Chuẩn hóa ID dạng DIAMOND_3 -> Diamond 3
+    str = str.replace(/^([A-Za-z]+)_(\d)$/, '$1 $2');
+
+    // 5. Viết hoa chữ cái đầu cho các bậc
+    str = str.replace(/\b(iron|bronze|silver|gold|platinum|diamond|ascendant|immortal|radiant|unrated)\b/gi, (match) => {
       return match.charAt(0).toUpperCase() + match.slice(1).toLowerCase();
     });
+
+    // 6. Dọn dẹp khoảng trắng kép
+    str = str.replace(/\s+/g, ' ').trim();
 
     return str;
   }

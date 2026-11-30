@@ -12,6 +12,7 @@ import {
   Plus,
   ExternalLink,
 } from 'lucide-react';
+import { getValorantTrackerUrl, getLolOpggUrl } from './orderHelpers';
 
 interface OrderMatchHistoryListProps {
   order: any;
@@ -68,7 +69,7 @@ export default function OrderMatchHistoryList({
           </div>
           {isValorant ? (
             <a
-              href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+              href={getValorantTrackerUrl(order.details.ingame_name)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"
@@ -79,7 +80,7 @@ export default function OrderMatchHistoryList({
             </a>
           ) : (
             <a
-              href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+              href={getLolOpggUrl(order.details.ingame_name)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap self-start sm:self-auto cursor-pointer"

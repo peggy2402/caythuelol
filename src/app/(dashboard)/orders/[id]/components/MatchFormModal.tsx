@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink } from 'lucide-react';
+import { getValorantTrackerUrl } from './orderHelpers';
 
 interface MatchFormModalProps {
   isOpen: boolean;
@@ -150,7 +151,7 @@ export default function MatchFormModal({
                 <div className="pt-1.5 border-t border-zinc-800/60 flex items-center justify-between text-[11px]">
                   <span className="text-zinc-500">Xem trực tiếp từ Tracker.gg:</span>
                   <a
-                    href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                    href={getValorantTrackerUrl(order.details.ingame_name)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-rose-400 hover:underline flex items-center gap-1 font-semibold"

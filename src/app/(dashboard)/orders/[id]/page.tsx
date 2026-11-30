@@ -1195,8 +1195,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   // Áp dụng và lưu bậc Rank được chọn từ danh sách Leagues của Riot
   const applySelectedLeague = async (league: any, playerTag?: string) => {
     if (!order?._id) return;
+    const orderGame = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || 'LOL').toUpperCase();
     const isApexTier = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(league.tier?.toUpperCase());
-    const tierVi = formatRankDisplayVi(league.tier);
+    const tierVi = formatRankDisplayVi(league.tier, orderGame);
     const formattedRank = isApexTier ? tierVi : `${tierVi}${league.rank ? ' ' + league.rank : ''}`;
     const nameToSave = playerTag || (ingameName && ingameName.trim()) || order.details?.ingame_name || order.details?.account_username;
 
@@ -1331,7 +1332,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         setLiveLeagueInfo(league);
 
         const isApexTier = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(league.tier?.toUpperCase());
-        const tierVi = formatRankDisplayVi(league.tier);
+        const tierVi = formatRankDisplayVi(league.tier, orderGame);
         const formattedRank = isApexTier ? tierVi : `${tierVi}${league.rank ? ' ' + league.rank : ''}`;
         const formattedName = data.gameName ? `${data.gameName}#${data.tagLine}` : nameToCheck;
         const rankUnit = isValorant ? 'RR' : 'LP';

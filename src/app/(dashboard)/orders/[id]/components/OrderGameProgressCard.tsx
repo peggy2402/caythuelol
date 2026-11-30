@@ -3,7 +3,7 @@
 import React from 'react';
 import { Trophy, RefreshCw, Loader2, ExternalLink } from 'lucide-react';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
-import { getGameMeta, formatServiceName } from './orderHelpers';
+import { getGameMeta, formatServiceName, getValorantTrackerUrl, getLolOpggUrl, getOrderGameCode } from './orderHelpers';
 
 const getRankBadgeImage = (tier: string, gameCode: string) => {
   const g = (gameCode || 'LOL').toUpperCase();
@@ -46,7 +46,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   availableLeagues,
   applySelectedLeague,
 }) => {
-  const gameCode = (order.snapshot?.gameCode || order.details?.game || 'LOL').toUpperCase();
+  const gameCode = getOrderGameCode(order);
   const isRiotGame = ['LOL', 'LEAGUE_OF_LEGENDS', 'VALORANT', 'VAL', 'TFT'].some((code) =>
     gameCode.includes(code)
   );
@@ -216,7 +216,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       {isRiotGame && (
                         (gameCode.includes('VAL')) ? (
                           <a
-                            href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                            href={getValorantTrackerUrl(order.details.ingame_name)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
@@ -227,7 +227,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                           </a>
                         ) : (
                           <a
-                            href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+                            href={getLolOpggUrl(order.details.ingame_name)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
@@ -377,7 +377,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           {order.details?.ingame_name && isRiotGame && (
             (gameCode.includes('VAL')) ? (
               <a
-                href={`https://tracker.gg/valorant/profile/riot/${encodeURIComponent(order.details.ingame_name.replace('#', '%23'))}/overview`}
+                href={getValorantTrackerUrl(order.details.ingame_name)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline font-semibold"
@@ -387,7 +387,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
               </a>
             ) : (
               <a
-                href={`https://www.op.gg/summoners/vn/${encodeURIComponent(order.details.ingame_name.replace('#', '-'))}`}
+                href={getLolOpggUrl(order.details.ingame_name)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline font-semibold"

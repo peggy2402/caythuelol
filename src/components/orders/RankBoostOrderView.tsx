@@ -54,9 +54,21 @@ const getRankImage = (rankName: string, gameCode: string = 'LOL') => {
 export default function RankBoostOrderView({ order }: RankBoostOrderViewProps) {
     const { details, match_history } = order;
     const { current_rank, desired_rank, current_lp } = details || {};
-    const gameCode = (order?.game || order?.gameCode || details?.game || order?.snapshot?.gameCode || 'LOL').toUpperCase();
-    const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(gameCode);
-    const isValorant = gameCode === 'VALORANT' || gameCode === 'VAL';
+    const rawGameCode = (
+        order?.game ||
+        order?.gameCode ||
+        details?.game ||
+        details?.gameCode ||
+        order?.snapshot?.gameCode ||
+        'LOL'
+    ).toUpperCase();
+    const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(rawGameCode);
+    const isValorant =
+        rawGameCode.includes('VAL') ||
+        /\b(Ascendant|Radiant|Immortal)\b/i.test(String(desired_rank || '')) ||
+        /\b(Ascendant|Radiant|Immortal)\b/i.test(String(current_rank || '')) ||
+        /\bRR\b/i.test(String(details?.unit || ''));
+    const gameCode = isValorant ? 'VALORANT' : rawGameCode;
 
     // Tính toán thống kê từ lịch sử đấu
     const stats = useMemo(() => {

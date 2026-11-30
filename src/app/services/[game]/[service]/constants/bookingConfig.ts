@@ -187,7 +187,7 @@ export const VALORANT_TIER_CONFIG: Record<
   }
 > = {
   IRON: {
-    name: 'Sắt (Iron)',
+    name: 'Iron',
     image: '/images/valorant/Iron_1_Rank.png',
     textColor: 'text-zinc-300',
     borderColor: 'border-zinc-800',
@@ -197,7 +197,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-zinc-800 text-zinc-300 border-zinc-700',
   },
   BRONZE: {
-    name: 'Đồng (Bronze)',
+    name: 'Bronze',
     image: '/images/valorant/Bronze_1_Rank.png',
     textColor: 'text-amber-500',
     borderColor: 'border-amber-900/40',
@@ -207,7 +207,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-amber-900/30 text-amber-400 border-amber-800/40',
   },
   SILVER: {
-    name: 'Bạc (Silver)',
+    name: 'Silver',
     image: '/images/valorant/Silver_1_Rank.png',
     textColor: 'text-slate-300',
     borderColor: 'border-slate-800',
@@ -217,7 +217,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-slate-800/50 text-slate-300 border-slate-700',
   },
   GOLD: {
-    name: 'Vàng (Gold)',
+    name: 'Gold',
     image: '/images/valorant/Gold_1_Rank.png',
     textColor: 'text-yellow-400',
     borderColor: 'border-yellow-900/40',
@@ -227,7 +227,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',
   },
   PLATINUM: {
-    name: 'Bạch Kim (Plat)',
+    name: 'Platinum',
     image: '/images/valorant/Platinum_1_Rank.png',
     textColor: 'text-cyan-300',
     borderColor: 'border-cyan-900/40',
@@ -237,7 +237,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
   },
   DIAMOND: {
-    name: 'Kim Cương (Dia)',
+    name: 'Diamond',
     image: '/images/valorant/Diamond_1_Rank.png',
     textColor: 'text-purple-300',
     borderColor: 'border-purple-900/40',
@@ -257,7 +257,7 @@ export const VALORANT_TIER_CONFIG: Record<
     badgeBg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
   },
   IMMORTAL: {
-    name: 'Bất Tử (Immortal)',
+    name: 'Immortal',
     image: '/images/valorant/Immortal_1_Rank.png',
     textColor: 'text-rose-400',
     borderColor: 'border-rose-900/40',

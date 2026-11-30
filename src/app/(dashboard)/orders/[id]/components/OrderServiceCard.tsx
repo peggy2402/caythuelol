@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Trophy, Clock, Pencil, Sparkles, Shuffle } from 'lucide-react';
 import { getLaneMeta } from '@/lib/lanes';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
-import { formatServiceName } from './orderHelpers';
+import { formatServiceName, getOrderGameCode } from './orderHelpers';
 import EditOptionsModal from './EditOptionsModal';
 import NetWinsOrderView from '@/components/orders/NetWinsOrderView';
 import RankBoostOrderView from '@/components/orders/RankBoostOrderView';
@@ -57,21 +57,10 @@ export default function OrderServiceCard({
   onUpdateVodLink,
   isUpdatingVod,
 }: OrderServiceCardProps) {
-  const isValorant = String(
-    order?.snapshot?.gameCode || order?.details?.game || (order as any)?.game || ''
-  )
-    .toUpperCase()
-    .includes('VAL');
+  const gameCode = getOrderGameCode(order);
+  const isValorant = gameCode.includes('VAL');
   const router = useRouter();
   const [isEditOptionsOpen, setIsEditOptionsOpen] = useState(false);
-
-  const gameCode = (
-    order.game ||
-    order.snapshot?.gameCode ||
-    order.details?.game ||
-    order.service_data?.game ||
-    'LOL'
-  ).toUpperCase();
 
   // Trích xuất các tùy chọn addons
   const activeOptions = Object.entries(
@@ -226,7 +215,7 @@ export default function OrderServiceCard({
                       5;
                     const prevRank =
                       order.details?.previous_rank_label ||
-                      formatRankDisplayVi(order.details?.previous_season_rank || order.details?.prev_rank) ||
+                      formatRankDisplayVi(order.details?.previous_season_rank || order.details?.prev_rank, gameCode) ||
                       'Chưa có';
                     return `Cày ${count} trận (${queue} • Mùa trước: ${prevRank})`;
                   }
@@ -239,10 +228,10 @@ export default function OrderServiceCard({
                     const unit = order.details?.unit || 'LP';
                     const segmentLabel =
                       order.details?.segment_label ||
-                      (order.details?.segment ? formatRankDisplayVi(order.details.segment) : null);
+                      (order.details?.segment ? formatRankDisplayVi(order.details.segment, gameCode) : null);
                     const rankLabel =
                       segmentLabel ||
-                      formatRankDisplayVi(order.details?.current_rank || order.details?.rank) ||
+                      formatRankDisplayVi(order.details?.current_rank || order.details?.rank, gameCode) ||
                       'Khởi điểm';
 
                     if (order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank) {
@@ -280,10 +269,10 @@ export default function OrderServiceCard({
                   }
                   // Default (Rank Boost, Leveling, Promotion)
                   const curr = order.details.current_rank
-                    ? formatRankDisplayVi(order.details.current_rank)
+                    ? formatRankDisplayVi(order.details.current_rank, gameCode)
                     : order.details.current_level;
                   const des = order.details.desired_rank
-                    ? formatRankDisplayVi(order.details.desired_rank)
+                    ? formatRankDisplayVi(order.details.desired_rank, gameCode)
                     : order.details.desired_level;
                   return `${curr} ➜ ${des}`;
                 })()
