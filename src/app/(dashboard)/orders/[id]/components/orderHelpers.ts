@@ -86,6 +86,97 @@ export function formatServiceName(serviceType?: string, details?: any) {
 }
 
 /**
+ * Lấy đúng đường dẫn ảnh Rank của Valorant theo Bậc và Đoàn (1, 2, 3)
+ * Hỗ trợ mọi định dạng: "Diamond 3", "Diamond_3", "Kim Cương 3", "DIAMOND III", { tier: 'DIAMOND', rank: '3' }
+ */
+export function getValorantRankBadgeImage(input: any, explicitDiv?: string | number): string {
+  if (!input) return '/images/valorant/Iron_1_Rank.png';
+
+  let rawStr = '';
+  let divCandidate = explicitDiv !== undefined && explicitDiv !== null ? String(explicitDiv).trim() : '';
+
+  if (typeof input === 'object') {
+    rawStr = String(input.tier || input.rankLabel || input.rank || '');
+    if (!divCandidate) {
+      divCandidate = String(input.rank || input.division || '');
+    }
+  } else {
+    rawStr = String(input).trim();
+  }
+
+  const strLower = rawStr.toLowerCase();
+
+  // 1. Radiant (Bậc tối cao, không có số đoàn)
+  if (
+    strLower.includes('radiant') ||
+    strLower.includes('rạng ngời') ||
+    strLower.includes('thần thoại')
+  ) {
+    return '/images/valorant/Radiant_Rank.png';
+  }
+
+  // 2. Xác định Tier
+  let capTier = 'Iron';
+  if (strLower.includes('immortal') || strLower.includes('bất tử')) capTier = 'Immortal';
+  else if (
+    strLower.includes('ascendant') ||
+    strLower.includes('xuất sắc') ||
+    strLower.includes('huyền thoại') ||
+    strLower.includes('tinh anh')
+  )
+    capTier = 'Ascendant';
+  else if (strLower.includes('diamond') || strLower.includes('kim cương')) capTier = 'Diamond';
+  else if (strLower.includes('platinum') || strLower.includes('bạch kim')) capTier = 'Platinum';
+  else if (strLower.includes('gold') || strLower.includes('vàng')) capTier = 'Gold';
+  else if (strLower.includes('silver') || strLower.includes('bạc')) capTier = 'Silver';
+  else if (strLower.includes('bronze') || strLower.includes('đồng')) capTier = 'Bronze';
+  else if (strLower.includes('iron') || strLower.includes('sắt')) capTier = 'Iron';
+
+  // 3. Xác định Division (1, 2, 3)
+  let divNum = '1';
+  const romanMap: Record<string, string> = {
+    III: '3',
+    II: '2',
+    I: '1',
+    '3': '3',
+    '2': '2',
+    '1': '1',
+  };
+
+  if (divCandidate && romanMap[divCandidate.toUpperCase()]) {
+    divNum = romanMap[divCandidate.toUpperCase()];
+  } else {
+    // Trích xuất số đoàn từ chuỗi (VD: "Diamond 3", "Diamond_3", "Kim Cương III", "Ascendant 1")
+    const match =
+      rawStr.match(/(?:_|#|\s)+(III|II|I|[1-3])\b/i) ||
+      rawStr.match(/\b([1-3])\b/);
+    if (match) {
+      const found = match[1].toUpperCase();
+      divNum = romanMap[found] || found;
+    }
+  }
+
+  if (!['1', '2', '3'].includes(divNum)) {
+    divNum = '1';
+  }
+
+  return `/images/valorant/${capTier}_${divNum}_Rank.png`;
+}
+
+/**
+ * Lấy huy hiệu Rank tổng quát cho mọi tựa game (Valorant, LOL, ...)
+ */
+export function getRankBadgeImage(input: any, gameCode?: string, explicitDiv?: string | number): string {
+  const g = (gameCode || 'LOL').toUpperCase();
+  if (g.includes('VAL')) {
+    return getValorantRankBadgeImage(input, explicitDiv);
+  }
+  const rawTier = typeof input === 'object' ? input.tier || input.rankLabel : input;
+  const key = String(rawTier || 'iron').toLowerCase().split(/[\s_]+/)[0];
+  return `/images/ranks/${key || 'iron'}.png`;
+}
+
+/**
  * Kiểm tra xem đơn hàng có thuộc các tựa game có API tra cứu/xác thực Rank tự động (Riot Games: LOL, Valorant, TFT...) hay không.
  * Với các tựa game này:
  * - Khách hàng bắt buộc phải kiểm tra thông tin Riot API (Ingame + Tagline) khi đặt đơn.

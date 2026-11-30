@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Trophy, Shield, Sparkles, Flame, Award, Zap } from 'lucide-react';
 import { GAMES_CATALOG } from '@/lib/games';
 import { getAovRankImageByInput } from '@/lib/aov';
+import { getValorantRankBadgeImage } from '@/app/(dashboard)/orders/[id]/components/orderHelpers';
 
 interface BoosterGameItem {
   gameCode: string;
@@ -30,15 +31,7 @@ function getGameRankIcon(gameCode: string, rankName: string, isHighest: boolean 
 
   // 1. VALORANT
   if (g === 'VALORANT' || g === 'VAL') {
-    if (r.includes('radiant')) return '/images/valorant/Radiant_Rank.png';
-    if (r.includes('immortal 3') || r.includes('immortal_3')) return '/images/valorant/Immortal_3_Rank.png';
-    if (r.includes('immortal 2') || r.includes('immortal_2')) return '/images/valorant/Immortal_2_Rank.png';
-    if (r.includes('immortal 1') || r.includes('immortal')) return '/images/valorant/Immortal_1_Rank.png';
-    if (r.includes('ascendant')) return '/images/valorant/Ascendant_3_Rank.png';
-    if (r.includes('diamond')) return '/images/valorant/Diamond_3_Rank.png';
-    if (r.includes('platinum')) return '/images/valorant/Platinum_3_Rank.png';
-    if (r.includes('gold')) return '/images/valorant/Gold_3_Rank.png';
-    return isHighest ? '/images/valorant/Radiant_Rank.png' : '/images/valorant/Diamond_3_Rank.png';
+    return getValorantRankBadgeImage(rankName);
   }
 
   // 2. LIÊN QUÂN (AOV) - Trỏ đúng tên file tồn tại trong public/images/aov/

@@ -8,6 +8,7 @@ import SparklineChart from '@/components/SparklineChart';
 import Image from 'next/image';
 import { getAovRankImageByInput } from '@/lib/aov';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
+import { getValorantRankBadgeImage } from '@/app/(dashboard)/orders/[id]/components/orderHelpers';
 
 interface RankBoostOrderViewProps {
     order: any;
@@ -20,17 +21,7 @@ const getRankImage = (rankName: string, gameCode: string = 'LOL') => {
     }
 
     if (g === 'VALORANT' || g === 'VAL') {
-        const lower = (rankName || '').toLowerCase();
-        if (lower.includes('radiant') || lower.includes('rạng ngời')) return '/images/valorant/Radiant_Rank.png';
-        if (lower.includes('immortal') || lower.includes('bất tử')) return '/images/valorant/Immortal_1_Rank.png';
-        if (lower.includes('ascendant') || lower.includes('xuất sắc') || lower.includes('huyền thoại')) return '/images/valorant/Ascendant_1_Rank.png';
-        if (lower.includes('diamond') || lower.includes('kim cương')) return '/images/valorant/Diamond_1_Rank.png';
-        if (lower.includes('platinum') || lower.includes('bạch kim')) return '/images/valorant/Platinum_1_Rank.png';
-        if (lower.includes('gold') || lower.includes('vàng')) return '/images/valorant/Gold_1_Rank.png';
-        if (lower.includes('silver') || lower.includes('bạc')) return '/images/valorant/Silver_1_Rank.png';
-        if (lower.includes('bronze') || lower.includes('đồng')) return '/images/valorant/Bronze_1_Rank.png';
-        if (lower.includes('iron') || lower.includes('sắt')) return '/images/valorant/Iron_1_Rank.png';
-        return '/images/valorant/Iron_1_Rank.png';
+        return getValorantRankBadgeImage(rankName);
     }
 
     if (!rankName) return '/images/ranks/iron.png';

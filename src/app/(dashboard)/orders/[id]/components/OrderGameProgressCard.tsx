@@ -3,25 +3,15 @@
 import React from 'react';
 import { Trophy, RefreshCw, Loader2, ExternalLink } from 'lucide-react';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
-import { getGameMeta, formatServiceName, getValorantTrackerUrl, getLolOpggUrl, getOrderGameCode } from './orderHelpers';
-
-const getRankBadgeImage = (tier: string, gameCode: string) => {
-  const g = (gameCode || 'LOL').toUpperCase();
-  if (g.includes('VAL')) {
-    const t = (tier || '').toLowerCase();
-    if (t.includes('radiant') || t.includes('rạng ngời')) return '/images/valorant/Radiant_Rank.png';
-    if (t.includes('immortal') || t.includes('bất tử')) return '/images/valorant/Immortal_1_Rank.png';
-    if (t.includes('ascendant') || t.includes('xuất sắc') || t.includes('huyền thoại')) return '/images/valorant/Ascendant_1_Rank.png';
-    if (t.includes('diamond') || t.includes('kim cương')) return '/images/valorant/Diamond_1_Rank.png';
-    if (t.includes('platinum') || t.includes('bạch kim')) return '/images/valorant/Platinum_1_Rank.png';
-    if (t.includes('gold') || t.includes('vàng')) return '/images/valorant/Gold_1_Rank.png';
-    if (t.includes('silver') || t.includes('bạc')) return '/images/valorant/Silver_1_Rank.png';
-    if (t.includes('bronze') || t.includes('đồng')) return '/images/valorant/Bronze_1_Rank.png';
-    return '/images/valorant/Iron_1_Rank.png';
-  }
-  const key = (tier || 'iron').toLowerCase();
-  return `/images/ranks/${key}.png`;
-};
+import {
+  getGameMeta,
+  formatServiceName,
+  getValorantTrackerUrl,
+  getLolOpggUrl,
+  getOrderGameCode,
+  getRankBadgeImage,
+  getValorantRankBadgeImage,
+} from './orderHelpers';
 
 interface OrderGameProgressCardProps {
   order: any;
@@ -341,8 +331,8 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                     >
                       <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-700/80 p-0.5 flex items-center justify-center shrink-0 shadow-inner">
                         <img
-                          src={getRankBadgeImage(l.tier, gameCode)}
-                          alt={l.tier}
+                          src={getRankBadgeImage(l, gameCode, l.rank)}
+                          alt={rankText || l.tier}
                           className="w-full h-full object-contain drop-shadow"
                           onError={(e: any) => { e.currentTarget.style.display = 'none'; }}
                         />
