@@ -170,6 +170,7 @@ export default function Navbar() {
   const [isNotiOpen, setIsNotiOpen] = useState(false);
   const [showResignModal, setShowResignModal] = useState(false);
   const notiRef = useRef<HTMLDivElement>(null);
+  const mobileNotiRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const { t, language, setLanguage } = useLanguage();
@@ -180,7 +181,9 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
-      if (notiRef.current && !notiRef.current.contains(target)) {
+      const inDesktopNoti = notiRef.current?.contains(target);
+      const inMobileNoti = mobileNotiRef.current?.contains(target);
+      if (!inDesktopNoti && !inMobileNoti) {
         setIsNotiOpen(false);
       }
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
@@ -347,6 +350,7 @@ export default function Navbar() {
     setIsNotiOpen(nextOpen);
     if (nextOpen) {
       setIsDropdownOpen(false);
+      setIsMobileMenuOpen(false);
     }
     if (nextOpen && unreadCount > 0) {
       await fetch('/api/notifications', { method: 'PATCH' });
@@ -793,8 +797,105 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile & Tablet Hamburger Button */}
-          <div className="flex xl:hidden items-center gap-2" suppressHydrationWarning>
+          {/* Mobile & Tablet Notification Bell + Avatar + Hamburger Button */}
+          <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
+            {user && (
+              <div ref={mobileNotiRef} className="relative">
+                <button
+                  type="button"
+                  onClick={handleReadNoti}
+                  className="relative p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  aria-label={t('notifications')}
+                  aria-expanded={isNotiOpen}
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-[9px] font-black text-white flex items-center justify-center ring-2 ring-zinc-950 animate-pulse">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {isNotiOpen && (
+                    <motion.div
+                      {...DROPDOWN_MOTION}
+                      className="fixed left-3 right-3 top-[4.5rem] sm:left-auto sm:right-6 sm:w-[440px] bg-zinc-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden z-[60] origin-top-right"
+                    >
+                      <div className="px-4 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
+                            <Bell className="w-4 h-4" />
+                          </div>
+                          <span className="font-bold text-white text-base tracking-tight">
+                            {t('notifications')}
+                          </span>
+                          {notifications.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-zinc-300 font-mono">
+                              {notifications.length}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsNotiOpen(false)}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                          aria-label="Đóng"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="max-h-[72vh] overflow-y-auto custom-dark-scrollbar divide-y divide-white/[0.06]">
+                        {notifications.length === 0 ? (
+                          <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-2.5">
+                            <div className="w-11 h-11 rounded-2xl bg-zinc-800/80 border border-white/5 flex items-center justify-center text-zinc-500">
+                              <Bell className="w-5 h-5" />
+                            </div>
+                            <p className="text-zinc-400 text-sm font-medium">{t('noNotifications')}</p>
+                          </div>
+                        ) : (
+                          notifications.map((noti, idx) => (
+                            <Link
+                              href={noti.link || '#'}
+                              key={noti._id || idx}
+                              onClick={() => setIsNotiOpen(false)}
+                              className={`block px-4 py-3.5 hover:bg-white/[0.05] transition-colors ${
+                                noti.isRead === false ? 'bg-blue-500/[0.07]' : ''
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-3 mb-1.5">
+                                <div className="text-sm font-bold text-white leading-snug">
+                                  {noti.title}
+                                </div>
+                                {noti.isRead === false && (
+                                  <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                                )}
+                              </div>
+                              <p className="text-[13px] text-zinc-300 leading-relaxed break-words">
+                                {noti.message}
+                              </p>
+                              <div className="text-[11px] text-zinc-400/90 font-medium mt-2">
+                                {noti.createdAt
+                                  ? new Date(noti.createdAt).toLocaleString('vi-VN', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                      day: '2-digit',
+                                      month: '2-digit',
+                                      year: 'numeric',
+                                    })
+                                  : 'Vừa xong'}
+                              </div>
+                            </Link>
+                          ))
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
+
             {user && (
               <Link href="/profile" className="flex items-center gap-2 p-1 rounded-full hover:bg-white/10 transition">
                 <div className="h-8 w-8 rounded-full overflow-hidden border border-white/20 bg-zinc-800 flex items-center justify-center">
@@ -812,7 +913,10 @@ export default function Navbar() {
             <button
               type="button"
               suppressHydrationWarning
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => {
+                setIsNotiOpen(false);
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+              }}
               className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Menu"
               aria-expanded={isMobileMenuOpen}
