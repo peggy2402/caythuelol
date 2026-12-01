@@ -88,48 +88,22 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
     };
   }, []);
 
-  // Lấy và cập nhật số lượng việc làm trên Sàn việc làm cho Booster (Đơn chỉ định + Đơn công khai)
+  // Đồng bộ số lượng việc làm trên Sàn việc làm từ sự kiện tập trung của DashboardLayout (tránh gọi trùng API)
   useEffect(() => {
     if (user?.role !== 'BOOSTER') return;
 
-    let isMounted = true;
-    const fetchJobsCount = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/api/boosters/market', {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && isMounted) {
-            const direct = Array.isArray(data.directRequests) ? data.directRequests.length : 0;
-            const pub = Array.isArray(data.publicJobs) ? data.publicJobs.length : 0;
-            setJobsCount(direct + pub);
-          }
-        }
-      } catch (e) {}
-    };
-
-    fetchJobsCount();
-
-    const handleJobsUpdated = (e: any) => {
-      if (e.detail?.count !== undefined) {
+    const handleSyncCount = (e: any) => {
+      if (typeof e.detail?.count === 'number') {
         setJobsCount(e.detail.count);
-      } else {
-        fetchJobsCount();
       }
     };
 
-    window.addEventListener('booster-jobs-updated', handleJobsUpdated);
-    window.addEventListener('focus', fetchJobsCount);
-
-    const interval = setInterval(fetchJobsCount, 15000);
+    window.addEventListener('booster-jobs-count-sync', handleSyncCount);
+    window.addEventListener('booster-jobs-updated', handleSyncCount);
 
     return () => {
-      isMounted = false;
-      window.removeEventListener('booster-jobs-updated', handleJobsUpdated);
-      window.removeEventListener('focus', fetchJobsCount);
-      clearInterval(interval);
+      window.removeEventListener('booster-jobs-count-sync', handleSyncCount);
+      window.removeEventListener('booster-jobs-updated', handleSyncCount);
     };
   }, [user?.role]);
 

@@ -73,8 +73,9 @@ export class BoostersController {
   @ApiBearerAuth()
   @Get('market')
   @ApiOperation({ summary: 'Get job market available orders' })
-  async getJobMarket(@ReqUser() user: any) {
-    return this.boostersService.getJobMarket(user.userId);
+  async getJobMarket(@ReqUser() user: any, @Query('countOnly') countOnly?: string) {
+    const isCountOnly = countOnly === 'true' || countOnly === '1';
+    return this.boostersService.getJobMarket(user.userId, isCountOnly);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

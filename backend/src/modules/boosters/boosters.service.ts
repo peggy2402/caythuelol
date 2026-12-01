@@ -1143,9 +1143,39 @@ export class BoostersService {
     return false;
   }
 
-  async getJobMarket(userId: string) {
-    const user = await this.userModel.findById(userId).lean();
+  async getJobMarket(userId: string, countOnly = false) {
+    const user = await this.userModel
+      .findById(userId)
+      .select('booster_info.service_settings')
+      .lean();
     const serviceSettings = user?.booster_info?.service_settings || {};
+
+    if (countOnly) {
+      const [directCount, rawPublicSlim] = await Promise.all([
+        this.orderModel.countDocuments({
+          status: OrderStatus.PAID,
+          boosterId: new Types.ObjectId(userId),
+        }),
+        this.orderModel
+          .find({
+            status: OrderStatus.PAID,
+            $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
+          })
+          .select('serviceType snapshot.gameCode details.game details.gameCode')
+          .lean(),
+      ]);
+
+      const publicCount = rawPublicSlim.filter((job) =>
+        this.isJobEligibleForBooster(job, serviceSettings),
+      ).length;
+
+      return {
+        success: true,
+        count: directCount + publicCount,
+        directCount,
+        publicCount,
+      };
+    }
 
     const [rawDirectRequests, rawPublicJobs] = await Promise.all([
       this.orderModel
@@ -1153,7 +1183,8 @@ export class BoostersService {
           status: OrderStatus.PAID,
           boosterId: new Types.ObjectId(userId),
         })
-        .populate('customerId', 'username profile')
+        .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
+        .populate('customerId', 'username profile.avatar')
         .sort({ createdAt: -1 })
         .lean(),
       this.orderModel
@@ -1161,7 +1192,8 @@ export class BoostersService {
           status: OrderStatus.PAID,
           $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
         })
-        .populate('customerId', 'username profile')
+        .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
+        .populate('customerId', 'username profile.avatar')
         .sort({ createdAt: -1 })
         .lean(),
     ]);
@@ -1321,9 +1353,14 @@ export class BoostersService {
     if (status && status !== 'ALL') {
       filter.status = status;
     }
+    // Tối ưu hiệu năng cực mạnh: loại bỏ hoàn toàn mảng match_history (chứa full raw JSON Riot/HenrikDev nặng hàng chục MB),
+    // timeline và thông tin đăng nhập nhạy cảm không dùng trên màn hình danh sách đơn.
     const rawOrders = await this.orderModel
       .find(filter)
-      .populate('customerId', 'username profile')
+      .select(
+        '-match_history -timeline -details.account_info -details.account_password -details.account_username',
+      )
+      .populate('customerId', 'username')
       .sort({ createdAt: -1 })
       .lean();
 

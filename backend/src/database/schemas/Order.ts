@@ -275,5 +275,12 @@ const OrderSchema = new Schema<IOrder>(
   { timestamps: true }
 );
 
+// Compound Indexes tối ưu truy vấn cho Booster, Customer, Job Market và Admin
+OrderSchema.index({ boosterId: 1, createdAt: -1 });
+OrderSchema.index({ boosterId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ customerId: 1, createdAt: -1 });
+OrderSchema.index({ status: 1, boosterId: 1, createdAt: -1 });
+OrderSchema.index({ status: 1, updatedAt: -1 });
+
 const Order: Model<IOrder> = models.Order || mongoose.model("Order", OrderSchema);
 export default Order;

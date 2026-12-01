@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import BarLoader from '@/components/ui/BarLoader';
 import {
   Briefcase,
   Play,
@@ -27,17 +26,23 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
 import { getBoosterEarnings } from '@/lib/orderPricing';
 import { formatServiceNameVi } from '@/lib/orderStatus';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { getGameById } from '@/lib/games';
 
+const MY_ORDERS_CACHE_KEY = 'leorank_booster_my_orders_cache_v1';
+const PAGE_SIZE = 20;
+
 export default function BoosterOrdersPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isSyncingBg, setIsSyncingBg] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [reasonModalOrder, setReasonModalOrder] = useState<any | null>(null);
@@ -49,25 +54,63 @@ export default function BoosterOrdersPage() {
 
   const fetchOrders = async (showLoading = true) => {
     if (showLoading) setLoading(true);
+    else setIsSyncingBg(true);
     try {
-      const res = await fetch('/api/boosters/my-orders');
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`${API_BASE_URL}/api/boosters/my-orders`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        credentials: 'include',
+        cache: 'no-store',
+      });
       const data = await res.json();
       if (data.success && Array.isArray(data.orders)) {
         setOrders(data.orders);
-      } else {
+        try {
+          const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+          if (currentUser?._id) {
+            sessionStorage.setItem(
+              `${MY_ORDERS_CACHE_KEY}_${currentUser._id}`,
+              JSON.stringify({ ts: Date.now(), orders: data.orders.slice(0, 50) }),
+            );
+          }
+        } catch {}
+      } else if (showLoading) {
         setOrders([]);
       }
     } catch (err) {
       console.error(err);
-      setOrders([]);
+      if (showLoading) setOrders([]);
     } finally {
-      if (showLoading) setLoading(false);
+      setLoading(false);
+      setIsSyncingBg(false);
     }
   };
 
   useEffect(() => {
-    fetchOrders();
+    // Stale-While-Revalidate: hiển thị ngay từ cache phiên làm việc (0ms) rồi đồng bộ nền
+    let hydratedFromCache = false;
+    try {
+      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+      if (currentUser?._id) {
+        const cachedRaw = sessionStorage.getItem(`${MY_ORDERS_CACHE_KEY}_${currentUser._id}`);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (Array.isArray(cached?.orders) && Date.now() - (cached.ts || 0) < 5 * 60 * 1000) {
+            setOrders(cached.orders);
+            setLoading(false);
+            hydratedFromCache = true;
+          }
+        }
+      }
+    } catch {}
+
+    fetchOrders(!hydratedFromCache);
   }, []);
+
+  // Reset phân trang khi đổi bộ lọc hoặc tìm kiếm
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [statusFilter, search]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (window.scrollY === 0) startY.current = e.touches[0].clientY;
@@ -197,8 +240,52 @@ export default function BoosterOrdersPage() {
   };
 
   if (loading) {
-    return <BarLoader className="py-24" />;
+    return (
+      <div className="space-y-6 max-w-6xl mx-auto min-h-[85vh] pb-12 animate-pulse">
+        {/* Skeleton Header */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="space-y-2">
+            <div className="h-7 w-56 rounded-xl bg-zinc-800/90" />
+            <div className="h-4 w-80 max-w-full rounded-lg bg-zinc-900" />
+          </div>
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <div className="h-14 w-36 rounded-2xl bg-zinc-900 border border-zinc-800/80" />
+            <div className="h-14 w-44 rounded-2xl bg-zinc-900 border border-zinc-800/80" />
+          </div>
+        </div>
+        {/* Skeleton Filter */}
+        <div className="h-14 rounded-2xl bg-zinc-900/70 border border-zinc-800/80" />
+        {/* Skeleton Order Cards */}
+        <div className="space-y-3.5">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="rounded-2xl border border-zinc-800/80 bg-zinc-950/90 p-5 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-zinc-800/80 shrink-0" />
+                  <div className="space-y-2">
+                    <div className="h-4 w-48 rounded bg-zinc-800/80" />
+                    <div className="h-3 w-64 rounded bg-zinc-900" />
+                  </div>
+                </div>
+                <div className="h-6 w-24 rounded-full bg-zinc-800/80" />
+              </div>
+              <div className="h-12 rounded-xl bg-zinc-900/70 border border-zinc-800/60" />
+              <div className="flex items-center justify-between">
+                <div className="h-6 w-32 rounded bg-zinc-800/80" />
+                <div className="h-9 w-28 rounded-xl bg-zinc-800/80" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
+
+  const visibleOrders = filteredOrders.slice(0, visibleCount);
+  const hasMoreOrders = filteredOrders.length > visibleCount;
 
   return (
     <div
@@ -210,9 +297,20 @@ export default function BoosterOrdersPage() {
       {/* 1. HEADER SECTION (TIÊU ĐỀ + 2 STAT CARDS) */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Danh sách đơn làm việc
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+              Danh sách đơn làm việc
+            </h1>
+            <button
+              type="button"
+              onClick={() => fetchOrders(false)}
+              disabled={isSyncingBg}
+              title="Làm mới danh sách đơn"
+              className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingBg ? 'animate-spin text-blue-400' : ''}`} />
+            </button>
+          </div>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
             Quản lý tiến độ, cập nhật trạng thái và theo dõi thu nhập các đơn cày của bạn.
           </p>
@@ -356,7 +454,7 @@ export default function BoosterOrdersPage() {
         </div>
       ) : (
         <div className="space-y-3.5">
-          {filteredOrders.map((order) => {
+          {visibleOrders.map((order) => {
             const rawStatus = order.status || '';
             const isMismatch = rawStatus === 'RANK_MISMATCH';
             const isApproved = ['APPROVED', 'PAID'].includes(rawStatus);
@@ -680,6 +778,18 @@ export default function BoosterOrdersPage() {
               </div>
             );
           })}
+
+          {hasMoreOrders && (
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                className="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white text-xs font-bold transition-all cursor-pointer"
+              >
+                Xem thêm đơn hàng ({filteredOrders.length - visibleCount} đơn còn lại)
+              </button>
+            </div>
+          )}
         </div>
       )}
 

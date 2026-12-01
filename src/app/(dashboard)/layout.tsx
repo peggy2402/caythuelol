@@ -140,15 +140,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       const parsedUser = JSON.parse(userData);
       setUser(parsedUser);
 
+      // Throttle nhẹ chống gọi dồn dập khi focus tab liên tục
+      let lastFetchAt = 0;
+
       // Hàm lấy dữ liệu mới nhất (Số dư + Thông báo) để đồng bộ
-      const fetchFreshData = () => {
+      const fetchFreshData = (force = false) => {
         if (!token) return;
+        if (!force && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        const now = Date.now();
+        if (!force && now - lastFetchAt < 5000) return;
+        lastFetchAt = now;
 
         // 1. Notifications (Chỉ đồng bộ trang đầu, giữ nguyên các trang cũ user đã cuộn xuống)
         fetchNotificationsFirstPage({ silent: true });
 
         // 2. Wallet Balance (Đồng bộ số dư thực tế không cần reload)
-        fetch(`/api/wallet?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } })
+        fetch(`/api/wallet?t=${now}`, { headers: { Authorization: `Bearer ${token}` } })
             .then(res => res.json())
             .then(data => {
                 if (data.isBanned) {
@@ -191,14 +198,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (stored) {
           setUser(JSON.parse(stored));
         }
-        fetchFreshData();
+        fetchFreshData(true);
       };
 
       const handleCustomWalletUpdate = (e: any) => {
         if (e.detail?.balance !== undefined) {
           setUser((prev: any) => ({ ...prev, wallet_balance: e.detail.balance }));
         }
-        fetchFreshData();
+        fetchFreshData(true);
       };
 
       // Socket: Lắng nghe thay đổi số dư toàn cục để cập nhật Header
@@ -252,12 +259,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       window.addEventListener('user-updated', updateUserData);
       window.addEventListener('wallet_update', handleCustomWalletUpdate);
 
-      // Gọi ngay khi mount và khi focus lại tab
-      fetchFreshData();
-      window.addEventListener('focus', fetchFreshData);
+      // Gọi ngay khi mount và khi focus lại tab (có throttle)
+      const handleFocusFetch = () => fetchFreshData(false);
+      fetchFreshData(true);
+      window.addEventListener('focus', handleFocusFetch);
 
-      // POLLING: Tự động cập nhật mỗi 10 giây (Fallback cho Socket)
-      const intervalId = setInterval(fetchFreshData, 10000);
+      // POLLING: Fallback nhẹ mỗi 45 giây (Realtime đã được xử lý tức thì qua Socket.io)
+      const intervalId = setInterval(() => fetchFreshData(false), 45000);
       
       // *** FIX: Gộp tất cả cleanup vào một return duy nhất ***
       return () => { 
@@ -267,7 +275,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         socket.off('booster_jobs_updated', handleBoosterJobsSocket);
         window.removeEventListener('user-updated', updateUserData);
         window.removeEventListener('wallet_update', handleCustomWalletUpdate);
-        window.removeEventListener('focus', fetchFreshData);
+        window.removeEventListener('focus', handleFocusFetch);
         clearInterval(intervalId);
       };
     }
@@ -305,22 +313,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setShowResignModal(false);
   };
 
-  // Đồng bộ số lượng việc làm trên Sàn việc làm cho mobile bottom navigation
+  // Đồng bộ số lượng việc làm trên Sàn việc làm (dùng 1 nguồn duy nhất cho cả Sidebar & Mobile Bottom Nav với ?countOnly=1 siêu nhẹ)
   useEffect(() => {
     if (user?.role !== 'BOOSTER') return;
     let isMounted = true;
     const fetchJobs = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/boosters/market', {
+        const res = await fetch('/api/boosters/market?countOnly=1', {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         });
         if (res.ok) {
           const data = await res.json();
           if (data.success && isMounted) {
-            const direct = Array.isArray(data.directRequests) ? data.directRequests.length : 0;
-            const pub = Array.isArray(data.publicJobs) ? data.publicJobs.length : 0;
-            setBoosterJobsCount(direct + pub);
+            const count =
+              typeof data.count === 'number'
+                ? data.count
+                : (Array.isArray(data.directRequests) ? data.directRequests.length : 0) +
+                  (Array.isArray(data.publicJobs) ? data.publicJobs.length : 0);
+            setBoosterJobsCount(count);
+            window.dispatchEvent(new CustomEvent('booster-jobs-count-sync', { detail: { count } }));
           }
         }
       } catch (e) {}
@@ -328,12 +341,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     fetchJobs();
     const handleUpdate = (e: any) => {
-      if (e.detail?.count !== undefined) setBoosterJobsCount(e.detail.count);
-      else fetchJobs();
+      if (e.detail?.count !== undefined) {
+        setBoosterJobsCount(e.detail.count);
+        window.dispatchEvent(new CustomEvent('booster-jobs-count-sync', { detail: { count: e.detail.count } }));
+      } else {
+        fetchJobs();
+      }
     };
 
     window.addEventListener('booster-jobs-updated', handleUpdate);
-    const interval = setInterval(fetchJobs, 15000);
+    const interval = setInterval(fetchJobs, 45000);
     return () => {
       isMounted = false;
       window.removeEventListener('booster-jobs-updated', handleUpdate);
