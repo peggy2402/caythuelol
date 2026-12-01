@@ -41,6 +41,23 @@ const EXCLUDED_ROUTES = [
   '/maintenance',
 ];
 
+// Các route thuộc Dashboard có Sidebar cố định bên trái (w-64 = 256px trên lg:)
+const DASHBOARD_SIDEBAR_PREFIXES = [
+  '/dashboard',
+  '/orders',
+  '/wallet',
+  '/profile',
+  '/vip',
+  '/rewards',
+  '/favorites',
+  '/booster',
+  '/admin',
+  '/staff',
+  '/chat',
+  '/notifications',
+  '/support',
+];
+
 export default function LiveActivityToast() {
   const pathname = usePathname();
   const [feed, setFeed] = useState<ActivityFeedItem[]>([]);
@@ -52,8 +69,11 @@ export default function LiveActivityToast() {
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  // Kiểm tra route bị loại trừ
+  // Kiểm tra route bị loại trừ & route có Sidebar trái
   const isExcludedRoute = EXCLUDED_ROUTES.some((route) => pathname?.startsWith(route));
+  const hasDashboardSidebar = DASHBOARD_SIDEBAR_PREFIXES.some((prefix) =>
+    pathname?.startsWith(prefix)
+  );
 
   // Kiểm tra trạng thái đăng nhập từ localStorage
   useEffect(() => {
@@ -253,7 +273,11 @@ export default function LiveActivityToast() {
   };
 
   return (
-    <div className="fixed bottom-20 left-3 sm:bottom-5 sm:left-5 z-40 pointer-events-none select-none">
+    <div
+      className={`fixed bottom-20 left-3 sm:bottom-5 sm:left-5 ${
+        hasDashboardSidebar ? 'lg:left-[276px]' : ''
+      } z-[60] pointer-events-none select-none transition-all duration-200`}
+    >
       <AnimatePresence>
         {visible && currentItem && (
           <motion.div
