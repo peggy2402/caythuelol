@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { getValorantTrackerUrl } from './orderHelpers';
 
 interface MatchFormModalProps {
@@ -49,13 +50,21 @@ export default function MatchFormModal({
 
   const existingMatchIds = React.useMemo(() => {
     const ids = new Set<string>();
-    if (Array.isArray(order?.details?.matches)) {
-      order.details.matches.forEach((m: any) => {
-        if (m?.matchId) ids.add(String(m.matchId).trim());
+    const historyList = Array.isArray(order?.match_history) ? order.match_history : [];
+    const detailsList = Array.isArray(order?.details?.matches) ? order.details.matches : [];
+    [...historyList, ...detailsList].forEach((m: any) => {
+      const candidates = [
+        m?.riotMatchId,
+        m?.matchId,
+        m?.detail?.metadata?.matchid,
+        m?.detail?.metadata?.matchId,
+      ];
+      candidates.forEach((c) => {
+        if (c && String(c).trim()) ids.add(String(c).trim());
       });
-    }
+    });
     return ids;
-  }, [order?.details?.matches]);
+  }, [order?.match_history, order?.details?.matches]);
 
   if (!isOpen) return null;
 
@@ -67,6 +76,16 @@ export default function MatchFormModal({
   )
     .toUpperCase()
     .includes('VAL');
+
+  const pointUnit = isValorant ? 'RR' : 'LP';
+  const normalizedRiotId = String(riotMatchId || '').trim();
+  const isDuplicateMatchId = !editingMatchId && Boolean(normalizedRiotId) && existingMatchIds.has(normalizedRiotId);
+  const parsedLpChange = Number(matchForm.lp_change);
+  const isInvalidNegativeWin =
+    matchForm.result === 'WIN' &&
+    matchForm.lp_change !== '' &&
+    !Number.isNaN(parsedLpChange) &&
+    parsedLpChange < 0;
 
   const rawQueue = String(
     order?.details?.queueType || order?.details?.queue_type || order?.serviceType || ''
@@ -87,13 +106,26 @@ export default function MatchFormModal({
   };
 
   const handleSelectMatch = (detail: any) => {
+    if (existingMatchIds.has(String(detail.matchId || '').trim())) {
+      toast.warning('Trận đấu này đã có trong danh sách Tiến độ & Trận đấu, không thể chọn trùng!');
+      return;
+    }
+    const nextResult = detail.result || matchForm.result;
     setRiotMatchId(detail.matchId);
-    setMatchForm((prev: any) => ({
-      ...prev,
-      champion: detail.agent !== 'Unknown' ? detail.agent : prev.champion,
-      result: detail.result || prev.result,
-      reason: `${detail.map} (${detail.score}) • KDA: ${detail.kda}`,
-    }));
+    setMatchForm((prev: any) => {
+      const currentLp = Number(prev.lp_change);
+      const safeLp =
+        nextResult === 'WIN' && prev.lp_change !== '' && !Number.isNaN(currentLp) && currentLp < 0
+          ? String(Math.abs(currentLp))
+          : prev.lp_change;
+      return {
+        ...prev,
+        champion: detail.agent !== 'Unknown' ? detail.agent : prev.champion,
+        result: nextResult,
+        lp_change: safeLp,
+        reason: `${detail.map} (${detail.score}) • KDA: ${detail.kda}`,
+      };
+    });
   };
 
   return (
@@ -217,12 +249,12 @@ export default function MatchFormModal({
                       <div
                         key={d.matchId}
                         onClick={() => handleSelectMatch(d)}
-                        className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? 'bg-blue-950/40 border-blue-500 shadow-md shadow-blue-500/10'
-                            : isAlreadyAdded
-                            ? 'bg-zinc-900/40 border-zinc-800/60 opacity-60 hover:opacity-100'
-                            : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-850'
+                        className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
+                          isAlreadyAdded
+                            ? 'bg-zinc-900/40 border-zinc-800/60 opacity-55 cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-blue-950/40 border-blue-500 shadow-md shadow-blue-500/10 cursor-pointer'
+                            : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-850 cursor-pointer'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -290,13 +322,20 @@ export default function MatchFormModal({
                       <button
                         key={mId}
                         type="button"
-                        onClick={() => setRiotMatchId(mId)}
-                        className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors cursor-pointer flex items-center gap-1 ${
-                          riotMatchId === mId
-                            ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 font-bold'
-                            : isAlreadyAdded
-                            ? 'bg-zinc-900/50 text-zinc-500 border-white/5 opacity-60'
-                            : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white'
+                        disabled={isAlreadyAdded}
+                        onClick={() => {
+                          if (isAlreadyAdded) {
+                            toast.warning('Trận đấu này đã có trong danh sách, không thể thêm trùng!');
+                            return;
+                          }
+                          setRiotMatchId(mId);
+                        }}
+                        className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors flex items-center gap-1 ${
+                          isAlreadyAdded
+                            ? 'bg-zinc-900/50 text-zinc-500 border-white/5 opacity-55 cursor-not-allowed'
+                            : riotMatchId === mId
+                            ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 font-bold cursor-pointer'
+                            : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white cursor-pointer'
                         }`}
                       >
                         {isAlreadyAdded && <CheckCircle2 size={10} className="text-emerald-400" />}
@@ -349,20 +388,53 @@ export default function MatchFormModal({
             <select
               className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
               value={matchForm.result}
-              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, result: e.target.value }))}
+              onChange={(e) => {
+                const nextResult = e.target.value;
+                setMatchForm((prev: any) => {
+                  const curVal = Number(prev.lp_change);
+                  const nextLp =
+                    nextResult === 'WIN' && prev.lp_change !== '' && !Number.isNaN(curVal) && curVal < 0
+                      ? String(Math.abs(curVal))
+                      : prev.lp_change;
+                  return { ...prev, result: nextResult, lp_change: nextLp };
+                });
+              }}
             >
               <option value="WIN">Thắng (Win)</option>
               <option value="LOSS">Thua (Loss)</option>
             </select>
           </div>
-          <input
-            type="number"
-            placeholder={isValorant ? "Điểm (+/- RR)" : "Điểm (+/- LP)"}
-            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
-            value={matchForm.lp_change}
-            onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}
-            required
-          />
+          <div className="space-y-1.5">
+            <input
+              type="number"
+              min={matchForm.result === 'WIN' ? 0 : undefined}
+              placeholder={
+                matchForm.result === 'WIN'
+                  ? `Điểm (+${pointUnit}, bắt buộc ≥ 0)`
+                  : `Điểm (+/- ${pointUnit})`
+              }
+              className={`w-full bg-zinc-950 border rounded-lg px-3 py-3 text-sm text-white outline-none transition-colors ${
+                isInvalidNegativeWin
+                  ? 'border-rose-500 focus:border-rose-500'
+                  : 'border-zinc-700 focus:border-blue-500'
+              }`}
+              value={matchForm.lp_change}
+              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}
+              required
+            />
+            {isInvalidNegativeWin && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>Trận đấu Thắng (WIN) không thể điền giá trị {pointUnit} là số âm!</span>
+              </p>
+            )}
+          </div>
+          {isDuplicateMatchId && (
+            <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>Match ID này đã tồn tại trong danh sách Tiến độ & Trận đấu. Không thể thêm trùng!</span>
+            </div>
+          )}
           <input
             type="text"
             placeholder="Ghi chú (Tùy chọn)"
@@ -373,7 +445,7 @@ export default function MatchFormModal({
 
           <button
             type="submit"
-            disabled={isAddingMatch}
+            disabled={isAddingMatch || isDuplicateMatchId || isInvalidNegativeWin}
             className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 cursor-pointer shadow-lg shadow-blue-500/25"
           >
             {isAddingMatch ? (

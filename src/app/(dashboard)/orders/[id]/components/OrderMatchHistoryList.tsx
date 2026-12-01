@@ -136,14 +136,17 @@ export default function OrderMatchHistoryList({
 
                 {/* Right: Stats & Actions */}
                 <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-4 sm:gap-1 border-t sm:border-t-0 border-zinc-800 pt-3 sm:pt-0">
-                  {/* LP Change */}
+                  {/* LP / RR Change */}
                   <div
                     className={`text-lg sm:text-base font-black ${
                       match.lp_change >= 0 ? 'text-green-400' : 'text-red-400'
                     }`}
                   >
                     {match.lp_change > 0 ? '+' : ''}
-                    {match.lp_change} <span className="text-xs font-normal text-zinc-500">LP</span>
+                    {match.lp_change}{' '}
+                    <span className="text-xs font-normal text-zinc-500">
+                      {isValorant ? 'RR' : 'LP'}
+                    </span>
                   </div>
 
                   {/* Action Buttons */}

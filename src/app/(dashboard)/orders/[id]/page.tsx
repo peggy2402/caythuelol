@@ -806,9 +806,57 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
     const orderGame = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || 'LOL').toUpperCase();
     const isValorant = orderGame.includes('VAL');
+    const pointUnit = isValorant ? 'RR' : 'LP';
     const rawQueue = String(order?.details?.queueType || order?.details?.queue_type || order?.serviceType || '').toUpperCase();
     const isFlexOrder = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
     const isSoloDuoOrder = !isFlexOrder;
+
+    // Validate 1: Trận đấu WIN không thể có giá trị RR/LP âm
+    const parsedLpChange = Number(matchForm.lp_change);
+    if (matchForm.result === 'WIN' && !Number.isNaN(parsedLpChange) && parsedLpChange < 0) {
+      toast.error(`Trận đấu Thắng (WIN) không thể có giá trị ${pointUnit} âm (${parsedLpChange} ${pointUnit})!`);
+      return;
+    }
+
+    // Validate 2: Không cho phép thêm 2 trận đấu trùng nhau trong danh sách
+    if (!editingMatchId) {
+      const incomingRiotId = String(
+        riotMatchId || fetchedMatchData?.metadata?.matchid || fetchedMatchData?.metadata?.matchId || ''
+      ).trim();
+      const existingHistory = Array.isArray(order?.match_history) ? order.match_history : [];
+
+      if (incomingRiotId) {
+        const isDupById = existingHistory.some((m: any) => {
+          const ids = [
+            m?.riotMatchId,
+            m?.matchId,
+            m?.detail?.metadata?.matchid,
+            m?.detail?.metadata?.matchId,
+          ]
+            .filter(Boolean)
+            .map((v) => String(v).trim());
+          return ids.includes(incomingRiotId);
+        });
+        if (isDupById) {
+          toast.error('Trận đấu này đã tồn tại trong danh sách Tiến độ & Trận đấu! Không thể thêm 2 trận trùng nhau.');
+          return;
+        }
+      } else if (matchForm.reason?.trim()) {
+        const normChamp = String(matchForm.champion || '').trim().toLowerCase();
+        const normReason = String(matchForm.reason || '').trim().toLowerCase();
+        const isDupManual = existingHistory.some(
+          (m: any) =>
+            String(m?.champion || '').trim().toLowerCase() === normChamp &&
+            String(m?.result || '').toUpperCase() === String(matchForm.result || '').toUpperCase() &&
+            Number(m?.lp_change || 0) === parsedLpChange &&
+            String(m?.reason || '').trim().toLowerCase() === normReason
+        );
+        if (isDupManual) {
+          toast.error('Trận đấu này bị trùng với một trận đã có trong danh sách Tiến độ & Trận đấu!');
+          return;
+        }
+      }
+    }
 
     // Giới hạn số trận đấu đối với Cày Theo Số Trận Thắng (tính theo trận Thắng) hoặc Phân Hạng Đầu Mùa (tính tổng trận)
     const isMatchesService = order?.serviceType === 'MATCHES' || order?.details?.is_matches;
@@ -881,6 +929,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
         // Real-time broadcast
         socket.emit('update_order', { room: order._id, data: { match_history: data.match_history, details: data.details } });
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        toast.error(errData?.message || 'Không thể lưu trận đấu');
       }
     } catch (e) { toast.error('Lỗi cập nhật'); }
     finally { setIsAddingMatch(false); }
@@ -1109,6 +1160,49 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         toast.error(
           `Vui lòng điền đúng ID trận đấu thuộc ${isSoloDuoOrder ? 'Chế độ Đơn / Đôi' : 'Chế độ Linh hoạt'}! Phát hiện ${invalidQueueMatches.length} trận sai chế độ: ${invalidQueueMatches.map(x => `${x.matchId} (${x.queueName})`).join(', ')}`,
           { duration: 8000 }
+        );
+        setIsSubmittingBatch(false);
+        return;
+      }
+
+      // Kiểm tra điểm âm cho trận WIN & kiểm tra trùng lặp trong batch hoặc với lịch sử đơn hàng
+      const pointUnit = isValorant ? 'RR' : 'LP';
+      const invalidWinMatch = matchesToSave.find(
+        (m) => m.result === 'WIN' && Number(m.lp_change) < 0
+      );
+      if (invalidWinMatch) {
+        toast.error(
+          `Trận đấu Thắng (${invalidWinMatch.matchId || invalidWinMatch.champion}) không thể có giá trị ${pointUnit} âm (${invalidWinMatch.lp_change} ${pointUnit})!`
+        );
+        setIsSubmittingBatch(false);
+        return;
+      }
+
+      const existingIds = new Set<string>(
+        (order?.match_history || [])
+          .flatMap((m: any) => [
+            m?.riotMatchId,
+            m?.matchId,
+            m?.detail?.metadata?.matchid,
+            m?.detail?.metadata?.matchId,
+          ])
+          .filter(Boolean)
+          .map((v: any) => String(v).trim())
+      );
+      const seenBatchIds = new Set<string>();
+      const duplicateIds: string[] = [];
+      for (const m of matchesToSave) {
+        const rid = String(m.riotMatchId || m.matchId || '').trim();
+        if (!rid) continue;
+        if (existingIds.has(rid) || seenBatchIds.has(rid)) {
+          duplicateIds.push(rid);
+        } else {
+          seenBatchIds.add(rid);
+        }
+      }
+      if (duplicateIds.length > 0) {
+        toast.error(
+          `Phát hiện ${duplicateIds.length} trận đấu bị trùng lặp (${duplicateIds.slice(0, 3).join(', ')}). Vui lòng xóa trận trùng trước khi lưu!`
         );
         setIsSubmittingBatch(false);
         return;

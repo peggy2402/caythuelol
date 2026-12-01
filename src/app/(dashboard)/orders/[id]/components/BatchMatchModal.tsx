@@ -55,13 +55,21 @@ export default function BatchMatchModal({
 
   const existingMatchIds = React.useMemo(() => {
     const ids = new Set<string>();
-    if (Array.isArray(order?.details?.matches)) {
-      order.details.matches.forEach((m: any) => {
-        if (m?.matchId) ids.add(String(m.matchId).trim());
+    const historyList = Array.isArray(order?.match_history) ? order.match_history : [];
+    const detailsList = Array.isArray(order?.details?.matches) ? order.details.matches : [];
+    [...historyList, ...detailsList].forEach((m: any) => {
+      const candidates = [
+        m?.riotMatchId,
+        m?.matchId,
+        m?.detail?.metadata?.matchid,
+        m?.detail?.metadata?.matchId,
+      ];
+      candidates.forEach((c) => {
+        if (c && String(c).trim()) ids.add(String(c).trim());
       });
-    }
+    });
     return ids;
-  }, [order?.details?.matches]);
+  }, [order?.match_history, order?.details?.matches]);
   const formatTimeAgo = (timestamp?: number | null) => {
     if (!timestamp) return '';
     const diffSec = Math.floor((Date.now() - timestamp) / 1000);

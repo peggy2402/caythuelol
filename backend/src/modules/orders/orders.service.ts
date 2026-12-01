@@ -1698,6 +1698,55 @@ export class OrdersService {
       order.match_history = [];
     }
 
+    const orderGameCode = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
+    const pointUnit = orderGameCode.includes('VAL') ? 'RR' : 'LP';
+    const incomingResult = String(body.result || 'WIN').toUpperCase();
+    const incomingLpChange = Number(body.lp_change) || 0;
+
+    if (incomingResult === 'WIN' && incomingLpChange < 0) {
+      throw new BadRequestException(
+        `Trận đấu Thắng (WIN) không thể có giá trị ${pointUnit} âm (${incomingLpChange} ${pointUnit})!`,
+      );
+    }
+
+    const incomingRiotId = String(
+      body.riotMatchId || body.detail?.metadata?.matchid || body.detail?.metadata?.matchId || '',
+    ).trim();
+
+    if (incomingRiotId) {
+      const isDuplicate = order.match_history.some((m: any) => {
+        const ids = [
+          m?.riotMatchId,
+          m?.matchId,
+          m?.detail?.metadata?.matchid,
+          m?.detail?.metadata?.matchId,
+        ]
+          .filter(Boolean)
+          .map((v: any) => String(v).trim());
+        return ids.includes(incomingRiotId);
+      });
+      if (isDuplicate) {
+        throw new BadRequestException(
+          'Trận đấu này đã tồn tại trong danh sách Tiến độ & Trận đấu. Không thể thêm 2 trận trùng nhau!',
+        );
+      }
+    } else if (body.reason && String(body.reason).trim()) {
+      const normChamp = String(body.champion || '').trim().toLowerCase();
+      const normReason = String(body.reason || '').trim().toLowerCase();
+      const isDupManual = order.match_history.some(
+        (m: any) =>
+          String(m?.champion || '').trim().toLowerCase() === normChamp &&
+          String(m?.result || '').toUpperCase() === incomingResult &&
+          Number(m?.lp_change || 0) === incomingLpChange &&
+          String(m?.reason || '').trim().toLowerCase() === normReason,
+      );
+      if (isDupManual) {
+        throw new BadRequestException(
+          'Trận đấu này bị trùng với một trận đã có trong danh sách Tiến độ & Trận đấu!',
+        );
+      }
+    }
+
     // Giới hạn số trận đấu đối với Cày Theo Số Trận Thắng (tính theo trận Thắng) hoặc Phân Hạng Đầu Mùa (tính tổng trận)
     const isMatchesService = order.serviceType === 'MATCHES' || order.details?.is_matches;
     const isPlacementsService = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
@@ -1805,10 +1854,19 @@ export class OrdersService {
       }
     }
 
+    const orderGameCode = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
+    const pointUnit = orderGameCode.includes('VAL') ? 'RR' : 'LP';
+
     const existingRiotIds = new Set(
       order.match_history
-        .map((m: any) => m.riotMatchId)
-        .filter(Boolean),
+        .flatMap((m: any) => [
+          m?.riotMatchId,
+          m?.matchId,
+          m?.detail?.metadata?.matchid,
+          m?.detail?.metadata?.matchId,
+        ])
+        .filter(Boolean)
+        .map((v: any) => String(v).trim()),
     );
 
     const newMatchesToAdd: any[] = [];
@@ -1816,10 +1874,14 @@ export class OrdersService {
     let netLpChange = 0;
 
     for (const m of matches) {
-      const riotId = (m.riotMatchId || m.matchId || '').trim();
+      const riotId = String(
+        m.riotMatchId || m.matchId || m.detail?.metadata?.matchid || m.detail?.metadata?.matchId || '',
+      ).trim();
       if (riotId) {
         if (existingRiotIds.has(riotId) || seenBatchRiotIds.has(riotId)) {
-          continue; // Bỏ qua nếu đã có trong đơn hàng hoặc lặp trong batch
+          throw new BadRequestException(
+            `Trận đấu ${riotId} bị trùng lặp với danh sách hiện có. Không thể thêm 2 trận trùng nhau!`,
+          );
         }
         seenBatchRiotIds.add(riotId);
       }
@@ -1835,6 +1897,12 @@ export class OrdersService {
       }
 
       const lp = Number(m.lp_change) || 0;
+      const declaredResult = String(m.result || '').toUpperCase();
+      if (declaredResult === 'WIN' && lp < 0) {
+        throw new BadRequestException(
+          `Trận đấu Thắng (${riotId || m.champion || 'WIN'}) không thể có giá trị ${pointUnit} âm (${lp} ${pointUnit})!`,
+        );
+      }
       netLpChange += lp;
 
       const newMatch: any = {
@@ -1923,10 +1991,21 @@ export class OrdersService {
         (m: any) => String((m as any)._id) === targetId || m.match_id === targetId,
       );
       if (match) {
+        const orderGameCode = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
+        const pointUnit = orderGameCode.includes('VAL') ? 'RR' : 'LP';
+        const nextResult = String(body.result || match.result || 'WIN').toUpperCase();
+        const nextLp = body.lp_change !== undefined ? (Number(body.lp_change) || 0) : (Number(match.lp_change) || 0);
+
+        if (nextResult === 'WIN' && nextLp < 0) {
+          throw new BadRequestException(
+            `Trận đấu Thắng (WIN) không thể có giá trị ${pointUnit} âm (${nextLp} ${pointUnit})!`,
+          );
+        }
+
         if (body.mode) match.mode = body.mode;
         if (body.champion) match.champion = body.champion;
         if (body.result) match.result = body.result;
-        if (body.lp_change !== undefined) match.lp_change = Number(body.lp_change) || 0;
+        if (body.lp_change !== undefined) match.lp_change = nextLp;
         if (body.reason !== undefined) match.reason = body.reason;
         if (body.riotMatchId !== undefined) match.riotMatchId = body.riotMatchId;
         if (body.detail !== undefined) match.detail = body.detail;
