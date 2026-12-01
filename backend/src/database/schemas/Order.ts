@@ -129,10 +129,17 @@ export interface IOrder {
   }>;
   dispute?: {
     reason: string;
+    category?: string;
     evidence?: string; // URL ảnh/video
     status: 'PENDING' | 'RESOLVED' | 'REJECTED';
     adminNote?: string;
     fundsDeducted?: boolean;
+    deductedAmount?: number;
+    openedBy?: mongoose.Types.ObjectId;
+    openedByRole?: 'CUSTOMER' | 'BOOSTER' | 'ADMIN';
+    previousStatus?: string;
+    createdAt?: Date;
+    customerUpdatedAccountAt?: Date;
   };
   mismatch_info?: {
     declaredRank?: string;
@@ -236,10 +243,17 @@ const OrderSchema = new Schema<IOrder>(
     }],
     dispute: {
       reason: String,
+      category: String,
       evidence: String,
       status: { type: String, enum: ['PENDING', 'RESOLVED', 'REJECTED'], default: 'PENDING' },
       adminNote: String,
-      fundsDeducted: { type: Boolean, default: false } // Đánh dấu đã trừ tiền Booster chưa
+      fundsDeducted: { type: Boolean, default: false }, // Đánh dấu đã trừ tiền Booster chưa
+      deductedAmount: { type: Number, default: 0 },
+      openedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      openedByRole: { type: String, enum: ['CUSTOMER', 'BOOSTER', 'ADMIN'] },
+      previousStatus: String,
+      createdAt: { type: Date, default: Date.now },
+      customerUpdatedAccountAt: Date,
     },
     mismatch_info: {
       type: mongoose.Schema.Types.Mixed,

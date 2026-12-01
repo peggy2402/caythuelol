@@ -520,27 +520,58 @@ export class OrdersService {
       throw new ForbiddenException('Bạn không có quyền hủy đơn hàng này');
     }
 
-    if (!['PENDING_PAYMENT', 'PAID'].includes(order.status)) {
-      throw new BadRequestException('Chỉ có thể hủy đơn hàng khi chưa có Booster nhận việc');
+    // Xác định xem đơn có đang bị Booster báo sự cố trước khi cày trận nào hay không
+    const boosterIdStr = (order.boosterId as any)?._id?.toString() || order.boosterId?.toString();
+    const lastDisputeEntry = Array.isArray(order.timeline)
+      ? [...order.timeline].reverse().find((t: any) => t.status === OrderStatus.DISPUTED)
+      : null;
+    const disputeOpenedByBooster =
+      order.dispute?.openedByRole === 'BOOSTER' ||
+      (boosterIdStr && order.dispute?.openedBy?.toString() === boosterIdStr) ||
+      (boosterIdStr && lastDisputeEntry?.actor?.toString() === boosterIdStr);
+    const hasPlayedAnyMatch = Array.isArray(order.match_history) && order.match_history.length > 0;
+    const wasCompletedOrPaidToBooster =
+      order.dispute?.previousStatus === OrderStatus.COMPLETED ||
+      Boolean(order.payment?.booster_released) ||
+      Boolean(order.payment?.booster_received_pending);
+
+    const canCancelDuringBoosterDispute =
+      order.status === OrderStatus.DISPUTED &&
+      disputeOpenedByBooster &&
+      !hasPlayedAnyMatch &&
+      !wasCompletedOrPaidToBooster;
+
+    if (!['PENDING_PAYMENT', 'PAID'].includes(order.status) && !canCancelDuringBoosterDispute) {
+      throw new BadRequestException(
+        order.status === OrderStatus.DISPUTED
+          ? 'Đơn hàng đã phát sinh trận đấu hoặc đang tranh chấp từ phía khách hàng, vui lòng chờ Admin phân xử.'
+          : 'Chỉ có thể hủy đơn hàng khi chưa có Booster nhận việc',
+      );
     }
 
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
     const refundAmount = Number(order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0);
+    const shouldRefund =
+      refundAmount > 0 &&
+      (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute);
 
     // Hoàn lại tiền vào ví khách hàng
-    if (refundAmount > 0 && order.status === OrderStatus.PAID) {
+    if (shouldRefund) {
       user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
       await user.save();
 
       await this.transactionModel.create({
         userId: user._id,
+        orderId: order._id,
         type: TransactionType.REFUND,
         amount: refundAmount,
         balanceAfter: user.wallet_balance,
         status: TransactionStatus.SUCCESS,
-        description: `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
+        description: canCancelDuringBoosterDispute
+          ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
+          : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
         metadata: {
           orderId: order._id,
           orderCode: order.orderCode,
@@ -553,19 +584,43 @@ export class OrdersService {
     if (order.pricing) {
       order.pricing.settlement_status = SettlementStatus.REFUNDED;
     }
+    if (canCancelDuringBoosterDispute && order.dispute) {
+      order.dispute.status = 'RESOLVED';
+      order.dispute.adminNote =
+        (order.dispute.adminNote ? order.dispute.adminNote + ' | ' : '') +
+        'Khách hàng chủ động hủy đơn & nhận hoàn tiền 100% (đơn chưa cày trận nào)';
+    }
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       status: OrderStatus.CANCELLED,
       timestamp: new Date(),
       actor: new Types.ObjectId(userId),
-      note: reason ? `Khách hàng hủy đơn: ${reason}` : 'Khách hàng đã hủy đơn và nhận lại 100% tiền cọc vào ví',
+      note: canCancelDuringBoosterDispute
+        ? `Khách hàng chủ động hủy đơn sau báo cáo sự cố tài khoản từ Booster${reason ? `: ${reason}` : ''} — Đã hoàn 100% tiền về ví.`
+        : reason
+          ? `Khách hàng hủy đơn: ${reason}`
+          : 'Khách hàng đã hủy đơn và nhận lại 100% tiền thanh toán vào ví',
     });
 
     await order.save();
 
+    if (canCancelDuringBoosterDispute && order.boosterId) {
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.notificationsService
+        .notifyUser({
+          userId: order.boosterId,
+          title: `Đơn #${orderCodeDisplay} đã được khách hủy`,
+          message: `Khách hàng đã chủ động hủy đơn hàng #${orderCodeDisplay} sau báo cáo sự cố tài khoản của bạn. Khiếu nại đã được đóng tự động.`,
+          type: 'ORDER_UPDATE',
+          variant: 'info',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
+
     return {
       success: true,
-      message: 'Hủy đơn hàng thành công. Toàn bộ tiền cọc đã được hoàn về ví của bạn.',
+      message: 'Hủy đơn hàng thành công. 100% số tiền đã thanh toán đã được hoàn về ví của bạn.',
       balance: user.wallet_balance,
     };
   }
@@ -585,8 +640,12 @@ export class OrdersService {
       throw new ForbiddenException('Bạn không có quyền sửa thông tin đơn hàng này');
     }
 
-    if (!['PENDING_PAYMENT', 'PAID'].includes(order.status)) {
-      throw new BadRequestException('Không thể cập nhật thông tin tài khoản khi đơn hàng đã có Booster xử lý');
+    // Cho phép cập nhật tài khoản khi đơn chưa nhận (PENDING_PAYMENT/PAID),
+    // khi đơn mới được nhận nhưng chưa bắt đầu cày (APPROVED),
+    // hoặc khi đơn đang DISPUTED (ví dụ: Booster báo sai mật khẩu / 2FA)
+    const canEditAccount = ['PENDING_PAYMENT', 'PAID', 'APPROVED', 'DISPUTED'].includes(order.status);
+    if (!canEditAccount) {
+      throw new BadRequestException('Không thể cập nhật thông tin tài khoản ở trạng thái hiện tại của đơn hàng');
     }
 
     order.details = order.details || {};
@@ -598,13 +657,49 @@ export class OrdersService {
     if (accountData.server) order.details.server = accountData.server;
     if (accountData.note !== undefined) order.details.note = accountData.note;
 
+    const isDuringDispute = order.status === OrderStatus.DISPUTED;
+    if (isDuringDispute && order.dispute) {
+      order.dispute.customerUpdatedAccountAt = new Date();
+      order.markModified('dispute');
+    }
+
+    if (!order.timeline) order.timeline = [];
+    if (isDuringDispute || order.status === OrderStatus.APPROVED) {
+      order.timeline.push({
+        status: order.status,
+        timestamp: new Date(),
+        actor: new Types.ObjectId(userId),
+        note: isDuringDispute
+          ? 'Khách hàng đã cập nhật lại thông tin Tài khoản / Mật khẩu game mới để Booster kiểm tra đăng nhập.'
+          : 'Khách hàng đã cập nhật lại thông tin tài khoản game.',
+      });
+    }
+
     order.markModified('details');
     await order.save();
 
+    // Thông báo ngay cho Booster khi khách vừa cập nhật lại tài khoản trong lúc đơn đang gặp sự cố
+    if (isDuringDispute && order.boosterId) {
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.notificationsService
+        .notifyUser({
+          userId: order.boosterId,
+          title: `Khách đã cập nhật lại tài khoản - Đơn #${orderCodeDisplay}`,
+          message: `Khách hàng vừa cập nhật lại Tài khoản / Mật khẩu mới cho đơn #${orderCodeDisplay}. Vui lòng kiểm tra đăng nhập và bấm "Rút báo cáo & Tiếp tục cày" nếu đã vào game thành công!`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
+
     return {
       success: true,
-      message: 'Cập nhật thông tin tài khoản game thành công!',
+      message: isDuringDispute
+        ? 'Đã cập nhật tài khoản mới và gửi thông báo cho Booster kiểm tra!'
+        : 'Cập nhật thông tin tài khoản game thành công!',
       account_info: order.details.account_info,
+      customerUpdatedAccountAt: order.dispute?.customerUpdatedAccountAt || null,
     };
   }
 
@@ -1140,7 +1235,13 @@ export class OrdersService {
     return { success: true, message: 'Đánh giá Booster thành công!' };
   }
 
-  async createDispute(orderId: string, userId: string, reason: string, userRole?: string) {
+  async createDispute(
+    orderId: string,
+    userId: string,
+    reason: string,
+    userRole?: string,
+    category?: string,
+  ) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {
       filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
@@ -1159,6 +1260,18 @@ export class OrdersService {
     if (uid !== customerIdStr && uid !== boosterIdStr && !isAdmin) {
       throw new ForbiddenException('Bạn không có quyền báo lỗi hoặc khiếu nại đơn hàng này');
     }
+
+    const openedByRole: 'CUSTOMER' | 'BOOSTER' | 'ADMIN' =
+      uid === boosterIdStr ? 'BOOSTER' : uid === customerIdStr ? 'CUSTOMER' : 'ADMIN';
+
+    // Booster không được mở khiếu nại sau khi đã báo cáo hoàn thành đơn hàng
+    if (openedByRole === 'BOOSTER' && order.status === OrderStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Đơn hàng đã hoàn thành và đang trong thời gian đối soát Escrow. Booster không thể mở báo cáo sự cố lúc này.',
+      );
+    }
+
+    const previousStatus = order.status;
 
     // Cơ chế 24h & Nghiệm thu: Customer không được khiếu nại nếu đã đánh giá nghiệm thu hoặc quá 24 giờ
     const isCompletedBeforeDispute = order.status === OrderStatus.COMPLETED;
@@ -1257,19 +1370,52 @@ export class OrdersService {
     order.status = OrderStatus.DISPUTED;
     order.dispute = {
       reason,
+      category: category || (openedByRole === 'BOOSTER' ? 'OTHER' : 'OTHER'),
       status: 'PENDING',
       fundsDeducted: fundsHeld,
       ...(fundsHeld ? { deductedAmount: amountToHold } : {}),
+      openedBy: new Types.ObjectId(userId),
+      openedByRole,
+      previousStatus,
+      createdAt: new Date(),
     } as any;
+    order.markModified('dispute');
+
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       status: OrderStatus.DISPUTED,
       timestamp: new Date(),
       actor: new Types.ObjectId(userId),
-      note: `Báo cáo khiếu nại: ${reason}${fundsHeld ? ' (Đã tạm giữ tiền công Booster vào quỹ chờ)' : ''}`,
+      note: `${openedByRole === 'BOOSTER' ? 'Booster báo sự cố' : 'Khách hàng khiếu nại'}${category ? ` [${category}]` : ''}: ${reason}${fundsHeld ? ' (Đã tạm giữ tiền công Booster vào quỹ chờ)' : ''}`,
     });
 
     await order.save();
+
+    // Thông báo ngay cho bên còn lại biết về sự cố / khiếu nại
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    if (openedByRole === 'BOOSTER' && order.customerId) {
+      this.notificationsService
+        .notifyUser({
+          userId: order.customerId,
+          title: `Booster báo sự cố đơn #${orderCodeDisplay}`,
+          message: `Booster vừa báo sự cố: "${reason}". Vui lòng vào đơn hàng để kiểm tra, cập nhật lại tài khoản/mật khẩu hoặc hủy đơn hoàn tiền.`,
+          type: 'ORDER_UPDATE',
+          variant: 'warning',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    } else if (openedByRole === 'CUSTOMER' && order.boosterId && !fundsHeld) {
+      this.notificationsService
+        .notifyUser({
+          userId: order.boosterId,
+          title: `Khách hàng mở khiếu nại đơn #${orderCodeDisplay}`,
+          message: `Khách hàng vừa gửi khiếu nại: "${reason}". Vui lòng kiểm tra đơn hàng và phối hợp đối soát.`,
+          type: 'ORDER_UPDATE',
+          variant: 'warning',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
 
     // Bắn thông báo khiếu nại về Discord Admin
     this.userModel
@@ -1279,8 +1425,8 @@ export class OrdersService {
       .then((opener) => {
         this.discordService.notifyDispute({
           orderCode: order.orderCode || order._id.toString().slice(-6).toUpperCase(),
-          openedBy: opener?.username || 'Người dùng',
-          reason,
+          openedBy: `${opener?.username || 'Người dùng'} (${openedByRole})`,
+          reason: `${category ? `[${category}] ` : ''}${reason}`,
           orderAmount: order.pricing?.total_amount,
         }).catch(() => {});
       })
@@ -1290,11 +1436,13 @@ export class OrdersService {
       success: true,
       message: fundsHeld
         ? 'Đã gửi khiếu nại thành công! Tiền công của Booster đã được tạm giữ an toàn trong lúc Admin phân xử.'
-        : 'Đã gửi khiếu nại đến Admin. Admin sẽ can thiệp xử lý.',
+        : openedByRole === 'BOOSTER'
+          ? 'Đã gửi báo cáo sự cố thành công! Hệ thống đã thông báo cho Khách hàng và Admin.'
+          : 'Đã gửi khiếu nại đến Admin. Admin sẽ can thiệp xử lý.',
     };
   }
 
-  async withdrawDispute(orderId: string, userId: string) {
+  async withdrawDispute(orderId: string, userId: string, userRole?: string) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {
       filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
@@ -1305,14 +1453,42 @@ export class OrdersService {
     const order = await this.orderModel.findOne(filter);
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
 
-    const customerIdStr = (order.customerId as any)?._id?.toString() || order.customerId?.toString();
-    if (customerIdStr !== userId?.toString()) {
-      throw new ForbiddenException('Chỉ khách hàng tạo đơn mới có quyền rút khiếu nại');
-    }
-
     if (order.status !== OrderStatus.DISPUTED) {
       throw new BadRequestException('Đơn hàng không ở trạng thái khiếu nại');
     }
+
+    const customerIdStr = (order.customerId as any)?._id?.toString() || order.customerId?.toString();
+    const boosterIdStr = (order.boosterId as any)?._id?.toString() || order.boosterId?.toString();
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+    const uid = userId?.toString();
+
+    // Xác định ai là người đã mở khiếu nại (hỗ trợ cả đơn mới có openedBy/openedByRole và đơn cũ check qua timeline)
+    const lastDisputeEntry = Array.isArray(order.timeline)
+      ? [...order.timeline].reverse().find((t: any) => t.status === OrderStatus.DISPUTED)
+      : null;
+    const openerIdStr = order.dispute?.openedBy?.toString() || lastDisputeEntry?.actor?.toString();
+    const openerRole =
+      order.dispute?.openedByRole ||
+      (openerIdStr && openerIdStr === boosterIdStr
+        ? 'BOOSTER'
+        : openerIdStr && openerIdStr === customerIdStr
+          ? 'CUSTOMER'
+          : 'CUSTOMER');
+
+    const isOpener =
+      (openerIdStr && openerIdStr === uid) ||
+      (openerRole === 'BOOSTER' && uid === boosterIdStr) ||
+      (openerRole === 'CUSTOMER' && uid === customerIdStr);
+
+    if (!isOpener && !isAdmin) {
+      throw new ForbiddenException(
+        openerRole === 'BOOSTER'
+          ? 'Chỉ Booster đã mở báo cáo sự cố mới có quyền rút lại báo cáo này'
+          : 'Chỉ Khách hàng đã gửi khiếu nại mới có quyền rút khiếu nại',
+      );
+    }
+
+    const actorLabel = openerRole === 'BOOSTER' ? 'Booster' : 'Khách hàng';
 
     // Nếu trước đó tiền công Booster bị hold vào pending_balance do khiếu nại:
     if (order.dispute?.fundsDeducted && order.boosterId) {
@@ -1331,7 +1507,7 @@ export class OrdersService {
             amount: amountToRelease,
             balanceAfter: booster.wallet_balance,
             status: TransactionStatus.SUCCESS,
-            description: `Hoàn trả tiền tạm giữ đơn #${order.orderCode || order._id.toString().slice(-6)} do khách hàng rút khiếu nại`,
+            description: `Hoàn trả tiền tạm giữ đơn #${order.orderCode || order._id.toString().slice(-6)} do ${actorLabel} rút khiếu nại`,
             metadata: {
               amountReleased: amountToRelease,
               orderCode: order.orderCode,
@@ -1341,20 +1517,32 @@ export class OrdersService {
       }
     }
 
-    // Nếu đơn có thông tin mismatch_info, quay về RANK_MISMATCH để khách tiếp tục xử lý
-    // Nếu đơn trước đó hoàn thành (có timeline COMPLETED và không có mismatch_info), quay về COMPLETED
+    // Khôi phục đúng trạng thái trước khi mở khiếu nại
+    const prevStatus = order.dispute?.previousStatus as OrderStatus | undefined;
     const hadCompleted = Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.COMPLETED);
-    if (order.mismatch_info) {
+    const hadInProgress =
+      (Array.isArray(order.match_history) && order.match_history.length > 0) ||
+      (Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.IN_PROGRESS));
+
+    if (prevStatus && [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS, OrderStatus.COMPLETED, OrderStatus.RANK_MISMATCH].includes(prevStatus)) {
+      order.status = prevStatus;
+    } else if (order.mismatch_info) {
       order.status = OrderStatus.RANK_MISMATCH;
     } else if (hadCompleted) {
       order.status = OrderStatus.COMPLETED;
-    } else {
+    } else if (hadInProgress) {
       order.status = OrderStatus.IN_PROGRESS;
+    } else {
+      order.status = OrderStatus.APPROVED;
     }
 
     if (order.dispute) {
       order.dispute.status = 'RESOLVED';
-      order.dispute.adminNote = (order.dispute.adminNote ? order.dispute.adminNote + ' | ' : '') + 'Khách hàng tự nguyện rút khiếu nại';
+      order.dispute.fundsDeducted = false;
+      order.dispute.adminNote =
+        (order.dispute.adminNote ? order.dispute.adminNote + ' | ' : '') +
+        `${actorLabel} tự nguyện rút khiếu nại/báo cáo sự cố`;
+      order.markModified('dispute');
     }
 
     if (!order.timeline) order.timeline = [];
@@ -1362,11 +1550,32 @@ export class OrdersService {
       status: order.status,
       timestamp: new Date(),
       actor: new Types.ObjectId(userId),
-      note: 'Khách hàng đã tự nguyện rút khiếu nại để tiếp tục đơn hàng.',
+      note: `${actorLabel} đã tự nguyện rút lại khiếu nại/báo cáo sự cố để tiếp tục đơn hàng.`,
     });
 
     await order.save();
-    return { success: true, message: 'Đã rút khiếu nại thành công. Bạn có thể tiếp tục xử lý đơn hàng.' };
+
+    // Thông báo cho bên còn lại
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    const notifyTargetId = openerRole === 'BOOSTER' ? order.customerId : order.boosterId;
+    if (notifyTargetId) {
+      this.notificationsService
+        .notifyUser({
+          userId: notifyTargetId,
+          title: `${actorLabel} đã rút khiếu nại - Đơn #${orderCodeDisplay}`,
+          message: `${actorLabel} đã rút lại báo cáo sự cố/khiếu nại. Đơn hàng #${orderCodeDisplay} đã được khôi phục để tiếp tục thực hiện.`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
+
+    return {
+      success: true,
+      status: order.status,
+      message: `Đã rút ${openerRole === 'BOOSTER' ? 'báo cáo sự cố' : 'khiếu nại'} thành công. Đơn hàng đã được mở lại để tiếp tục!`,
+    };
   }
 
   async updateOrderDetails(

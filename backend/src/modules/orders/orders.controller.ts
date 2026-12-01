@@ -189,17 +189,18 @@ export class OrdersController {
     @Param('id') id: string,
     @ReqUser() user: any,
     @Body('reason') reason: string,
+    @Body('category') category?: string,
   ) {
-    return this.ordersService.createDispute(id, user.userId, reason, user.role);
+    return this.ordersService.createDispute(id, user.userId, reason, user.role, category);
   }
 
   @Post(':id/withdraw-dispute')
-  @ApiOperation({ summary: 'Customer voluntarily withdraws dispute to continue order processing' })
+  @ApiOperation({ summary: 'Opener voluntarily withdraws dispute to continue order processing' })
   async withdrawDispute(
     @Param('id') id: string,
     @ReqUser() user: any,
   ) {
-    return this.ordersService.withdrawDispute(id, user.userId);
+    return this.ordersService.withdrawDispute(id, user.userId, user.role);
   }
 
   @Patch(':id/details')

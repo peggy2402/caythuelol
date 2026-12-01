@@ -260,7 +260,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   }, []);
   const [isDisputeModalOpen, setIsDisputeModalOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
+  const [disputeCategory, setDisputeCategory] = useState('');
   const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
+  const [isWithdrawingDispute, setIsWithdrawingDispute] = useState(false);
   const [ingameName, setIngameName] = useState('');
 
   // Cancel Order Modal State
@@ -570,21 +572,38 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success('Cập nhật tài khoản game thành công!');
+        toast.success(data.message || 'Cập nhật tài khoản game thành công!');
         setIsEditAccountModalOpen(false);
+        const updatedDetails = {
+          ...order.details,
+          account_info: data.account_info || {
+            username: editAccountForm.username,
+            password: editAccountForm.password,
+            platform: editAccountForm.platform,
+          },
+          server: editAccountForm.server,
+          note: editAccountForm.note,
+        };
+        const updatedDispute = data.customerUpdatedAccountAt
+          ? {
+              ...(order.dispute || {}),
+              customerUpdatedAccountAt: data.customerUpdatedAccountAt,
+            }
+          : order.dispute;
+
         setOrder((prev: any) => ({
           ...prev,
-          details: {
-            ...prev.details,
-            account_info: data.account_info || {
-              username: editAccountForm.username,
-              password: editAccountForm.password,
-              platform: editAccountForm.platform,
-            },
-            server: editAccountForm.server,
-            note: editAccountForm.note,
-          },
+          details: updatedDetails,
+          ...(updatedDispute ? { dispute: updatedDispute } : {}),
         }));
+
+        socket.emit('update_order', {
+          room: order._id,
+          data: {
+            details: updatedDetails,
+            ...(updatedDispute ? { dispute: updatedDispute } : {}),
+          },
+        });
       } else {
         toast.error(data.message || data.error || 'Lỗi khi cập nhật tài khoản');
       }
@@ -664,22 +683,60 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       setIsDisputeModalOpen(false);
       return;
     }
-    if (!disputeReason.trim()) return toast.error('Vui lòng nhập lý do');
+    if (!disputeReason.trim()) return toast.error('Vui lòng nhập mô tả chi tiết');
     setIsSubmittingDispute(true);
     try {
       const res = await fetch(`/api/orders/${order._id}/dispute`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: disputeReason })
+        body: JSON.stringify({
+          reason: disputeReason.trim(),
+          category: disputeCategory || undefined,
+        }),
       });
+      const data = await res.json();
       if (res.ok) {
-        toast.success('Đã gửi khiếu nại');
-        window.location.reload();
+        toast.success(data.message || 'Đã gửi báo cáo thành công');
+        setIsDisputeModalOpen(false);
+        setDisputeReason('');
+        setDisputeCategory('');
+        await fetchOrder();
       } else {
-        const err = await res.json();
-        toast.error(err.error || 'Lỗi gửi khiếu nại');
+        toast.error(data.message || data.error || 'Lỗi gửi khiếu nại');
       }
-    } catch (e) { toast.error('Lỗi kết nối'); } finally { setIsSubmittingDispute(false); }
+    } catch (e) {
+      toast.error('Lỗi kết nối');
+    } finally {
+      setIsSubmittingDispute(false);
+    }
+  };
+
+  const handleWithdrawDispute = async () => {
+    if (!order?._id) return;
+    setIsWithdrawingDispute(true);
+    try {
+      const res = await fetch(`/api/orders/${order._id}/withdraw-dispute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message || 'Đã rút khiếu nại thành công!');
+        await fetchOrder();
+        if (data.status) {
+          socket.emit('update_order', {
+            room: order._id,
+            data: { status: data.status },
+          });
+        }
+      } else {
+        toast.error(data.message || data.error || 'Không thể rút khiếu nại');
+      }
+    } catch (e) {
+      toast.error('Lỗi kết nối khi rút khiếu nại');
+    } finally {
+      setIsWithdrawingDispute(false);
+    }
   };
 
   const handleOpenPayModal = (amount: number) => {
@@ -1911,6 +1968,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   : () => setIsRankMismatchModalOpen(true)
               }
               onUpdateStatus={handleUpdateStatus}
+              onWithdrawDispute={handleWithdrawDispute}
+              isWithdrawingDispute={isWithdrawingDispute}
             />
           </div>
 
@@ -2145,6 +2204,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         onClose={() => setIsDisputeModalOpen(false)}
         disputeReason={disputeReason}
         setDisputeReason={setDisputeReason}
+        disputeCategory={disputeCategory}
+        setDisputeCategory={setDisputeCategory}
         isSubmittingDispute={isSubmittingDispute}
         onConfirmDispute={handleDispute}
         isBooster={isBooster}

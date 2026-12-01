@@ -1171,11 +1171,24 @@ export class AdminService {
           );
         }
       } else if (decision === 'RESUME') {
-        order.status = OrderStatus.IN_PROGRESS;
+        const prevStatus = (order.dispute as any)?.previousStatus;
+        const hasMatches = Array.isArray(order.match_history) && order.match_history.length > 0;
+        const hadInProgress =
+          hasMatches ||
+          (Array.isArray(order.timeline) &&
+            order.timeline.some((t: any) => t.status === OrderStatus.IN_PROGRESS));
+
+        order.status =
+          prevStatus === OrderStatus.APPROVED || (!hadInProgress && prevStatus !== OrderStatus.IN_PROGRESS)
+            ? OrderStatus.APPROVED
+            : OrderStatus.IN_PROGRESS;
+
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'RESOLVED',
-          adminNote: (order.dispute?.adminNote ? order.dispute.adminNote + ' | ' : '') + 'Admin phân xử: Tiếp tục cày',
+          adminNote:
+            (order.dispute?.adminNote ? order.dispute.adminNote + ' | ' : '') +
+            'Admin phân xử: Mở lại đơn tiếp tục thực hiện',
         };
       } else if (decision === 'REJECT_DISPUTE_REQUIRE_ACTION') {
         // Bác khiếu nại của khách, yêu cầu khách tiếp tục xử lý sai lệch rank
@@ -1191,18 +1204,24 @@ export class AdminService {
         };
       }
 
+      const isFullPaymentOrder =
+        order.serviceType === 'RANK_BOOST' ||
+        (order.pricing?.deposit_amount || 0) >= (order.pricing?.total_amount || 0) ||
+        Boolean(order.payment?.final_paid);
+      const moneyLabel = isFullPaymentOrder ? 'tiền thanh toán' : 'tiền cọc';
+
       if (!order.timeline) order.timeline = [];
       order.timeline.push({
         status: order.status,
         timestamp: new Date(),
         note: `Admin phân xử khiếu nại [${decision}]: ${
           decision === 'REFUND_CUSTOMER'
-            ? `Hoàn ${order.pricing.deposit_amount.toLocaleString('vi-VN')} đ cọc về ví khách.`
+            ? `Hoàn ${order.pricing.deposit_amount.toLocaleString('vi-VN')} đ ${moneyLabel} về ví khách.`
             : decision === 'PAY_BOOSTER'
-            ? 'Khách hàng mất cọc. Giải ngân tiền cọc hợp lệ cho Booster.'
+            ? `Giải ngân ${moneyLabel} hợp lệ cho Booster.`
             : decision === 'REJECT_DISPUTE_REQUIRE_ACTION'
             ? 'Admin bác bỏ khiếu nại của khách. Giữ nguyên báo cáo lệch rank của Booster, chuyển về cho Khách xử lý tiếp.'
-            : 'Admin phê duyệt tiếp tục cày.'
+            : 'Admin phê duyệt mở lại đơn để tiếp tục thực hiện.'
         }`,
       });
 
@@ -1858,7 +1877,16 @@ export class AdminService {
     if (!status || status === 'PENDING') {
       filter.status = OrderStatus.DISPUTED;
     } else if (status === 'RESOLVED') {
-      filter.status = { $in: [OrderStatus.REFUNDED, OrderStatus.COMPLETED, OrderStatus.IN_PROGRESS] };
+      filter.status = {
+        $in: [
+          OrderStatus.REFUNDED,
+          OrderStatus.CANCELLED,
+          OrderStatus.COMPLETED,
+          OrderStatus.IN_PROGRESS,
+          OrderStatus.APPROVED,
+          OrderStatus.RANK_MISMATCH,
+        ],
+      };
       filter.$or = [
         { 'dispute.status': { $in: ['RESOLVED', 'REJECTED'] } },
         { 'dispute.reason': { $exists: true } },
