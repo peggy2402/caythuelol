@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 
 export interface Order {
@@ -322,22 +323,25 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-500">Dịch vụ</span>
-                      <div className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center ${gameMeta.badgeStyle}`}>
-                            {gameMeta.shortName}
-                          </span>
-                          <span className="font-bold text-zinc-100">
-                            {serviceName}
-                          </span>
-                        </div>
-                        {objective && (
-                          <div className="text-[11px] text-cyan-400 font-medium mt-0.5">
-                            {objective}
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="text-zinc-500 shrink-0">Dịch vụ</span>
+                      <div className="flex items-center justify-end gap-2.5 min-w-0">
+                        <GameLogo game={gameCode} size="sm" />
+                        <div className="text-right min-w-0">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center ${gameMeta.badgeStyle}`}>
+                              {gameMeta.shortName}
+                            </span>
+                            <span className="font-bold text-zinc-100 truncate">
+                              {serviceName}
+                            </span>
                           </div>
-                        )}
+                          {objective && (
+                            <div className="text-[11px] text-cyan-400 font-medium mt-0.5">
+                              {objective}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -397,21 +401,24 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
 
                         {/* Cột 2: Tựa game & Dịch vụ */}
                         <td className="px-6 py-4">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1 flex-wrap">
-                              {/* Huy hiệu Game đẹp mắt, viền phát sáng, KHÔNG BAO GIỜ bị rớt dòng */}
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center ${gameMeta.badgeStyle}`}>
-                                {gameMeta.shortName}
-                              </span>
-                              <span className="font-bold text-zinc-100 text-xs sm:text-sm">
-                                {serviceName}
-                              </span>
-                            </div>
-                            {objective && (
-                              <div className="text-[11px] text-cyan-400 font-medium pl-0.5">
-                                {objective}
+                          <div className="flex items-center gap-3">
+                            <GameLogo game={gameCode} size="sm" />
+                            <div>
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                {/* Huy hiệu Game đẹp mắt, viền phát sáng, KHÔNG BAO GIỜ bị rớt dòng */}
+                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 inline-flex items-center ${gameMeta.badgeStyle}`}>
+                                  {gameMeta.shortName}
+                                </span>
+                                <span className="font-bold text-zinc-100 text-xs sm:text-sm">
+                                  {serviceName}
+                                </span>
                               </div>
-                            )}
+                              {objective && (
+                                <div className="text-[11px] text-cyan-400 font-medium pl-0.5">
+                                  {objective}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </td>
 

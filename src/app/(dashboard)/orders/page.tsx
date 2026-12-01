@@ -10,6 +10,7 @@ import {
   Gamepad2, User, ChevronRight, Search, Calendar, X, RotateCcw
 } from 'lucide-react';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { getBoosterOrderValue } from '@/lib/orderPricing';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi } from '@/lib/orderStatus';
@@ -517,9 +518,11 @@ export default function OrdersPage() {
                 <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-5">
                   {/* Left: Info */}
                   <div className="flex items-start gap-4 min-w-0">
-                    <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-blue-400 shrink-0 group-hover:scale-105 transition-transform">
-                      <Gamepad2 className="w-6 h-6" />
-                    </div>
+                    <GameLogo
+                      game={gameCode}
+                      size="lg"
+                      className="group-hover:scale-105 transition-transform shadow-md"
+                    />
 
                     <div className="space-y-1.5 min-w-0 flex-1">
                       {/* Title & Badges */}
