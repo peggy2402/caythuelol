@@ -112,28 +112,61 @@ export class OrdersService {
 
       const customCode = 'BK-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
+      const normalizedGameCode = (details?.game || body.game || 'LOL').toUpperCase();
+      const isUnitBasedService =
+        details?.pricingModel === 'UNIT_BASED' ||
+        ['NET_WINS', 'net-wins'].includes(serviceType) ||
+        Boolean(details?.is_point_boost);
+      const snapshotAddonsCost = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
+      const snapshotFeePercent = Number(pricing.platform_fee_percent || 0);
+
       const orderSnapshot: IOrderSnapshot = {
-        gameCode: (details?.game || 'LOL').toUpperCase(),
+        gameCode: normalizedGameCode,
         serviceSlug: serviceType,
-        pricingModel: details?.pricingModel || (serviceType === 'net-wins' ? 'UNIT_BASED' : 'FIXED_TRANSITION'),
+        pricingModel: isUnitBasedService ? 'UNIT_BASED' : 'FIXED_TRANSITION',
         initialState: {
           rankId: details?.current_rank_id || details?.current_rank,
           rankLabel: details?.current_rank,
-          lp: parseInt(details?.current_lp || details?.start_lp) || 0,
+          lp: parseInt(details?.current_lp ?? details?.start_lp) || 0,
         },
         targetState: {
           rankId: details?.desired_rank_id || details?.desired_rank,
           rankLabel: details?.desired_rank,
-          lp: parseInt(details?.target_lp) || 0,
+          lp: parseInt(details?.target_lp ?? details?.desired_points) || 0,
         },
-        unitPrice: details?.unitPrice || 1000,
+        unitPrice: Number(details?.unitPrice || details?.unit_price_per_lp || details?.rate || 1000),
+        unitLabel: details?.unit || (normalizedGameCode === 'VALORANT' ? 'RR' : 'LP'),
+        lpGainMultiplier: Number(details?.lp_gain_multiplier || 1) || 1,
+        platformFeePercent: snapshotFeePercent,
+        discountAmount: Number(pricing.discount_amount || 0),
+        addonsSnapshot:
+          snapshotAddonsCost > 0
+            ? [
+                {
+                  slug: 'addons_bundle',
+                  name: 'Tùy chọn mở rộng',
+                  pricingType: 'FIXED_AMOUNT',
+                  price: snapshotAddonsCost,
+                  calculationBase: 'BASE_PRICE',
+                  cost: snapshotAddonsCost,
+                },
+              ]
+            : [],
         depositPercent: pricing.deposit_percent || (amountToDeduct >= pricing.total_amount ? 100 : 30),
         estimatedAmount: pricing.total_amount,
         depositAmount: amountToDeduct,
         overTargetPolicySnapshot: {
-          allowOverTarget: Boolean(details?.allowOverTarget),
-          maxOverTargetUnits: parseInt(details?.maxOverTargetUnits) || 0,
-          chargeOverTarget: Boolean(details?.chargeOverTarget),
+          allowOverTarget:
+            details?.allowOverTarget !== undefined
+              ? Boolean(details.allowOverTarget)
+              : isUnitBasedService && normalizedGameCode !== 'AOV',
+          maxOverTargetUnits:
+            parseInt(details?.maxOverTargetUnits) ||
+            (isUnitBasedService ? (normalizedGameCode === 'VALORANT' ? 30 : 35) : 0),
+          chargeOverTarget:
+            details?.chargeOverTarget !== undefined
+              ? Boolean(details.chargeOverTarget)
+              : isUnitBasedService && normalizedGameCode !== 'AOV',
         },
         createdAt: new Date(),
       };
@@ -924,15 +957,24 @@ export class OrdersService {
         const settlement = this.pricingEngine.calculateSettlement({
           snapshot: order.snapshot,
           actualState,
-          customerApprovedOverTarget: Boolean(order.details?.allowOverTarget),
+          customerApprovedOverTarget: Boolean(
+            order.snapshot.overTargetPolicySnapshot?.allowOverTarget ?? order.details?.allowOverTarget
+          ),
         });
 
         order.snapshot.actualState = actualState;
         order.snapshot.actualAmount = settlement.actualAmount;
+        order.snapshot.actualBoosterEarnings = settlement.actualBoosterEarnings;
+        order.snapshot.actualPlatformFee = settlement.actualPlatformFee;
         order.snapshot.refundAmount = settlement.refundAmount;
         order.snapshot.additionalPayment = settlement.additionalPayment;
 
         order.pricing.final_amount = settlement.actualAmount;
+        order.pricing.remaining_amount = settlement.additionalPayment;
+        if (typeof settlement.actualPlatformFee === 'number' && (order.snapshot.platformFeePercent || 0) > 0) {
+          order.pricing.service_fee = settlement.actualPlatformFee;
+          order.pricing.platform_fee = settlement.actualPlatformFee;
+        }
         order.pricing.settlement_status = settlement.settlementStatus;
         actualTotal = settlement.actualAmount;
       } else if (order.serviceType === 'NET_WINS' && order.details) {
@@ -940,7 +982,7 @@ export class OrdersService {
         const { start_lp, current_lp, unit_price_per_lp, calc_mode } = order.details;
         let actualBasePrice = order.pricing.base_price;
 
-        if (calc_mode === 'BY_LP') {
+        if (calc_mode === 'BY_LP' || calc_mode === 'BY_RR') {
           const start = parseInt(start_lp) || 0;
           const current = parseInt(current_lp) || 0;
           const gained = Math.max(0, current - start);
@@ -958,17 +1000,20 @@ export class OrdersService {
         const diff = actualTotal - paid;
 
         if (diff > 0) {
+          order.pricing.remaining_amount = diff;
           order.pricing.settlement_status = SettlementStatus.CUSTOMER_OWES;
           order.payment.final_paid = false;
         } else if (diff < 0) {
+          order.pricing.remaining_amount = 0;
           order.pricing.settlement_status = SettlementStatus.REFUND_NEEDED;
         } else {
+          order.pricing.remaining_amount = 0;
           order.pricing.settlement_status = SettlementStatus.SETTLED;
           order.payment.final_paid = true;
         }
       }
 
-      // Thu nhập thực tế của Booster (toàn bộ 100% giá trị đơn hàng sau trừ phí dịch vụ sàn, không trừ 15%)
+      // Thu nhập thực tế của Booster (tính theo giá trị thực tế sau quyết toán, hỗ trợ cả cày thiếu lẫn vượt RR trong trần)
       const baseBoosterValue = Number(order.pricing.booster_order_value)
         || (order.pricing.service_fee > 0 ? Math.max(0, order.pricing.total_amount - order.pricing.service_fee) : 0)
         || (order.pricing.total_amount > 0 ? Math.round(order.pricing.total_amount / 1.02) : 0)
@@ -976,9 +1021,13 @@ export class OrdersService {
         || actualTotal;
 
       let boosterEarnings = baseBoosterValue;
-      if (order.pricing.total_amount > 0 && actualTotal < order.pricing.total_amount) {
+      if (typeof order.snapshot?.actualBoosterEarnings === 'number' && order.snapshot.pricingModel === 'UNIT_BASED') {
+        const boosterDisc = Number(order.pricing.booster_discount || 0);
+        boosterEarnings = Math.max(0, order.snapshot.actualBoosterEarnings - boosterDisc);
+      } else if (order.pricing.total_amount > 0 && actualTotal !== order.pricing.total_amount) {
         boosterEarnings = Math.round((actualTotal / order.pricing.total_amount) * baseBoosterValue);
       }
+      order.pricing.booster_earnings = boosterEarnings;
 
       // Xử lý tự động hoàn tiền nếu cày tụt hoặc cày thiếu (Refund dư cọc)
       const refundAmount = order.snapshot?.refundAmount || 0;
@@ -1005,8 +1054,9 @@ export class OrdersService {
         }
       }
 
-      // Kiểm tra thanh toán trọn gói 100% hay mới cọc một phần
-      const isFullyPaid = Boolean(order.payment?.final_paid || order.pricing.deposit_amount >= order.pricing.total_amount);
+      // Kiểm tra đã thanh toán đủ 100% theo actualTotal hay khách còn cần thanh toán thêm
+      const remainingDue = Math.max(0, actualTotal - (order.pricing.deposit_amount || 0));
+      const isFullyPaid = remainingDue === 0 && (Boolean(order.payment?.final_paid) || (order.pricing.deposit_amount || 0) >= actualTotal);
 
       if (isFullyPaid) {
         // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Tạm giữ tiền công cho Booster vào pending_balance trong 24h đối soát Escrow
@@ -2102,9 +2152,12 @@ export class OrdersService {
         throw new ForbiddenException('Bạn không phải là chủ sở hữu đơn hàng này');
       }
 
-      const totalAmount = Number(order.pricing?.total_amount || 0);
+      const settledTotalAmount =
+        typeof order.pricing?.final_amount === 'number' && order.pricing.final_amount > 0
+          ? Number(order.pricing.final_amount)
+          : Number(order.pricing?.total_amount || 0);
       const depositAmount = Number(order.pricing?.deposit_amount || 0);
-      const remainingAmount = Math.max(0, totalAmount - depositAmount);
+      const remainingAmount = Math.max(0, settledTotalAmount - depositAmount);
 
       if (order.payment?.final_paid && remainingAmount <= 0) {
         throw new BadRequestException('Đơn hàng này đã được thanh toán 100% trước đó');
@@ -2142,7 +2195,7 @@ export class OrdersService {
             metadata: {
               remainingAmount,
               depositAmount,
-              totalAmount,
+              totalAmount: settledTotalAmount,
             },
           },
         ],
@@ -2150,19 +2203,22 @@ export class OrdersService {
       );
 
       // Cập nhật payment & pricing của order
-      order.pricing.deposit_amount = totalAmount;
+      order.pricing.deposit_amount = settledTotalAmount;
       order.pricing.remaining_amount = 0;
+      order.pricing.settlement_status = SettlementStatus.SETTLED;
       order.payment.deposit_paid = true;
       order.payment.final_paid = true;
       order.payment.is_locked = false;
 
       // 3. Tạm giữ thu nhập cho Booster vào pending_balance trong 24h đối soát Escrow
-      const baseBoosterValue = Number(order.pricing.booster_order_value)
-        || Number(order.pricing.booster_earnings)
-        || (order.pricing.service_fee > 0 ? Math.max(0, order.pricing.total_amount - order.pricing.service_fee) : 0)
-        || totalAmount;
-
-      const boosterEarnings = baseBoosterValue;
+      // Ưu tiên order.pricing.booster_earnings đã được quyết toán theo thực tế (bao gồm vượt RR trong trần hoặc hoàn thành 1 phần)
+      const boosterEarnings =
+        typeof order.pricing.booster_earnings === 'number' && order.pricing.booster_earnings > 0
+          ? Number(order.pricing.booster_earnings)
+          : Number(order.pricing.booster_order_value) ||
+            (order.pricing.service_fee > 0
+              ? Math.max(0, settledTotalAmount - order.pricing.service_fee)
+              : settledTotalAmount);
       const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
       if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
@@ -2218,7 +2274,7 @@ export class OrdersService {
         customerId,
         order._id as Types.ObjectId,
         order.orderCode || order._id.toString().slice(-6),
-        totalAmount,
+        settledTotalAmount,
         session,
       );
 

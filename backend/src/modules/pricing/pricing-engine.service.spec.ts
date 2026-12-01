@@ -212,4 +212,82 @@ describe('PricingEngineService', () => {
       expect(res.settlementStatus).toBe(SettlementStatus.REFUND_NEEDED);
     });
   });
+
+  describe('4. Valorant RR Settlement with 2% Proportional Platform Fee & +30 RR Cap', () => {
+    const valSnapshot: any = {
+      gameCode: 'VALORANT',
+      serviceSlug: 'NET_WINS',
+      pricingModel: PricingModel.UNIT_BASED,
+      initialState: { lp: 40 },
+      targetState: { lp: 100 },
+      unitPrice: 8000,
+      unitLabel: 'RR',
+      platformFeePercent: 2,
+      estimatedAmount: 489600, // 60 * 8000 = 480.000 + 2% (9.600)
+      depositAmount: 244800, // Cọc 50%
+      depositPercent: 50,
+      overTargetPolicySnapshot: {
+        allowOverTarget: true,
+        maxOverTargetUnits: 30,
+        chargeOverTarget: true,
+      },
+    };
+
+    it('Case V1: Đạt đúng 100 RR (40 -> 100 RR): Booster 480k, Phí sàn 9.6k, Khách trả thêm 244.8k', () => {
+      const res = service.calculateSettlement({
+        snapshot: valSnapshot,
+        actualState: { lp: 100 },
+        customerApprovedOverTarget: true,
+      });
+
+      expect(res.actualBoosterEarnings).toBe(480000);
+      expect(res.actualPlatformFee).toBe(9600);
+      expect(res.actualAmount).toBe(489600);
+      expect(res.additionalPayment).toBe(244800);
+      expect(res.refundAmount).toBe(0);
+    });
+
+    it('Case V2: Vượt mục tiêu lên 110 RR (+10 RR): Booster 560k, Phí sàn 11.2k (+1.6k), Khách trả thêm 326.4k', () => {
+      const res = service.calculateSettlement({
+        snapshot: valSnapshot,
+        actualState: { lp: 110 },
+        customerApprovedOverTarget: true,
+      });
+
+      expect(res.overTargetUnitsBilled).toBe(10);
+      expect(res.actualBoosterEarnings).toBe(560000);
+      expect(res.actualPlatformFee).toBe(11200);
+      expect(res.actualAmount).toBe(571200);
+      expect(res.additionalPayment).toBe(326400);
+      expect(res.refundAmount).toBe(0);
+    });
+
+    it('Case V3: Vượt quá trần +30 RR (lên 150 RR) -> chỉ tính tối đa 130 RR (+30 RR cap)', () => {
+      const res = service.calculateSettlement({
+        snapshot: valSnapshot,
+        actualState: { lp: 150 },
+        customerApprovedOverTarget: true,
+      });
+
+      // (130 - 40) = 90 RR * 8.000 = 720.000; 2% = 14.400; tổng 734.400
+      expect(res.overTargetUnitsBilled).toBe(30);
+      expect(res.actualBoosterEarnings).toBe(720000);
+      expect(res.actualPlatformFee).toBe(14400);
+      expect(res.actualAmount).toBe(734400);
+      expect(res.additionalPayment).toBe(734400 - 244800);
+    });
+
+    it('Case V4: Cày tụt điểm (40 -> 25 RR) -> Hoàn 100% cọc 244.8k, Phí sàn = 0', () => {
+      const res = service.calculateSettlement({
+        snapshot: valSnapshot,
+        actualState: { lp: 25 },
+        customerApprovedOverTarget: true,
+      });
+
+      expect(res.actualAmount).toBe(0);
+      expect(res.actualBoosterEarnings).toBe(0);
+      expect(res.actualPlatformFee).toBe(0);
+      expect(res.refundAmount).toBe(244800);
+    });
+  });
 });

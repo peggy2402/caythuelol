@@ -71,6 +71,9 @@ export interface SettlementRequest {
 
 export interface SettlementResult {
   actualAmount: number;
+  actualBoosterEarnings?: number;
+  actualPlatformFee?: number;
+  overTargetUnitsBilled?: number;
   depositAmount: number;
   additionalPayment: number;
   refundAmount: number;
@@ -233,12 +236,20 @@ export class PricingEngineService {
     const { snapshot, actualState, customerApprovedOverTarget = false } = req;
     const depositAmount = snapshot.depositAmount;
     const addonsCost = snapshot.addonsSnapshot?.reduce((sum, a) => sum + (a.cost || 0), 0) || 0;
+    const feePercent = Math.max(0, Number(snapshot.platformFeePercent || 0));
+    const lpGainMultiplier =
+      snapshot.lpGainMultiplier && snapshot.lpGainMultiplier > 0 ? snapshot.lpGainMultiplier : 1;
+    const snapshotDiscount = Math.max(0, Number(snapshot.discountAmount || 0));
+    const unitLabel =
+      snapshot.unitLabel ||
+      ((snapshot.gameCode || '').toUpperCase() === 'VALORANT' ? 'RR' : 'LP');
 
     let actualBaseAmount = 0;
+    let overTargetUnitsBilled = 0;
     let explanation = '';
 
     // ==========================================
-    // 1. settlement CHO UNIT_BASED (Ví dụ: Cày LP)
+    // 1. settlement CHO UNIT_BASED (Ví dụ: Cày LP / RR)
     // ==========================================
     if (snapshot.pricingModel === PricingModel.UNIT_BASED) {
       const initialLP = snapshot.initialState.lp ?? 0;
@@ -249,12 +260,15 @@ export class PricingEngineService {
       const deltaLP = actualLP - initialLP;
       const targetDelta = targetLP - initialLP;
 
-      // 8.4: Cày tụt điểm (Delta LP <= 0)
+      // 8.4: Cày tụt điểm (Delta <= 0)
       if (deltaLP <= 0) {
         actualBaseAmount = 0;
-        explanation = `Booster cày tụt điểm (${initialLP} LP -> ${actualLP} LP). Hoàn lại 100% tiền cọc cho khách hàng.`;
+        explanation = `Booster cày tụt điểm (${initialLP} ${unitLabel} -> ${actualLP} ${unitLabel}). Hoàn lại 100% tiền cọc cho khách hàng.`;
         return {
           actualAmount: 0,
+          actualBoosterEarnings: 0,
+          actualPlatformFee: 0,
+          overTargetUnitsBilled: 0,
           depositAmount,
           additionalPayment: 0,
           refundAmount: depositAmount,
@@ -276,21 +290,26 @@ export class PricingEngineService {
             ? targetLP + overTargetPolicy.maxOverTargetUnits
             : actualLP;
           const billedLP = Math.min(actualLP, maxAllowed);
-          actualBaseAmount = (billedLP - initialLP) * unitPrice;
-          explanation = `Hoàn thành vượt mục tiêu (${actualLP}/${targetLP} LP) với sự đồng ý của khách hàng. Tính tiền tối đa ${billedLP} LP.`;
+          overTargetUnitsBilled = Math.max(0, billedLP - targetLP);
+          actualBaseAmount = Math.round((billedLP - initialLP) * unitPrice * lpGainMultiplier);
+          const capNote =
+            actualLP > maxAllowed
+              ? ` (đã áp trần tối đa +${overTargetPolicy.maxOverTargetUnits} ${unitLabel})`
+              : '';
+          explanation = `Hoàn thành vượt mục tiêu (${actualLP}/${targetLP} ${unitLabel}). Tính quyết toán ${billedLP - initialLP} ${unitLabel}${capNote}.`;
         } else {
           // Khách chưa đồng ý tính thêm tiền vượt: chỉ tính tối đa đến targetLP
-          actualBaseAmount = targetDelta * unitPrice;
-          explanation = `Cày vượt mục tiêu (${actualLP} LP so với mốc ${targetLP} LP). Chỉ tính tiền đúng mốc thỏa thuận theo quy định sàn.`;
+          actualBaseAmount = Math.round(targetDelta * unitPrice * lpGainMultiplier);
+          explanation = `Cày vượt mục tiêu (${actualLP} ${unitLabel} so với mốc ${targetLP} ${unitLabel}). Chỉ tính tiền đúng mốc thỏa thuận theo quy định sàn.`;
         }
       }
       // 8.1 & 8.2: Đạt đúng hoặc chưa đạt mục tiêu
       else {
-        actualBaseAmount = deltaLP * unitPrice;
+        actualBaseAmount = Math.round(deltaLP * unitPrice * lpGainMultiplier);
         if (actualLP === targetLP) {
-          explanation = `Hoàn thành chính xác 100% mục tiêu (${actualLP}/${targetLP} LP).`;
+          explanation = `Hoàn thành chính xác 100% mục tiêu (${actualLP}/${targetLP} ${unitLabel}).`;
         } else {
-          explanation = `Hoàn thành một phần (${deltaLP}/${targetDelta} LP). Quyết toán theo tỷ lệ thực tế.`;
+          explanation = `Hoàn thành một phần (${deltaLP}/${targetDelta} ${unitLabel}). Quyết toán theo tỷ lệ thực tế.`;
         }
       }
     }
@@ -299,11 +318,21 @@ export class PricingEngineService {
     // ==========================================
     else {
       // Mặc định hoàn thành trọn gói
-      actualBaseAmount = snapshot.estimatedAmount - addonsCost;
+      const estimatedBeforeFee =
+        feePercent > 0
+          ? Math.round(snapshot.estimatedAmount / (1 + feePercent / 100))
+          : snapshot.estimatedAmount;
+      actualBaseAmount = Math.max(0, estimatedBeforeFee - addonsCost);
       explanation = `Hoàn thành dịch vụ cày theo bậc rank thỏa thuận.`;
     }
 
-    const actualTotalAmount = Math.max(0, actualBaseAmount + addonsCost);
+    const actualBoosterValue = Math.max(0, actualBaseAmount + addonsCost);
+    const appliedDiscount = Math.min(actualBoosterValue, snapshotDiscount);
+    const subtotalAfterDiscount = Math.max(0, actualBoosterValue - appliedDiscount);
+    // Phí sàn tỷ lệ thuận theo đúng giá trị thực tế sau quyết toán (bao gồm phần vượt RR trong trần cho phép)
+    const actualPlatformFee =
+      feePercent > 0 ? Math.round((subtotalAfterDiscount * feePercent) / 100) : 0;
+    const actualTotalAmount = Math.max(0, subtotalAfterDiscount + actualPlatformFee);
     const diff = actualTotalAmount - depositAmount;
 
     let additionalPayment = 0;
@@ -329,6 +358,9 @@ export class PricingEngineService {
 
     return {
       actualAmount: actualTotalAmount,
+      actualBoosterEarnings: actualBoosterValue,
+      actualPlatformFee,
+      overTargetUnitsBilled,
       depositAmount,
       additionalPayment,
       refundAmount,

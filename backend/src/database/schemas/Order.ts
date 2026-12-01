@@ -50,6 +50,10 @@ export interface IOrderSnapshot {
     note?: string;
   };
   unitPrice?: number;
+  unitLabel?: string; // 'RR' | 'LP' | 'Sao'
+  lpGainMultiplier?: number;
+  platformFeePercent?: number;
+  discountAmount?: number;
   priceRulesSnapshot?: any;
   addonsSnapshot?: Array<{
     slug: string;
@@ -63,6 +67,8 @@ export interface IOrderSnapshot {
   estimatedAmount: number;
   depositAmount: number;
   actualAmount?: number;
+  actualBoosterEarnings?: number;
+  actualPlatformFee?: number;
   refundAmount?: number;
   additionalPayment?: number;
   overTargetPolicySnapshot?: {

@@ -194,7 +194,6 @@ export class BoostersService {
             immortal1_2: 5000,
             immortal2_3: 7000,
             immortal3_radiant: 10000,
-            radiant_top100: 20000,
           },
         },
         {

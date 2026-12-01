@@ -131,6 +131,8 @@ export interface PointBoostTierSegment {
   isHighEloRange?: boolean;
   minStar?: number;
   maxStar?: number | null;
+  minPoint?: number;
+  maxPoint?: number | null;
 }
 
 export const VALORANT_POINT_TIERS: PointBoostTierSegment[] = [
@@ -140,8 +142,10 @@ export const VALORANT_POINT_TIERS: PointBoostTierSegment[] = [
     shortLabel: 'Immortal 1 ➔ 2',
     defaultPrice: 5000,
     unit: 'RR',
-    desc: 'Phân khúc leo điểm Immortal 1',
+    desc: 'Khoảng 0 – 100 RR (Immortal 1)',
     badgeColor: 'text-pink-400 bg-pink-500/10 border-pink-500/30',
+    minPoint: 0,
+    maxPoint: 100,
   },
   {
     id: 'immortal2_3',
@@ -149,8 +153,10 @@ export const VALORANT_POINT_TIERS: PointBoostTierSegment[] = [
     shortLabel: 'Immortal 2 ➔ 3',
     defaultPrice: 7000,
     unit: 'RR',
-    desc: 'Phân khúc leo điểm Immortal 2',
+    desc: 'Khoảng 100 – 200 RR (Immortal 2)',
     badgeColor: 'text-rose-400 bg-rose-500/10 border-rose-500/30',
+    minPoint: 100,
+    maxPoint: 200,
   },
   {
     id: 'immortal3_radiant',
@@ -158,19 +164,49 @@ export const VALORANT_POINT_TIERS: PointBoostTierSegment[] = [
     shortLabel: 'Immortal 3 ➔ Radiant',
     defaultPrice: 10000,
     unit: 'RR',
-    desc: 'Bứt phá đỉnh cao Radiant',
+    desc: 'Khoảng 200 – Top 1 RR (Immortal 3 / Radiant)',
     badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
-  },
-  {
-    id: 'radiant_top100',
-    label: 'Radiant → Top 100',
-    shortLabel: 'Radiant Top 100',
-    defaultPrice: 20000,
-    unit: 'RR',
-    desc: 'Top 100 Leaderboard Vùng',
-    badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30',
+    minPoint: 200,
+    maxPoint: 2000,
   },
 ];
+
+export const VALORANT_DEFAULT_MAX_RR = 2000;
+
+/**
+ * Xác định phân khúc RR Valorant & khoảng [minPoint, maxPoint] hợp lệ từ số RR hiện tại.
+ * - [0, 100): Immortal 1 -> Immortal 2 (max 100)
+ * - [100, 200): Immortal 2 -> Immortal 3 (max 200)
+ * - [200, maxLeaderboardRR]: Immortal 3 -> Radiant (max = Top 1 BXH hoặc fallback 2000)
+ */
+export function resolveValorantPointBracket(
+  currentRR: number,
+  maxLeaderboardRR: number = VALORANT_DEFAULT_MAX_RR,
+): { segmentId: 'immortal1_2' | 'immortal2_3' | 'immortal3_radiant'; minPoint: number; maxPoint: number } {
+  const safeRR = Math.max(0, Math.floor(Number(currentRR) || 0));
+  const safeMax = Math.max(550, Math.floor(Number(maxLeaderboardRR) || VALORANT_DEFAULT_MAX_RR));
+
+  if (safeRR < 100) {
+    return { segmentId: 'immortal1_2', minPoint: 0, maxPoint: 100 };
+  }
+  if (safeRR < 200) {
+    return { segmentId: 'immortal2_3', minPoint: 100, maxPoint: 200 };
+  }
+  return { segmentId: 'immortal3_radiant', minPoint: 200, maxPoint: safeMax };
+}
+
+/**
+ * Lấy khoảng [minPoint, maxPoint] cho 1 segment ID của Valorant.
+ */
+export function getValorantBracketRange(
+  segmentId: string,
+  maxLeaderboardRR: number = VALORANT_DEFAULT_MAX_RR,
+): { minPoint: number; maxPoint: number } {
+  const safeMax = Math.max(550, Math.floor(Number(maxLeaderboardRR) || VALORANT_DEFAULT_MAX_RR));
+  if (segmentId === 'immortal1_2') return { minPoint: 0, maxPoint: 100 };
+  if (segmentId === 'immortal2_3') return { minPoint: 100, maxPoint: 200 };
+  return { minPoint: 200, maxPoint: safeMax };
+}
 
 export const LOL_POINT_TIERS: PointBoostTierSegment[] = [
   {

@@ -22,6 +22,11 @@ export class PublicService {
   private readonly logger = new Logger(PublicService.name);
   private systemConfigCache: { data: any; expiresAt: number } | null = null;
   private readonly SYSTEM_CONFIG_TTL_MS = 10_000;
+  private valorantLeaderboardCache = new Map<
+    string,
+    { top1RR: number; top1Player?: string; source: 'henrikdev' | 'fallback'; expiresAt: number }
+  >();
+  private readonly VALORANT_LEADERBOARD_TTL_MS = 30 * 60 * 1000; // 30 phút
 
   constructor(
     @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
@@ -1066,6 +1071,159 @@ export class PublicService {
     return decryptSecret(envKey);
   }
 
+  private resolveValorantRegion(server?: string): string {
+    const s = (server || 'ap').toLowerCase().trim();
+    if (['ap', 'na', 'eu', 'kr', 'latam', 'br'].includes(s)) return s;
+    if (['vn', 'sea', 'jp', 'tw', 'sg', 'th', 'ph', 'oc'].includes(s)) return 'ap';
+    return 'ap';
+  }
+
+  /**
+   * Lấy mức RR của Top 1 Leaderboard Valorant theo khu vực (cache 30 phút).
+   * Dùng làm giới hạn maxRR động cho gói Cày Điểm RR (Immortal 3 -> Radiant).
+   * Fallback an toàn về 2000 RR nếu API không phản hồi.
+   */
+  async getValorantLeaderboardTopRR(server?: string): Promise<{
+    region: string;
+    top1RR: number;
+    maxRR: number;
+    top1Player?: string;
+    source: 'henrikdev' | 'fallback';
+  }> {
+    const region = this.resolveValorantRegion(server);
+    const cached = this.valorantLeaderboardCache.get(region);
+    if (cached && Date.now() < cached.expiresAt) {
+      return {
+        region,
+        top1RR: cached.top1RR,
+        maxRR: Math.max(550, cached.top1RR),
+        top1Player: cached.top1Player,
+        source: cached.source,
+      };
+    }
+
+    const FALLBACK_RR = 2000;
+    const apiKey = await this.getValorantApiKey();
+    if (!apiKey) {
+      return { region, top1RR: FALLBACK_RR, maxRR: FALLBACK_RR, source: 'fallback' };
+    }
+
+    const headers: Record<string, string> = {
+      Authorization: apiKey,
+      Accept: 'application/json',
+    };
+
+    let top1RR = 0;
+    let top1Player: string | undefined;
+
+    // Ưu tiên HenrikDev v3 leaderboard (có param size=1 nhẹ và nhanh)
+    try {
+      const v3Url = `https://api.henrikdev.xyz/valorant/v3/leaderboard/${region}/pc?size=1`;
+      const res = await axios.get(v3Url, { headers, timeout: 6000 });
+      const players = res.data?.data?.players || res.data?.players || [];
+      const top1 = Array.isArray(players) ? players[0] : null;
+      const rr = Number(top1?.rr ?? top1?.rankedRating ?? top1?.ranked_rating ?? 0);
+      if (Number.isFinite(rr) && rr > 0) {
+        top1RR = Math.round(rr);
+        if (top1?.name) {
+          top1Player = top1?.tag ? `${top1.name}#${top1.tag}` : top1.name;
+        }
+      }
+    } catch {
+      // Fallback sang v2 bên dưới
+    }
+
+    // Fallback sang HenrikDev v2 leaderboard nếu v3 không trả về
+    if (!top1RR) {
+      try {
+        const v2Url = `https://api.henrikdev.xyz/valorant/v2/leaderboard/${region}`;
+        const res = await axios.get(v2Url, { headers, timeout: 8000 });
+        const players = Array.isArray(res.data)
+          ? res.data
+          : res.data?.players || res.data?.data?.players || [];
+        const top1 = Array.isArray(players) ? players[0] : null;
+        const rr = Number(top1?.rankedRating ?? top1?.rr ?? top1?.ranked_rating ?? 0);
+        if (Number.isFinite(rr) && rr > 0) {
+          top1RR = Math.round(rr);
+          if (top1?.gameName) {
+            top1Player = top1?.tagLine ? `${top1.gameName}#${top1.tagLine}` : top1.gameName;
+          }
+        }
+      } catch {
+        // Dùng fallback 2000 RR
+      }
+    }
+
+    const finalTop1 = top1RR > 0 ? top1RR : FALLBACK_RR;
+    const source: 'henrikdev' | 'fallback' = top1RR > 0 ? 'henrikdev' : 'fallback';
+
+    this.valorantLeaderboardCache.set(region, {
+      top1RR: finalTop1,
+      top1Player,
+      source,
+      expiresAt: Date.now() + this.VALORANT_LEADERBOARD_TTL_MS,
+    });
+
+    return {
+      region,
+      top1RR: finalTop1,
+      maxRR: Math.max(550, finalTop1),
+      top1Player,
+      source,
+    };
+  }
+
+  /**
+   * Bóc tách số trận Thắng/Thua của Act/Season gần nhất từ mmrData.by_season (khớp Tracker.gg).
+   * Tránh cộng dồn toàn bộ lịch sử nhiều mùa và không hardcode losses = 0.
+   */
+  private extractLatestValorantSeasonStats(
+    bySeason: Record<string, any> | undefined,
+    recentMatchDetails: Array<{ result?: string }>,
+  ): { wins: number; losses: number; totalGames: number; seasonKey: string | null } {
+    if (bySeason && typeof bySeason === 'object') {
+      const entries = Object.entries(bySeason)
+        .map(([key, val], idx) => ({ key, val, idx }))
+        .filter(({ val }) => {
+          if (!val || typeof val !== 'object' || val.error) return false;
+          const games = Number(val.number_of_games ?? 0);
+          const wins = Number(val.wins ?? 0);
+          return games > 0 || wins > 0;
+        });
+
+      if (entries.length > 0) {
+        const parseScore = (key: string, idx: number): number => {
+          // Hỗ trợ cả format cũ e1a1..e10a6 và format mới v25a1..v26a6
+          const match = key.match(/^([ev])(\d+)a(\d+)$/i);
+          if (match) {
+            const prefixBoost = match[1].toLowerCase() === 'v' ? 100_000 : 0;
+            const ep = parseInt(match[2], 10);
+            const act = parseInt(match[3], 10);
+            return prefixBoost + ep * 100 + act;
+          }
+          return idx;
+        };
+
+        entries.sort((a, b) => parseScore(b.key, b.idx) - parseScore(a.key, a.idx));
+        const latest = entries[0];
+        const wins = Math.max(0, Number(latest.val.wins ?? 0));
+        const totalGames = Math.max(wins, Number(latest.val.number_of_games ?? wins));
+        const losses = Math.max(0, totalGames - wins);
+
+        return { wins, losses, totalGames, seasonKey: latest.key };
+      }
+    }
+
+    // Fallback: đếm từ danh sách trận gần nhất nếu by_season chưa có dữ liệu
+    if (Array.isArray(recentMatchDetails) && recentMatchDetails.length > 0) {
+      const wins = recentMatchDetails.filter((m) => m.result === 'WIN').length;
+      const losses = recentMatchDetails.filter((m) => m.result === 'LOSS').length;
+      return { wins, losses, totalGames: wins + losses, seasonKey: null };
+    }
+
+    return { wins: 0, losses: 0, totalGames: 0, seasonKey: null };
+  }
+
   // Tra cứu thông tin Rank và Match History Valorant (qua HenrikDev)
   async lookupValorantPlayer(input: ValorantPlayerLookupDto) {
     let gameName = (input.gameName || '').trim();
@@ -1081,10 +1239,7 @@ export class PublicService {
 
     if (!tagLine) tagLine = 'RIOT';
 
-    const s = (input.server || 'ap').toLowerCase();
-    const region = ['ap', 'na', 'eu', 'kr', 'latam', 'br'].includes(s)
-      ? s
-      : (['vn', 'sea', 'jp', 'tw', 'sg', 'th', 'ph', 'oc'].includes(s) ? 'ap' : 'ap');
+    const region = this.resolveValorantRegion(input.server);
 
     const apiKey = await this.getValorantApiKey();
     if (!apiKey) {
@@ -1176,6 +1331,15 @@ export class PublicService {
         // Không block nếu lấy trận gần nhất gặp lỗi
       }
 
+      // Tính W/L chuẩn theo Act gần nhất (khớp Tracker.gg) & lấy mốc Top 1 Leaderboard RR (cached 30p)
+      const seasonStats = this.extractLatestValorantSeasonStats(mmrData?.by_season, recentMatchDetails);
+      const leaderboardTop = await this.getValorantLeaderboardTopRR(region).catch(() => ({
+        region,
+        top1RR: 2000,
+        maxRR: 2000,
+        source: 'fallback' as const,
+      }));
+
       return {
         success: true,
         game: 'VALORANT',
@@ -1186,14 +1350,17 @@ export class PublicService {
         currentLp,
         elo,
         tierImage: mmrData?.current_data?.images?.large || null,
+        seasonKey: seasonStats.seasonKey,
+        leaderboardTop1RR: leaderboardTop.maxRR,
+        leaderboardSource: leaderboardTop.source,
         leagues: [
           {
             queueType: 'COMPETITIVE',
             tier: parsedTier,
             rank: parsedRank,
             leaguePoints: currentLp,
-            wins: mmrData?.by_season ? Object.values(mmrData.by_season).reduce((acc: number, s: any) => acc + (s?.wins || 0), 0) : 0,
-            losses: 0,
+            wins: seasonStats.wins,
+            losses: seasonStats.losses,
           },
         ],
         recentMatches,

@@ -162,6 +162,38 @@ export function RiotAccountCheckerSection({
     return null;
   }
 
+  const gameIdLower = (game.id || '').toLowerCase();
+  const isLol = gameIdLower === 'lol';
+  const isValorant = gameIdLower === 'valorant';
+  const unitLabel = isValorant ? 'RR' : 'LP';
+
+  const formatAccountRankDisplay = (acc: NonNullable<RiotAccountCheckerSectionProps['checkedAccount']>) => {
+    const rawTier = (acc.tier || '').toUpperCase();
+    if (isValorant) {
+      if (rawTier === 'RADIANT') return 'Radiant';
+      if (rawTier === 'UNRANKED' || rawTier === 'UNRATED' || !rawTier) return 'Unrated';
+      const capTier = rawTier.charAt(0) + rawTier.slice(1).toLowerCase();
+      return acc.rank ? `${capTier} ${acc.rank}` : capTier;
+    }
+    return ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(rawTier)
+      ? acc.tierVi
+      : `${acc.tierVi}${acc.rank ? ' ' + acc.rank : ''}`;
+  };
+
+  const isAccountEligible = checkedAccount
+    ? isPointBoost
+      ? isLol
+        ? ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
+        : isValorant
+          ? ['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier)
+          : true
+      : isLol
+        ? !['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
+        : isValorant
+          ? checkedAccount.tier !== 'RADIANT'
+          : true
+    : true;
+
   return (
     <div
       id="riot-account-check-box"
@@ -186,7 +218,7 @@ export function RiotAccountCheckerSection({
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 mt-0.5">
-              Nhập Ingame # Tagline để tự động nhận diện bậc Rank & Điểm LP chính xác từ Riot Games (Bắt buộc để tránh nhập sai)
+              Nhập Ingame # Tagline để tự động nhận diện bậc Rank &amp; Điểm {unitLabel} chính xác từ Riot Games (Bắt buộc để tránh nhập sai)
             </p>
           </div>
         </div>
@@ -306,15 +338,19 @@ export function RiotAccountCheckerSection({
       {/* Card hiển thị kết quả kiểm tra thành công */}
       {checkedAccount && (
         <div className="space-y-3 animate-in fade-in zoom-in-95 duration-200">
-          <div className="p-3.5 sm:p-4 rounded-xl bg-zinc-900/90 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div
+            className={`p-3.5 sm:p-4 rounded-xl bg-zinc-900/90 border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
+              isAccountEligible ? 'border-emerald-500/30' : 'border-amber-500/40'
+            }`}
+          >
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-black/60 border border-white/10 flex items-center justify-center p-1 relative shadow-inner shrink-0">
                 <img
                   src={getRankImage(game.id, { tier: checkedAccount.tier, division: checkedAccount.rank })}
-                  alt={checkedAccount.tierVi}
+                  alt={formatAccountRankDisplay(checkedAccount)}
                   onError={(e) => {
                     const fallback =
-                      (game.id || '').toLowerCase() === 'valorant'
+                      isValorant
                         ? '/images/valorant/Iron_1_Rank.png'
                         : '/images/ranks/master.png';
                     if (e.currentTarget.src !== window.location.origin + fallback) {
@@ -336,12 +372,12 @@ export function RiotAccountCheckerSection({
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-xs text-zinc-400 flex-wrap">
                   <span className="font-bold text-amber-400">
-                    {['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(checkedAccount.tier)
-                      ? checkedAccount.tierVi
-                      : `${checkedAccount.tierVi}${checkedAccount.rank ? ' ' + checkedAccount.rank : ''}`}
+                    {formatAccountRankDisplay(checkedAccount)}
                   </span>
                   <span>•</span>
-                  <span className="font-mono text-cyan-400 font-bold">{checkedAccount.lp} LP</span>
+                  <span className="font-mono text-cyan-400 font-bold">
+                    {checkedAccount.lp} {unitLabel}
+                  </span>
                   {checkedAccount.wins + checkedAccount.losses > 0 && (
                     <>
                       <span>•</span>
@@ -356,31 +392,89 @@ export function RiotAccountCheckerSection({
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
-              {(() => {
-                const isLol = (game.id || '').toLowerCase() === 'lol';
-                const isPointEligible = !isLol || ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier);
-                const isRankEligible = !isLol || !['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier);
-
-                if (isPointBoost ? isPointEligible : isRankEligible) {
-                  return (
-                    <div className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 shadow-sm">
-                      <CheckCircle2 size={14} className="shrink-0" />
-                      <span>
-                        {isPointBoost ? 'Đã tự động điền Điểm hiện tại' : 'Đã tự động chọn Rank hiện tại'}
-                      </span>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="text-[11px] text-amber-400 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 shadow-sm">
-                    <AlertTriangle size={14} className="shrink-0" />
-                    <span>{isPointBoost ? 'Chưa đủ điều kiện Cày Điểm LP' : 'Vượt quá mức Rank tối đa'}</span>
-                  </div>
-                );
-              })()}
+              {isAccountEligible ? (
+                <div className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 shadow-sm">
+                  <CheckCircle2 size={14} className="shrink-0" />
+                  <span>
+                    {isPointBoost
+                      ? `Đã khóa & tự động điền Điểm ${unitLabel}`
+                      : 'Đã tự động chọn Rank hiện tại'}
+                  </span>
+                </div>
+              ) : (
+                <div className="text-[11px] text-amber-400 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 shadow-sm">
+                  <AlertTriangle size={14} className="shrink-0" />
+                  <span>
+                    {isPointBoost
+                      ? isValorant
+                        ? 'Yêu cầu bậc Immortal 1 trở lên'
+                        : 'Chưa đủ điều kiện Cày Điểm LP'
+                      : 'Vượt quá mức Rank tối đa'}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* BANNER ĐIỀU HƯỚNG UX VALORANT 1: Khách chọn Cày Điểm RR nhưng Rank < Immortal 1 */}
+          {isPointBoost && isValorant && !['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier) && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-amber-300 text-sm">
+                    Tài khoản Valorant hiện đang là {formatAccountRankDisplay(checkedAccount)} ({checkedAccount.lp} RR)
+                  </div>
+                  <p className="text-zinc-300 text-[11px] leading-relaxed">
+                    Gói dịch vụ <strong className="text-white">Cày Điểm RR (Immortal / Radiant)</strong> chỉ áp dụng cho tài khoản từ bậc{' '}
+                    <strong className="text-amber-400">Immortal 1 trở lên</strong> (RR tích lũy). Nếu bạn muốn cày từ{' '}
+                    <strong className="text-white">{formatAccountRankDisplay(checkedAccount)}</strong> lên Immortal 1, vui lòng chuyển sang gói{' '}
+                    <strong className="text-cyan-400">Cày Cấp Bậc Rank</strong>!
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-500/20">
+                <Link
+                  href={`/services/valorant/rank-boost?ingame=${encodeURIComponent(checkedAccount.riotId)}`}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-zinc-950 font-black text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                >
+                  <Zap size={14} />
+                  <span>Chuyển sang gói Cày Cấp Bậc Rank</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* BANNER ĐIỀU HƯỚNG UX VALORANT 2: Khách chọn Cày Rank nhưng tài khoản đã là Radiant */}
+          {isRankBoost && isValorant && checkedAccount.tier === 'RADIANT' && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 via-cyan-900/20 to-zinc-950 border border-cyan-500/40 text-cyan-200 text-xs space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle size={18} className="text-cyan-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-cyan-300 text-sm">
+                    Tài khoản Valorant hiện đã đạt bậc Radiant ({checkedAccount.lp} RR)
+                  </div>
+                  <p className="text-zinc-300 text-[11px] leading-relaxed">
+                    Gói <strong className="text-white">Cày Cấp Bậc Rank</strong> chỉ áp dụng cho bậc dưới Radiant. Vui lòng chuyển sang gói{' '}
+                    <strong className="text-cyan-400">Cày Điểm RR (Immortal / Radiant)</strong> để leo thêm điểm RR!
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-500/20">
+                <Link
+                  href={`/services/valorant/net-wins?ingame=${encodeURIComponent(checkedAccount.riotId)}`}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-zinc-950 font-black text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                >
+                  <Zap size={14} />
+                  <span>Chuyển sang gói Cày Điểm RR</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          )}
 
           {/* BANNER ĐIỀU HƯỚNG UX 1: Khách chọn Cày Điểm LP nhưng Rank ở chế độ này < Cao Thủ */}
           {isPointBoost && (game.id || '').toLowerCase() === 'lol' && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier) && (

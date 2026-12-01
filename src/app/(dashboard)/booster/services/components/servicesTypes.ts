@@ -35,7 +35,6 @@ export interface TierRates {
   immortal1_2?: number;
   immortal2_3?: number;
   immortal3_radiant?: number;
-  radiant_top100?: number;
   [key: string]: number | undefined;
 }
 

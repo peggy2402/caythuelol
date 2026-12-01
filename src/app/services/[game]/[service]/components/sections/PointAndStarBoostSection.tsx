@@ -7,6 +7,8 @@ import {
   ArrowRight,
   Check,
   AlertCircle,
+  Lock,
+  Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PointBoostTierSegment } from '@/lib/rank-calculator';
@@ -43,6 +45,11 @@ interface PointAndStarBoostSectionProps {
   setDesiredPoints: React.Dispatch<React.SetStateAction<number>>;
   isRiotGame: boolean;
   checkedAccount: any;
+  isValorant?: boolean;
+  valorantMaxRR?: number;
+  valorantLeaderboardSource?: 'henrikdev' | 'fallback';
+  valorantTop1Player?: string;
+  activePointRange?: { min: number; max: number; lockedSegmentId: string | null } | null;
 }
 
 export function PointAndStarBoostSection({
@@ -75,8 +82,18 @@ export function PointAndStarBoostSection({
   setDesiredPoints,
   isRiotGame,
   checkedAccount,
+  isValorant = false,
+  valorantMaxRR = 2000,
+  valorantLeaderboardSource = 'fallback',
+  valorantTop1Player,
+  activePointRange = null,
 }: PointAndStarBoostSectionProps) {
   if (!isPointBoost) return null;
+
+  const isCurrentPointLocked = Boolean(isRiotGame && checkedAccount);
+  const maxAllowedDesired = isValorant && activePointRange ? activePointRange.max : null;
+  const minAllowedRange = isValorant && activePointRange ? activePointRange.min : 0;
+  const isExceedingMaxRange = maxAllowedDesired !== null && desiredPoints > maxAllowedDesired;
 
   const renderTierCard = (tier: PointBoostTierSegment) => {
     const isHighElo = isAov && tier.isHighEloRange;
@@ -84,15 +101,25 @@ export function PointAndStarBoostSection({
     const starsInTier = breakdownItem ? breakdownItem.stars : 0;
     // Sáng viền khi có cày số sao thuộc phân khúc này!
     const isSelected = isAov ? starsInTier > 0 : selectedPointSegment === tier.id;
+    const isLockedOtherBracket = Boolean(
+      isValorant && activePointRange?.lockedSegmentId && tier.id !== activePointRange.lockedSegmentId
+    );
 
     const customPrice = isAov
       ? resolveAovStarRate(tier.id, matchingBoosterStarService?.tierRates)
       : matchingBoosterService?.tierRates?.[tier.id] ?? tier.defaultPrice;
 
+    const dynamicDesc =
+      isValorant && tier.id === 'immortal3_radiant'
+        ? `Khoảng 200 – ${valorantMaxRR.toLocaleString('vi-VN')} RR${valorantLeaderboardSource === 'henrikdev' ? ' (Top 1 BXH)' : ''}`
+        : tier.desc;
+
     // Signature active styles per high-elo rank
     let activeStyle = isSelected
       ? 'bg-gradient-to-br from-cyan-950/40 via-zinc-900 to-zinc-950 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-2 ring-cyan-400/60 scale-[1.01]'
-      : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/60 opacity-80 hover:opacity-100';
+      : isLockedOtherBracket
+        ? 'bg-zinc-950/50 border-zinc-800/60 opacity-45 cursor-not-allowed'
+        : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/60 opacity-80 hover:opacity-100';
 
     if (isSelected && isHighElo) {
       if (tier.id === 'master_0_19') {
@@ -110,7 +137,9 @@ export function PointAndStarBoostSection({
       <div
         key={tier.id}
         onClick={() => handleSelectPointSegment(tier)}
-        className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none flex flex-col justify-between h-full ${activeStyle}`}
+        className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border transition-all relative overflow-hidden group select-none flex flex-col justify-between h-full ${
+          isLockedOtherBracket ? '' : 'cursor-pointer'
+        } ${activeStyle}`}
       >
         <div className="flex-1">
           <div className="flex items-center justify-between gap-1.5 mb-2 sm:mb-2.5">
@@ -141,7 +170,7 @@ export function PointAndStarBoostSection({
                 <span>{renderWithStarIcon(tier.shortLabel, 10)}</span>
               </span>
             </div>
-            {isSelected && (
+            {isSelected ? (
               <div className="flex items-center gap-1 shrink-0">
                 {isAov && starsInTier > 0 ? (
                   <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-gradient-to-r from-cyan-400 to-emerald-400 text-black text-[9px] sm:text-[10px] font-black font-mono shadow-md flex items-center gap-0.5">
@@ -154,14 +183,21 @@ export function PointAndStarBoostSection({
                   </div>
                 )}
               </div>
-            )}
+            ) : isLockedOtherBracket ? (
+              <div
+                title="Đã khóa theo khoảng RR thực tế của tài khoản Riot"
+                className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-zinc-800 text-zinc-500 border border-zinc-700 flex items-center justify-center shrink-0"
+              >
+                <Lock size={10} />
+              </div>
+            ) : null}
           </div>
 
           <div className="text-xs sm:text-sm font-black text-white mb-0.5 leading-snug">
             {renderWithStarIcon(tier.label, 12)}
           </div>
           <div className="text-[10px] sm:text-[11px] text-zinc-400 mb-2 leading-relaxed line-clamp-2">
-            {renderWithStarIcon(tier.desc, 10.5)}
+            {renderWithStarIcon(dynamicDesc, 10.5)}
           </div>
         </div>
 
@@ -692,31 +728,57 @@ export function PointAndStarBoostSection({
             );
           })()}
 
+          {/* Badge hiển thị Khoảng RR hợp lệ cho Valorant */}
+          {isValorant && activePointRange && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cyan-950/25 border border-cyan-500/25 text-[11px]">
+              <div className="flex items-center gap-2 text-cyan-300 font-semibold">
+                <Trophy size={13} className="text-amber-400 shrink-0" />
+                <span>
+                  Khoảng RR phân khúc <strong className="text-white">{selectedPointTierObj.label}</strong>:{' '}
+                  <strong className="font-mono text-cyan-200">
+                    {activePointRange.min.toLocaleString('vi-VN')} – {activePointRange.max.toLocaleString('vi-VN')} RR
+                  </strong>
+                </span>
+              </div>
+              {selectedPointSegment === 'immortal3_radiant' && valorantLeaderboardSource === 'henrikdev' && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                  Mốc Top 1 BXH{valorantTop1Player ? ` (${valorantTop1Player})` : ''}: {valorantMaxRR.toLocaleString('vi-VN')} RR
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Dual Inputs Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* 1. Điểm Hiện Tại */}
             <div className="p-3.5 sm:p-4 rounded-xl bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/80 transition-all space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  {isAov ? 'Số Sao Hiện Tại' : 'Điểm Hiện Tại'}
+                  {isAov ? 'Số Sao Hiện Tại' : `Điểm ${pointUnit} Hiện Tại`}
                 </label>
-                <span className="text-[10px] text-zinc-500 font-mono">Bắt đầu từ</span>
+                {isCurrentPointLocked ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] text-cyan-400 font-semibold">
+                    <Lock size={10} /> Đã khóa theo Riot
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-zinc-500 font-mono">Bắt đầu từ</span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={Boolean(isRiotGame && checkedAccount)}
+                  disabled={isCurrentPointLocked}
                   onClick={() => {
                     if (isRiotGame && !checkedAccount) {
-                      toast.info('Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm LP chính xác!');
+                      toast.info(`Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm ${pointUnit} chính xác!`);
                       const el = document.getElementById('riot-account-check-box');
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       return;
                     }
-                    setCurrentPoints((p) => Math.max(0, p - (isAov ? 1 : 10)));
+                    setCurrentPoints((p) => Math.max(minAllowedRange, p - (isAov ? 1 : 10)));
                   }}
                   className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 active:scale-95 text-zinc-200 hover:text-white font-bold text-base flex items-center justify-center shrink-0 border border-white/5 transition-all select-none ${
-                    isRiotGame && checkedAccount ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                    isCurrentPointLocked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
                   -
@@ -726,28 +788,29 @@ export function PointAndStarBoostSection({
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    readOnly={Boolean(isRiotGame && checkedAccount)}
+                    readOnly={isCurrentPointLocked}
                     value={currentPoints === 0 ? '' : currentPoints}
                     placeholder="0"
                     onClick={() => {
                       if (isRiotGame && !checkedAccount) {
-                        toast.info('Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm LP chính xác!');
+                        toast.info(`Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm ${pointUnit} chính xác!`);
                         const el = document.getElementById('riot-account-check-box');
                         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       }
                     }}
                     onChange={(e) => {
-                      if (isRiotGame && checkedAccount) return;
+                      if (isCurrentPointLocked) return;
                       const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
                       if (!clean) {
                         setCurrentPoints(0);
                         return;
                       }
                       const val = parseInt(clean, 10);
-                      setCurrentPoints(isNaN(val) ? 0 : Math.max(0, val));
+                      const nextVal = isNaN(val) ? 0 : Math.max(0, val);
+                      setCurrentPoints(maxAllowedDesired !== null ? Math.min(nextVal, maxAllowedDesired) : nextVal);
                     }}
                     className={`w-full h-9 sm:h-10 bg-zinc-950 border rounded-xl pl-3 pr-10 text-center text-base sm:text-lg font-black font-mono text-white outline-none focus:ring-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all ${
-                      isRiotGame && checkedAccount
+                      isCurrentPointLocked
                         ? 'border-cyan-500/40 bg-zinc-900/60 cursor-not-allowed text-cyan-300'
                         : currentPoints > desiredPoints
                         ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
@@ -760,18 +823,21 @@ export function PointAndStarBoostSection({
                 </div>
                 <button
                   type="button"
-                  disabled={Boolean(isRiotGame && checkedAccount)}
+                  disabled={isCurrentPointLocked}
                   onClick={() => {
                     if (isRiotGame && !checkedAccount) {
-                      toast.info('Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm LP chính xác!');
+                      toast.info(`Vui lòng kiểm tra thông tin tài khoản Riot ở ô bắt buộc trên để nhận diện Điểm ${pointUnit} chính xác!`);
                       const el = document.getElementById('riot-account-check-box');
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       return;
                     }
-                    setCurrentPoints((p) => Math.max(0, p + (isAov ? 1 : 10)));
+                    setCurrentPoints((p) => {
+                      const next = p + (isAov ? 1 : 10);
+                      return maxAllowedDesired !== null ? Math.min(maxAllowedDesired, next) : Math.max(0, next);
+                    });
                   }}
                   className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 active:scale-95 text-zinc-200 hover:text-white font-bold text-base flex items-center justify-center shrink-0 border border-white/5 transition-all select-none ${
-                    isRiotGame && checkedAccount ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                    isCurrentPointLocked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
                   +
@@ -783,14 +849,21 @@ export function PointAndStarBoostSection({
             <div className="p-3.5 sm:p-4 rounded-xl bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/80 transition-all space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  {isAov ? 'Số Sao Mong Muốn' : 'Điểm Mong Muốn'}
+                  {isAov ? 'Số Sao Mong Muốn' : `Điểm ${pointUnit} Mong Muốn`}
                 </label>
-                <span className="text-[10px] text-zinc-500 font-mono">Mục tiêu</span>
+                <span className="text-[10px] text-zinc-500 font-mono">
+                  {maxAllowedDesired !== null ? `Tối đa ${maxAllowedDesired.toLocaleString('vi-VN')} ${pointUnit}` : 'Mục tiêu'}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setDesiredPoints((p) => Math.max(0, p - (isAov ? 1 : 10)))}
+                  onClick={() =>
+                    setDesiredPoints((p) => {
+                      const floor = isValorant ? Math.max(minAllowedRange, currentPoints + 1) : 0;
+                      return Math.max(floor, p - (isAov ? 1 : 10));
+                    })
+                  }
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 active:scale-95 text-zinc-200 hover:text-white font-bold text-base flex items-center justify-center shrink-0 border border-white/5 transition-all select-none cursor-pointer"
                 >
                   -
@@ -809,10 +882,19 @@ export function PointAndStarBoostSection({
                         return;
                       }
                       const val = parseInt(clean, 10);
-                      setDesiredPoints(isNaN(val) ? 0 : Math.max(0, val));
+                      if (isNaN(val)) {
+                        setDesiredPoints(0);
+                        return;
+                      }
+                      if (maxAllowedDesired !== null && val > maxAllowedDesired) {
+                        setDesiredPoints(maxAllowedDesired);
+                        toast.info(`Phân khúc ${selectedPointTierObj.label} giới hạn tối đa ${maxAllowedDesired.toLocaleString('vi-VN')} ${pointUnit}.`);
+                        return;
+                      }
+                      setDesiredPoints(Math.max(0, val));
                     }}
                     className={`w-full h-9 sm:h-10 bg-zinc-950 border rounded-xl pl-3 pr-10 text-center text-base sm:text-lg font-black font-mono text-emerald-400 outline-none focus:ring-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all ${
-                      desiredPoints < currentPoints
+                      desiredPoints < currentPoints || isExceedingMaxRange
                         ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                         : 'border-zinc-700/80 focus:border-emerald-500 focus:ring-emerald-500/20'
                     }`}
@@ -823,8 +905,18 @@ export function PointAndStarBoostSection({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDesiredPoints((p) => Math.max(0, p + (isAov ? 1 : 10)))}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 active:scale-95 text-zinc-200 hover:text-white font-bold text-base flex items-center justify-center shrink-0 border border-white/5 transition-all select-none cursor-pointer"
+                  disabled={maxAllowedDesired !== null && desiredPoints >= maxAllowedDesired}
+                  onClick={() =>
+                    setDesiredPoints((p) => {
+                      const next = Math.max(0, p + (isAov ? 1 : 10));
+                      return maxAllowedDesired !== null ? Math.min(maxAllowedDesired, next) : next;
+                    })
+                  }
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 active:scale-95 text-zinc-200 hover:text-white font-bold text-base flex items-center justify-center shrink-0 border border-white/5 transition-all select-none ${
+                    maxAllowedDesired !== null && desiredPoints >= maxAllowedDesired
+                      ? 'opacity-40 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
                 >
                   +
                 </button>
@@ -833,13 +925,15 @@ export function PointAndStarBoostSection({
           </div>
 
           {/* Cảnh báo validate */}
-          {desiredPoints <= currentPoints && (
+          {(desiredPoints <= currentPoints || isExceedingMaxRange) && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
               <AlertCircle size={15} className="text-rose-400 shrink-0" />
               <span>
-                {desiredPoints < currentPoints
-                  ? `${isAov ? 'Số sao mong muốn' : 'Điểm mong muốn'} không được nhỏ hơn ${isAov ? 'số sao hiện tại' : 'điểm hiện tại'} (${isAov ? 'Số sao hiện tại' : 'Điểm hiện tại'} không được lớn hơn ${isAov ? 'số sao mong muốn' : 'điểm mong muốn'}).`
-                  : `${isAov ? 'Số sao mong muốn' : 'Điểm mong muốn'} phải lớn hơn ${isAov ? 'số sao hiện tại' : 'điểm hiện tại'} ít nhất 1 ${pointUnit}.`}
+                {isExceedingMaxRange && maxAllowedDesired !== null
+                  ? `Điểm ${pointUnit} mong muốn vượt quá giới hạn phân khúc ${selectedPointTierObj.label} (tối đa ${maxAllowedDesired.toLocaleString('vi-VN')} ${pointUnit}).`
+                  : desiredPoints < currentPoints
+                    ? `${isAov ? 'Số sao mong muốn' : 'Điểm mong muốn'} không được nhỏ hơn ${isAov ? 'số sao hiện tại' : 'điểm hiện tại'} (${isAov ? 'Số sao hiện tại' : 'Điểm hiện tại'} không được lớn hơn ${isAov ? 'số sao mong muốn' : 'điểm mong muốn'}).`
+                    : `${isAov ? 'Số sao mong muốn' : 'Điểm mong muốn'} phải lớn hơn ${isAov ? 'số sao hiện tại' : 'điểm hiện tại'} ít nhất 1 ${pointUnit}.`}
               </span>
             </div>
           )}

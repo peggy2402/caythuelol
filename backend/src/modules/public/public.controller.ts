@@ -241,6 +241,18 @@ export class PublicController {
 
   @Public()
   @ApiTags('Valorant')
+  @Get('valorant/leaderboard-top')
+  @ApiOperation({
+    summary: 'Lấy mức RR của Top 1 Leaderboard Valorant theo khu vực (cache 30 phút)',
+    description: 'Dùng làm giới hạn tối đa động (maxRR) cho gói Cày Điểm RR (Immortal 3 -> Radiant)',
+  })
+  async getValorantLeaderboardTop(@Query('server') server?: string) {
+    const data = await this.publicService.getValorantLeaderboardTopRR(server);
+    return { success: true, ...data };
+  }
+
+  @Public()
+  @ApiTags('Valorant')
   @Post('valorant/match')
   @ApiOperation({
     summary: 'Tra cứu chi tiết trận đấu Valorant (HenrikDev)',

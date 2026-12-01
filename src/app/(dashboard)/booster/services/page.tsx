@@ -586,7 +586,7 @@ export default function BoosterServicesStudio() {
         depositPercent: chosenTpl.depositPercent ?? (chosenTpl.serviceType === 'net-wins' ? 40 : 100),
         stepOverrides: {},
         tierRates: isVal
-          ? { immortal1_2: 5000, immortal2_3: 7000, immortal3_radiant: 10000, radiant_top100: 20000 }
+          ? { immortal1_2: 5000, immortal2_3: 7000, immortal3_radiant: 10000 }
           : isAov
             ? { ...DEFAULT_AOV_STAR_RATES }
             : { master: 1000, grandmaster: 1500, challenger: 2000 },
@@ -693,7 +693,7 @@ export default function BoosterServicesStudio() {
     const isVal = code === 'VALORANT';
     const isAov = code === 'AOV' || code === 'LIENQUAN';
     const initialTierRates: TierRates = isVal
-      ? { immortal1_2: 5000, immortal2_3: 7000, immortal3_radiant: 10000, radiant_top100: 20000 }
+      ? { immortal1_2: 5000, immortal2_3: 7000, immortal3_radiant: 10000 }
       : isAov
         ? { ...DEFAULT_AOV_STAR_RATES }
         : { master: 1000, grandmaster: 1500, challenger: 2000 };
@@ -851,7 +851,6 @@ export default function BoosterServicesStudio() {
                 immortal1_2: 5000,
                 immortal2_3: 7000,
                 immortal3_radiant: 10000,
-                radiant_top100: 20000,
               }
             : isAov
               ? {

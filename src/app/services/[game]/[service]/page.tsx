@@ -59,6 +59,9 @@ import {
   getRankImage,
   getPointBoostTiers,
   PointBoostTierSegment,
+  resolveValorantPointBracket,
+  getValorantBracketRange,
+  VALORANT_DEFAULT_MAX_RR,
 } from '@/lib/rank-calculator';
 import {
   AOV_RANK_IMAGES,
@@ -196,7 +199,35 @@ function ServiceBookingContent() {
     isValorant ? 'immortal1_2' : isAov ? 'diamond_veteran' : 'master'
   );
   const [currentPoints, setCurrentPoints] = useState<number>(isValorant ? 40 : 0);
-  const [desiredPoints, setDesiredPoints] = useState<number>(isValorant ? 80 : isAov ? 10 : 100);
+  const [desiredPoints, setDesiredPoints] = useState<number>(isValorant ? 100 : isAov ? 10 : 100);
+  const [valorantMaxRR, setValorantMaxRR] = useState<number>(VALORANT_DEFAULT_MAX_RR);
+  const [valorantLeaderboardMeta, setValorantLeaderboardMeta] = useState<{
+    source: 'henrikdev' | 'fallback';
+    top1Player?: string;
+  }>({ source: 'fallback' });
+
+  // Tự động lấy mức RR của Top 1 Leaderboard Valorant theo server (cached 30 phút ở Backend, fallback 2000 RR)
+  useEffect(() => {
+    if (!isValorant || !isPointBoost) return;
+    let cancelled = false;
+    fetch(`/api/valorant/leaderboard-top?server=${encodeURIComponent(server || 'VN')}`)
+      .then((r) => r.json())
+      .then((res) => {
+        if (cancelled) return;
+        const maxVal = Number(res?.maxRR || res?.top1RR || 0);
+        if (Number.isFinite(maxVal) && maxVal >= 550) {
+          setValorantMaxRR(maxVal);
+          setValorantLeaderboardMeta({
+            source: res?.source === 'henrikdev' ? 'henrikdev' : 'fallback',
+            top1Player: res?.top1Player,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isValorant, isPointBoost, server]);
 
   // Trạng thái cày sao lẻ cho Liên Quân Mobile (Dưới Cao Thủ: Đồng -> Tinh Anh)
   const [aovOddStartStepId, setAovOddStartStepId] = useState<string>('DIAMOND_2'); // Mặc định Kim Cương II
@@ -645,15 +676,45 @@ function ServiceBookingContent() {
     return pointTiers.find((t) => t.id === selectedPointSegment) || pointTiers[0];
   }, [pointTiers, selectedPointSegment]);
 
+  // Khoảng RR hợp lệ cho Valorant theo phân khúc hoặc theo kết quả check tài khoản Riot
+  const valorantActiveRange = useMemo(() => {
+    if (!isValorant || !isPointBoost) return null;
+    const isVerifiedEligible = Boolean(
+      checkedAccount && ['IMMORTAL', 'RADIANT'].includes(String(checkedAccount.tier || '').toUpperCase())
+    );
+    if (isVerifiedEligible && checkedAccount) {
+      const resolved = resolveValorantPointBracket(checkedAccount.lp, valorantMaxRR);
+      return {
+        min: resolved.minPoint,
+        max: resolved.maxPoint,
+        lockedSegmentId: resolved.segmentId,
+      };
+    }
+    const range = getValorantBracketRange(selectedPointSegment, valorantMaxRR);
+    return {
+      min: range.minPoint,
+      max: range.maxPoint,
+      lockedSegmentId: null,
+    };
+  }, [isValorant, isPointBoost, checkedAccount, valorantMaxRR, selectedPointSegment]);
+
   // Helper chọn phân khúc sao/điểm (tự động set mốc sao hợp lý cho phân khúc Cao Thủ+ Liên Quân hoặc chọn rank lẻ)
   const handleSelectPointSegment = (tier: PointBoostTierSegment) => {
     if (isRiotGame && !isAov && checkedAccount) {
-      const syncedApexTier = String(checkedAccount.tier || '').toUpperCase();
-      if (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(syncedApexTier)) {
-        const lockedSegmentId = syncedApexTier.toLowerCase();
+      const syncedTier = String(checkedAccount.tier || '').toUpperCase();
+      if (isValorant && ['IMMORTAL', 'RADIANT'].includes(syncedTier)) {
+        const resolved = resolveValorantPointBracket(checkedAccount.lp, valorantMaxRR);
+        if (tier.id !== resolved.segmentId) {
+          toast.info(
+            `Tài khoản hiện có ${checkedAccount.lp} RR — phân khúc đã được tự động khóa vào khoảng [${resolved.minPoint} – ${resolved.maxPoint} RR]. Để chọn phân khúc khác, vui lòng kiểm tra tài khoản khác.`
+          );
+          return;
+        }
+      } else if (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(syncedTier)) {
+        const lockedSegmentId = syncedTier.toLowerCase();
         if (tier.id !== lockedSegmentId) {
           toast.info(
-            `Phân khúc hiện tại đã được khóa theo kết quả xác thực Riot (${checkedAccount.tierVi || syncedApexTier}). Để đổi tài khoản khác, vui lòng kiểm tra lại Riot ID ở trên.`
+            `Phân khúc hiện tại đã được khóa theo kết quả xác thực Riot (${checkedAccount.tierVi || syncedTier}). Để đổi tài khoản khác, vui lòng kiểm tra lại Riot ID ở trên.`
           );
           return;
         }
@@ -661,6 +722,20 @@ function ServiceBookingContent() {
     }
 
     setSelectedPointSegment(tier.id);
+    if (isValorant) {
+      const range = getValorantBracketRange(tier.id, valorantMaxRR);
+      const defaultStart =
+        tier.id === 'immortal1_2' ? 40 : tier.id === 'immortal2_3' ? 120 : 240;
+      const defaultEnd =
+        tier.id === 'immortal1_2'
+          ? 100
+          : tier.id === 'immortal2_3'
+            ? 200
+            : Math.min(400, range.maxPoint);
+      setCurrentPoints(defaultStart);
+      setDesiredPoints(defaultEnd);
+      return;
+    }
     if (!isAov) return;
     const aovTier = AOV_STAR_TIERS.find((t) => t.id === tier.id);
     if (!aovTier) return;
@@ -1290,14 +1365,31 @@ function ServiceBookingContent() {
       cleanRankDisplay: string;
       fullName: string;
       queueName: string;
+      overrideMaxRR?: number;
     },
     isSilent = false
   ) => {
-    const { tier: rawTier, tierVi, rank: rawRank, lp: rawLp, cleanRankDisplay, fullName, queueName } = accountInfo;
+    const {
+      tier: rawTier,
+      tierVi,
+      rank: rawRank,
+      lp: rawLp,
+      cleanRankDisplay,
+      fullName,
+      queueName,
+      overrideMaxRR,
+    } = accountInfo;
 
-    // 1. DỊCH VỤ RANK BOOST: Áp dụng cho Rank <= Cao Thủ
+    // 1. DỊCH VỤ RANK BOOST: Áp dụng cho Rank <= Cao Thủ (LMHT) hoặc < Radiant (Valorant)
     if (isRankBoost) {
-      const isAboveMaster = ['GRANDMASTER', 'CHALLENGER'].includes(rawTier);
+      if (isValorant && rawTier === 'RADIANT') {
+        const errMsg = 'Tài khoản đã đạt Radiant, vui lòng chuyển sang gói Cày Điểm RR';
+        setAccountCheckError(`${errMsg} (Hiện tại: Radiant - ${rawLp} RR)`);
+        if (!isSilent) toast.error(errMsg);
+        return;
+      }
+
+      const isAboveMaster = !isValorant && ['GRANDMASTER', 'CHALLENGER'].includes(rawTier);
       if (isAboveMaster) {
         const errMsg = 'Vui lòng nhập ingame có mức Rank Cao Thủ trở xuống';
         setAccountCheckError(`${errMsg} (Tài khoản hiện đang là ${tierVi} ở chế độ ${queueName})`);
@@ -1324,7 +1416,7 @@ function ServiceBookingContent() {
       }
     }
 
-    // 2. DỊCH VỤ CÀY ĐIỂM LP (NET WINS): Phân khúc Cao Thủ, Đại Cao Thủ, Thách Đấu
+    // 2. DỊCH VỤ CÀY ĐIỂM LP / RR (NET WINS): Cao Thủ+ (LMHT) & Immortal 1+ (Valorant)
     if (isPointBoost || serviceSlug === 'net-wins') {
       const isLolGame = (game.id || '').toLowerCase() === 'lol';
 
@@ -1356,6 +1448,39 @@ function ServiceBookingContent() {
           setAccountCheckError(
             `Tài khoản ở chế độ ${queueName} hiện là ${cleanRankDisplay} (${rawLp} LP). Dịch vụ Cày Điểm LP chỉ áp dụng cho bậc Cao Thủ trở lên. Vui lòng chuyển sang gói Cày Cấp Bậc Rank hoặc chọn chế độ khác!`
           );
+        }
+      } else if (isValorant) {
+        const isValEligible = ['IMMORTAL', 'RADIANT'].includes(rawTier);
+        if (isValEligible) {
+          const resolved = resolveValorantPointBracket(rawLp, overrideMaxRR ?? valorantMaxRR);
+          setAccountCheckError('');
+          setSelectedPointSegment(resolved.segmentId);
+          setCurrentPoints(rawLp);
+
+          // Tự động thiết lập mục tiêu hợp lệ trong khoảng [minPoint, maxPoint] của phân khúc
+          const defaultDesired =
+            resolved.segmentId === 'immortal1_2'
+              ? 100
+              : resolved.segmentId === 'immortal2_3'
+                ? 200
+                : Math.min(resolved.maxPoint, Math.max(rawLp + 100, 300));
+          setDesiredPoints(Math.min(resolved.maxPoint, Math.max(rawLp + 1, defaultDesired)));
+
+          if (!isSilent) {
+            toast.success(
+              `Đã nhận diện ${fullName}: ${cleanRankDisplay} (${rawLp} RR). Đã tự động khóa khoảng ${resolved.minPoint} – ${resolved.maxPoint} RR!`
+            );
+          }
+        } else {
+          // Rank < Immortal 1 ở Valorant (VD: Diamond 1, Ascendant 3, Unrated)
+          setSelectedPointSegment('immortal1_2');
+          setCurrentPoints(0);
+          setDesiredPoints(100);
+          const errMsg = `Tài khoản hiện đang là ${cleanRankDisplay} (${rawLp} RR). Gói Cày Điểm RR Valorant chỉ áp dụng từ bậc Immortal 1 trở lên!`;
+          setAccountCheckError(errMsg);
+          if (!isSilent) {
+            toast.error('Tài khoản phải đạt mức rank Immortal 1 trở lên để sử dụng gói Cày Điểm RR!');
+          }
         }
       } else {
         setAccountCheckError('');
@@ -1439,7 +1564,13 @@ function ServiceBookingContent() {
       const rawLp = Number(matchedLeague?.leaguePoints ?? 0);
       const wins = Number(matchedLeague?.wins ?? 0);
       const losses = Number(matchedLeague?.losses ?? 0);
-      const tierVi = formatRankDisplayVi(rawTier);
+      const tierVi = isValorant
+        ? rawTier === 'RADIANT'
+          ? 'Radiant'
+          : rawTier === 'UNRANKED' || rawTier === 'UNRATED'
+            ? 'Unrated'
+            : rawTier.charAt(0) + rawTier.slice(1).toLowerCase()
+        : formatRankDisplayVi(rawTier);
       const isApex = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(rawTier);
       const cleanRankDisplay = isApex ? tierVi : `${tierVi}${rawRank ? ' ' + rawRank : ''}`;
       const fullName = data.gameName ? `${data.gameName}#${data.tagLine}` : nameToCheck;
@@ -1448,6 +1579,19 @@ function ServiceBookingContent() {
         : queueType === 'FLEX'
           ? 'Linh Hoạt'
           : 'Đơn / Đôi';
+
+      const effectiveMaxRR =
+        isValorant && Number(data.leaderboardTop1RR) >= 550
+          ? Number(data.leaderboardTop1RR)
+          : valorantMaxRR;
+
+      if (isValorant && Number(data.leaderboardTop1RR) >= 550) {
+        setValorantMaxRR(effectiveMaxRR);
+        setValorantLeaderboardMeta((prev) => ({
+          ...prev,
+          source: data.leaderboardSource === 'henrikdev' ? 'henrikdev' : prev.source,
+        }));
+      }
 
       // Lưu thông tin tài khoản Riot đã xác thực
       setCheckedAccount({
@@ -1475,6 +1619,7 @@ function ServiceBookingContent() {
           cleanRankDisplay,
           fullName,
           queueName: currentQueueTitle,
+          overrideMaxRR: effectiveMaxRR,
         },
         isSilent
       );
@@ -1689,7 +1834,19 @@ function ServiceBookingContent() {
         }
       }
 
-      // Chặn đặt đơn Cày Rank nếu tài khoản > Cao Thủ
+      // Chặn đặt đơn Cày Điểm RR nếu tài khoản Valorant chưa đạt Immortal 1 trở lên
+      if (isPointBoost && isValorant) {
+        if (!['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier)) {
+          toast.error(
+            `Tài khoản Valorant hiện đang là ${checkedAccount.tierVi}${checkedAccount.rank ? ' ' + checkedAccount.rank : ''} (${checkedAccount.lp} RR). Gói Cày Điểm RR chỉ áp dụng từ bậc Immortal 1 trở lên. Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`
+          );
+          const checkEl = document.getElementById('riot-account-check-box');
+          if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+      }
+
+      // Chặn đặt đơn Cày Rank nếu tài khoản > Cao Thủ (LMHT) hoặc đã đạt Radiant (Valorant)
       if (isRankBoost && (game.id || '').toLowerCase() === 'lol') {
         if (['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)) {
           toast.error('Vui lòng chọn tài khoản có mức rank Cao Thủ trở xuống để cày rank!');
@@ -1697,6 +1854,12 @@ function ServiceBookingContent() {
           if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
+      }
+      if (isRankBoost && isValorant && checkedAccount.tier === 'RADIANT') {
+        toast.error('Tài khoản đã đạt Radiant! Vui lòng chuyển sang gói Cày Điểm RR để leo thêm điểm.');
+        const checkEl = document.getElementById('riot-account-check-box');
+        if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
       }
     }
 
@@ -1721,6 +1884,14 @@ function ServiceBookingContent() {
       if (currentPoints >= desiredPoints) {
         toast.error('Điểm mong muốn phải lớn hơn điểm hiện tại (Điểm hiện tại không được lớn hơn điểm mong muốn)');
         return;
+      }
+      if (isValorant && valorantActiveRange) {
+        if (currentPoints < valorantActiveRange.min || desiredPoints > valorantActiveRange.max) {
+          toast.error(
+            `Phân khúc ${selectedPointTierObj.label} chỉ cho phép khoảng điểm từ ${valorantActiveRange.min.toLocaleString('vi-VN')} đến ${valorantActiveRange.max.toLocaleString('vi-VN')} RR!`
+          );
+          return;
+        }
       }
     }
 
@@ -1896,7 +2067,8 @@ function ServiceBookingContent() {
           : isPointBoost
             ? {
               is_point_boost: true,
-              calc_mode: isAov ? 'BY_STAR' : 'BY_LP',
+              pricingModel: 'UNIT_BASED',
+              calc_mode: isAov ? 'BY_STAR' : isValorant ? 'BY_RR' : 'BY_LP',
               game: game.id.toUpperCase(),
               segment: selectedPointSegment,
               segment_label: selectedPointTierObj.label,
@@ -1917,8 +2089,16 @@ function ServiceBookingContent() {
               target_points: gainedPoints,
               num_games: gainedPoints,
               unit_price_per_lp: isAov && aovStarCalc ? aovStarCalc.effectiveUnitPrice : segmentRate,
+              unitPrice: isAov && aovStarCalc ? aovStarCalc.effectiveUnitPrice : segmentRate,
               unit: pointUnit,
               rate: isAov && aovStarCalc ? aovStarCalc.effectiveUnitPrice : segmentRate,
+              allowOverTarget: !isAov,
+              chargeOverTarget: !isAov,
+              maxOverTargetUnits: isValorant ? 30 : isAov ? 0 : 35,
+              bracket_min_rr: isValorant && valorantActiveRange ? valorantActiveRange.min : undefined,
+              bracket_max_rr: isValorant && valorantActiveRange ? valorantActiveRange.max : undefined,
+              leaderboard_top1_rr: isValorant ? valorantMaxRR : undefined,
+              lp_gain_multiplier: isAov ? 1 : lpMultiplier,
               star_breakdown: isAov && aovStarCalc ? aovStarCalc.breakdown : undefined,
               is_progressive_star: isAov && aovStarCalc ? aovStarCalc.isProgressive : false,
               is_odd_star: isAov && !isSelectedAovHighStar,
@@ -2137,6 +2317,11 @@ function ServiceBookingContent() {
                   setDesiredPoints={setDesiredPoints}
                   isRiotGame={isRiotGame}
                   checkedAccount={checkedAccount}
+                  isValorant={isValorant}
+                  valorantMaxRR={valorantMaxRR}
+                  valorantLeaderboardSource={valorantLeaderboardMeta.source}
+                  valorantTop1Player={valorantLeaderboardMeta.top1Player}
+                  activePointRange={valorantActiveRange}
                 />
               ) : isPromotion ? (
                 <PromotionSeriesSection
