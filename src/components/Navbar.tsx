@@ -40,7 +40,8 @@ import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import ServerFlag from '@/components/ServerFlag';
-import NotificationDropdownPanel, { NotificationItem } from '@/components/NotificationDropdownPanel';
+import NotificationDropdownPanel from '@/components/NotificationDropdownPanel';
+import { useNotificationsFeed } from '@/hooks/useNotificationsFeed';
 
 const LANGUAGES_LIST: { code: Language; label: string; nativeName: string; flag: string; flagCode: string }[] = [
   { code: 'vi', label: 'Tiếng Việt', nativeName: 'Tiếng Việt', flag: '🇻🇳', flagCode: 'VN' },
@@ -166,11 +167,30 @@ export default function Navbar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [isNotiOpen, setIsNotiOpen] = useState(false);
-  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
   const [showResignModal, setShowResignModal] = useState(false);
+  const {
+    notifications,
+    unreadCount,
+    totalCount,
+    filterTab: notiFilterTab,
+    hasMore: hasMoreNotifications,
+    isLoadingInitial: isLoadingInitialNoti,
+    isLoadingMore: isLoadingMoreNoti,
+    isMarkingAllRead,
+    fetchFirstPage: fetchNotificationsFirstPage,
+    loadMore: loadMoreNotifications,
+    handleFilterChange: handleNotiFilterChange,
+    prependRealtimeNotification,
+    handleMarkOneRead,
+    handleMarkAllRead,
+  } = useNotificationsFeed({
+    onUnauthorized: () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      setUser(null);
+    },
+  });
   const notiRef = useRef<HTMLDivElement>(null);
   const mobileNotiRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -289,33 +309,15 @@ export default function Navbar() {
         // 2. Notification Update with system-wide styling & deduplication
         const handleNotification = (data: any) => {
           showSystemNotification(data);
-          setNotifications((prev) => [{ ...data, isRead: data.isRead ?? false }, ...prev]);
-          setUnreadCount((prev) => prev + 1);
+          prependRealtimeNotification(data);
         };
 
         socket.on('wallet_update', handleWalletUpdate);
         socket.on('notification', handleNotification);
 
-        // Fetch notifications
+        // Fetch first page of notifications (lazy-load older pages on scroll)
         if (token) {
-          fetch('/api/notifications', { headers: { Authorization: `Bearer ${token}` } })
-            .then(res => {
-              if (res.status === 401) {
-                localStorage.removeItem('token');
-                localStorage.removeItem('user');
-                setUser(null);
-                return null;
-              }
-              if (!res.ok) return null;
-              return res.json();
-            })
-            .then(data => {
-              if (data) {
-                setNotifications(data.notifications || []);
-                setUnreadCount(data.unreadCount || 0);
-              }
-            })
-            .catch(() => {});
+          fetchNotificationsFirstPage({ reset: true, silent: true });
         }
 
         // Fetch fresh balance on mount to fix 0đ issue
@@ -353,40 +355,7 @@ export default function Navbar() {
     if (nextOpen) {
       setIsDropdownOpen(false);
       setIsMobileMenuOpen(false);
-    }
-  };
-
-  const handleMarkOneRead = async (noti: NotificationItem) => {
-    if (!noti?._id || noti.isRead) return;
-    setNotifications((prev) =>
-      prev.map((item) => (item._id === noti._id ? { ...item, isRead: true } : item))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    try {
-      const token = localStorage.getItem('token');
-      await fetch(`/api/notifications/${noti._id}/read`, {
-        method: 'PATCH',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-    } catch {}
-  };
-
-  const handleMarkAllRead = async () => {
-    if (unreadCount === 0 && !notifications.some((n) => n.isRead === false)) return;
-    setIsMarkingAllRead(true);
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-    setUnreadCount(0);
-    try {
-      const token = localStorage.getItem('token');
-      await fetch('/api/notifications', {
-        method: 'PATCH',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      toast.success('Đã đánh dấu tất cả thông báo là đã đọc');
-    } catch {
-      toast.error('Không thể cập nhật trạng thái thông báo');
-    } finally {
-      setIsMarkingAllRead(false);
+      fetchNotificationsFirstPage({ silent: true });
     }
   };
 
@@ -557,6 +526,13 @@ export default function Navbar() {
                       <NotificationDropdownPanel
                         notifications={notifications}
                         unreadCount={unreadCount}
+                        totalCount={totalCount}
+                        filterTab={notiFilterTab}
+                        onFilterChange={handleNotiFilterChange}
+                        hasMore={hasMoreNotifications}
+                        isLoadingInitial={isLoadingInitialNoti}
+                        isLoadingMore={isLoadingMoreNoti}
+                        onLoadMore={loadMoreNotifications}
                         onClose={() => setIsNotiOpen(false)}
                         onMarkOneRead={handleMarkOneRead}
                         onMarkAllRead={handleMarkAllRead}
@@ -790,6 +766,13 @@ export default function Navbar() {
                     <NotificationDropdownPanel
                       notifications={notifications}
                       unreadCount={unreadCount}
+                      totalCount={totalCount}
+                      filterTab={notiFilterTab}
+                      onFilterChange={handleNotiFilterChange}
+                      hasMore={hasMoreNotifications}
+                      isLoadingInitial={isLoadingInitialNoti}
+                      isLoadingMore={isLoadingMoreNoti}
+                      onLoadMore={loadMoreNotifications}
                       onClose={() => setIsNotiOpen(false)}
                       onMarkOneRead={handleMarkOneRead}
                       onMarkAllRead={handleMarkAllRead}

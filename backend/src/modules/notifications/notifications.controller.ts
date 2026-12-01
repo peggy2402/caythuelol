@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { NotificationsService } from './notifications.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -12,9 +12,18 @@ export class NotificationsController {
   constructor(private notificationsService: NotificationsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get current user notifications and unread count' })
-  async getNotifications(@ReqUser() user: any) {
-    return this.notificationsService.getUserNotifications(user.userId);
+  @ApiOperation({ summary: 'Get current user notifications and unread count (paginated)' })
+  async getNotifications(
+    @ReqUser() user: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('filter') filter?: string,
+  ) {
+    return this.notificationsService.getUserNotifications(user.userId, {
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 10,
+      filter: filter === 'unread' ? 'unread' : 'all',
+    });
   }
 
   @Patch()

@@ -33,7 +33,8 @@ import { apiFetch } from '@/lib/api';
 import UserBadge from '@/components/UserBadge';
 import { AnimatePresence, motion } from 'framer-motion';
 import ServerFlag from '@/components/ServerFlag';
-import NotificationDropdownPanel, { NotificationItem } from '@/components/NotificationDropdownPanel';
+import NotificationDropdownPanel from '@/components/NotificationDropdownPanel';
+import { useNotificationsFeed } from '@/hooks/useNotificationsFeed';
 
 const DROPDOWN_MOTION = {
   initial: { opacity: 0, y: -8, scale: 0.96 },
@@ -57,11 +58,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [isNotiOpen, setIsNotiOpen] = useState(false);
-  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
   const [showResignModal, setShowResignModal] = useState(false);
+  const {
+    notifications,
+    unreadCount,
+    totalCount,
+    filterTab: notiFilterTab,
+    hasMore: hasMoreNotifications,
+    isLoadingInitial: isLoadingInitialNoti,
+    isLoadingMore: isLoadingMoreNoti,
+    isMarkingAllRead,
+    fetchFirstPage: fetchNotificationsFirstPage,
+    loadMore: loadMoreNotifications,
+    handleFilterChange: handleNotiFilterChange,
+    prependRealtimeNotification,
+    handleMarkOneRead,
+    handleMarkAllRead,
+  } = useNotificationsFeed();
   const [boosterJobsCount, setBoosterJobsCount] = useState<number>(0);
   const pathname = usePathname();
   const { t, language, setLanguage } = useLanguage();
@@ -130,14 +144,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       const fetchFreshData = () => {
         if (!token) return;
 
-        // 1. Notifications
-        fetch(`/api/notifications?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } })
-            .then(res => res.json())
-            .then(data => {
-                setNotifications(data.notifications || []);
-                setUnreadCount(data.unreadCount || 0);
-            })
-            .catch(err => console.error("Failed to fetch notifications", err));
+        // 1. Notifications (Chỉ đồng bộ trang đầu, giữ nguyên các trang cũ user đã cuộn xuống)
+        fetchNotificationsFirstPage({ silent: true });
 
         // 2. Wallet Balance (Đồng bộ số dư thực tế không cần reload)
         fetch(`/api/wallet?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } })
@@ -228,10 +236,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       const handleNotification = (data: any) => {
         console.log('🔔 Notification:', data);
         showSystemNotification(data);
-        
+
         // Cập nhật danh sách thông báo
-        setNotifications((prev) => [{ ...data, isRead: data.isRead ?? false }, ...prev]);
-        setUnreadCount((prev) => prev + 1);
+        prependRealtimeNotification(data);
       };
 
       const handleBoosterJobsSocket = () => {
@@ -272,40 +279,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (nextOpen) {
       setIsLangMenuOpen(false);
       setIsUserMenuOpen(false);
-    }
-  };
-
-  const handleMarkOneRead = async (noti: NotificationItem) => {
-    if (!noti?._id || noti.isRead) return;
-    setNotifications((prev) =>
-      prev.map((item) => (item._id === noti._id ? { ...item, isRead: true } : item))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    try {
-      const token = localStorage.getItem('token');
-      await fetch(`/api/notifications/${noti._id}/read`, {
-        method: 'PATCH',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-    } catch {}
-  };
-
-  const handleMarkAllRead = async () => {
-    if (unreadCount === 0 && !notifications.some((n) => n.isRead === false)) return;
-    setIsMarkingAllRead(true);
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-    setUnreadCount(0);
-    try {
-      const token = localStorage.getItem('token');
-      await fetch('/api/notifications', {
-        method: 'PATCH',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      toast.success('Đã đánh dấu tất cả thông báo là đã đọc');
-    } catch {
-      toast.error('Không thể cập nhật trạng thái thông báo');
-    } finally {
-      setIsMarkingAllRead(false);
+      fetchNotificationsFirstPage({ silent: true });
     }
   };
 
@@ -546,6 +520,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <NotificationDropdownPanel
                     notifications={notifications}
                     unreadCount={unreadCount}
+                    totalCount={totalCount}
+                    filterTab={notiFilterTab}
+                    onFilterChange={handleNotiFilterChange}
+                    hasMore={hasMoreNotifications}
+                    isLoadingInitial={isLoadingInitialNoti}
+                    isLoadingMore={isLoadingMoreNoti}
+                    onLoadMore={loadMoreNotifications}
                     onClose={() => setIsNotiOpen(false)}
                     onMarkOneRead={handleMarkOneRead}
                     onMarkAllRead={handleMarkAllRead}

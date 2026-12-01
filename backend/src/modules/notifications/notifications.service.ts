@@ -79,22 +79,45 @@ export class NotificationsService {
     }
   }
 
-  async getUserNotifications(userId: string) {
+  async getUserNotifications(
+    userId: string,
+    options?: { page?: number; limit?: number; filter?: 'all' | 'unread' },
+  ) {
     const objectId = new Types.ObjectId(userId);
-    const notifications = await this.notificationModel
-      .find({ userId: objectId })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .lean();
+    const safePage = Math.max(1, Number.isFinite(options?.page) ? Number(options?.page) : 1);
+    const safeLimit = Math.min(
+      50,
+      Math.max(1, Number.isFinite(options?.limit) ? Number(options?.limit) : 10),
+    );
+    const filter = options?.filter === 'unread' ? 'unread' : 'all';
+    const skip = (safePage - 1) * safeLimit;
 
-    const unreadCount = await this.notificationModel.countDocuments({
-      userId: objectId,
-      isRead: false,
-    });
+    const listQuery: Record<string, any> = { userId: objectId };
+    if (filter === 'unread') {
+      listQuery.isRead = false;
+    }
+
+    const [notifications, totalCount, unreadCount] = await Promise.all([
+      this.notificationModel
+        .find(listQuery)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(safeLimit)
+        .lean(),
+      this.notificationModel.countDocuments({ userId: objectId }),
+      this.notificationModel.countDocuments({ userId: objectId, isRead: false }),
+    ]);
+
+    const filteredTotal = filter === 'unread' ? unreadCount : totalCount;
+    const hasMore = skip + notifications.length < filteredTotal;
 
     return {
       notifications,
       unreadCount,
+      totalCount,
+      page: safePage,
+      limit: safeLimit,
+      hasMore,
     };
   }
 
