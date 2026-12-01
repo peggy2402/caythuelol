@@ -745,13 +745,12 @@ export default function Navbar() {
           {/* Mobile & Tablet Notification Bell + Avatar + Hamburger Button */}
           <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
             {user && (
-              <div ref={mobileNotiRef} className="relative">
-                <button
-                  type="button"
-                  onClick={handleToggleNoti}
-                  className="relative p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              <>
+                {/* Mobile (< md): Bấm icon Bell chuyển thẳng tới trang /notifications riêng có nút Back */}
+                <Link
+                  href="/notifications"
+                  className="md:hidden relative p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   aria-label={t('notifications')}
-                  aria-expanded={isNotiOpen}
                 >
                   <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'text-white' : ''}`} />
                   {unreadCount > 0 && (
@@ -759,30 +758,48 @@ export default function Navbar() {
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   )}
-                </button>
+                </Link>
 
-                <AnimatePresence>
-                  {isNotiOpen && (
-                    <NotificationDropdownPanel
-                      notifications={notifications}
-                      unreadCount={unreadCount}
-                      totalCount={totalCount}
-                      filterTab={notiFilterTab}
-                      onFilterChange={handleNotiFilterChange}
-                      hasMore={hasMoreNotifications}
-                      isLoadingInitial={isLoadingInitialNoti}
-                      isLoadingMore={isLoadingMoreNoti}
-                      onLoadMore={loadMoreNotifications}
-                      onClose={() => setIsNotiOpen(false)}
-                      onMarkOneRead={handleMarkOneRead}
-                      onMarkAllRead={handleMarkAllRead}
-                      isMarkingAll={isMarkingAllRead}
-                      positionClassName="fixed left-3 right-3 top-[4.5rem] sm:left-auto sm:right-6 sm:w-[440px] z-[60]"
-                      maxHeightClassName="max-h-[70vh]"
-                    />
-                  )}
-                </AnimatePresence>
-              </div>
+                {/* Tablet (md -> xl): Giữ dropdown panel gọn gàng */}
+                <div ref={mobileNotiRef} className="hidden md:block relative">
+                  <button
+                    type="button"
+                    onClick={handleToggleNoti}
+                    className="relative p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                    aria-label={t('notifications')}
+                    aria-expanded={isNotiOpen}
+                  >
+                    <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'text-white' : ''}`} />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-[9px] font-black text-white flex items-center justify-center ring-2 ring-zinc-950 animate-pulse">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <AnimatePresence>
+                    {isNotiOpen && (
+                      <NotificationDropdownPanel
+                        notifications={notifications}
+                        unreadCount={unreadCount}
+                        totalCount={totalCount}
+                        filterTab={notiFilterTab}
+                        onFilterChange={handleNotiFilterChange}
+                        hasMore={hasMoreNotifications}
+                        isLoadingInitial={isLoadingInitialNoti}
+                        isLoadingMore={isLoadingMoreNoti}
+                        onLoadMore={loadMoreNotifications}
+                        onClose={() => setIsNotiOpen(false)}
+                        onMarkOneRead={handleMarkOneRead}
+                        onMarkAllRead={handleMarkAllRead}
+                        isMarkingAll={isMarkingAllRead}
+                        positionClassName="fixed left-auto right-6 top-[4.5rem] w-[440px] z-[60]"
+                        maxHeightClassName="max-h-[70vh]"
+                      />
+                    )}
+                  </AnimatePresence>
+                </div>
+              </>
             )}
 
             {user && (

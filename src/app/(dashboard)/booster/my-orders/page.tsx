@@ -24,6 +24,7 @@ import {
   Loader2,
   AlertTriangle,
   ShieldCheck,
+  Gamepad2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
@@ -41,6 +42,7 @@ export default function BoosterOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [isSyncingBg, setIsSyncingBg] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [gameFilter, setGameFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -110,7 +112,20 @@ export default function BoosterOrdersPage() {
   // Reset phân trang khi đổi bộ lọc hoặc tìm kiếm
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [statusFilter, search]);
+  }, [statusFilter, gameFilter, search]);
+
+  // Danh sách các tựa game có trong đơn hàng của Booster (All-to-All Multi-Game Filter)
+  const availableGames = useMemo(() => {
+    const map = new Map<string, { code: string; shortName: string; count: number }>();
+    orders.forEach((o) => {
+      const code = String(o?.snapshot?.gameCode || o?.details?.game || o?.game || 'LOL').toUpperCase();
+      const meta = getGameById(code);
+      const existing = map.get(code);
+      if (existing) existing.count += 1;
+      else map.set(code, { code, shortName: meta?.shortName || code, count: 1 });
+    });
+    return Array.from(map.values());
+  }, [orders]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (window.scrollY === 0) startY.current = e.touches[0].clientY;
@@ -169,6 +184,13 @@ export default function BoosterOrdersPage() {
       if (!order) return false;
       const status = order.status || '';
 
+      if (gameFilter !== 'ALL') {
+        const orderGameCode = String(
+          order.snapshot?.gameCode || order.details?.game || order.game || 'LOL',
+        ).toUpperCase();
+        if (orderGameCode !== gameFilter) return false;
+      }
+
       const matchesStatus =
         statusFilter === 'ALL'
           ? true
@@ -200,7 +222,7 @@ export default function BoosterOrdersPage() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [orders, statusFilter, search]);
+  }, [orders, statusFilter, gameFilter, search]);
 
   const handleCopyCode = (e: React.MouseEvent, code: string) => {
     e.preventDefault();
@@ -432,6 +454,41 @@ export default function BoosterOrdersPage() {
         </div>
       </div>
 
+      {/* Bộ lọc đa tựa game (chỉ hiển thị khi Booster có đơn của >= 2 tựa game) */}
+      {availableGames.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 shrink-0">
+            <Gamepad2 className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Tựa game:</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setGameFilter('ALL')}
+            className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer ${
+              gameFilter === 'ALL'
+                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                : 'bg-zinc-900/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+            }`}
+          >
+            Tất cả ({orders.length})
+          </button>
+          {availableGames.map((g) => (
+            <button
+              key={g.code}
+              type="button"
+              onClick={() => setGameFilter(g.code)}
+              className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer ${
+                gameFilter === g.code
+                  ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                  : 'bg-zinc-900/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+              }`}
+            >
+              {g.shortName} ({g.count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* 3. ORDER CARDS LIST */}
       {filteredOrders.length === 0 ? (
         <div className="text-center py-20 bg-zinc-900/40 rounded-2xl border border-white/5">
@@ -659,17 +716,22 @@ export default function BoosterOrdersPage() {
                         {order.details?.is_point_boost ? (
                           <span className="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700/80 font-mono font-bold text-white shadow-sm">
                             {order.details.start_lp ?? order.details.current_points ?? 0}{' '}
-                            {order.details.unit || 'LP'}{' '}
+                            {order.details.unit || (gameCode.includes('VAL') ? 'RR' : 'LP')}{' '}
                             <span className="text-cyan-400">➔</span>{' '}
                             {order.details.target_lp ?? order.details.desired_points ?? 100}{' '}
-                            {order.details.unit || 'LP'}
+                            {order.details.unit || (gameCode.includes('VAL') ? 'RR' : 'LP')}
                           </span>
                         ) : order.serviceType === 'MATCHES' || order.details?.is_matches ? (
                           <span className="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700/80 font-bold text-blue-300 shadow-sm flex items-center gap-1.5">
                             <Trophy className="w-3.5 h-3.5 text-blue-400" />
                             <span>
                               {order.details?.match_count || order.details?.matches || 1} trận (
-                              {order.details?.queue_type === 'FLEX' ? 'Linh Hoạt' : 'Đơn / Đôi'})
+                              {gameCode.includes('VAL')
+                                ? 'Competitive'
+                                : order.details?.queue_type === 'FLEX'
+                                  ? 'Linh Hoạt'
+                                  : 'Đơn / Đôi'}
+                              )
                             </span>
                           </span>
                         ) : order.serviceType === 'PLACEMENTS' || order.details?.is_placements ? (
@@ -682,10 +744,16 @@ export default function BoosterOrdersPage() {
                           </span>
                         ) : order.details?.current_rank && order.details?.desired_rank ? (
                           <span className="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700/80 font-bold text-white shadow-sm flex items-center gap-1.5">
-                            <span>{formatRankDisplayVi(order.details.current_rank)}</span>
+                            <span>
+                              {gameCode.includes('VAL')
+                                ? order.details.current_rank
+                                : formatRankDisplayVi(order.details.current_rank)}
+                            </span>
                             <span className="text-cyan-400 font-bold">➔</span>
                             <span className="text-cyan-300">
-                              {formatRankDisplayVi(order.details.desired_rank)}
+                              {gameCode.includes('VAL')
+                                ? order.details.desired_rank
+                                : formatRankDisplayVi(order.details.desired_rank)}
                             </span>
                           </span>
                         ) : order.details?.current_level && order.details?.desired_level ? (
@@ -700,7 +768,7 @@ export default function BoosterOrdersPage() {
                       </div>
                     </div>
 
-                    {/* Preview Addons/SLA nếu có (Lịch cày, lane, champions) */}
+                    {/* Preview Addons/SLA nếu có (Lịch cày, lane/vai trò, tướng/đặc vụ) */}
                     {(schedule || roles.length > 0 || champs.length > 0) && (
                       <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-zinc-800/40 text-[11px]">
                         {schedule && (
@@ -711,12 +779,18 @@ export default function BoosterOrdersPage() {
                         )}
                         {roles.length > 0 && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 font-medium">
-                            <span>Lane: {roles.join(', ')}</span>
+                            <span>
+                              {gameCode.includes('VAL') ? 'Vai trò' : 'Lane'}: {roles.join(', ')}
+                            </span>
                           </span>
                         )}
                         {champs.length > 0 && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 font-medium">
-                            <span>Tướng: {champs.slice(0, 3).join(', ')}{champs.length > 3 ? '...' : ''}</span>
+                            <span>
+                              {gameCode.includes('VAL') ? 'Đặc vụ' : 'Tướng'}:{' '}
+                              {champs.slice(0, 3).join(', ')}
+                              {champs.length > 3 ? '...' : ''}
+                            </span>
                           </span>
                         )}
                       </div>

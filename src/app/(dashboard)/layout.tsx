@@ -282,6 +282,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   const handleToggleNoti = () => {
+    // Trên thiết bị di động (< 768px): chuyển thẳng sang trang riêng /notifications có BackButton thay vì popup dropdown chật hẹp
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsNotiOpen(false);
+      setIsLangMenuOpen(false);
+      setIsUserMenuOpen(false);
+      router.push('/notifications');
+      return;
+    }
+
     const nextOpen = !isNotiOpen;
     setIsNotiOpen(nextOpen);
     if (nextOpen) {
@@ -388,6 +397,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/admin/dashboard', label: t('dashboard') },
     { href: '/booster/dashboard', label: t('dashboard') },
     { href: '/orders', label: t('orders') },
+    { href: '/notifications', label: 'Thông báo' },
     { href: '/wallet', label: t('wallet') },
     { href: '/profile', label: t('profile') },
     

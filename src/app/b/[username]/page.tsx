@@ -28,6 +28,7 @@ import BoosterGameSelectorModal from '@/components/BoosterGameSelectorModal';
 import BoosterProfileHeaderActions from '@/components/BoosterProfileHeaderActions';
 import BoosterProfileRightSection from '@/components/BoosterProfileRightSection';
 import BoosterRankShowcase from '@/components/BoosterRankShowcase';
+import BoosterSpecialtyCard from '@/components/BoosterSpecialtyCard';
 import BoosterAvatar from '@/components/BoosterAvatar';
 import UserBadge from '@/components/UserBadge';
 import { API_BASE_URL } from '@/lib/api';
@@ -576,63 +577,24 @@ export default async function ShortProfilePage({ params }: Props) {
               )}
             </div>
 
-            {/* Champion Pool (or Fallback Lane Mastery Card) */}
-            {championPool.length > 0 ? (
-              <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 shadow-lg backdrop-blur-md">
-                <div className="flex items-center justify-between mb-3.5">
-                  <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
-                    <Shield size={16} className="text-blue-400" />
-                    Tướng tủ ({championPool.length})
-                  </h3>
-                  <span className="text-[10px] text-zinc-500 font-mono">
-                    Patch {ddragonVersion}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-3.5 pt-1.5 pb-0.5">
-                  {championPool.slice(0, 10).map((champ: string) => (
-                    <div
-                      key={champ}
-                      className="group flex flex-col items-center cursor-default"
-                    >
-                      <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-zinc-700/80 group-hover:border-blue-400 group-hover:ring-2 group-hover:ring-blue-500/40 transition-all duration-200 bg-zinc-800/90 shadow-md group-hover:shadow-[0_0_15px_rgba(59,130,246,0.35)] group-hover:-translate-y-0.5">
-                        <Image
-                          src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
-                          alt={champ}
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
-                      </div>
-                      <span className="text-[11px] font-semibold text-zinc-300 group-hover:text-blue-400 truncate max-w-[64px] text-center mt-1.5 transition-colors">
-                        {champ}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 shadow-lg backdrop-blur-md">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
-                    <Shield size={16} className="text-blue-400" />
-                    Vị trí sở trường
-                  </h3>
-                  <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
-                    Mọi vị trí
-                  </span>
-                </div>
-                <p className="text-xs text-zinc-400 leading-relaxed mb-3">
-                  Booster thành thạo tất cả các lane và hỗ trợ chỉ định tướng theo yêu cầu của bạn.
-                </p>
-                <div className="grid grid-cols-5 gap-1.5 text-center">
-                  {['Top', 'Rừng', 'Mid', 'AD', 'SP'].map((lane) => (
-                    <div key={lane} className="py-1.5 rounded-lg bg-zinc-950/60 border border-white/5 text-[11px] font-bold text-zinc-300">
-                      {lane}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Chuyên môn & Vị trí sở trường theo đa tựa game (All-to-All) */}
+            <BoosterSpecialtyCard
+              boosterGames={
+                boosterData?.games && boosterData.games.length > 0
+                  ? boosterData.games
+                  : customServicesList.length > 0
+                    ? Array.from(
+                        new Set(
+                          customServicesList
+                            .map((s: any) => s?.gameCode || s?.game)
+                            .filter(Boolean)
+                        )
+                      ).map((code: any) => ({ gameCode: String(code) }))
+                    : [{ gameCode: 'LOL' }]
+              }
+              championPool={championPool}
+              ddragonVersion={ddragonVersion}
+            />
           </div>
 
           {/* Right Column (7 Cols): Tựa Game Showcase & Reviews */}

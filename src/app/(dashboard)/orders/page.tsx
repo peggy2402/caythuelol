@@ -143,6 +143,7 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [gameFilter, setGameFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [datePreset, setDatePreset] = useState<DatePreset>('ALL');
   const [dateFrom, setDateFrom] = useState('');
@@ -179,6 +180,7 @@ export default function OrdersPage() {
 
   const hasActiveFilters =
     statusFilter !== 'ALL' ||
+    gameFilter !== 'ALL' ||
     searchQuery.trim() !== '' ||
     datePreset !== 'ALL' ||
     dateFrom !== '' ||
@@ -186,11 +188,25 @@ export default function OrdersPage() {
 
   const resetAllFilters = () => {
     setStatusFilter('ALL');
+    setGameFilter('ALL');
     setSearchQuery('');
     setDatePreset('ALL');
     setDateFrom('');
     setDateTo('');
   };
+
+  // Danh sách các tựa game có trong đơn hàng của Khách (All-to-All Multi-Game Filter)
+  const availableGames = useMemo(() => {
+    const map = new Map<string, { code: string; shortName: string; count: number }>();
+    orders.forEach((o) => {
+      const code = String(o.snapshot?.gameCode || o.details?.game || 'LOL').toUpperCase();
+      const meta = getGameMeta(code);
+      const existing = map.get(code);
+      if (existing) existing.count += 1;
+      else map.set(code, { code, shortName: meta.shortName, count: 1 });
+    });
+    return Array.from(map.values());
+  }, [orders]);
 
   // Logic lọc đơn hàng kết hợp: trạng thái + từ khóa (mã đơn, tên đơn/game, tên booster) + khoảng ngày
   const filteredOrders = useMemo(() => {
@@ -217,6 +233,12 @@ export default function OrdersPage() {
     }
 
     return orders.filter((order) => {
+      // 0. Lọc theo tựa game
+      if (gameFilter !== 'ALL') {
+        const orderGameCode = String(order.snapshot?.gameCode || order.details?.game || 'LOL').toUpperCase();
+        if (orderGameCode !== gameFilter) return false;
+      }
+
       // 1. Lọc theo trạng thái
       if (statusFilter === 'PROCESSING' && !['PENDING_PAYMENT', 'PAID', 'APPROVED', 'IN_PROGRESS'].includes(order.status)) {
         return false;
@@ -274,7 +296,7 @@ export default function OrdersPage() {
 
       return true;
     });
-  }, [orders, statusFilter, searchQuery, datePreset, dateFrom, dateTo]);
+  }, [orders, statusFilter, gameFilter, searchQuery, datePreset, dateFrom, dateTo]);
 
   // Đếm số lượng đơn theo trạng thái
   const statusCounts = useMemo(() => {
@@ -378,6 +400,41 @@ export default function OrdersPage() {
               )}
             </div>
           </div>
+
+          {/* Hàng 1.5: Bộ lọc theo Tựa Game (Hiển thị khi Khách thuê từ 2 tựa game trở lên) */}
+          {availableGames.length > 1 && (
+            <div className="pt-3 border-t border-white/5 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 mr-0.5">
+                <Gamepad2 className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Tựa game:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setGameFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                  gameFilter === 'ALL'
+                    ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                    : 'bg-zinc-950/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                Tất cả ({orders.length})
+              </button>
+              {availableGames.map((g) => (
+                <button
+                  key={g.code}
+                  type="button"
+                  onClick={() => setGameFilter(g.code)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                    gameFilter === g.code
+                      ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                      : 'bg-zinc-950/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  {g.shortName} ({g.count})
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Hàng 2: Lọc theo ngày (Preset nhanh + Từ ngày / Đến ngày) */}
           <div className="pt-3 border-t border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-3">

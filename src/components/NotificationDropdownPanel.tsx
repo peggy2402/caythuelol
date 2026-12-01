@@ -340,6 +340,17 @@ export default function NotificationDropdownPanel({
           </>
         )}
       </div>
+
+      {/* Footer dẫn tới trang Thông báo toàn màn hình */}
+      <div className="border-t border-white/10 bg-zinc-950/90 px-4 py-2.5 text-center">
+        <Link
+          href="/notifications"
+          onClick={onClose}
+          className="text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors inline-flex items-center gap-1"
+        >
+          <span>Xem tất cả thông báo</span>
+        </Link>
+      </div>
     </motion.div>
   );
 }

@@ -65,3 +65,32 @@ Tất cả các AI Agent, Subagent và lập trình viên khi code giao diện (
 - `🔥` ➔ `<Flame size={14-16} className="..." />`
 
 Tất cả icon phải có kích thước rõ ràng (`size={...}`) và màu sắc đồng bộ bằng class Tailwind (`text-zinc-400`, `text-amber-400`, `text-emerald-400`, `text-blue-500`, `shrink-0`).
+
+---
+
+## 🌐 BẮT BUỘC: KIẾN TRÚC ĐA TỰA GAME ALL-TO-ALL (STRICT MULTI-GAME ALL-TO-ALL ARCHITECTURE)
+
+LeoRank là nền tảng đa tựa game (**Multi-Game Boosting Platform**), **KHÔNG PHẢI** website chỉ làm cho Liên Minh Huyền Thoại. Mọi tính năng, API, cơ sở dữ liệu và giao diện (UI/UX) bắt buộc phải tuân thủ mô hình **All-to-All (N-to-N)**:
+
+### 1. Quan hệ All-to-All bắt buộc
+1. **1 Tựa Game ➔ N Dịch Vụ:** Mỗi tựa game (`LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`, và các game mở rộng trong tương lai) có cấu hình dịch vụ, hệ thống bậc Rank/Tier, đơn vị điểm (`LP`, `RR`, `Sao`, `Điểm`), máy chủ, vai trò (Lane/Role) và danh sách Tướng/Đặc vụ hoàn toàn riêng biệt.
+2. **1 Booster ➔ N Tựa Game ➔ N Dịch Vụ:** Một Booster có thể đăng ký và kích hoạt cày nhiều tựa game khác nhau cùng lúc; mỗi tựa game Booster có bảng giá, bậc rank tối đa, chuyên môn/vị trí sở trường và dịch vụ riêng.
+3. **1 Khách hàng (Customer) ➔ N Đơn hàng thuộc N Tựa Game & N Dịch Vụ:** Một khách hàng có thể đặt đồng thời nhiều đơn của nhiều tựa game và nhiều loại dịch vụ khác nhau. Các màn hình danh sách (`/orders`, `/booster/my-orders`, `/admin/orders`, `/admin/disputes`, `/booster/jobs`) phải luôn hiển thị rõ **Tựa Game + Tên Dịch Vụ**, hỗ trợ **lọc theo tựa game**, và định dạng đúng thuật ngữ theo từng game của đơn đó.
+
+### 2. Nguyên tắc thiết kế UI/UX Multi-Game
+- **Tuyệt đối không hardcode thuật ngữ/dữ liệu của 1 game duy nhất** áp đặt lên toàn hệ thống:
+  - ❌ Không hiện `Top / Rừng / Mid / AD / SP` cho Booster chơi **Valorant** hoặc **TFT** (Valorant dùng `Duelist / Initiator / Controller / Sentinel`; TFT dùng phong cách chiến thuật `Flex Meta / Fast 8-9 / Reroll`).
+  - ❌ Không hiện `Tướng`, `LP`, `OP.GG` cho đơn **Valorant** (phải dùng `Đặc vụ (Agent)`, `RR`, `Tracker.gg`, và giữ tên Rank tiếng Anh chuẩn như `Diamond 3`, `Ascendant 1`).
+  - ❌ Không hiển thị nhãn `Đã cọc` cho các gói thanh toán đủ 100% (như `RANK_BOOST`).
+- Mọi component hiển thị thông tin chuyên môn, hồ sơ Booster, đơn hàng hoặc bộ lọc đều phải **đọc động từ `gameCode`** và có cấu trúc mở rộng được khi thêm tựa game mới.
+
+---
+
+## 🧩 QUY TẮC TÁI SỬ DỤNG WIDGET / COMPONENT & MOBILE-FIRST UX
+- Luôn ưu tiên sử dụng các component dùng chung đã có:
+  - Điều hướng quay lại: `@/components/BackButton`
+  - Thông báo nhanh (Toast): `sonner` và `@/lib/toast-notification`
+  - Hộp thoại xác nhận: `@/components/ui/confirm-modal` và `@/components/ui/dialog`
+  - Phóng to ảnh: `@/components/ui/ImageLightbox`
+- Trên thiết bị di động (`< md`), các khu vực nội dung dài như **Thông báo (`/notifications`)** phải chuyển sang trang riêng có `<BackButton />` thay vì popup dropdown chật hẹp che khuất màn hình.
+- Tách biệt rõ các section UI phức tạp thành component con trong thư mục `components/` và tách state/API logic dài thành custom hooks trong `hooks/`.
