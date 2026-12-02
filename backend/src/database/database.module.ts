@@ -25,6 +25,8 @@ import RankingConfig from './schemas/RankingConfig';
 import BoosterRankingHistory from './schemas/BoosterRankingHistory';
 import WebhookLog from './schemas/WebhookLog';
 import UnmatchedDeposit from './schemas/UnmatchedDeposit';
+import DesktopDevice from './schemas/DesktopDevice';
+import SpectatorSession from './schemas/SpectatorSession';
 
 const models = [
   { name: 'User', schema: User.schema },
@@ -51,6 +53,8 @@ const models = [
   { name: 'BoosterRankingHistory', schema: BoosterRankingHistory.schema },
   { name: 'WebhookLog', schema: WebhookLog.schema },
   { name: 'UnmatchedDeposit', schema: UnmatchedDeposit.schema },
+  { name: 'DesktopDevice', schema: DesktopDevice.schema },
+  { name: 'SpectatorSession', schema: SpectatorSession.schema },
 ];
 
 @Global()

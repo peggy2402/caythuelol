@@ -27,6 +27,7 @@ import {
   DoorOpen,
   Power,
   Check,
+  Download,
 } from 'lucide-react';
 import { useLanguage, Language } from '../lib/i18n';
 import UserBadge from '@/components/UserBadge';
@@ -483,6 +484,13 @@ export default function Navbar() {
               <NavLink href="/boosters" label={t('boosters')} />
               <NavLink href="/vip" label={t('vipMember')} />
               <NavLink href="/blogs" label={t('blog')} />
+              <Link
+                href="/download"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>Tải App</span>
+              </Link>
               {user?.role === 'BOOSTER' && (
                 <NavLink href="/booster/jobs" label={t('jobMarket')} />
               )}

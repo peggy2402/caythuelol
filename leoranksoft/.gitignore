@@ -1,0 +1,34 @@
+# Rust / Cargo
+/target
+**/target
+Cargo.lock.bak
+**/*.rs.bk
+
+# Node / pnpm / Frontend
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+.pnpm-store/
+
+# Tauri artifacts & signing secrets (NEVER commit)
+apps/desktop/src-tauri/gen/schemas/
+*.dmg
+*.msi
+*.nsis.zip
+*.sig
+*.tar.gz
+*.AppImage
+*.key
+*.pem
+*.p12
+*.pfx
+*.cer
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

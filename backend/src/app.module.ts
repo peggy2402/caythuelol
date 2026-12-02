@@ -23,6 +23,8 @@ import { VipModule } from './modules/vip/vip.module';
 import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { RankingModule } from './modules/ranking/ranking.module';
 import { ActivityModule } from './modules/activity/activity.module';
+import { DesktopModule } from './modules/desktop/desktop.module';
+import { SpectatorModule } from './modules/spectator/spectator.module';
 
 @Module({
   imports: [
@@ -59,6 +61,8 @@ import { ActivityModule } from './modules/activity/activity.module';
     LoyaltyModule,
     RankingModule,
     ActivityModule,
+    DesktopModule,
+    SpectatorModule,
   ],
   controllers: [AppController],
   providers: [],

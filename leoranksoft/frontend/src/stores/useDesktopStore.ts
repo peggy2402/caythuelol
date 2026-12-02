@@ -1,0 +1,360 @@
+import { create } from 'zustand';
+
+import { desktopApi, isTauriRuntime, normalizeDesktopError } from '@/services/desktopApi';
+import type {
+  AppInfoDto,
+  DesktopOrderSummary,
+  DesktopRoute,
+  DiagnosticReport,
+  GameInstallation,
+  GameStatus,
+  Locale,
+  PublicAuthState,
+  PublicErrorDto,
+  RegisteredDeviceDto,
+  SpectatorExecutionResult,
+  SpectatorStateSnapshot,
+} from '@/types/desktop';
+
+export interface ToastMessage {
+  id: string;
+  tone: 'success' | 'error' | 'info';
+  text: string;
+}
+
+interface DesktopStore {
+  locale: Locale;
+  activeRoute: DesktopRoute;
+  isNativeRuntime: boolean;
+  bootstrapping: boolean;
+  appInfo: AppInfoDto | null;
+  authState: PublicAuthState | null;
+  games: GameInstallation[];
+  gameStatuses: Record<string, GameStatus>;
+  orders: DesktopOrderSummary[];
+  registeredDevices: RegisteredDeviceDto[];
+  spectatorState: SpectatorStateSnapshot | null;
+  lastSpectatorResult: SpectatorExecutionResult | null;
+  allowExperimentalSpectatorLaunch: boolean;
+  launchingSpectator: boolean;
+  diagnosticReport: DiagnosticReport | null;
+  scanningGames: boolean;
+  loadingOrders: boolean;
+  loadingDevices: boolean;
+  signingIn: boolean;
+  lastError: PublicErrorDto | null;
+  toasts: ToastMessage[];
+
+  setLocale: (locale: Locale) => void;
+  setRoute: (route: DesktopRoute) => void;
+  pushToast: (tone: ToastMessage['tone'], text: string) => void;
+  dismissToast: (id: string) => void;
+  clearError: () => void;
+
+  bootstrap: () => Promise<void>;
+  refreshGames: () => Promise<void>;
+  refreshOrders: () => Promise<void>;
+  refreshDevices: () => Promise<void>;
+  revokeRegisteredDevice: (deviceId: string) => Promise<void>;
+  signIn: (identifier: string, password: string, rememberMe: boolean) => Promise<boolean>;
+  signOut: () => Promise<void>;
+  selectManualGamePath: (gameId: string, dialogTitle: string) => Promise<void>;
+  resetManualGamePath: (gameId: string) => Promise<void>;
+  generateDiagnostics: () => Promise<DiagnosticReport | null>;
+  setAllowExperimentalSpectatorLaunch: (enabled: boolean) => void;
+  startOrderSpectator: (orderId: string) => Promise<void>;
+  consumeSpectatorSession: (sessionId: string) => Promise<void>;
+  handleIncomingSpectateSession: (sessionId: string) => void;
+}
+
+export const useDesktopStore = create<DesktopStore>((set, get) => ({
+  locale: 'vi',
+  activeRoute: 'dashboard',
+  isNativeRuntime: isTauriRuntime(),
+  bootstrapping: true,
+  appInfo: null,
+  authState: null,
+  games: [],
+  gameStatuses: {},
+  orders: [],
+  registeredDevices: [],
+  spectatorState: null,
+  lastSpectatorResult: null,
+  allowExperimentalSpectatorLaunch: false,
+  launchingSpectator: false,
+  diagnosticReport: null,
+  scanningGames: false,
+  loadingOrders: false,
+  loadingDevices: false,
+  signingIn: false,
+  lastError: null,
+  toasts: [],
+
+  setLocale: (locale) => set({ locale }),
+  setRoute: (activeRoute) => set({ activeRoute }),
+
+  pushToast: (tone, text) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    set((state) => ({ toasts: [...state.toasts.slice(-3), { id, tone, text }] }));
+    window.setTimeout(() => {
+      set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
+    }, 4200);
+  },
+
+  dismissToast: (id) =>
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+
+  clearError: () => set({ lastError: null }),
+
+  bootstrap: async () => {
+    set({ bootstrapping: true, lastError: null, isNativeRuntime: isTauriRuntime() });
+    try {
+      const [appInfo, authState, games, spectatorState] = await Promise.all([
+        desktopApi.getAppInfo(),
+        desktopApi.getAuthState(),
+        desktopApi.detectGames(),
+        desktopApi.getSpectatorState(),
+      ]);
+
+      const statusEntries = await Promise.all(
+        games.map(async (g) => [g.gameId, await desktopApi.getGameStatus(g.gameId)] as const)
+      );
+
+      set({
+        appInfo,
+        authState,
+        games,
+        gameStatuses: Object.fromEntries(statusEntries),
+        spectatorState,
+        bootstrapping: false,
+      });
+
+      if (authState.authenticated) {
+        void get().refreshOrders();
+        void get().refreshDevices();
+      }
+    } catch (err) {
+      set({
+        bootstrapping: false,
+        lastError: normalizeDesktopError(err, 'Không thể khởi tạo trạng thái ứng dụng.'),
+      });
+    }
+  },
+
+  refreshOrders: async () => {
+    if (!get().authState?.authenticated) return;
+    set({ loadingOrders: true });
+    try {
+      const orders = await desktopApi.listOrders();
+      set({ orders, loadingOrders: false });
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể đồng bộ đơn hàng.');
+      set({ loadingOrders: false, lastError: normalized });
+    }
+  },
+
+  refreshDevices: async () => {
+    if (!get().authState?.authenticated) return;
+    set({ loadingDevices: true });
+    try {
+      const registeredDevices = await desktopApi.listDevices();
+      set({ registeredDevices, loadingDevices: false });
+    } catch {
+      set({ loadingDevices: false });
+    }
+  },
+
+  revokeRegisteredDevice: async (deviceId) => {
+    try {
+      await desktopApi.revokeDevice(deviceId);
+      const authState = await desktopApi.getAuthState();
+      set({ authState });
+      if (authState.authenticated) {
+        await get().refreshDevices();
+      } else {
+        set({ registeredDevices: [], orders: [] });
+      }
+      get().pushToast(
+        'info',
+        get().locale === 'vi' ? 'Đã thu hồi quyền thiết bị thành công.' : 'Device revoked successfully.'
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể thu hồi thiết bị.');
+      set({ lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  refreshGames: async () => {
+    set({ scanningGames: true, lastError: null });
+    try {
+      const games = await desktopApi.detectGames();
+      const statusEntries = await Promise.all(
+        games.map(async (g) => [g.gameId, await desktopApi.getGameStatus(g.gameId)] as const)
+      );
+      set({
+        games,
+        gameStatuses: Object.fromEntries(statusEntries),
+        scanningGames: false,
+      });
+      get().pushToast('success', get().locale === 'vi' ? 'Đã cập nhật danh sách game.' : 'Game library refreshed.');
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể quét thư viện game.');
+      set({ scanningGames: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  signIn: async (identifier, password, rememberMe) => {
+    set({ signingIn: true, lastError: null });
+    try {
+      const authState = await desktopApi.login({ identifier, password, rememberMe });
+      set({ authState, signingIn: false });
+      void get().refreshOrders();
+      void get().refreshDevices();
+      get().pushToast(
+        'success',
+        get().locale === 'vi'
+          ? `Chào mừng ${authState.user?.username ?? ''} quay lại!`
+          : `Welcome back, ${authState.user?.username ?? ''}!`
+      );
+      return true;
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Đăng nhập thất bại.');
+      set({ signingIn: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+      return false;
+    }
+  },
+
+  signOut: async () => {
+    try {
+      const authState = await desktopApi.logout();
+      set({ authState, orders: [], registeredDevices: [], lastError: null });
+      get().pushToast(
+        'info',
+        get().locale === 'vi' ? 'Đã đăng xuất và xóa phiên bảo mật.' : 'Signed out and cleared local session.'
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể đăng xuất.');
+      set({ lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  selectManualGamePath: async (gameId, dialogTitle) => {
+    try {
+      const chosen = await desktopApi.pickDirectory(dialogTitle);
+      if (!chosen) return;
+      const updated = await desktopApi.setManualGamePath(gameId, chosen);
+      set((state) => ({
+        games: state.games.map((g) => (g.gameId === gameId ? updated : g)),
+      }));
+      get().pushToast(
+        'success',
+        get().locale === 'vi' ? `Đã xác nhận đường dẫn cho ${updated.displayName}.` : `Path saved for ${updated.displayName}.`
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Đường dẫn cài đặt không hợp lệ.');
+      set({ lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  resetManualGamePath: async (gameId) => {
+    try {
+      const updated = await desktopApi.setManualGamePath(gameId, null);
+      set((state) => ({
+        games: state.games.map((g) => (g.gameId === gameId ? updated : g)),
+      }));
+      get().pushToast(
+        'info',
+        get().locale === 'vi' ? 'Đã đặt lại chế độ tự động phát hiện.' : 'Reset to automatic detection.'
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể đặt lại đường dẫn.');
+      set({ lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  generateDiagnostics: async () => {
+    try {
+      const report = await desktopApi.exportDiagnostics();
+      set({ diagnosticReport: report });
+      get().pushToast(
+        'success',
+        get().locale === 'vi' ? 'Đã tạo báo cáo chẩn đoán an toàn.' : 'Redacted diagnostic report generated.'
+      );
+      return report;
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể xuất báo cáo chẩn đoán.');
+      set({ lastError: normalized });
+      get().pushToast('error', normalized.message);
+      return null;
+    }
+  },
+
+  setAllowExperimentalSpectatorLaunch: (enabled) =>
+    set({ allowExperimentalSpectatorLaunch: enabled }),
+
+  startOrderSpectator: async (orderId) => {
+    set({ launchingSpectator: true, lastError: null, activeRoute: 'spectator' });
+    try {
+      const result = await desktopApi.startOrderSpectator(
+        orderId,
+        get().allowExperimentalSpectatorLaunch
+      );
+      set({
+        launchingSpectator: false,
+        lastSpectatorResult: result,
+        spectatorState: result.snapshot,
+      });
+      get().pushToast(
+        result.launched ? 'success' : 'info',
+        result.message
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể tạo phiên Live Spectator.');
+      set({ launchingSpectator: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  consumeSpectatorSession: async (sessionId) => {
+    set({ launchingSpectator: true, lastError: null, activeRoute: 'spectator' });
+    try {
+      const result = await desktopApi.consumeSpectatorSession(
+        sessionId,
+        get().allowExperimentalSpectatorLaunch
+      );
+      set({
+        launchingSpectator: false,
+        lastSpectatorResult: result,
+        spectatorState: result.snapshot,
+      });
+      get().pushToast(
+        result.launched ? 'success' : 'info',
+        result.message
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể mở phiên Live Spectator.');
+      set({ launchingSpectator: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  handleIncomingSpectateSession: (sessionId) => {
+    set({
+      activeRoute: 'spectator',
+      spectatorState: {
+        state: 'VALIDATING',
+        activeSessionId: sessionId,
+        orderId: null,
+        detail: 'Đã nhận liên kết leorank://spectate hợp lệ.',
+        updatedAt: new Date().toISOString(),
+      },
+    });
+    get().pushToast('info', 'Đã nhận liên kết Live Spectator hợp lệ.');
+  },
+}));

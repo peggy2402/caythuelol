@@ -1,0 +1,102 @@
+name: LeoRank Desktop Release (macOS & Windows)
+
+on:
+  push:
+    tags:
+      - "desktop-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. desktop-v0.1.0)"
+        required: true
+        default: "desktop-v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    name: Build & Publish (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "macOS Apple Silicon (ARM64)"
+            platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+            rust_target: "aarch64-apple-darwin"
+          - label: "macOS Intel (x64)"
+            platform: macos-latest
+            args: "--target x86_64-apple-darwin"
+            rust_target: "x86_64-apple-darwin"
+          - label: "Windows x64"
+            platform: windows-latest
+            args: "--target x86_64-pc-windows-msvc"
+            rust_target: "x86_64-pc-windows-msvc"
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: leoranksoft/pnpm-lock.yaml
+
+      - name: Setup Rust stable + target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "leoranksoft -> target"
+
+      - name: Install desktop frontend dependencies & build
+        working-directory: leoranksoft
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir frontend typecheck
+          pnpm --dir frontend test
+          pnpm --dir frontend build
+
+      - name: Build Tauri 2 & Upload to GitHub Releases
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Tauri signed updater credentials (configure in GitHub Repository Secrets for signed updates)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Optional Apple Developer signing & notarization (macOS)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: leoranksoft/apps/desktop
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          releaseName: "LeoRank Desktop ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          releaseBody: |
+            ## LeoRank Desktop — Bản phát hành đa nền tảng (macOS & Windows)
+
+            ### Gói cài đặt
+            - **macOS (Apple Silicon M1/M2/M3/M4):** tệp `.dmg` (`aarch64`)
+            - **macOS (Intel x64):** tệp `.dmg` (`x64`)
+            - **Windows 10/11 (64-bit):** tệp `.exe` / `.msi`
+
+            ### Lưu ý bảo mật
+            - Lưu trữ phiên đăng nhập bằng macOS Keychain / Windows Credential Manager.
+            - Tải trực tiếp từ trang chính thức: https://www.leorank.site/download
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
