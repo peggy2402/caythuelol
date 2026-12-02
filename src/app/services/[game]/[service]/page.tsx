@@ -115,7 +115,7 @@ import { PromotionSeriesSection } from './components/sections/PromotionSeriesSec
 import { MatchesBoostSection } from './components/sections/MatchesBoostSection';
 import { PlacementsBoostSection } from './components/sections/PlacementsBoostSection';
 import { RankLadderSection } from './components/sections/RankLadderSection';
-import { LpGainSection } from './components/sections/LpGainSection';
+import { LpGainSection, GainAnalysisInfo, GAIN_TIER_ORDER } from './components/sections/LpGainSection';
 import { QueueAndServerSection } from './components/sections/QueueAndServerSection';
 import { AddonsAndRolesSection } from './components/sections/AddonsAndRolesSection';
 import { AccountCredentialsSection } from './components/sections/AccountCredentialsSection';
@@ -176,7 +176,7 @@ function ServiceBookingContent() {
   const [desiredRankId, setDesiredRankId] = useState<string>(
     isValorant ? 'GOLD_2' : isAov ? 'VETERAN_5' : 'GOLD_3'
   );
-  const [lpGain, setLpGain] = useState<string>('25_PLUS');
+  const [lpGain, setLpGain] = useState<string>('20_24');
   const [queueType, setQueueType] = useState<string>(searchParams.get('queueType') || 'SOLO_DUO');
   const [server, setServer] = useState<string>('VN');
 
@@ -275,7 +275,133 @@ function ServiceBookingContent() {
     queueName: string;
     isMock?: boolean;
     allLeagues?: any[];
+    gainAnalysis?: GainAnalysisInfo | null;
   } | null>(null);
+
+  // Fallback ước lượng Gain/MMR nếu API chưa trả về gainAnalysis (đảm bảo tương thích ngược)
+  const resolveLeagueGainAnalysis = useCallback(
+    (league: any, apiGainAnalysis?: GainAnalysisInfo | null): GainAnalysisInfo => {
+      if (league?.gainAnalysis?.recommendedGainId) {
+        return league.gainAnalysis as GainAnalysisInfo;
+      }
+      if (apiGainAnalysis?.recommendedGainId) {
+        return apiGainAnalysis;
+      }
+      if (isValorant) {
+        return {
+          recommendedGainId: '20_24',
+          lockMode: 'STRICT',
+          source: 'valorant_fallback',
+          sampleSize: 0,
+          recentWinGains: [],
+          summary: 'Chưa có dữ liệu lịch sử RR gần đây — áp dụng mức tiêu chuẩn 20–24 RR (0%).',
+        };
+      }
+      const wins = Math.max(0, Number(league?.wins ?? 0));
+      const losses = Math.max(0, Number(league?.losses ?? 0));
+      const totalGames = wins + losses;
+      const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 1000) / 10 : 50;
+      const isVeteran = Boolean(league?.veteran);
+      const isHotStreak = Boolean(league?.hotStreak);
+
+      if (totalGames < 10) {
+        return {
+          recommendedGainId: '20_24',
+          lockMode: 'FLOOR',
+          source: totalGames > 0 ? 'lol_league_stats' : 'lol_default',
+          sampleSize: totalGames,
+          winRate,
+          totalGames,
+          isVeteran,
+          isHotStreak,
+          summary:
+            totalGames > 0
+              ? `Mới đánh ${totalGames} trận (${wins}W/${losses}L) — áp dụng mức tiêu chuẩn 20–24 LP.`
+              : 'Chưa có lịch sử xếp hạng mùa này — áp dụng mức tiêu chuẩn 20–24 LP.',
+        };
+      }
+      if ((totalGames >= 60 && winRate < 45) || (isVeteran && winRate < 46)) {
+        return {
+          recommendedGainId: 'UNDER_15',
+          lockMode: 'FLOOR',
+          source: 'lol_league_stats',
+          sampleSize: totalGames,
+          winRate,
+          totalGames,
+          isVeteran,
+          isHotStreak,
+          summary: `Cảnh báo Hell Elo (${wins}W/${losses}L · ${winRate}% WR) — khóa tối đa mức < 15 LP.`,
+        };
+      }
+      if ((totalGames >= 40 && winRate < 49) || (isVeteran && winRate < 50)) {
+        return {
+          recommendedGainId: '15_19',
+          lockMode: 'FLOOR',
+          source: 'lol_league_stats',
+          sampleSize: totalGames,
+          winRate,
+          totalGames,
+          isVeteran,
+          isHotStreak,
+          summary: `MMR dưới chuẩn (${wins}W/${losses}L · ${winRate}% WR) — khóa tối đa mức 15–19 LP.`,
+        };
+      }
+      if ((winRate >= 58 && totalGames >= 12) || (isHotStreak && winRate >= 54 && totalGames >= 15)) {
+        return {
+          recommendedGainId: '25_PLUS',
+          lockMode: 'FLOOR',
+          source: 'lol_league_stats',
+          sampleSize: totalGames,
+          winRate,
+          totalGames,
+          isVeteran,
+          isHotStreak,
+          summary: `MMR cao (${wins}W/${losses}L · ${winRate}% WR) — đủ điều kiện mức ≥ 25 LP (-10%).`,
+        };
+      }
+      return {
+        recommendedGainId: '20_24',
+        lockMode: 'FLOOR',
+        source: 'lol_league_stats',
+        sampleSize: totalGames,
+        winRate,
+        totalGames,
+        isVeteran,
+        isHotStreak,
+        summary: `MMR tiêu chuẩn (${wins}W/${losses}L · ${winRate}% WR) — khóa tối đa mức 20–24 LP.`,
+      };
+    },
+    [isValorant]
+  );
+
+  // Guard khi khách bấm chọn mức LP/RR Gain (chặn gian lận Hell Elo)
+  const handleSelectLpGain = useCallback(
+    (nextGainId: string) => {
+      const analysis = checkedAccount?.gainAnalysis;
+      if (analysis) {
+        if (analysis.lockMode === 'STRICT') {
+          if (nextGainId !== analysis.recommendedGainId) {
+            toast.info(
+              'Mức RR Gain đã được tự động xác thực và khóa cứng theo lịch sử trận thắng thực tế từ Riot Games.'
+            );
+          }
+          return;
+        }
+        if (analysis.lockMode === 'FLOOR') {
+          const recIdx = GAIN_TIER_ORDER.indexOf(analysis.recommendedGainId);
+          const nextIdx = GAIN_TIER_ORDER.indexOf(nextGainId as any);
+          if (recIdx >= 0 && nextIdx >= 0 && nextIdx < recIdx) {
+            toast.warning(
+              'Tài khoản không đủ chỉ số MMR để chọn mức điểm cộng này. Bạn chỉ có thể giữ nguyên hoặc chọn mức thấp hơn nếu nick bị Hell Elo nặng hơn!'
+            );
+            return;
+          }
+        }
+      }
+      setLpGain(nextGainId);
+    },
+    [checkedAccount?.gainAnalysis]
+  );
 
   const [selectedPromoId, setSelectedPromoId] = useState<string>('promo_platinum_1');
   const selectedPromo = useMemo(() => {
@@ -1593,7 +1719,9 @@ function ServiceBookingContent() {
         }));
       }
 
-      // Lưu thông tin tài khoản Riot đã xác thực
+      const resolvedGainAnalysis = resolveLeagueGainAnalysis(matchedLeague, data.gainAnalysis);
+
+      // Lưu thông tin tài khoản Riot đã xác thực (kèm kết quả phân tích Elo / Gain)
       setCheckedAccount({
         gameName: data.gameName || fullName,
         tagLine: data.tagLine || '',
@@ -1607,7 +1735,11 @@ function ServiceBookingContent() {
         queueName: currentQueueTitle,
         isMock: data.isMock,
         allLeagues: data.leagues || [],
+        gainAnalysis: resolvedGainAnalysis,
       });
+
+      // Tự động áp dụng mức LP/RR Gain đã xác thực từ Riot API
+      setLpGain(resolvedGainAnalysis.recommendedGainId);
 
       // Áp dụng rank/điểm vào dịch vụ
       applyAccountRankToService(
@@ -1661,6 +1793,8 @@ function ServiceBookingContent() {
       const isApex = ['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(rawTier);
       const cleanRankDisplay = isApex ? tierVi : `${tierVi}${rawRank ? ' ' + rawRank : ''}`;
 
+      const switchedGainAnalysis = resolveLeagueGainAnalysis(matchedLeague, null);
+
       setCheckedAccount((prev) =>
         prev
           ? {
@@ -1672,9 +1806,11 @@ function ServiceBookingContent() {
             wins,
             losses,
             queueName: currentQueueTitle,
+            gainAnalysis: switchedGainAnalysis,
           }
           : null
       );
+      setLpGain(switchedGainAnalysis.recommendedGainId);
 
       applyAccountRankToService(
         {
@@ -1700,7 +1836,10 @@ function ServiceBookingContent() {
     const trimmed = accountCheckInput.trim();
     // Điều kiện auto-check: có dấu # và có cả tên lẫn tag
     if (!trimmed.includes('#')) {
-      if (checkedAccount) setCheckedAccount(null);
+      if (checkedAccount) {
+        setCheckedAccount(null);
+        setLpGain('20_24');
+      }
       return;
     }
 
@@ -1709,7 +1848,11 @@ function ServiceBookingContent() {
       return;
     }
 
-    const currentQueueTitle = queueType === 'FLEX' ? 'Linh Hoạt' : 'Đơn / Đôi';
+    const currentQueueTitle = isValorant
+      ? 'Competitive'
+      : queueType === 'FLEX'
+        ? 'Linh Hoạt'
+        : 'Đơn / Đôi';
     // Nếu đã xác thực đúng Riot ID này và cùng hàng chờ thì không check lại
     if (
       checkedAccount &&
@@ -2116,6 +2259,7 @@ function ServiceBookingContent() {
                 summaryText: aovOddTargetRank.summaryText,
               } : undefined,
               lp_gain: isAov ? null : lpGain,
+              gain_analysis: isAov ? null : (checkedAccount?.gainAnalysis || null),
               queue_type: queueType,
               server,
               addons: resolvedAddons,
@@ -2130,6 +2274,7 @@ function ServiceBookingContent() {
               current_rank_id: isCurrentRankLocked && syncedRiotRankStep ? syncedRiotRankStep.id : currentRankId,
               desired_rank_id: desiredRankId,
               lp_gain: isAov ? null : lpGain,
+              gain_analysis: isAov ? null : (checkedAccount?.gainAnalysis || null),
               queue_type: queueType,
               server,
               addons: resolvedAddons,
@@ -2403,7 +2548,8 @@ function ServiceBookingContent() {
                 setShowGainTooltip={setShowGainTooltip}
                 activeGainOptions={activeGainOptions}
                 lpGain={lpGain}
-                setLpGain={setLpGain}
+                setLpGain={handleSelectLpGain}
+                gainAnalysis={checkedAccount?.gainAnalysis || null}
               />
 
               <QueueAndServerSection

@@ -750,6 +750,131 @@ export class PublicService {
     };
   }
 
+  /**
+   * Ước lượng mức LP Gain & phân tích MMR cho LMHT từ dữ liệu Riot League-V4.
+   * Chế độ khóa 1 chiều (FLOOR): Chặn khách chọn mức tốt hơn ước lượng MMR (chống gian lận Hell Elo).
+   */
+  private estimateLolLeagueGain(league: any) {
+    const wins = Math.max(0, Number(league?.wins ?? 0));
+    const losses = Math.max(0, Number(league?.losses ?? 0));
+    const totalGames = wins + losses;
+    const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 1000) / 10 : 50;
+    const isVeteran = Boolean(league?.veteran);
+    const isHotStreak = Boolean(league?.hotStreak);
+
+    let recommendedGainId: '25_PLUS' | '20_24' | '15_19' | 'UNDER_15' = '20_24';
+    let summary = '';
+
+    if (totalGames < 10) {
+      recommendedGainId = '20_24';
+      summary =
+        totalGames > 0
+          ? `Mới đánh ${totalGames} trận (${wins}W/${losses}L) — áp dụng mức tiêu chuẩn 20–24 LP (không tự chiết khấu -10%).`
+          : 'Chưa có lịch sử xếp hạng mùa này — áp dụng mức tiêu chuẩn 20–24 LP.';
+    } else if ((totalGames >= 60 && winRate < 45) || (isVeteran && winRate < 46)) {
+      recommendedGainId = 'UNDER_15';
+      summary = `Cảnh báo Hell Elo (${wins}W/${losses}L · ${winRate}% WR${isVeteran ? ' · Kẹt bậc >100 trận' : ''}) — khóa tối đa mức < 15 LP.`;
+    } else if ((totalGames >= 40 && winRate < 49) || (isVeteran && winRate < 50)) {
+      recommendedGainId = '15_19';
+      summary = `MMR dưới chuẩn (${wins}W/${losses}L · ${winRate}% WR${isVeteran ? ' · Veteran' : ''}) — khóa tối đa mức 15–19 LP.`;
+    } else if ((winRate >= 58 && totalGames >= 12) || (isHotStreak && winRate >= 54 && totalGames >= 15)) {
+      recommendedGainId = '25_PLUS';
+      summary = `MMR cao (${wins}W/${losses}L · ${winRate}% WR${isHotStreak ? ' · Chuỗi thắng' : ''}) — đủ điều kiện mức ≥ 25 LP (-10%).`;
+    } else {
+      recommendedGainId = '20_24';
+      summary = `MMR tiêu chuẩn (${wins}W/${losses}L · ${winRate}% WR) — khóa tối đa mức 20–24 LP.`;
+    }
+
+    return {
+      recommendedGainId,
+      lockMode: 'FLOOR' as const,
+      source: totalGames > 0 ? ('lol_league_stats' as const) : ('lol_default' as const),
+      sampleSize: totalGames,
+      winRate,
+      totalGames,
+      isVeteran,
+      isHotStreak,
+      summary,
+    };
+  }
+
+  /**
+   * Phân tích mức RR Gain thực tế từ HenrikDev v1/mmr-history (20 trận Competitive gần nhất).
+   * Dùng Trung vị (Median) RR thắng để tránh nhiễu 1 trận Performance Bonus.
+   * Chế độ khóa cứng (STRICT): Tự động áp dụng mức RR thực tế, triệt tiêu 100% gian lận Hell Elo.
+   */
+  private analyzeValorantMmrHistory(historyItems: any[]) {
+    const valid = Array.isArray(historyItems) ? historyItems : [];
+    const winGains: number[] = [];
+    const lossDrops: number[] = [];
+
+    for (const item of valid) {
+      const change = Number(item?.mmr_change_to_last_game ?? item?.rr_change ?? 0);
+      if (!Number.isFinite(change) || change === 0) continue;
+      if (change > 0 && winGains.length < 10) {
+        winGains.push(change);
+      } else if (change < 0 && lossDrops.length < 10) {
+        lossDrops.push(Math.abs(change));
+      }
+    }
+
+    if (winGains.length === 0) {
+      return {
+        recommendedGainId: '20_24' as const,
+        lockMode: 'STRICT' as const,
+        source: 'valorant_fallback' as const,
+        sampleSize: 0,
+        recentWinGains: [] as number[],
+        summary: 'Chưa có lịch sử trận thắng Competitive gần đây — áp dụng mức tiêu chuẩn 20–24 RR (0%).',
+      };
+    }
+
+    const sortedWins = [...winGains].sort((a, b) => a - b);
+    const mid = Math.floor(sortedWins.length / 2);
+    const medianWinGain = Math.round(
+      sortedWins.length % 2 !== 0
+        ? sortedWins[mid]
+        : (sortedWins[mid - 1] + sortedWins[mid]) / 2,
+    );
+    const avgLossDrop =
+      lossDrops.length > 0
+        ? Math.round(lossDrops.reduce((sum, v) => sum + v, 0) / lossDrops.length)
+        : undefined;
+
+    let recommendedGainId: '25_PLUS' | '20_24' | '15_19' | 'UNDER_15';
+    if (medianWinGain >= 25) {
+      recommendedGainId = '25_PLUS';
+    } else if (medianWinGain >= 20) {
+      recommendedGainId = '20_24';
+    } else if (medianWinGain >= 15) {
+      recommendedGainId = '15_19';
+    } else {
+      recommendedGainId = 'UNDER_15';
+    }
+
+    // Cảnh báo Hell Elo bất đối xứng: thắng cộng thấp (<= 17 RR) nhưng thua trừ nặng hơn thắng >= 8 RR
+    const isAsymmetricHellElo = Boolean(
+      avgLossDrop && medianWinGain <= 17 && avgLossDrop - medianWinGain >= 8,
+    );
+    if (isAsymmetricHellElo && recommendedGainId === '15_19') {
+      recommendedGainId = 'UNDER_15';
+    }
+
+    const lossNote = avgLossDrop ? ` · Thua TB -${avgLossDrop} RR` : '';
+    const asymNote = isAsymmetricHellElo ? ' (Lệch MMR âm nặng)' : '';
+
+    return {
+      recommendedGainId,
+      lockMode: 'STRICT' as const,
+      source: 'valorant_mmr_history' as const,
+      sampleSize: winGains.length,
+      medianWinGain,
+      avgLossDrop,
+      recentWinGains: winGains.slice(0, 6),
+      summary: `Xác thực từ ${winGains.length} trận thắng gần nhất: Trung vị +${medianWinGain} RR/ván${lossNote}${asymNote}.`,
+    };
+  }
+
   async getRiotPlayer(dto: any) {
     const server = dto.server || 'VN';
     let gameName = dto.gameName || '';
@@ -809,7 +934,7 @@ export class PublicService {
           const leagueUrl = `https://${platformId.toLowerCase()}.api.riotgames.com/lol/league/v4/entries/by-puuid/${accountData.puuid}?api_key=${apiKey}`;
           const leagueRes = await axios.get(leagueUrl, { headers });
           const rawLeagues = leagueRes.data || [];
-          const leagues = rawLeagues.length > 0 ? rawLeagues : [
+          const baseLeagues = rawLeagues.length > 0 ? rawLeagues : [
             {
               queueType: 'RANKED_SOLO_5x5',
               tier: 'UNRANKED',
@@ -819,6 +944,10 @@ export class PublicService {
               losses: 0,
             },
           ];
+          const leagues = baseLeagues.map((l: any) => ({
+            ...l,
+            gainAnalysis: this.estimateLolLeagueGain(l),
+          }));
 
           // 3. Lấy 20 trận gần nhất (Match IDs)
           let recentMatches: string[] = [];
@@ -848,10 +977,17 @@ export class PublicService {
             console.warn('[Riot Match History Error]:', mErr.message);
           }
 
+          const reqQueueKey = (dto.queueType || dto.queue_type || '').toUpperCase().includes('FLEX')
+            ? 'RANKED_FLEX_SR'
+            : 'RANKED_SOLO_5x5';
+          const primaryLeague =
+            leagues.find((l: any) => l.queueType === reqQueueKey) || leagues[0];
+
           return {
             success: true,
             isMock: false,
             leagues,
+            gainAnalysis: primaryLeague?.gainAnalysis || this.estimateLolLeagueGain(null),
             puuid: accountData.puuid,
             gameName: accountData.gameName,
             tagLine: accountData.tagLine,
@@ -1269,76 +1405,83 @@ export class PublicService {
       const parsedTier = (tierParts[0] || 'UNRATED').toUpperCase();
       const parsedRank = tierParts.length > 1 ? tierParts[1] : '';
 
-      // 2. Lấy danh sách trận gần nhất (size=20) kèm thông tin chi tiết
+      // 2. Gọi song song: danh sách trận gần nhất (v3/matches), lịch sử RR từng trận (v1/mmr-history) & Top 1 BXH
       let recentMatches: string[] = [];
       const recentMatchDetails: any[] = [];
 
-      try {
-        const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}?mode=competitive&size=20`;
-        const matchesRes = await axios.get(matchesUrl, { headers });
-        if (Array.isArray(matchesRes.data?.data)) {
-          const targetPuuid = mmrData?.puuid || '';
-          const cleanGameName = (gameName || '').toLowerCase().replace(/\s/g, '');
-          const cleanTag = (tagLine || '').toLowerCase().replace(/\s/g, '');
+      const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}?mode=competitive&size=20`;
+      const mmrHistoryUrl = `https://api.henrikdev.xyz/valorant/v1/mmr-history/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
 
-          for (const m of matchesRes.data.data) {
-            const matchId = m.metadata?.matchid;
-            if (!matchId) continue;
-            recentMatches.push(matchId);
+      const [matchesSettled, mmrHistorySettled, leaderboardSettled] = await Promise.allSettled([
+        axios.get(matchesUrl, { headers, timeout: 10000 }),
+        axios.get(mmrHistoryUrl, { headers, timeout: 8000 }),
+        this.getValorantLeaderboardTopRR(region),
+      ]);
 
-            const allPlayers = m.players?.all_players || [];
-            let p = null;
-            if (targetPuuid) {
-              p = allPlayers.find((x: any) => x.puuid === targetPuuid);
-            }
-            if (!p) {
-              p = allPlayers.find((x: any) => {
-                const xName = (x.name || '').toLowerCase().replace(/\s/g, '');
-                const xTag = (x.tag || '').toLowerCase().replace(/\s/g, '');
-                return xName === cleanGameName && (!cleanTag || xTag === cleanTag);
-              });
-            }
+      if (matchesSettled.status === 'fulfilled' && Array.isArray(matchesSettled.value.data?.data)) {
+        const targetPuuid = mmrData?.puuid || '';
+        const cleanGameName = (gameName || '').toLowerCase().replace(/\s/g, '');
+        const cleanTag = (tagLine || '').toLowerCase().replace(/\s/g, '');
 
-            const teamKey = (p?.team || '').toLowerCase(); // 'blue' | 'red'
-            const teamData = m.teams?.[teamKey];
-            const isWin = teamData ? Boolean(teamData.has_won) : false;
-            const roundsWon = teamData?.rounds_won ?? 0;
-            const roundsLost = teamData?.rounds_lost ?? 0;
+        for (const m of matchesSettled.value.data.data) {
+          const matchId = m.metadata?.matchid;
+          if (!matchId) continue;
+          recentMatches.push(matchId);
 
-            const kills = p?.stats?.kills ?? 0;
-            const deaths = p?.stats?.deaths ?? 0;
-            const assists = p?.stats?.assists ?? 0;
-
-            recentMatchDetails.push({
-              matchId,
-              map: m.metadata?.map || 'Valorant',
-              agent: p?.character || 'Unknown',
-              agentIcon: p?.assets?.agent?.small || null,
-              result: isWin ? 'WIN' : 'LOSS',
-              score: `${roundsWon} - ${roundsLost}`,
-              kda: `${kills}/${deaths}/${assists}`,
-              kills,
-              deaths,
-              assists,
-              scoreNum: p?.stats?.score ?? 0,
-              tier: p?.currenttier_patched || 'Unrated',
-              gameStart: m.metadata?.game_start ? m.metadata.game_start * 1000 : null,
-              durationMinutes: Math.round((m.metadata?.game_length || 0) / 60),
+          const allPlayers = m.players?.all_players || [];
+          let p = null;
+          if (targetPuuid) {
+            p = allPlayers.find((x: any) => x.puuid === targetPuuid);
+          }
+          if (!p) {
+            p = allPlayers.find((x: any) => {
+              const xName = (x.name || '').toLowerCase().replace(/\s/g, '');
+              const xTag = (x.tag || '').toLowerCase().replace(/\s/g, '');
+              return xName === cleanGameName && (!cleanTag || xTag === cleanTag);
             });
           }
+
+          const teamKey = (p?.team || '').toLowerCase(); // 'blue' | 'red'
+          const teamData = m.teams?.[teamKey];
+          const isWin = teamData ? Boolean(teamData.has_won) : false;
+          const roundsWon = teamData?.rounds_won ?? 0;
+          const roundsLost = teamData?.rounds_lost ?? 0;
+
+          const kills = p?.stats?.kills ?? 0;
+          const deaths = p?.stats?.deaths ?? 0;
+          const assists = p?.stats?.assists ?? 0;
+
+          recentMatchDetails.push({
+            matchId,
+            map: m.metadata?.map || 'Valorant',
+            agent: p?.character || 'Unknown',
+            agentIcon: p?.assets?.agent?.small || null,
+            result: isWin ? 'WIN' : 'LOSS',
+            score: `${roundsWon} - ${roundsLost}`,
+            kda: `${kills}/${deaths}/${assists}`,
+            kills,
+            deaths,
+            assists,
+            scoreNum: p?.stats?.score ?? 0,
+            tier: p?.currenttier_patched || 'Unrated',
+            gameStart: m.metadata?.game_start ? m.metadata.game_start * 1000 : null,
+            durationMinutes: Math.round((m.metadata?.game_length || 0) / 60),
+          });
         }
-      } catch (err: any) {
-        // Không block nếu lấy trận gần nhất gặp lỗi
       }
 
-      // Tính W/L chuẩn theo Act gần nhất (khớp Tracker.gg) & lấy mốc Top 1 Leaderboard RR (cached 30p)
+      const mmrHistoryList =
+        mmrHistorySettled.status === 'fulfilled' && Array.isArray(mmrHistorySettled.value.data?.data)
+          ? mmrHistorySettled.value.data.data
+          : [];
+      const gainAnalysis = this.analyzeValorantMmrHistory(mmrHistoryList);
+
+      // Tính W/L chuẩn theo Act gần nhất (khớp Tracker.gg) & mốc Top 1 Leaderboard RR (cached 30p)
       const seasonStats = this.extractLatestValorantSeasonStats(mmrData?.by_season, recentMatchDetails);
-      const leaderboardTop = await this.getValorantLeaderboardTopRR(region).catch(() => ({
-        region,
-        top1RR: 2000,
-        maxRR: 2000,
-        source: 'fallback' as const,
-      }));
+      const leaderboardTop =
+        leaderboardSettled.status === 'fulfilled'
+          ? leaderboardSettled.value
+          : { region, top1RR: 2000, maxRR: 2000, source: 'fallback' as const };
 
       return {
         success: true,
@@ -1353,6 +1496,7 @@ export class PublicService {
         seasonKey: seasonStats.seasonKey,
         leaderboardTop1RR: leaderboardTop.maxRR,
         leaderboardSource: leaderboardTop.source,
+        gainAnalysis,
         leagues: [
           {
             queueType: 'COMPETITIVE',
@@ -1361,6 +1505,7 @@ export class PublicService {
             leaguePoints: currentLp,
             wins: seasonStats.wins,
             losses: seasonStats.losses,
+            gainAnalysis,
           },
         ],
         recentMatches,

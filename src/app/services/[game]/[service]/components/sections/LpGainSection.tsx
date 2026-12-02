@@ -1,5 +1,27 @@
 import React from 'react';
-import { Info, X } from 'lucide-react';
+import { Info, X, Lock, ShieldCheck, AlertTriangle, Activity } from 'lucide-react';
+
+export interface GainAnalysisInfo {
+  recommendedGainId: '25_PLUS' | '20_24' | '15_19' | 'UNDER_15';
+  lockMode: 'STRICT' | 'FLOOR';
+  source: 'valorant_mmr_history' | 'valorant_fallback' | 'lol_league_stats' | 'lol_default';
+  sampleSize: number;
+  medianWinGain?: number;
+  avgLossDrop?: number;
+  recentWinGains?: number[];
+  winRate?: number;
+  totalGames?: number;
+  isVeteran?: boolean;
+  isHotStreak?: boolean;
+  summary: string;
+}
+
+export const GAIN_TIER_ORDER: Array<'25_PLUS' | '20_24' | '15_19' | 'UNDER_15'> = [
+  '25_PLUS',
+  '20_24',
+  '15_19',
+  'UNDER_15',
+];
 
 interface LpGainOption {
   id: string;
@@ -22,6 +44,7 @@ interface LpGainSectionProps {
   activeGainOptions: LpGainOption[];
   lpGain: string;
   setLpGain: (gain: string) => void;
+  gainAnalysis?: GainAnalysisInfo | null;
 }
 
 export function LpGainSection({
@@ -35,14 +58,22 @@ export function LpGainSection({
   activeGainOptions,
   lpGain,
   setLpGain,
+  gainAnalysis = null,
 }: LpGainSectionProps) {
   if (isPromotion || isAov || isMatches || isPlacements) {
     return null;
   }
 
+  const unitLabel = isValorant ? 'RR' : 'LP';
+  const recIdx = gainAnalysis ? GAIN_TIER_ORDER.indexOf(gainAnalysis.recommendedGainId) : -1;
+  const isStrictLocked = gainAnalysis?.lockMode === 'STRICT';
+  const isFloorLocked = gainAnalysis?.lockMode === 'FLOOR';
+  const isHellEloDetected =
+    gainAnalysis?.recommendedGainId === 'UNDER_15' || gainAnalysis?.recommendedGainId === '15_19';
+
   return (
-    <div className="relative">
-      <div className="flex items-center justify-between mb-2.5">
+    <div className="relative space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <div className="relative inline-flex items-center gap-1.5">
           <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
             <span>Điểm cộng mỗi ván ({isValorant ? 'RR Gain' : 'LP Gain'})</span>
@@ -70,7 +101,7 @@ export function LpGainSection({
               <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
                 <span className="font-extrabold text-white flex items-center gap-1.5">
                   <Info size={14} className="text-cyan-400" />
-                  <span>Điểm cộng ({isValorant ? 'RR' : 'LP'}) là gì?</span>
+                  <span>Điểm cộng ({unitLabel}) là gì?</span>
                 </span>
                 <button
                   type="button"
@@ -82,7 +113,10 @@ export function LpGainSection({
               </div>
 
               <p className="text-[11px] text-zinc-300 leading-relaxed">
-                Là số điểm <strong>{isValorant ? 'Rank Rating (RR)' : 'League Points (LP)'}</strong> mà tài khoản của bạn nhận được sau một trận thắng xếp hạng gần nhất.
+                Là số điểm <strong>{isValorant ? 'Rank Rating (RR)' : 'League Points (LP)'}</strong> tài khoản nhận được sau mỗi trận thắng xếp hạng.{' '}
+                {isValorant
+                  ? 'Hệ thống tự động đọc lịch sử RR thật từ Riot Games để tính chính xác và chống sai lệch.'
+                  : 'Hệ thống tự động đánh giá chỉ số MMR từ lịch sử xếp hạng để chặn chọn sai mức Hell Elo.'}
               </p>
 
               <div className="space-y-1.5 text-[11px] pt-1 border-t border-zinc-800/80">
@@ -107,28 +141,108 @@ export function LpGainSection({
           )}
         </div>
 
-        <span className="text-[11px] text-zinc-400 hidden sm:inline">
-          Ảnh hưởng trực tiếp đến tổng giá cày
-        </span>
+        {gainAnalysis ? (
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 ${
+              isStrictLocked
+                ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                : 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+            }`}
+          >
+            <Lock size={10} className="shrink-0" />
+            <span>{isStrictLocked ? 'Đã khóa theo Riot API' : 'Đã xác thực MMR'}</span>
+          </span>
+        ) : (
+          <span className="text-[11px] text-zinc-400 hidden sm:inline">
+            Tự động xác thực khi dán Riot ID
+          </span>
+        )}
       </div>
+
+      {/* Thẻ dẫn chứng minh bạch kết quả phân tích Elo / Gain */}
+      {gainAnalysis && (
+        <div
+          className={`p-3 rounded-xl border text-[11px] flex flex-col gap-2 animate-in fade-in duration-200 ${
+            isHellEloDetected
+              ? 'bg-amber-950/25 border-amber-500/35 text-amber-200'
+              : 'bg-cyan-950/20 border-cyan-500/30 text-cyan-100'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2.5 flex-wrap">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              {isHellEloDetected ? (
+                <AlertTriangle size={15} className="text-amber-400 shrink-0 mt-0.5" />
+              ) : (
+                <ShieldCheck size={15} className="text-cyan-400 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-0.5 min-w-0">
+                <div className="font-bold leading-snug text-white">
+                  {gainAnalysis.summary}
+                </div>
+                <div className="text-[10.5px] text-zinc-400">
+                  {isStrictLocked
+                    ? 'Mức RR Gain được khóa tự động theo dữ liệu trận đấu thực tế từ Riot Games.'
+                    : 'Không thể chọn mức tốt hơn ước lượng MMR (bạn vẫn có thể chọn mức thấp hơn nếu nick bị Hell Elo nặng hơn).'}
+                </div>
+              </div>
+            </div>
+
+            {isValorant &&
+              Array.isArray(gainAnalysis.recentWinGains) &&
+              gainAnalysis.recentWinGains.length > 0 && (
+                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                  <Activity size={12} className="text-cyan-400 mr-0.5 shrink-0" />
+                  {gainAnalysis.recentWinGains.map((g, idx) => (
+                    <span
+                      key={idx}
+                      className="px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 font-mono text-[10px] font-bold text-emerald-400"
+                    >
+                      +{g}
+                    </span>
+                  ))}
+                </div>
+              )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
         {activeGainOptions.map((opt) => {
           const isSelected = lpGain === opt.id;
+          const optIdx = GAIN_TIER_ORDER.indexOf(opt.id as any);
+          const isOptionLocked =
+            Boolean(gainAnalysis) &&
+            ((isStrictLocked && opt.id !== gainAnalysis?.recommendedGainId) ||
+              (isFloorLocked && recIdx >= 0 && optIdx >= 0 && optIdx < recIdx));
+
           return (
             <button
               key={opt.id}
               type="button"
               onClick={() => setLpGain(opt.id)}
-              className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all relative flex flex-col justify-between h-full min-h-[82px] cursor-pointer group ${
+              title={
+                isOptionLocked
+                  ? isStrictLocked
+                    ? 'Đã khóa theo lịch sử RR thực tế từ Riot Games'
+                    : 'Tài khoản chưa đạt ngưỡng MMR để chọn mức chiết khấu/điểm cộng này'
+                  : opt.desc
+              }
+              className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all relative flex flex-col justify-between h-full min-h-[82px] group ${
                 isSelected
-                  ? 'bg-cyan-950/20 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.18)] ring-1 ring-cyan-500/50'
-                  : 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/40'
+                  ? 'bg-cyan-950/20 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.18)] ring-1 ring-cyan-500/50 cursor-pointer'
+                  : isOptionLocked
+                    ? 'bg-zinc-950/40 border-zinc-900 opacity-40 cursor-not-allowed grayscale-[40%]'
+                    : 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/40 cursor-pointer'
               }`}
             >
               <div className="flex items-center justify-between gap-1 w-full mb-1.5">
-                <span className={`font-black text-sm tracking-tight ${isSelected ? 'text-cyan-300' : 'text-white'}`}>
-                  {opt.label}
+                <span
+                  className={`font-black text-sm tracking-tight flex items-center gap-1 ${
+                    isSelected ? 'text-cyan-300' : isOptionLocked ? 'text-zinc-500' : 'text-white'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {isOptionLocked && <Lock size={11} className="text-zinc-500 shrink-0" />}
                 </span>
                 <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border font-mono shrink-0 ${opt.badgeClass}`}>
                   {opt.discountLabel}
