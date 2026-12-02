@@ -178,6 +178,7 @@ function GameServicesContent() {
       }
 
       const sType = s.serviceType || s.slug || 'custom';
+      if (normGame === 'AOV' && sType.toLowerCase() === 'coaching') continue;
       const meta = getServiceMeta(game.id, sType);
 
       if (!map.has(sType)) {
@@ -262,6 +263,8 @@ function GameServicesContent() {
           sGame === normGame ||
           (normGame === 'LOL' && sGame === 'LMHT') ||
           (normGame === 'AOV' && ['LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(sGame));
+        const sType = (s.serviceType || s.slug || '').toLowerCase();
+        if (normGame === 'AOV' && sType === 'coaching') return false;
         return matchGame && s.isActive !== false && s.serviceType !== 'duo-boost' && s.slug !== 'duo-boost';
       });
 
@@ -289,6 +292,8 @@ function GameServicesContent() {
         sGame === normGame ||
         (normGame === 'LOL' && sGame === 'LMHT') ||
         (normGame === 'AOV' && ['LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(sGame));
+      const sType = (s.serviceType || s.slug || '').toLowerCase();
+      if (normGame === 'AOV' && sType === 'coaching') return false;
       return matchBooster && matchGame && s.isActive !== false && s.serviceType !== 'duo-boost' && s.slug !== 'duo-boost';
     });
 

@@ -1463,17 +1463,6 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       depositPercent: 100,
       iconName: 'Gamepad2',
     },
-    {
-      slug: 'coaching',
-      serviceType: 'coaching',
-      name: 'Huấn Luyện Coaching 1-1 Liên Quân',
-      desc: 'Dạy kèm kỹ năng macro, di chuyển, chọn tướng & chiến thuật leo rank cùng Booster Chiến Tướng / Thách Đấu.',
-      pricingType: 'PER_UNIT',
-      defaultPrice: 100000,
-      unitName: 'Giờ học',
-      depositPercent: 50,
-      iconName: 'Target',
-    },
   ],
   UNIVERSAL: [
     {

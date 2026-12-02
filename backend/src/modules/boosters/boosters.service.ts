@@ -430,16 +430,6 @@ export class BoostersService {
           allowDeposit: false,
           depositPercent: 100,
         },
-        {
-          serviceType: 'coaching',
-          name: 'Huấn Luyện Coaching 1-1 Liên Quân',
-          desc: 'Dạy kèm kỹ năng macro, di chuyển, chọn tướng & chiến thuật leo rank cùng Booster Chiến Tướng / Thách Đấu.',
-          pricingType: 'PER_UNIT',
-          defaultPrice: 100000,
-          unitName: 'Giờ học',
-          allowDeposit: true,
-          depositPercent: 50,
-        },
       ],
       UNIVERSAL: [
         {
@@ -553,6 +543,10 @@ export class BoostersService {
           if (s.isActive === false) continue;
 
           const serviceGameCode = normalizeGameCode(s.gameCode);
+          const sTypeLower = String(s.serviceType || s.slug || '').toLowerCase();
+          if (serviceGameCode === 'AOV' && sTypeLower === 'coaching') {
+            continue;
+          }
 
           // Bắt buộc: Tựa game của dịch vụ phải nằm trong selectedGames của booster!
           if (selectedGamesList && !selectedGamesList.includes(serviceGameCode)) {

@@ -206,7 +206,10 @@ export default function HireBoosterModal({
   // LỌC CHÍNH XÁC CÁC DỊCH VỤ THỰC TẾ MÀ BOOSTER ĐÃ CẤU HÌNH VÀ BẬT CHO GAME NÀY
   const activeCustomServices = (customServices || []).filter((s: any) => {
     if (s.isActive === false) return false;
-    return normalizeGameCode(s.gameCode) === normalizeGameCode(currentGame?.id);
+    const normGame = normalizeGameCode(currentGame?.id);
+    if (normalizeGameCode(s.gameCode) !== normGame) return false;
+    if (normGame === 'AOV' && (s.serviceType || s.slug || '').toLowerCase() === 'coaching') return false;
+    return true;
   });
 
   const boosterGameInfo = boosterGames.find(
@@ -323,7 +326,8 @@ export default function HireBoosterModal({
                 const svcCount = (customServices || []).filter(
                   (s: any) =>
                     s.isActive !== false &&
-                    normalizeGameCode(s.gameCode) === normalizeGameCode(game.id)
+                    normalizeGameCode(s.gameCode) === normalizeGameCode(game.id) &&
+                    !(normalizeGameCode(game.id) === 'AOV' && (s.serviceType || s.slug || '').toLowerCase() === 'coaching')
                 ).length;
                 const thumbSrc = game.bannerUrl || game.banner;
 
