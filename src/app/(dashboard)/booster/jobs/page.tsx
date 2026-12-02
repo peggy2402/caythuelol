@@ -2,7 +2,7 @@
 'use client';
 import BarLoader from '@/components/ui/BarLoader';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { 
   Briefcase, 
@@ -20,7 +20,9 @@ import {
   PlusCircle,
   ArrowRightLeft,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
+  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -29,7 +31,8 @@ import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
 
-const formatServiceTypeVi = (serviceType?: string, details?: any): string => {
+const formatServiceTypeVi = (serviceType?: string, details?: any, gameCode?: string): string => {
+  const g = (gameCode || details?.game || '').toUpperCase();
   if (details?.is_matches || serviceType === 'MATCHES') {
     return 'Cày Theo Số Trận Thắng';
   }
@@ -37,6 +40,8 @@ const formatServiceTypeVi = (serviceType?: string, details?: any): string => {
     return 'Phân Hạng Đầu Mùa';
   }
   if (details?.is_point_boost || details?.calc_mode === 'BY_LP' || details?.segment) {
+    if (g.includes('VAL')) return 'Cày Điểm RR';
+    if (g === 'AOV' || g.includes('LIENQUAN')) return 'Cày Sao';
     return 'Cày Điểm LP';
   }
   return formatServiceNameVi(serviceType, details);
@@ -471,7 +476,7 @@ export default function JobMarketPage() {
         </div>
 
         <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 shrink-0 shadow-sm whitespace-nowrap">
-          {formatServiceTypeVi(job.serviceType, job.details)}
+          {formatServiceTypeVi(job.serviceType, job.details, gameCode)}
         </span>
       </div>
 
@@ -500,35 +505,6 @@ export default function JobMarketPage() {
       {/* Details */}
       <div className="flex-1 space-y-3 mb-5">
         {renderJobInfo(job)}
-
-        {/* Tóm tắt yêu cầu mở rộng (Lịch cày, Vị trí, Tướng) */}
-        {(() => {
-          const jRoles: string[] = job.options?.roles || job.options?.selectedRoles || job.details?.roles || job.details?.selectedRoles || [];
-          const jChamps: string[] = job.options?.champions || job.options?.selectedChampions || job.details?.champions || job.details?.selectedChampions || [];
-          const jSched = job.options?.scheduleDetails || job.details?.scheduleDetails || job.details?.addons?.scheduleDetails;
-          if (jRoles.length === 0 && jChamps.length === 0 && !jSched) return null;
-
-          return (
-            <div className="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
-              {jSched && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-300 font-medium">
-                  <Clock className="w-3 h-3 text-blue-400" />
-                  <span>{jSched.timeWindow || 'Theo lịch hẹn'}</span>
-                </span>
-              )}
-              {jRoles.length > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-medium">
-                  <span>Lane: {jRoles.map(r => getLaneMeta(r, gameCode).shortName || r).join(', ')}</span>
-                </span>
-              )}
-              {jChamps.length > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-medium">
-                  <span>Tướng: {jChamps.slice(0, 2).join(', ')}{jChamps.length > 2 ? '...' : ''}</span>
-                </span>
-              )}
-            </div>
-          );
-        })()}
 
         {type === 'DIRECT' && (
             <div className="flex items-center gap-2 text-xs text-yellow-500 bg-yellow-500/10 p-2 rounded-xl border border-yellow-500/20">
@@ -681,7 +657,7 @@ export default function JobMarketPage() {
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500">Dịch vụ:</span>
                 <span className="font-semibold text-cyan-300">
-                  {getGameById(rejectModal.job.snapshot?.gameCode || rejectModal.job.details?.game || 'LOL')?.name || 'League of Legends'} • {formatServiceTypeVi(rejectModal.job.serviceType, rejectModal.job.details)}
+                  {getGameById(rejectModal.job.snapshot?.gameCode || rejectModal.job.details?.game || 'LOL')?.name || 'League of Legends'} • {formatServiceTypeVi(rejectModal.job.serviceType, rejectModal.job.details, rejectModal.job.snapshot?.gameCode || rejectModal.job.details?.game)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-zinc-300">
@@ -769,187 +745,304 @@ export default function JobMarketPage() {
             </DialogDescription>
           </DialogHeader>
 
-          {/* Chi tiết tóm tắt đơn hàng */}
-          {acceptModal.job && (
-            <div className="bg-zinc-900/80 border border-white/5 rounded-xl p-3.5 space-y-2 my-2 text-xs">
-              <div className="flex items-center justify-between text-zinc-300">
-                <span className="text-zinc-500">Mã đơn hàng:</span>
-                <span className="font-mono font-bold text-white">
-                  #{acceptModal.job.orderCode || acceptModal.job._id.slice(-6).toUpperCase()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-zinc-300">
-                <span className="text-zinc-500">Dịch vụ:</span>
-                <span className="font-semibold text-cyan-300">
-                  {getGameById(acceptModal.job.snapshot?.gameCode || acceptModal.job.details?.game || 'LOL')?.name || 'League of Legends'} • {formatServiceTypeVi(acceptModal.job.serviceType, acceptModal.job.details)}
-                </span>
-              </div>
-              {acceptModal.job.details && (acceptModal.job.details.current_rank || acceptModal.job.details.promo_from || acceptModal.job.details.is_point_boost) && (
-                <div className="flex items-center justify-between text-zinc-300">
-                  <span className="text-zinc-500">Lộ trình:</span>
-                  <span className="font-medium text-zinc-200">
-                    {acceptModal.job.details.current_rank && acceptModal.job.details.desired_rank ? (
-                      `${formatRankDisplayVi(acceptModal.job.details.current_rank)} ➔ ${formatRankDisplayVi(acceptModal.job.details.desired_rank)}`
-                    ) : acceptModal.job.details.is_point_boost ? (
-                      `${acceptModal.job.details.start_lp ?? acceptModal.job.details.current_points ?? 0} ${acceptModal.job.details.unit || 'LP'} ➔ ${acceptModal.job.details.target_lp ?? acceptModal.job.details.desired_points ?? 100} ${acceptModal.job.details.unit || 'LP'}`
-                    ) : acceptModal.job.details.promo_from ? (
-                      `${acceptModal.job.details.promo_from} ➔ ${acceptModal.job.details.promo_to}`
-                    ) : (
-                      'Theo thỏa thuận'
-                    )}
-                  </span>
-                </div>
-              )}
+          {/* Chi tiết tóm tắt đơn hàng & Tùy chọn mở rộng */}
+          {acceptModal.job && (() => {
+            const job = acceptModal.job;
+            const jobGame = (job.snapshot?.gameCode || job.details?.game || 'LOL').toUpperCase();
+            const isValorant = jobGame.includes('VAL');
+            const isTft = jobGame === 'TFT';
+            const gameMeta = getGameById(jobGame);
+            const roleLabel = isValorant ? 'Vai trò (Role)' : isTft ? 'Lối chơi chiến thuật' : 'Vị trí / Đường';
+            const champLabel = isValorant ? 'Đặc vụ chỉ định' : 'Tướng chỉ định';
 
-              {/* TÙY CHỌN MỞ RỘNG (YÊU CẦU ĐẶC BIỆT TỪ KHÁCH HÀNG) */}
-              {(() => {
-                const jobGame = acceptModal.job.snapshot?.gameCode || acceptModal.job.details?.game || 'LOL';
-                const jobRoles: string[] =
-                  acceptModal.job.options?.roles ||
-                  acceptModal.job.options?.selectedRoles ||
-                  acceptModal.job.details?.roles ||
-                  acceptModal.job.details?.selectedRoles ||
-                  [];
-                const jobChamps: string[] =
-                  acceptModal.job.options?.champions ||
-                  acceptModal.job.options?.selectedChampions ||
-                  acceptModal.job.details?.champions ||
-                  acceptModal.job.details?.selectedChampions ||
-                  [];
-                const jobSchedule =
-                  acceptModal.job.options?.scheduleDetails ||
-                  acceptModal.job.details?.scheduleDetails ||
-                  acceptModal.job.details?.addons?.scheduleDetails;
+            // Chuỗi tóm tắt mục tiêu cho mọi loại dịch vụ
+            const getTargetSummary = (): string | null => {
+              const d = job.details || {};
+              if (job.serviceType === 'MATCHES' || d.is_matches) {
+                const count = d.match_count || d.matches || 1;
+                if (isValorant) return `Cày đủ ${count} trận thắng (Competitive)`;
+                const q = d.queue_type === 'FLEX' ? 'Linh Hoạt' : 'Đơn / Đôi';
+                return `Cày đủ ${count} trận thắng (${q})`;
+              }
+              if (job.serviceType === 'PLACEMENTS' || d.is_placements) {
+                const matches = d.placement_matches || d.matches || d.num_games || 5;
+                return `${matches} trận phân hạng`;
+              }
+              if (d.is_point_boost || d.calc_mode === 'BY_LP' || d.segment) {
+                const unit = d.unit || (isValorant ? 'RR' : 'LP');
+                const start = d.start_lp ?? d.current_points ?? d.current_lp ?? 0;
+                const target = d.target_lp ?? d.desired_points ?? d.target_points ?? 100;
+                return `${start} ${unit} → ${target} ${unit}`;
+              }
+              if (d.current_rank && d.desired_rank) {
+                return `${formatRankDisplayVi(d.current_rank, jobGame)} → ${formatRankDisplayVi(d.desired_rank, jobGame)}`;
+              }
+              if (d.promo_from && d.promo_to) {
+                return `${d.promo_from} → ${d.promo_to}`;
+              }
+              if (job.serviceType === 'LEVELING' && d.current_level !== undefined && d.desired_level !== undefined) {
+                return `Level ${d.current_level} → Level ${d.desired_level}`;
+              }
+              return null;
+            };
+            const targetSummary = getTargetSummary();
 
-                const hasDuo = Boolean(acceptModal.job.options?.duo || acceptModal.job.details?.addons?.duo);
-                const hasStream = Boolean(acceptModal.job.options?.livestream || acceptModal.job.options?.streaming);
-                const hasFlash = Boolean(acceptModal.job.options?.flash || acceptModal.job.options?.flashPosition);
+            // Trích xuất đầy đủ danh sách Tùy chọn mở rộng (Add-ons)
+            const rawRoles: string[] =
+              job.options?.roles ||
+              job.options?.selectedRoles ||
+              job.details?.roles ||
+              job.details?.selectedRoles ||
+              [];
+            const jobRoles = Array.isArray(rawRoles) ? rawRoles.filter(Boolean) : [];
 
-                const hasAnyOption = jobRoles.length > 0 || jobChamps.length > 0 || Boolean(jobSchedule) || hasDuo || hasStream || hasFlash;
-                if (!hasAnyOption) return null;
+            const rawChamps: string[] =
+              job.options?.champions ||
+              job.options?.selectedChampions ||
+              job.details?.champions ||
+              job.details?.selectedChampions ||
+              [];
+            const jobChamps = Array.isArray(rawChamps) ? rawChamps.filter(Boolean) : [];
 
-                return (
-                  <div className="pt-2 border-t border-white/5 space-y-2">
-                    <div className="text-[11px] font-bold text-blue-400 flex items-center gap-1.5 uppercase tracking-wide">
-                      <Sparkles className="w-3 h-3 text-blue-400" /> Yêu cầu dịch vụ kèm theo:
+            const jobSchedule =
+              job.options?.scheduleDetails ||
+              job.details?.scheduleDetails ||
+              job.details?.addons?.scheduleDetails ||
+              null;
+
+            const hasExpress = Boolean(job.options?.express || job.details?.addons?.express);
+            const hasDuo = Boolean(job.options?.duo || job.details?.addons?.duo);
+            const hasStream = Boolean(job.options?.livestream || job.options?.streaming || job.details?.addons?.livestream);
+            const hasFlash = Boolean(job.options?.flash || job.options?.flashPosition || job.details?.addons?.flash);
+            const hasOffline = Boolean(job.options?.offline || job.options?.offlineMode || job.options?.appearOffline);
+
+            const addonItems: Array<{
+              key: string;
+              title: string;
+              badge?: string;
+              content: ReactNode;
+            }> = [];
+
+            if (jobRoles.length > 0) {
+              addonItems.push({
+                key: 'roles',
+                title: roleLabel,
+                content: (
+                  <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                    {jobRoles.map((r: string) => {
+                      const meta = getLaneMeta(r, jobGame);
+                      return (
+                        <span
+                          key={r}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/25 text-blue-200 font-semibold text-[11px]"
+                        >
+                          {meta.image && (
+                            <img
+                              src={meta.image}
+                              alt={meta.name}
+                              className="w-3.5 h-3.5 object-contain shrink-0"
+                            />
+                          )}
+                          <span>{meta.name}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ),
+              });
+            }
+
+            if (jobChamps.length > 0) {
+              addonItems.push({
+                key: 'champs',
+                title: champLabel,
+                content: (
+                  <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                    {jobChamps.map((c: string) => (
+                      <span
+                        key={c}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200 font-bold text-[11px]"
+                      >
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                ),
+              });
+            }
+
+            if (jobSchedule) {
+              const formattedStart = jobSchedule.startDate
+                ? jobSchedule.startDate.split('-').reverse().join('/')
+                : 'Hôm nay';
+              const formattedTime =
+                jobSchedule.timeWindow === 'CUSTOM'
+                  ? `${jobSchedule.customStartTime || '08:00'} – ${jobSchedule.customEndTime || '17:30'}`
+                  : (jobSchedule.timeWindow || '08:00 – 17:30');
+              addonItems.push({
+                key: 'schedule',
+                title: 'Lịch cày đặt trước (SLA)',
+                badge: jobSchedule.timezone || 'GMT+7',
+                content: (
+                  <div className="mt-1.5 space-y-1 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 text-zinc-300">
+                      <span className="text-zinc-400">
+                        Bắt đầu: <strong className="text-white">{formattedStart}</strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded-md">
+                        <Clock className="w-3 h-3 shrink-0" />
+                        {formattedTime}
+                      </span>
                     </div>
-
-                    {/* Vị trí / Đường */}
-                    {jobRoles.length > 0 && (
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-zinc-400 shrink-0">Vị trí / Đường:</span>
-                        <div className="flex items-center gap-1 flex-wrap justify-end">
-                          {jobRoles.map((r: string) => {
-                            const meta = getLaneMeta(r, jobGame);
-                            return (
-                              <span
-                                key={r}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 border border-blue-500/25 text-blue-300 font-semibold text-[11px]"
-                              >
-                                {meta.image && (
-                                  <img
-                                    src={meta.image}
-                                    alt={meta.name}
-                                    className="w-3.5 h-3.5 object-contain"
-                                  />
-                                )}
-                                <span>{meta.name}</span>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Tướng chỉ định */}
-                    {jobChamps.length > 0 && (
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-zinc-400 shrink-0">Tướng chỉ định:</span>
-                        <div className="flex items-center gap-1 flex-wrap justify-end">
-                          {jobChamps.map((c: string) => (
-                            <span
-                              key={c}
-                              className="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 font-bold text-[11px]"
-                            >
-                              {c}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Lịch cày cam kết */}
-                    {jobSchedule && (
-                      <div className="p-2.5 rounded-lg bg-blue-950/30 border border-blue-500/20 text-xs space-y-1">
-                        <div className="flex items-center justify-between text-blue-300 font-semibold text-[11px]">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-blue-400" /> Lịch cày đặt trước (SLA)
-                          </span>
-                          <span className="text-[10px] text-zinc-400 font-mono">
-                            {jobSchedule.timezone || 'GMT+7'}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] text-zinc-300">
-                          <span className="text-zinc-400">
-                            Bắt đầu:{' '}
-                            <strong className="text-white">
-                              {jobSchedule.startDate
-                                ? jobSchedule.startDate.split('-').reverse().join('/')
-                                : 'Hôm nay'}
-                            </strong>
-                          </span>
-                          <span className="font-mono font-bold text-cyan-300">
-                            {jobSchedule.timeWindow === 'CUSTOM'
-                              ? `${jobSchedule.customStartTime || '08:00'} – ${jobSchedule.customEndTime || '17:30'}`
-                              : (jobSchedule.timeWindow || '08:00 – 17:30')}
-                          </span>
-                        </div>
-                        {jobSchedule.customerNote && (
-                          <div className="text-[10px] text-zinc-400 italic">
-                            Ghi chú: {jobSchedule.customerNote}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Tùy chọn phụ khác */}
-                    {(hasDuo || hasStream || hasFlash) && (
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-zinc-400 shrink-0">Tùy chọn khác:</span>
-                        <div className="flex items-center gap-1 flex-wrap justify-end">
-                          {hasDuo && (
-                            <span className="px-2 py-0.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 text-[11px]">
-                              Duo cùng khách
-                            </span>
-                          )}
-                          {hasStream && (
-                            <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-[11px]">
-                              Livestream
-                            </span>
-                          )}
-                          {hasFlash && (
-                            <span className="px-2 py-0.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 text-[11px]">
-                              Tốc biến (Flash)
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                    {jobSchedule.customerNote && (
+                      <p className="text-[11px] text-zinc-400 italic leading-relaxed">
+                        Ghi chú: {jobSchedule.customerNote}
+                      </p>
                     )}
                   </div>
-                );
-              })()}
+                ),
+              });
+            }
 
-              <div className="flex items-center justify-between text-zinc-300 pt-1.5 border-t border-white/5">
-                <span className="text-zinc-500">Giá trị đơn hàng nhận được:</span>
-                <span className="font-bold text-emerald-400 font-mono text-base">
-                  {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(acceptModal.job.pricing))} đ
-                </span>
+            if (hasExpress) {
+              addonItems.push({
+                key: 'express',
+                title: 'Cày siêu tốc (Express)',
+                content: (
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Ưu tiên đẩy nhanh tiến độ hoàn thành sớm nhất có thể.
+                  </p>
+                ),
+              });
+            }
+
+            if (hasDuo) {
+              addonItems.push({
+                key: 'duo',
+                title: 'Chơi cùng khách (Duo Queue)',
+                content: (
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Khách hàng trực tiếp đánh cùng Booster trong các trận cày.
+                  </p>
+                ),
+              });
+            }
+
+            if (hasStream) {
+              addonItems.push({
+                key: 'stream',
+                title: 'Phát trực tiếp (Livestream)',
+                content: (
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Khách hàng yêu cầu phát trực tiếp quá trình thi đấu.
+                  </p>
+                ),
+              });
+            }
+
+            if (hasFlash) {
+              const flashPos = typeof job.options?.flashPosition === 'string' && job.options.flashPosition.trim()
+                ? `Phím ${job.options.flashPosition.trim().toUpperCase()}`
+                : 'Cài đặt theo phím khách chỉ định';
+              addonItems.push({
+                key: 'flash',
+                title: 'Đổi vị trí phím Tốc Biến (Flash)',
+                content: (
+                  <p className="text-[11px] text-zinc-400 mt-0.5">{flashPos}</p>
+                ),
+              });
+            }
+
+            if (hasOffline) {
+              addonItems.push({
+                key: 'offline',
+                title: 'Chế độ ngoại tuyến (Appear Offline)',
+                content: (
+                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                    Ẩn trạng thái trực tuyến và không trả lời tin nhắn bạn bè.
+                  </p>
+                ),
+              });
+            }
+
+            return (
+              <div className="space-y-3 my-2">
+                {/* KHỐI 1: THÔNG TIN ĐƠN HÀNG CỐT LÕI */}
+                <div className="bg-zinc-900/80 border border-white/10 rounded-xl p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-400">Mã đơn hàng</span>
+                    <span className="font-mono font-bold text-white">
+                      #{job.orderCode || job._id.slice(-6).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-zinc-400 shrink-0">Dịch vụ</span>
+                    <span className="font-semibold text-cyan-300 text-right">
+                      {gameMeta?.name || jobGame} • {formatServiceTypeVi(job.serviceType, job.details, jobGame)}
+                    </span>
+                  </div>
+                  {targetSummary && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-zinc-400 shrink-0">Mục tiêu</span>
+                      <span className="font-semibold text-zinc-100 text-right">
+                        {targetSummary}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10">
+                    <span className="text-zinc-400 font-medium">Thu nhập nhận được</span>
+                    <span className="font-extrabold text-emerald-400 font-mono text-base tracking-tight">
+                      {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(job.pricing))} đ
+                    </span>
+                  </div>
+                </div>
+
+                {/* KHỐI 2: CHECKLIST TÙY CHỌN MỞ RỘNG (TÁCH RIÊNG RÕ RÀNG) */}
+                {addonItems.length > 0 && (
+                  <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/15 overflow-hidden">
+                    <div className="px-3.5 py-2.5 bg-cyan-500/10 border-b border-cyan-500/20 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                        <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Tùy chọn mở rộng kèm theo</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[10px] font-bold text-cyan-200 shrink-0">
+                        {addonItems.length} yêu cầu
+                      </span>
+                    </div>
+
+                    <ul className="divide-y divide-white/5">
+                      {addonItems.map((item) => (
+                        <li key={item.key} className="px-3.5 py-2.5 flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-0.5 w-4 h-4 rounded-[5px] bg-emerald-500/20 border border-emerald-400/50 text-emerald-400 flex items-center justify-center shrink-0"
+                          >
+                            <Check className="w-3 h-3 stroke-[3]" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-white">
+                                {item.title}
+                              </span>
+                              {item.badge && (
+                                <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                            {item.content}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
-          <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2">
-            <span>🛡️</span>
+          <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <span>Cam kết bảo mật tài khoản khách hàng và không giao dịch ngoài nền tảng LEORANK.</span>
           </div>
 
