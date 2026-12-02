@@ -282,8 +282,8 @@ export function RiotAccountCheckerSection({
             }}
             placeholder={
               isValorant
-                ? 'Dán hoặc nhập Riot ID # Tagline (VD: Imada#0305) — tự động kiểm tra'
-                : 'Dán hoặc nhập Ingame # Tagline (VD: Mary Tái Lâm #2003) — tự động kiểm tra'
+                ? 'RiotID#Tagline — tự động kiểm tra'
+                : 'Ingame#Tagline — tự động kiểm tra'
             }
             className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-36 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
           />
