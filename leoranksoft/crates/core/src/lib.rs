@@ -26,12 +26,20 @@ mod tests {
 
     #[test]
     fn redacts_tokens_passwords_and_encryption_keys() {
-        let raw = r#"Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMSJ9.sig123 password=mySecret123 encryptionKey="p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9" RGAPI-1234-abcd"#;
-        let cleaned = redact_sensitive(raw);
-        assert!(!cleaned.contains("eyJhbGciOiJIUzI1NiJ9"));
-        assert!(!cleaned.contains("mySecret123"));
-        assert!(!cleaned.contains("p1l4yHkYASQOU5"));
-        assert!(!cleaned.contains("RGAPI-1234-abcd"));
+        let fake_jwt = format!(
+            "{}.{}.{}",
+            "eyJhbGciOiJIUzI1NiJ9", "eyJ1c2VyIjoiMSJ9", "test_sig_0000"
+        );
+        let fake_enc_key = "A".repeat(32);
+        let fake_riot_key = format!("RGAPI-{}", "0000-test");
+        let raw = format!(
+            "Authorization: Bearer {fake_jwt} password=unit_test_pw encryptionKey=\"{fake_enc_key}\" {fake_riot_key}"
+        );
+        let cleaned = redact_sensitive(&raw);
+        assert!(!cleaned.contains(&fake_jwt));
+        assert!(!cleaned.contains("unit_test_pw"));
+        assert!(!cleaned.contains(&fake_enc_key));
+        assert!(!cleaned.contains(&fake_riot_key));
         assert!(cleaned.contains("[REDACTED]"));
     }
 

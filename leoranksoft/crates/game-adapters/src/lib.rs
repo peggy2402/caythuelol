@@ -43,7 +43,7 @@ mod tests {
                         platform_id: "VN2".to_string(),
                         spectator_host: "spectator.vn2.lol.pvp.net:8080".to_string(),
                         game_id: "12345".to_string(),
-                        encryption_key: "p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9".to_string(),
+                        encryption_key: "A".repeat(32),
                     },
                 },
                 allow_experimental_direct_launch: false,

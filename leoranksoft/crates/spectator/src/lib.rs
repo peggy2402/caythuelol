@@ -17,28 +17,30 @@ mod tests {
 
     #[test]
     fn accepts_valid_riot_spectator_parameters() {
+        let synthetic_key = "A".repeat(32);
         let params = ValidatedSpectatorParams::validate(
             "VN2",
             "spectator.vn2.lol.pvp.net:8080",
             "1659181813",
-            "p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9",
+            &synthetic_key,
         );
         assert!(params.is_ok());
         if let Ok(params) = params {
             assert_eq!(
                 params.to_client_argument(),
-                "spectator spectator.vn2.lol.pvp.net:8080 p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9 1659181813 VN2"
+                format!("spectator spectator.vn2.lol.pvp.net:8080 {synthetic_key} 1659181813 VN2")
             );
         }
     }
 
     #[test]
     fn rejects_disallowed_spectator_host_and_shell_injection() {
+        let synthetic_key = "A".repeat(32);
         let bad_host = ValidatedSpectatorParams::validate(
             "VN2",
             "evil.example.com:8080",
             "1659181813",
-            "p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9",
+            &synthetic_key,
         );
         assert_eq!(bad_host, Err(SpectatorValidationError::DisallowedHost));
 
@@ -46,7 +48,7 @@ mod tests {
             "VN2",
             "spectator.vn2.lol.pvp.net:8080",
             "1659181813; rm -rf /",
-            "p1l4yHkYASQOU5/u7AVq1Np/m9Gpszl9",
+            &synthetic_key,
         );
         assert_eq!(injection, Err(SpectatorValidationError::InvalidGameId));
 
