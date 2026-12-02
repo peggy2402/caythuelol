@@ -1,14 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Loader2, Heart, ArrowRight } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Heart, ArrowRight, Search, X, Gamepad2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import BoosterCard from '@/components/BoosterCard';
+import { getBoosterActiveGames } from '@/components/BoosterCard';
+import FavoriteBoosterAvatar from './components/FavoriteBoosterAvatar';
 
 export default function FavoritesPage() {
   const [boosters, setBoosters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGame, setSelectedGame] = useState<string>('ALL');
 
   const fetchFavorites = async () => {
     setLoading(true);
@@ -20,7 +23,6 @@ export default function FavoritesPage() {
       if (res.ok) {
         const data = await res.json();
         const raw = Array.isArray(data) ? data : (data.bookmarks || []);
-        // Chuẩn hóa danh sách booster
         const list = raw.filter((b: any) => b && typeof b === 'object' && b._id);
         setBoosters(list);
       } else {
@@ -58,41 +60,142 @@ export default function FavoritesPage() {
       });
       if (!res.ok) {
         toast.error('Lỗi khi cập nhật danh sách yêu thích');
-        fetchFavorites(); // Revert nếu lỗi
+        fetchFavorites();
       }
-    } catch (e) {
+    } catch {
       toast.error('Lỗi kết nối máy chủ');
-      fetchFavorites(); // Revert
+      fetchFavorites();
     }
   };
 
+  // Danh sách các tựa game xuất hiện trong danh sách Booster yêu thích (chuẩn All-to-All)
+  const availableGames = useMemo(() => {
+    const set = new Set<string>();
+    boosters.forEach((b) => {
+      getBoosterActiveGames(b).forEach((g) => set.add(g));
+    });
+    return Array.from(set);
+  }, [boosters]);
+
+  const filteredBoosters = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return boosters.filter((b) => {
+      if (selectedGame !== 'ALL') {
+        const games = getBoosterActiveGames(b);
+        if (!games.includes(selectedGame)) return false;
+      }
+      if (q) {
+        const name = (b.displayName || '').toLowerCase();
+        const username = (b.username || '').toLowerCase();
+        if (!name.includes(q) && !username.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [boosters, searchQuery, selectedGame]);
+
   return (
-    <div className="space-y-8 animate-fade-in max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="border-b border-white/5 pb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 flex items-center gap-3">
-          <span className="p-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center">
-            <Heart className="w-6 h-6 fill-current" />
-          </span>
-          <span>Booster Yêu Thích</span>
-        </h1>
-        <p className="text-zinc-400 text-sm">
-          Danh sách các Booster cày thuê bạn đã đánh dấu quan tâm và muốn theo dõi.
-        </p>
+    <div className="space-y-6 sm:space-y-7 animate-fade-in max-w-6xl mx-auto">
+      {/* Header gọn gàng chuẩn Mobile & Desktop */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/5 pb-5">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-white mb-1.5 flex items-center gap-2.5">
+            <span className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 flex items-center justify-center shrink-0">
+              <Heart className="w-5 h-5 fill-current" />
+            </span>
+            <span>Booster Yêu Thích</span>
+            {!loading && boosters.length > 0 && (
+              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-zinc-800/90 text-zinc-300 border border-white/10">
+                {boosters.length}
+              </span>
+            )}
+          </h1>
+          <p className="text-zinc-400 text-xs sm:text-sm">
+            Chạm vào Booster để mở trang hồ sơ, bảng giá và đặt đơn nhanh.
+          </p>
+        </div>
+
+        {/* Ô tìm nhanh khi danh sách có từ 4 Booster trở lên */}
+        {!loading && boosters.length >= 4 && (
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm tên Booster..."
+              className="w-full h-10 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-9 pr-8 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white cursor-pointer"
+                aria-label="Xóa từ khóa tìm kiếm"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
+      {/* Bộ lọc nhanh theo Tựa Game (All-to-All, chỉ hiện khi có >= 2 tựa game) */}
+      {!loading && availableGames.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setSelectedGame('ALL')}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+              selectedGame === 'ALL'
+                ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300 shadow-sm shadow-cyan-500/10'
+                : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+            }`}
+          >
+            <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Tất cả ({boosters.length})</span>
+          </button>
+
+          {availableGames.map((gameLabel) => {
+            const count = boosters.filter((b) => getBoosterActiveGames(b).includes(gameLabel)).length;
+            const active = selectedGame === gameLabel;
+            return (
+              <button
+                key={gameLabel}
+                type="button"
+                onClick={() => setSelectedGame(gameLabel)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300 shadow-sm shadow-cyan-500/10'
+                    : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                {gameLabel} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Nội dung chính */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-28 gap-3">
-          <Loader2 className="w-9 h-9 animate-spin text-blue-500" />
-          <p className="text-zinc-400 text-sm">Đang tải danh sách Booster yêu thích...</p>
+        /* Circular Avatar Skeleton mượt mà */
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-5 pt-2">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="flex flex-col items-center p-2.5 sm:p-3 animate-pulse">
+              <div className="w-[76px] h-[76px] sm:w-[92px] sm:h-[92px] md:w-[100px] md:h-[100px] rounded-full bg-zinc-800/80 mb-3" />
+              <div className="w-20 h-3.5 rounded-full bg-zinc-800/80" />
+            </div>
+          ))}
         </div>
       ) : boosters.length === 0 ? (
-        /* Empty State đẹp mắt, hiện đại */
-        <div className="text-center py-20 px-6 border-2 border-dashed border-white/10 rounded-3xl bg-[#090d16]/50 backdrop-blur-md max-w-xl mx-auto">
-          <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mx-auto mb-4 shadow-inner">
-            <Heart className="w-8 h-8" />
+        /* Empty State */
+        <div className="text-center py-16 sm:py-20 px-6 border-2 border-dashed border-white/10 rounded-3xl bg-[#090d16]/50 backdrop-blur-md max-w-xl mx-auto">
+          <div className="w-16 h-16 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mx-auto mb-4 shadow-inner">
+            <Heart className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-bold text-white mb-1.5">Chưa có Booster yêu thích nào</h3>
+          <h3 className="text-base sm:text-lg font-bold text-white mb-1.5">
+            Chưa có Booster yêu thích nào
+          </h3>
           <p className="text-zinc-400 text-xs sm:text-sm mb-6 leading-relaxed">
             Bạn chưa lưu Booster nào. Hãy dạo quanh danh sách cao thủ và bấm vào biểu tượng trái tim để lưu lại nhé!
           </p>
@@ -104,15 +207,29 @@ export default function FavoritesPage() {
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
+      ) : filteredBoosters.length === 0 ? (
+        <div className="text-center py-14 px-6 border border-zinc-800/80 rounded-3xl bg-zinc-950/60 max-w-md mx-auto">
+          <Search className="w-8 h-8 text-zinc-600 mx-auto mb-2.5" />
+          <p className="text-sm font-semibold text-zinc-300">Không tìm thấy Booster phù hợp</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedGame('ALL');
+            }}
+            className="mt-3 text-xs font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer"
+          >
+            Đặt lại bộ lọc
+          </button>
+        </div>
       ) : (
-        /* Lưới Card Booster đồng bộ phong cách với /boosters */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {boosters.map((booster) => (
-            <BoosterCard
+        /* Lưới Avatar Tròn Tối Giản (3 cột Mobile -> 7 cột Desktop) */
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2.5 sm:gap-4 md:gap-5">
+          {filteredBoosters.map((booster) => (
+            <FavoriteBoosterAvatar
               key={booster._id}
               booster={booster}
-              isBookmarked={true}
-              onToggleBookmark={(id, e) => removeBookmark(id, e)}
+              onRemoveBookmark={removeBookmark}
             />
           ))}
         </div>
