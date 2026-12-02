@@ -128,6 +128,31 @@ export default function ChampionModal({
     }
   }, [isOpen, selectedId, selectedIds, champions, multiSelect, initialRolesKey]);
 
+  // Đóng popup bằng phím ESC và khóa cuộn nền khi modal đang mở
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (showMobileFilters) {
+          setShowMobileFilters(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, showMobileFilters, onClose]);
+
   // Click chọn tướng / đặc vụ
   const handleChampionClick = (champ: any) => {
     if (!multiSelect) {
