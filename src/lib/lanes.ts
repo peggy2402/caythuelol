@@ -1,12 +1,66 @@
 // src/lib/lanes.ts
 
+export type RoleAccentColor = 'emerald' | 'blue' | 'purple' | 'amber' | 'cyan';
+
 export interface LaneMeta {
-  id: string; // 'top' | 'jungle' | 'mid' | 'adc' | 'sp' | 'random'
+  id: string; // MOBA: 'top' | 'jungle' | 'mid' | 'adc' | 'sp' | 'random' ; Valorant: 'duelist' | 'initiator' | 'controller' | 'sentinel'
   name: string;
   shortName: string;
+  subtitle?: string;
   image: string;
   description: string;
+  accentColor?: RoleAccentColor;
+  /** Giá trị tag dùng để đồng bộ bộ lọc trong ChampionModal (VD: Valorant 'Đối đầu' | 'Khởi tranh' | 'Kiểm soát' | 'Hộ vệ') */
+  agentFilterTag?: string;
+  aliases?: string[];
 }
+
+export const VALORANT_ROLES: LaneMeta[] = [
+  {
+    id: 'duelist',
+    name: 'Đối đầu (Duelist)',
+    shortName: 'Duelist',
+    subtitle: 'Đối đầu',
+    image: '/images/valorant/role-val/Duelist.png',
+    description: 'Tiên phong giao tranh, mở site và tạo đột biến hạ gục (Jett, Reyna, Raze, Neon...)',
+    accentColor: 'emerald',
+    agentFilterTag: 'Đối đầu',
+    aliases: ['duelist', 'đối đầu', 'doi dau', 'entry'],
+  },
+  {
+    id: 'initiator',
+    name: 'Khởi tranh (Initiator)',
+    shortName: 'Initiator',
+    subtitle: 'Khởi tranh',
+    image: '/images/valorant/role-val/Initiator.png',
+    description: 'Kiểm tra thông tin, flash và mở góc hỗ trợ đồng đội tiến công (Sova, Fade, Skye, Gekko...)',
+    accentColor: 'blue',
+    agentFilterTag: 'Khởi tranh',
+    aliases: ['initiator', 'khởi tranh', 'khoi tranh'],
+  },
+  {
+    id: 'controller',
+    name: 'Kiểm soát (Controller)',
+    shortName: 'Controller',
+    subtitle: 'Kiểm soát',
+    image: '/images/valorant/role-val/Controller.png',
+    description: 'Chia cắt bản đồ bằng smoke và kiểm soát nhịp trận đấu (Omen, Clove, Viper, Brimstone...)',
+    accentColor: 'purple',
+    agentFilterTag: 'Kiểm soát',
+    aliases: ['controller', 'kiểm soát', 'kiem soat', 'smoke'],
+  },
+  {
+    id: 'sentinel',
+    name: 'Hộ vệ (Sentinel)',
+    shortName: 'Sentinel',
+    subtitle: 'Hộ vệ',
+    image: '/images/valorant/role-val/Sentinel.png',
+    description: 'Phòng thủ site vững chắc, canh flank và khóa khu vực (Cypher, Killjoy, Chamber, Sage...)',
+    accentColor: 'amber',
+    agentFilterTag: 'Hộ vệ',
+    aliases: ['sentinel', 'hộ vệ', 'ho ve'],
+  },
+];
 
 export const MOBA_LANES_AOV: LaneMeta[] = [
   {
@@ -93,11 +147,39 @@ export const MOBA_LANES_LOL: LaneMeta[] = [
 
 export function getMobaLanes(gameId?: string): LaneMeta[] {
   const g = (gameId || '').toLowerCase();
+  if (g.includes('val')) {
+    return VALORANT_ROLES;
+  }
   if (g.includes('aov') || g.includes('lienquan') || g.includes('lqm') || g.includes('arena_of_valor')) {
     return MOBA_LANES_AOV;
   }
   // Mặc định cho LMHT (LOL, LEAGUE) hoặc các tựa game MOBA khác
   return MOBA_LANES_LOL;
+}
+
+/**
+ * Quy đổi danh sách Role/Vị trí đã chọn sang danh sách tag lọc tương ứng trong ChampionModal.
+ * VD Valorant: ['duelist', 'controller'] -> ['Đối đầu', 'Kiểm soát'].
+ */
+export function mapSelectedRolesToFilterTags(selectedRoles: string[], gameId?: string): string[] {
+  if (!Array.isArray(selectedRoles) || selectedRoles.length === 0) return [];
+  const lanes = getMobaLanes(gameId);
+  const tags: string[] = [];
+
+  for (const roleId of selectedRoles) {
+    const key = String(roleId || '').toLowerCase().trim();
+    const matched = lanes.find(
+      (l) =>
+        l.id.toLowerCase() === key ||
+        l.shortName.toLowerCase() === key ||
+        l.name.toLowerCase() === key ||
+        (l.aliases || []).some((a) => a.toLowerCase() === key)
+    );
+    if (matched?.agentFilterTag && !tags.includes(matched.agentFilterTag)) {
+      tags.push(matched.agentFilterTag);
+    }
+  }
+  return tags;
 }
 
 export function isMobaGame(gameId?: string): boolean {
@@ -112,6 +194,8 @@ export function isMobaGame(gameId?: string): boolean {
 }
 
 export function getLaneMeta(laneId: string, gameId?: string): LaneMeta {
+  const g = (gameId || '').toLowerCase();
+  const isVal = g.includes('val');
   const lanes = getMobaLanes(gameId);
   const key = (laneId || '').toLowerCase().trim();
 
@@ -119,9 +203,34 @@ export function getLaneMeta(laneId: string, gameId?: string): LaneMeta {
     (l) =>
       l.id.toLowerCase() === key ||
       l.name.toLowerCase() === key ||
-      l.shortName.toLowerCase() === key,
+      l.shortName.toLowerCase() === key ||
+      (l.subtitle || '').toLowerCase() === key ||
+      (l.aliases || []).some((a) => a.toLowerCase() === key),
   );
   if (direct) return direct;
+
+  if (isVal) {
+    if (key.includes('duelist') || key.includes('đối đầu') || key.includes('doi dau')) {
+      return VALORANT_ROLES.find((l) => l.id === 'duelist') || VALORANT_ROLES[0];
+    }
+    if (key.includes('initiator') || key.includes('khởi tranh') || key.includes('khoi tranh')) {
+      return VALORANT_ROLES.find((l) => l.id === 'initiator') || VALORANT_ROLES[1];
+    }
+    if (key.includes('controller') || key.includes('kiểm soát') || key.includes('kiem soat')) {
+      return VALORANT_ROLES.find((l) => l.id === 'controller') || VALORANT_ROLES[2];
+    }
+    if (key.includes('sentinel') || key.includes('hộ vệ') || key.includes('ho ve')) {
+      return VALORANT_ROLES.find((l) => l.id === 'sentinel') || VALORANT_ROLES[3];
+    }
+    return {
+      id: laneId,
+      name: laneId,
+      shortName: laneId,
+      image: '/images/valorant/role-val/Duelist.png',
+      description: 'Vai trò Đặc vụ chỉ định',
+      accentColor: 'emerald',
+    };
+  }
 
   if (key.includes('jungle') || key.includes('rừng') || key.includes('jg'))
     return lanes.find((l) => l.id === 'jungle') || lanes[0];
@@ -153,7 +262,7 @@ export function getLaneMeta(laneId: string, gameId?: string): LaneMeta {
   )
     return lanes.find((l) => l.id === 'random') || lanes[0];
 
-  const isAov = (gameId || '').toLowerCase().includes('aov') || (gameId || '').toLowerCase().includes('lienquan');
+  const isAov = g.includes('aov') || g.includes('lienquan');
   return {
     id: laneId,
     name: laneId,

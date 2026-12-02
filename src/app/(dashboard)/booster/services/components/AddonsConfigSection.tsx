@@ -2,45 +2,142 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Clock } from 'lucide-react';
+import { Sparkles, Clock, Gamepad2 } from 'lucide-react';
 import { formatWorkingDays, BoosterWorkingSchedule } from '@/lib/booster-helpers';
+import { VALORANT_ROLES } from '@/lib/lanes';
 import { AddonsConfig } from './servicesTypes';
 
 interface AddonsConfigSectionProps {
   addonsConfig: AddonsConfig;
   workingSchedule: BoosterWorkingSchedule;
   onChangeAddons: (updated: AddonsConfig) => void;
+  activeGameCode?: string;
+  selectedGames?: string[];
+}
+
+interface GameAddonsMeta {
+  gameLabel: string;
+  roleTitle: string;
+  roleDesc: string;
+  champsTitle: string;
+  champsDesc: string;
+  duoTitle: string;
+  duoDesc: string;
+  showValorantRoleIcons?: boolean;
+}
+
+function getGameAddonsMeta(gameCode?: string): GameAddonsMeta {
+  const code = (gameCode || 'LOL').toUpperCase();
+  if (code.includes('VAL')) {
+    return {
+      gameLabel: 'Valorant',
+      roleTitle: 'Tùy chọn vai trò (Role)',
+      roleDesc: 'Duelist, Initiator, Controller, Sentinel',
+      champsTitle: 'Tùy chọn Đặc vụ (Agent)',
+      champsDesc: 'Chỉ chơi các Đặc vụ khách yêu cầu (Jett, Reyna, Omen...)',
+      duoTitle: 'Chơi cùng Booster (Duo Queue)',
+      duoDesc: 'Bắn chung tổ đội trực tiếp, không đưa tài khoản',
+      showValorantRoleIcons: true,
+    };
+  }
+  if (code === 'AOV' || code.includes('LIENQUAN')) {
+    return {
+      gameLabel: 'Liên Quân Mobile',
+      roleTitle: 'Tùy chọn vị trí / đường',
+      roleDesc: 'Caesar, Rừng, Mid, Xạ Thủ, Trợ Thủ',
+      champsTitle: 'Tùy chọn tướng',
+      champsDesc: 'Chỉ chơi các vị tướng khách chỉ định',
+      duoTitle: 'Chơi cùng Booster (Kéo rank)',
+      duoDesc: 'Kéo rank trực tiếp cùng khách, không đưa tài khoản',
+    };
+  }
+  if (code.includes('TFT') || code.includes('DTCL')) {
+    return {
+      gameLabel: 'Đấu Trường Chân Lý',
+      roleTitle: 'Tùy chọn lối chơi / chiến thuật',
+      roleDesc: 'Flex Meta, Fast 8/9, Reroll theo yêu cầu',
+      champsTitle: 'Chỉ định đội hình / Tộc hệ',
+      champsDesc: 'Ưu tiên đánh đội hình hoặc tộc hệ khách chọn',
+      duoTitle: 'Đấu cặp Double Up',
+      duoDesc: 'Đánh chung Double Up cùng Booster',
+    };
+  }
+  if (code.includes('WILDRIFT') || code.includes('WR')) {
+    return {
+      gameLabel: 'Tốc Chiến',
+      roleTitle: 'Tùy chọn vị trí / đường',
+      roleDesc: 'Baron, Rừng, Giữa, Rồng, Hỗ Trợ',
+      champsTitle: 'Tùy chọn tướng',
+      champsDesc: 'Chỉ chơi các tướng khách yêu cầu',
+      duoTitle: 'Chơi cùng Booster (Duo)',
+      duoDesc: 'Leo rank cùng tổ đội, không đưa tài khoản',
+    };
+  }
+  return {
+    gameLabel: 'Liên Minh Huyền Thoại',
+    roleTitle: 'Tùy chọn vị trí / đường',
+    roleDesc: 'Top, Rừng, Mid, AD, SP',
+    champsTitle: 'Tùy chọn tướng',
+    champsDesc: 'Chỉ chơi các tướng khách yêu cầu',
+    duoTitle: 'Chơi cùng Booster (Duo)',
+    duoDesc: 'Duo trực tiếp, không đưa tài khoản',
+  };
 }
 
 export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
   addonsConfig,
   workingSchedule,
   onChangeAddons,
+  activeGameCode = 'LOL',
+  selectedGames = [],
 }) => {
+  const meta = getGameAddonsMeta(activeGameCode);
+  const isMultiGame = selectedGames.length > 1;
+
   return (
     <div className="pt-6 border-t border-zinc-800 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-            <Sparkles className="text-amber-400 w-4 h-4" />
+            <Sparkles className="text-amber-400 w-4 h-4 shrink-0" />
             <span>4. Cấu hình mức phụ phí mở rộng (Addons)</span>
           </h3>
           <p className="text-xs text-zinc-400 mt-0.5">
             Bật / Tắt tiện ích bạn hỗ trợ và tùy chỉnh tỷ lệ % phụ phí khi khách đặt cày.
+            {isMultiGame && ' Hệ thống tự động hiển thị đúng thuật ngữ cho từng tựa game bạn nhận.'}
           </p>
         </div>
-        <span className="text-[11px] text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 w-fit">
-          Tự động áp dụng cho khách hàng
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 font-bold bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/25 w-fit">
+            <Gamepad2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <span>{meta.gameLabel}</span>
+          </span>
+          <span className="text-[11px] text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 w-fit">
+            Tự động áp dụng cho khách hàng
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-        {/* 1. Tùy chọn vị trí / đường */}
+        {/* 1. Tùy chọn vị trí / đường hoặc Vai trò (Role) tùy game */}
         <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-white block">Tùy chọn vị trí / đường</span>
-              <span className="text-[10px] text-zinc-400">Top, Rừng, Mid, AD, SP</span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-white block">{meta.roleTitle}</span>
+              <span className="text-[10px] text-zinc-400 block mt-0.5">{meta.roleDesc}</span>
+              {meta.showValorantRoleIcons && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  {VALORANT_ROLES.map((r) => (
+                    <span
+                      key={r.id}
+                      title={r.name}
+                      className="w-6 h-6 rounded-full bg-zinc-900 border border-zinc-700/80 flex items-center justify-center p-1"
+                    >
+                      <img src={r.image} alt={r.shortName} className="w-full h-full object-contain" />
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <button
               type="button"
@@ -169,12 +266,12 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
           </div>
         </div>
 
-        {/* 3. Tùy chọn tướng */}
+        {/* 3. Tùy chọn tướng / Đặc vụ / Đội hình theo game */}
         <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-bold text-white block">Tùy chọn tướng</span>
-              <span className="text-[10px] text-zinc-400">Chỉ chơi các tướng khách yêu cầu</span>
+              <span className="text-xs font-bold text-white block">{meta.champsTitle}</span>
+              <span className="text-[10px] text-zinc-400">{meta.champsDesc}</span>
             </div>
             <button
               type="button"
@@ -351,12 +448,12 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
           </div>
         </div>
 
-        {/* 6. Chơi cùng Booster (Duo) */}
+        {/* 6. Chơi cùng Booster (Duo) theo game */}
         <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-bold text-white block">Chơi cùng Booster</span>
-              <span className="text-[10px] text-zinc-400">Duo trực tiếp, không đưa tài khoản</span>
+              <span className="text-xs font-bold text-white block">{meta.duoTitle}</span>
+              <span className="text-[10px] text-zinc-400">{meta.duoDesc}</span>
             </div>
             <button
               type="button"

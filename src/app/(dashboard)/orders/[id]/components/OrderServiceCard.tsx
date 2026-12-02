@@ -280,27 +280,45 @@ export default function OrderServiceCard({
             </span>
           </div>
 
-          {/* Vị trí / Đường chỉ định (Hiển thị cân đối 2 bên kèm Logo / Tên đường) */}
+          {/* Vị trí / Đường hoặc Vai trò (Role) chỉ định */}
           {hasSpecificRole && (
             <div className="flex justify-between items-start pt-3 border-t border-zinc-800 gap-3">
-              <span className="text-zinc-500 shrink-0">Vị trí / Đường:</span>
+              <span className="text-zinc-500 shrink-0">
+                {isValorant ? 'Vai trò (Role):' : 'Vị trí / Đường:'}
+              </span>
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {extractedRoles.length > 0 ? (
                   extractedRoles.map((roleId: string) => {
                     const meta = getLaneMeta(roleId, gameCode);
+                    const badgeColorClass =
+                      meta.accentColor === 'emerald'
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                        : meta.accentColor === 'purple'
+                          ? 'bg-purple-500/10 border-purple-500/30 text-purple-300'
+                          : meta.accentColor === 'amber'
+                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                            : 'bg-blue-500/10 border-blue-500/25 text-blue-300';
                     return (
                       <span
                         key={roleId}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-300 font-bold text-xs shadow-sm"
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-bold text-xs shadow-sm ${badgeColorClass}`}
                       >
                         {meta.image && (
-                          <Image
-                            src={meta.image}
-                            alt={meta.name}
-                            width={16}
-                            height={16}
-                            className="w-4 h-4 object-contain"
-                          />
+                          <span
+                            className={
+                              isValorant
+                                ? 'w-5 h-5 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center p-0.5 shrink-0'
+                                : 'w-4 h-4 flex items-center justify-center shrink-0'
+                            }
+                          >
+                            <Image
+                              src={meta.image}
+                              alt={meta.name}
+                              width={16}
+                              height={16}
+                              className="w-full h-full object-contain"
+                            />
+                          </span>
                         )}
                         <span>{meta.name}</span>
                       </span>
@@ -309,7 +327,7 @@ export default function OrderServiceCard({
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/10 border border-purple-500/25 text-purple-300 font-bold text-xs shadow-sm">
                     <Shuffle className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Đường Bất Kỳ (Linh hoạt)</span>
+                    <span>{isValorant ? 'Vai trò Bất Kỳ (Linh hoạt)' : 'Đường Bất Kỳ (Linh hoạt)'}</span>
                   </span>
                 )}
               </div>
@@ -350,7 +368,11 @@ export default function OrderServiceCard({
                     key={key}
                     className="px-2.5 py-1 bg-zinc-900 border border-zinc-700/80 rounded-xl text-xs text-zinc-300 font-medium"
                   >
-                    {optionLabels[key] || key}
+                    {isValorant && (key === 'specificRole' || key === 'roles')
+                      ? 'Tùy chọn vai trò (Role)'
+                      : isValorant && (key === 'specificChamps' || key === 'champions')
+                        ? 'Tùy chọn Đặc vụ'
+                        : optionLabels[key] || key}
                     {Array.isArray(val) && typeof val[0] !== 'object' ? `: ${val.join(', ')}` : ''}
                   </span>
                 ))}

@@ -21,7 +21,16 @@ interface ChampionModalProps {
   title?: string;
   boosterChampions?: string[];
   isValorant?: boolean;
+  /** Tự động tích chọn bộ lọc Vai trò khi mở modal (VD: đồng bộ từ Tùy chọn vai trò Valorant) */
+  initialRoles?: string[];
 }
+
+const VALORANT_ROLE_ALIASES: Record<string, string[]> = {
+  'đối đầu': ['đối đầu', 'duelist'],
+  'khởi tranh': ['khởi tranh', 'initiator'],
+  'kiểm soát': ['kiểm soát', 'controller'],
+  'hộ vệ': ['hộ vệ', 'sentinel'],
+};
 
 export default function ChampionModal({
   isOpen,
@@ -36,6 +45,7 @@ export default function ChampionModal({
   title,
   boosterChampions = [],
   isValorant = false,
+  initialRoles = [],
 }: ChampionModalProps) {
   const { t } = useLanguage();
   const modalRef = useRef<HTMLDivElement>(null);
@@ -90,13 +100,22 @@ export default function ChampionModal({
     };
   }, [hoveredData]);
 
-  // Reset state when opening
+  const initialRolesKey = (initialRoles || []).join('|');
+
+  // Reset state when opening (và tự động đồng bộ bộ lọc vai trò nếu khách đã chọn Role trước đó)
   useEffect(() => {
     if (isOpen) {
       setHoveredData(null);
       setSearch('');
       setShowMobileFilters(false);
       setOnlyBoosterFavs(false);
+      const parsedRoles = initialRolesKey ? initialRolesKey.split('|').filter(Boolean) : [];
+      setFilters({
+        roles: parsedRoles,
+        difficulty: [],
+        attackType: [],
+        resource: [],
+      });
 
       if (multiSelect) {
         const initialList = champions.filter((c) =>
@@ -107,9 +126,9 @@ export default function ChampionModal({
         setTempSelected(champions.find((c) => c.id === selectedId || c.name === selectedId) || null);
       }
     }
-  }, [isOpen, selectedId, selectedIds, champions, multiSelect]);
+  }, [isOpen, selectedId, selectedIds, champions, multiSelect, initialRolesKey]);
 
-  // Click chọn tướng
+  // Click chọn tướng / đặc vụ
   const handleChampionClick = (champ: any) => {
     if (!multiSelect) {
       setTempSelected(champ);
@@ -121,7 +140,7 @@ export default function ChampionModal({
       setTempSelectedList((prev) => prev.filter((c) => c.id !== champ.id));
     } else {
       if (tempSelectedList.length >= maxSelect) {
-        toast.warning(`Bạn chỉ được chọn tối đa ${maxSelect} tướng ưu tiên!`);
+        toast.warning(`Bạn chỉ được chọn tối đa ${maxSelect} ${isValorant ? 'Đặc vụ' : 'tướng'} ưu tiên!`);
         return;
       }
       setTempSelectedList((prev) => [...prev, champ]);
@@ -145,7 +164,22 @@ export default function ChampionModal({
         if (!isFav) return false;
       }
 
-      if (filters.roles.length > 0 && !filters.roles.some(r => (champ.tags || []).includes(r))) return false;
+      if (filters.roles.length > 0) {
+        const champTagsLower = [
+          ...(champ.tags || []),
+          champ.role?.name || '',
+          champ.title || '',
+        ]
+          .filter(Boolean)
+          .map((t: string) => String(t).toLowerCase().trim());
+
+        const roleMatches = filters.roles.some((r) => {
+          const rLower = r.toLowerCase().trim();
+          const aliases = isValorant ? (VALORANT_ROLE_ALIASES[rLower] || [rLower]) : [rLower];
+          return champTagsLower.some((tag) => aliases.includes(tag));
+        });
+        if (!roleMatches) return false;
+      }
       
       if (filters.difficulty.length > 0) {
         const diff = champ.info?.difficulty ?? 5;
@@ -325,6 +359,27 @@ export default function ChampionModal({
             onMouseLeave={() => setHoveredData(null)}
             className="flex-1 overflow-y-auto p-4 sm:p-5 bg-zinc-950 custom-scrollbar"
           >
+            {/* Banner trạng thái bộ lọc vai trò đang bật (VD: tự đồng bộ từ Tùy chọn vai trò Valorant) */}
+            {filters.roles.length > 0 && (
+              <div className="mb-3.5 px-3 py-2 rounded-xl bg-cyan-950/30 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-cyan-200 flex-wrap">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>
+                    Đang lọc theo vai trò:{' '}
+                    <strong className="text-white">{filters.roles.join(', ')}</strong> ({filteredChampions.length}{' '}
+                    {isValorant ? 'Đặc vụ' : 'tướng'})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFilters((prev) => ({ ...prev, roles: [] }))}
+                  className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 underline cursor-pointer shrink-0"
+                >
+                  Xem tất cả {isValorant ? 'Đặc vụ' : 'tướng'}
+                </button>
+              </div>
+            )}
+
             {champions.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-zinc-400 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />

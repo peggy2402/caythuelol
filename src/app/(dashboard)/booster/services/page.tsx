@@ -1164,6 +1164,8 @@ export default function BoosterServicesStudio() {
         <AddonsConfigSection
           addonsConfig={addonsConfig}
           workingSchedule={workingSchedule}
+          activeGameCode={activeGameCode}
+          selectedGames={selectedGames}
           onChangeAddons={(updated) => {
             setAddonsConfig(updated);
             syncAllServices(customServices, updated);

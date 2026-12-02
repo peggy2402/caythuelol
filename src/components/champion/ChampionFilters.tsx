@@ -3,6 +3,7 @@
 import React from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { Filter, RotateCcw } from 'lucide-react';
+import { RoleAccentColor } from '@/lib/lanes';
 
 export interface FilterState {
   roles: string[];
@@ -14,7 +15,17 @@ export interface FilterState {
 interface FilterOption {
   value: string;
   label: string;
+  icon?: string;
+  accent?: RoleAccentColor;
 }
+
+const VALORANT_FILTER_ACTIVE_CLASSES: Record<RoleAccentColor, string> = {
+  emerald: 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-md shadow-emerald-500/20',
+  blue: 'bg-blue-500/20 border-blue-400 text-blue-300 shadow-md shadow-blue-500/20',
+  purple: 'bg-purple-500/20 border-purple-400 text-purple-300 shadow-md shadow-purple-500/20',
+  amber: 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-md shadow-amber-500/20',
+  cyan: 'bg-cyan-600/30 border-cyan-500 text-cyan-300 shadow-md shadow-cyan-500/20',
+};
 
 interface ChampionFiltersProps {
   filters: FilterState;
@@ -38,10 +49,30 @@ export default function ChampionFilters({ filters, setFilters, onReset, isValora
 
   const roleOptions: FilterOption[] = isValorant
     ? [
-        { value: 'Đối đầu', label: 'Đối đầu (Duelist)' },
-        { value: 'Khởi tranh', label: 'Khởi tranh (Initiator)' },
-        { value: 'Kiểm soát', label: 'Kiểm soát (Controller)' },
-        { value: 'Hộ vệ', label: 'Hộ vệ (Sentinel)' },
+        {
+          value: 'Đối đầu',
+          label: 'Đối đầu (Duelist)',
+          icon: '/images/valorant/role-val/Duelist.png',
+          accent: 'emerald',
+        },
+        {
+          value: 'Khởi tranh',
+          label: 'Khởi tranh (Initiator)',
+          icon: '/images/valorant/role-val/Initiator.png',
+          accent: 'blue',
+        },
+        {
+          value: 'Kiểm soát',
+          label: 'Kiểm soát (Controller)',
+          icon: '/images/valorant/role-val/Controller.png',
+          accent: 'purple',
+        },
+        {
+          value: 'Hộ vệ',
+          label: 'Hộ vệ (Sentinel)',
+          icon: '/images/valorant/role-val/Sentinel.png',
+          accent: 'amber',
+        },
       ]
     : [
         { value: 'Fighter', label: 'Đấu Sĩ' },
@@ -49,7 +80,7 @@ export default function ChampionFilters({ filters, setFilters, onReset, isValora
         { value: 'Mage', label: 'Pháp Sư' },
         { value: 'Assassin', label: 'Sát Thủ' },
         { value: 'Marksman', label: 'Xạ Thủ' },
-        { value: 'Support', label: 'Hỗ TrỢ' },
+        { value: 'Support', label: 'Hỗ Trợ' },
       ];
 
   const difficultyOptions: FilterOption[] = [
@@ -84,18 +115,31 @@ export default function ChampionFilters({ filters, setFilters, onReset, isValora
       <div className="flex flex-wrap gap-1.5">
         {options.map(opt => {
           const isSelected = filters[category].includes(opt.value);
+          const selectedClass = opt.accent
+            ? VALORANT_FILTER_ACTIVE_CLASSES[opt.accent]
+            : 'bg-cyan-600/30 border-cyan-500 text-cyan-300 shadow-md shadow-cyan-500/20';
+
           return (
             <button
               key={opt.value}
               type="button"
               onClick={() => toggleFilter(category, opt.value)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all border cursor-pointer inline-flex items-center gap-1.5 ${
                 isSelected
-                  ? 'bg-cyan-600/30 border-cyan-500 text-cyan-300 shadow-md shadow-cyan-500/20'
+                  ? selectedClass
                   : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
               }`}
             >
-              {opt.label}
+              {opt.icon && (
+                <span className="w-4 h-4 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center p-0.5 shrink-0">
+                  <img
+                    src={opt.icon}
+                    alt={opt.label}
+                    className="w-full h-full object-contain"
+                  />
+                </span>
+              )}
+              <span>{opt.label}</span>
             </button>
           );
         })}

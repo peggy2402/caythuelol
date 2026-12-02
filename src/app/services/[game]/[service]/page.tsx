@@ -77,7 +77,7 @@ import {
 } from '@/lib/aov';
 
 import { StarIcon, renderWithStarIcon } from './components/StarIcon';
-import { getMobaLanes, getLaneMeta, isMobaGame, LaneMeta } from '@/lib/lanes';
+import { getMobaLanes, getLaneMeta, isMobaGame, LaneMeta, mapSelectedRolesToFilterTags } from '@/lib/lanes';
 import { getServersForGame } from '@/lib/servers';
 import { VALORANT_AGENTS_DATA } from '@/lib/valorantAgents';
 import { ProviderLogo } from './components/ProviderLogo';
@@ -1917,7 +1917,11 @@ function ServiceBookingContent() {
     if (addons.specificRole) {
       const selected = addons.selectedRoles || [];
       if (selected.length === 0) {
-        toast.error('Vui lòng chọn ít nhất 1 vị trí đường hoặc chọn Đường Bất Kỳ');
+        toast.error(
+          isValorant
+            ? 'Vui lòng chọn ít nhất 1 vai trò Đặc vụ (Duelist, Initiator, Controller, Sentinel)!'
+            : 'Vui lòng chọn ít nhất 1 vị trí đường hoặc chọn Đường Bất Kỳ'
+        );
         return;
       }
     }
@@ -2568,6 +2572,11 @@ function ServiceBookingContent() {
           selectedIds={addons.selectedChampions || []}
           boosterChampions={boosterChampions}
           isValorant={isValorant}
+          initialRoles={
+            isValorant && addons.specificRole
+              ? mapSelectedRolesToFilterTags(addons.selectedRoles || [], game.id)
+              : []
+          }
           title={
             isValorant
               ? "Chỉ định Đặc vụ Valorant (1 – 3 Đặc vụ)"

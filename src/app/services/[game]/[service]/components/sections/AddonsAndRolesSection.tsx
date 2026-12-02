@@ -1,10 +1,61 @@
 import React from 'react';
 import Image from 'next/image';
-import { Info, Sparkles, Check, Plus, X, Star } from 'lucide-react';
+import { Info, Sparkles, Check, Plus, X, Star, CheckCircle2, ArrowRight } from 'lucide-react';
 import { AddonSelections, ScheduleDetails } from '@/lib/rank-calculator';
-import { LaneMeta } from '@/lib/lanes';
+import { LaneMeta, RoleAccentColor } from '@/lib/lanes';
 import { getLocalDateString } from '@/lib/booster-helpers';
 import { ScheduleConfigPanel } from './ScheduleConfigPanel';
+
+const ROLE_ACCENT_STYLES: Record<
+  RoleAccentColor,
+  {
+    selectedCard: string;
+    emblemRing: string;
+    checkBg: string;
+    subtitleText: string;
+  }
+> = {
+  emerald: {
+    selectedCard:
+      'bg-emerald-500/15 border-emerald-400 text-white shadow-[0_0_20px_rgba(52,211,153,0.22)] ring-1 ring-emerald-400/70',
+    emblemRing:
+      'border-emerald-400/60 shadow-[0_0_16px_rgba(52,211,153,0.35)]',
+    checkBg: 'bg-emerald-500 text-zinc-950',
+    subtitleText: 'text-emerald-300',
+  },
+  blue: {
+    selectedCard:
+      'bg-blue-500/15 border-blue-400 text-white shadow-[0_0_20px_rgba(59,130,246,0.25)] ring-1 ring-blue-400/70',
+    emblemRing:
+      'border-blue-400/60 shadow-[0_0_16px_rgba(59,130,246,0.38)]',
+    checkBg: 'bg-blue-500 text-white',
+    subtitleText: 'text-blue-300',
+  },
+  purple: {
+    selectedCard:
+      'bg-purple-500/15 border-purple-400 text-white shadow-[0_0_20px_rgba(192,132,252,0.25)] ring-1 ring-purple-400/70',
+    emblemRing:
+      'border-purple-400/60 shadow-[0_0_16px_rgba(192,132,252,0.38)]',
+    checkBg: 'bg-purple-500 text-white',
+    subtitleText: 'text-purple-300',
+  },
+  amber: {
+    selectedCard:
+      'bg-amber-500/15 border-amber-400 text-white shadow-[0_0_20px_rgba(250,204,21,0.24)] ring-1 ring-amber-400/70',
+    emblemRing:
+      'border-amber-400/60 shadow-[0_0_16px_rgba(250,204,21,0.35)]',
+    checkBg: 'bg-amber-400 text-zinc-950',
+    subtitleText: 'text-amber-300',
+  },
+  cyan: {
+    selectedCard:
+      'bg-cyan-500/15 border-cyan-400 text-white shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-1 ring-cyan-400/70',
+    emblemRing:
+      'border-cyan-400/60 shadow-[0_0_16px_rgba(6,182,212,0.35)]',
+    checkBg: 'bg-cyan-400 text-zinc-950',
+    subtitleText: 'text-cyan-300',
+  },
+};
 
 interface AddonsAndRolesSectionProps {
   addons: AddonSelections;
@@ -155,7 +206,7 @@ export function AddonsAndRolesSection({
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
           <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
-            <span>Tùy chọn vị trí / đường</span>
+            <span>{isValorant ? 'Tùy chọn vai trò (Role)' : 'Tùy chọn vị trí / đường'}</span>
             {specificRoleCfg.enabled ? (
               <span className="text-blue-400 font-bold">
                 +{Math.round(specificRoleCfg.percent)}%
@@ -167,26 +218,28 @@ export function AddonsAndRolesSection({
           </div>
         </label>
 
-        {/* Khối chọn Vị trí / Đường chi tiết */}
+        {/* Khối chọn Vị trí / Vai trò chi tiết */}
         {addons.specificRole && specificRoleCfg.enabled && (
           <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/90 border border-blue-500/30 space-y-3 shadow-lg shadow-blue-500/5 transition-all">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Sparkles size={14} className="text-blue-400" />
+                <Sparkles size={14} className="text-blue-400 shrink-0" />
                 <span className="text-xs font-bold text-white">
-                  Chỉ định vị trí bạn muốn cày
+                  {isValorant ? 'Chỉ định vai trò Đặc vụ bạn muốn cày' : 'Chỉ định vị trí bạn muốn cày'}
                 </span>
               </div>
               <span className="text-[11px] text-zinc-400">
-                (Chọn tối đa 2 vị trí ưu tiên)
+                {isValorant ? '(Chọn tối đa 2 vai trò ưu tiên)' : '(Chọn tối đa 2 vị trí ưu tiên)'}
               </span>
             </div>
 
             <div
-              className={`grid gap-2 ${
-                mobaLanes.length === 5
-                  ? 'grid-cols-5'
-                  : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-6'
+              className={`grid gap-2.5 ${
+                mobaLanes.length === 4
+                  ? 'grid-cols-2 sm:grid-cols-4'
+                  : mobaLanes.length === 5
+                    ? 'grid-cols-5'
+                    : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-6'
               }`}
             >
               {mobaLanes.map((lane) => {
@@ -200,21 +253,37 @@ export function AddonsAndRolesSection({
                   (!isSelected && isMax2Reached && lane.id !== 'random') ||
                   (lane.id === 'random' && specificCount > 0);
 
+                const accent = lane.accentColor ? ROLE_ACCENT_STYLES[lane.accentColor] : null;
+                const selectedCardClass = accent
+                  ? accent.selectedCard
+                  : 'bg-blue-500/20 border-blue-400 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-400';
+
                 return (
                   <button
                     key={lane.id}
                     type="button"
                     disabled={isDisabled}
                     onClick={() => handleToggleLane(lane.id)}
-                    className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border text-center transition-all relative ${
+                    title={lane.description}
+                    className={`flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border text-center transition-all relative ${
                       isSelected
-                        ? 'bg-blue-500/20 border-blue-400 text-white shadow-md shadow-blue-500/20 ring-1 ring-blue-400'
+                        ? selectedCardClass
                         : isDisabled
                         ? 'bg-zinc-950/40 border-zinc-900 opacity-30 cursor-not-allowed grayscale pointer-events-none'
-                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-300 cursor-pointer active:scale-95'
+                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/90 text-zinc-300 cursor-pointer active:scale-95'
                     }`}
                   >
-                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 p-1 mb-1 shadow-inner">
+                    <div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0 mb-1.5 transition-all ${
+                        isValorant
+                          ? `rounded-full bg-zinc-950 border-2 p-2 ${
+                              isSelected && accent
+                                ? accent.emblemRing
+                                : 'border-zinc-800 group-hover:border-zinc-700'
+                            }`
+                          : 'rounded-xl bg-black/50 border border-white/10 p-1 shadow-inner'
+                      }`}
+                    >
                       <Image
                         src={lane.image}
                         alt={lane.name}
@@ -223,11 +292,24 @@ export function AddonsAndRolesSection({
                         className="w-full h-full object-contain drop-shadow"
                       />
                     </div>
-                    <div className="text-[11px] sm:text-xs font-bold truncate max-w-full">
+                    <div className="text-[11px] sm:text-xs font-extrabold truncate max-w-full">
                       {lane.shortName}
                     </div>
+                    {lane.subtitle && (
+                      <div
+                        className={`text-[10px] font-medium truncate max-w-full mt-0.5 ${
+                          isSelected && accent ? accent.subtitleText : 'text-zinc-500'
+                        }`}
+                      >
+                        {lane.subtitle}
+                      </div>
+                    )}
                     {isSelected && (
-                      <div className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center text-white shrink-0 shadow">
+                      <div
+                        className={`absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 shadow ${
+                          accent ? accent.checkBg : 'bg-blue-500 text-white'
+                        }`}
+                      >
                         <Check size={10} strokeWidth={3} />
                       </div>
                     )}
@@ -237,22 +319,51 @@ export function AddonsAndRolesSection({
             </div>
 
             {/* Thanh trạng thái chỉ dẫn */}
-            <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
+            <div className="pt-2 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px]">
               {hasRandom && (addons.selectedRoles || []).includes('random') ? (
-                <span className="text-purple-300 font-medium">
-                  ✓ Đã chọn <strong>Đường Bất Kỳ</strong> (Booster sẽ chọn vị trí tối ưu).
+                <span className="text-purple-300 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>
+                    Đã chọn <strong>Đường Bất Kỳ</strong> (Booster sẽ chọn vị trí tối ưu).
+                  </span>
                 </span>
               ) : (addons.selectedRoles || []).length === 2 ? (
-                <span className="text-emerald-400 font-medium">
-                  ✓ Đã chọn 2 vị trí (Bấm vào vị trí đã chọn để bỏ chọn nếu muốn đổi).
+                <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>
+                    Đã chọn 2 {isValorant ? 'vai trò' : 'vị trí'}:{' '}
+                    <strong>
+                      {(addons.selectedRoles || [])
+                        .map((id) => mobaLanes.find((l) => l.id === id)?.shortName || id)
+                        .join(' & ')}
+                    </strong>{' '}
+                    (Bấm lại để bỏ chọn).
+                  </span>
                 </span>
               ) : (addons.selectedRoles || []).length === 1 ? (
-                <span className="text-emerald-400 font-medium">
-                  ✓ Đã chọn: <strong>{mobaLanes.find((l) => l.id === addons.selectedRoles?.[0])?.name || addons.selectedRoles?.[0]}</strong> (Có thể chọn thêm vị trí thứ 2).
+                <span className="text-emerald-400 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>
+                    Đã chọn:{' '}
+                    <strong>
+                      {mobaLanes.find((l) => l.id === addons.selectedRoles?.[0])?.name ||
+                        addons.selectedRoles?.[0]}
+                    </strong>{' '}
+                    (Có thể chọn thêm {isValorant ? 'vai trò' : 'vị trí'} thứ 2).
+                  </span>
                 </span>
               ) : (
-                <span className="text-zinc-400">
-                  👉 Vui lòng chọn 1-2 vị trí ưu tiên.
+                <span className="text-zinc-400 flex items-center gap-1.5">
+                  <ArrowRight size={13} className="text-cyan-400 shrink-0" />
+                  <span>
+                    Vui lòng chọn 1–2 {isValorant ? 'vai trò Đặc vụ' : 'vị trí'} ưu tiên.
+                  </span>
+                </span>
+              )}
+
+              {isValorant && (addons.selectedRoles || []).length > 0 && (
+                <span className="text-[10.5px] text-cyan-400/90 font-medium">
+                  Tự động đồng bộ bộ lọc khi mở Tùy chọn Đặc vụ
                 </span>
               )}
             </div>
