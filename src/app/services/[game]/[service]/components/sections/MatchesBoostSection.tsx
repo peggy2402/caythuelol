@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gamepad2, Shield, Swords, Users, ChevronDown } from 'lucide-react';
+import { Gamepad2, Shield, Swords, Users, ChevronDown, Trophy, CheckCircle2 } from 'lucide-react';
 import ServerFlag from '@/components/ServerFlag';
 import { LolServer } from '../../constants/bookingConfig';
 
@@ -39,12 +39,18 @@ export function MatchesBoostSection({
             <Gamepad2 className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-white text-base flex items-center gap-2">
-              <span>Số Lượng Trận Thắng Cần Cày</span>
-              <span className="text-red-500">*</span>
-            </h3>
-            <p className="text-xs text-zinc-400">
-              Kéo thanh trượt hoặc chọn nhanh số trận thắng bạn muốn cày (1 đến 10 trận thắng)
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-extrabold text-white text-base flex items-center gap-1.5">
+                <span>Cày Rank — Số Lượng Trận Thắng</span>
+                <span className="text-red-500">*</span>
+              </h3>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-[10px] font-bold text-blue-300">
+                <Trophy size={10} className="shrink-0" />
+                <span>{isValorant ? 'Competitive (Đấu Rank)' : isAov ? 'Đấu Hạng' : 'Xếp Hạng'}</span>
+              </span>
+            </div>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Dịch vụ <strong className="text-zinc-200">Cày Rank theo số trận thắng</strong> — kéo thanh trượt hoặc chọn nhanh 1 đến 10 trận thắng.
             </p>
           </div>
         </div>
@@ -119,93 +125,97 @@ export function MatchesBoostSection({
           <span>Cam kết hoàn thành đủ số trận Thắng — An tâm tuyệt đối</span>
         </div>
         <p className="text-zinc-200">
-          • Booster cam kết cày đủ đúng <strong className="text-white">{matchCount} trận Thắng</strong> bạn đã đặt — chỉ những trận{' '}
-          <strong className="text-emerald-300">Thắng</strong> mới được tính vào tiến độ hoàn thành đơn hàng.
+          • Áp dụng trong <strong className="text-cyan-300">{isValorant ? 'chế độ Đấu Xếp Hạng (Competitive / Cày Rank)' : 'chế độ Đấu Xếp Hạng (Cày Rank)'}</strong>: Booster cam kết cày đủ đúng{' '}
+          <strong className="text-white">{matchCount} trận Thắng</strong> bạn đã đặt — chỉ những trận{' '}
+          <strong className="text-emerald-300">Thắng</strong> mới được tính vào tiến độ hoàn thành.
         </p>
         <p className="text-zinc-300">
           • Trường hợp phát sinh trận thua, Booster sẽ <strong className="text-white">chủ động đánh bù miễn phí</strong> cho đến khi đủ đúng {matchCount} trận Thắng, hoàn toàn{' '}
           <strong className="text-emerald-300">không phát sinh thêm chi phí</strong>.
         </p>
-        <p className="text-zinc-400 text-[11px] pt-1 border-t border-emerald-500/15">
-          ✓ Lịch sử từng trận đấu được cập nhật minh bạch theo thời gian thực và bảo chứng thanh toán Escrow 100% bởi LeoRank.
+        <p className="text-zinc-400 text-[11px] pt-1 border-t border-emerald-500/15 flex items-center gap-1.5">
+          <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+          <span>Lịch sử từng trận đấu được cập nhật minh bạch theo thời gian thực và bảo chứng thanh toán Escrow 100% bởi LeoRank.</span>
         </p>
       </div>
 
-      {/* Khối Chọn Hàng Đợi (Đơn/Đôi vs Linh Hoạt) */}
-      <div className="space-y-2.5">
-        <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
-          <Swords size={14} className="text-blue-400" />
-          <span>Chọn Loại Xếp Hạng</span>
-          <span className="text-red-500">*</span>
-        </label>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => setQueueType('SOLO_DUO')}
-            className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 cursor-pointer ${
-              queueType === 'SOLO_DUO'
-                ? 'bg-gradient-to-r from-blue-950/40 via-blue-900/20 to-zinc-950 border-blue-500 ring-1 ring-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.15)]'
-                : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white'
-            }`}
-          >
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                queueType === 'SOLO_DUO'
-                  ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                  : 'bg-zinc-900 text-zinc-500 border border-white/5'
-              }`}
-            >
-              <Swords size={20} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between">
-                <h4 className={`text-sm font-extrabold ${queueType === 'SOLO_DUO' ? 'text-white' : 'text-zinc-300'}`}>
-                  Đơn / Đôi
-                </h4>
-                {queueType === 'SOLO_DUO' && (
-                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                )}
-              </div>
-              <p className="text-xs text-zinc-400 mt-0.5">Xếp hạng Solo / Duo 5v5</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setQueueType('FLEX')}
-            className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 cursor-pointer ${
-              queueType === 'FLEX'
-                ? 'bg-gradient-to-r from-blue-950/40 via-blue-900/20 to-zinc-950 border-blue-500 ring-1 ring-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.15)]'
-                : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white'
-            }`}
-          >
-            <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                queueType === 'FLEX'
-                  ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                  : 'bg-zinc-900 text-zinc-500 border border-white/5'
-              }`}
-            >
-              <Users size={20} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between">
-                <h4 className={`text-sm font-extrabold ${queueType === 'FLEX' ? 'text-white' : 'text-zinc-300'}`}>
-                  Linh Hoạt (Flex)
-                </h4>
-                {queueType === 'FLEX' && (
-                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                )}
-              </div>
-              <p className="text-xs text-zinc-400 mt-0.5">Xếp hạng Linh Hoạt 5v5</p>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Chọn Server cho LOL */}
+      {/* Khối Chọn Hàng Đợi (Chỉ hiển thị cho LMHT; Valorant & AoV mặc định Đấu Xếp Hạng / Competitive) */}
       {!isValorant && !isAov && (
+        <div className="space-y-2.5">
+          <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
+            <Swords size={14} className="text-blue-400" />
+            <span>Chọn Loại Xếp Hạng</span>
+            <span className="text-red-500">*</span>
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setQueueType('SOLO_DUO')}
+              className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 cursor-pointer ${
+                queueType === 'SOLO_DUO'
+                  ? 'bg-gradient-to-r from-blue-950/40 via-blue-900/20 to-zinc-950 border-blue-500 ring-1 ring-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.15)]'
+                  : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                  queueType === 'SOLO_DUO'
+                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                    : 'bg-zinc-900 text-zinc-500 border border-white/5'
+                }`}
+              >
+                <Swords size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <h4 className={`text-sm font-extrabold ${queueType === 'SOLO_DUO' ? 'text-white' : 'text-zinc-300'}`}>
+                    Đơn / Đôi
+                  </h4>
+                  {queueType === 'SOLO_DUO' && (
+                    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                  )}
+                </div>
+                <p className="text-xs text-zinc-400 mt-0.5">Xếp hạng Solo / Duo 5v5</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setQueueType('FLEX')}
+              className={`p-4 rounded-2xl border text-left transition-all flex items-center gap-3.5 cursor-pointer ${
+                queueType === 'FLEX'
+                  ? 'bg-gradient-to-r from-blue-950/40 via-blue-900/20 to-zinc-950 border-blue-500 ring-1 ring-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.15)]'
+                  : 'bg-zinc-950/70 border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                  queueType === 'FLEX'
+                    ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                    : 'bg-zinc-900 text-zinc-500 border border-white/5'
+                }`}
+              >
+                <Users size={20} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <h4 className={`text-sm font-extrabold ${queueType === 'FLEX' ? 'text-white' : 'text-zinc-300'}`}>
+                    Linh Hoạt (Flex)
+                  </h4>
+                  {queueType === 'FLEX' && (
+                    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                  )}
+                </div>
+                <p className="text-xs text-zinc-400 mt-0.5">Xếp hạng Linh Hoạt 5v5</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Chọn Server (Hỗ trợ cả LMHT & Valorant) */}
+      {!isAov && (
         <div className="space-y-2">
           <label className="text-xs font-bold text-zinc-300 flex items-center justify-between">
             <span>
@@ -215,7 +225,7 @@ export function MatchesBoostSection({
               className="text-[11px] text-blue-400 cursor-pointer font-semibold"
               onClick={() => setIsServerModalOpen(true)}
             >
-              16 máy chủ
+              {isValorant ? 'Đổi khu vực' : '16 máy chủ'}
             </span>
           </label>
           <button

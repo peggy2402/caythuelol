@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ServerFlag from '@/components/ServerFlag';
-import { GameDefinition } from '@/lib/games';
+import { GameDefinition, getPlacementTiers } from '@/lib/games';
 import { AddonSelections } from '@/lib/rank-calculator';
 import { getLaneMeta } from '@/lib/lanes';
 import { getAovHighRankByStars } from '@/lib/aov';
@@ -213,7 +213,7 @@ export function OrderSummarySidebar({
                   <span>Dịch vụ:</span>
                   <span className="font-bold text-white flex items-center gap-1.5">
                     <Gamepad2 size={13} className="text-emerald-400" />
-                    <span>Cày Theo Số Trận Thắng</span>
+                    <span>Cày Rank · Theo Số Trận Thắng</span>
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
@@ -223,9 +223,15 @@ export function OrderSummarySidebar({
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Hàng chờ:</span>
+                  <span>{isValorant || isAov ? 'Chế độ:' : 'Hàng chờ:'}</span>
                   <span className="font-semibold text-zinc-200">
-                    {queueType === 'FLEX' ? 'Linh Hoạt (Flex)' : 'Đơn / Đôi'}
+                    {isValorant
+                      ? 'Đấu Xếp Hạng (Competitive)'
+                      : isAov
+                        ? 'Đấu Hạng (Rank)'
+                        : queueType === 'FLEX'
+                          ? 'Linh Hoạt (Flex)'
+                          : 'Đơn / Đôi'}
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
@@ -234,7 +240,7 @@ export function OrderSummarySidebar({
                     {unitPrice.toLocaleString('vi-VN')} đ / trận thắng
                   </span>
                 </div>
-                {!isValorant && !isAov && (
+                {!isAov && (
                   <div className="flex justify-between text-zinc-400">
                     <span>Máy chủ (Server):</span>
                     <span className="text-zinc-200 flex items-center gap-1.5">
@@ -256,13 +262,17 @@ export function OrderSummarySidebar({
                   <span>Dịch vụ:</span>
                   <span className="font-bold text-white flex items-center gap-1.5">
                     <Medal size={13} className="text-amber-400" />
-                    <span>Phân Hạng Đầu Mùa</span>
+                    <span>{isValorant ? 'Phân Hạng Valorant' : 'Phân Hạng Đầu Mùa'}</span>
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
                   <span>Rank mùa trước:</span>
                   <span className="font-bold text-amber-400">
-                    {TIER_CONFIG[previousSeasonRank]?.name || previousSeasonRank}
+                    {getPlacementTiers(isValorant ? 'VALORANT' : 'LOL').find(
+                      (t) => t.id === previousSeasonRank
+                    )?.name ||
+                      TIER_CONFIG[previousSeasonRank]?.name ||
+                      previousSeasonRank}
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
@@ -272,9 +282,13 @@ export function OrderSummarySidebar({
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Hàng chờ:</span>
+                  <span>{isValorant ? 'Chế độ:' : 'Hàng chờ:'}</span>
                   <span className="font-semibold text-zinc-200">
-                    {queueType === 'FLEX' ? 'Linh Hoạt (Flex)' : 'Đơn / Đôi'}
+                    {isValorant
+                      ? 'Competitive (Đấu Rank)'
+                      : queueType === 'FLEX'
+                        ? 'Linh Hoạt (Flex)'
+                        : 'Đơn / Đôi'}
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
@@ -283,7 +297,7 @@ export function OrderSummarySidebar({
                     {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận
                   </span>
                 </div>
-                {!isValorant && !isAov && (
+                {!isAov && (
                   <div className="flex justify-between text-zinc-400">
                     <span>Máy chủ (Server):</span>
                     <span className="text-zinc-200 flex items-center gap-1.5">
