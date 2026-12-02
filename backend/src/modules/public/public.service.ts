@@ -1316,7 +1316,7 @@ export class PublicService {
   private extractLatestValorantSeasonStats(
     bySeason: Record<string, any> | undefined,
     recentMatchDetails: Array<{ result?: string }>,
-  ): { wins: number; losses: number; totalGames: number; seasonKey: string | null } {
+  ): { wins: number; losses: number; totalGames: number; seasonKey: string | null; lastSeasonRank: string | null } {
     if (bySeason && typeof bySeason === 'object') {
       const entries = Object.entries(bySeason)
         .map(([key, val], idx) => ({ key, val, idx }))
@@ -1345,8 +1345,12 @@ export class PublicService {
         const wins = Math.max(0, Number(latest.val.wins ?? 0));
         const totalGames = Math.max(wins, Number(latest.val.number_of_games ?? wins));
         const losses = Math.max(0, totalGames - wins);
+        const lastSeasonRank =
+          typeof latest.val.final_rank_patched === 'string' && latest.val.final_rank_patched.trim()
+            ? latest.val.final_rank_patched.trim()
+            : null;
 
-        return { wins, losses, totalGames, seasonKey: latest.key };
+        return { wins, losses, totalGames, seasonKey: latest.key, lastSeasonRank };
       }
     }
 
@@ -1354,10 +1358,10 @@ export class PublicService {
     if (Array.isArray(recentMatchDetails) && recentMatchDetails.length > 0) {
       const wins = recentMatchDetails.filter((m) => m.result === 'WIN').length;
       const losses = recentMatchDetails.filter((m) => m.result === 'LOSS').length;
-      return { wins, losses, totalGames: wins + losses, seasonKey: null };
+      return { wins, losses, totalGames: wins + losses, seasonKey: null, lastSeasonRank: null };
     }
 
-    return { wins: 0, losses: 0, totalGames: 0, seasonKey: null };
+    return { wins: 0, losses: 0, totalGames: 0, seasonKey: null, lastSeasonRank: null };
   }
 
   // Tra cứu thông tin Rank và Match History Valorant (qua HenrikDev)
@@ -1494,6 +1498,7 @@ export class PublicService {
         elo,
         tierImage: mmrData?.current_data?.images?.large || null,
         seasonKey: seasonStats.seasonKey,
+        lastSeasonRank: seasonStats.lastSeasonRank,
         leaderboardTop1RR: leaderboardTop.maxRR,
         leaderboardSource: leaderboardTop.source,
         gainAnalysis,

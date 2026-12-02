@@ -40,6 +40,7 @@ interface RiotAccountCheckerSectionProps {
     queueName: string;
     isMock?: boolean;
     allLeagues?: any[];
+    lastSeasonRank?: string | null;
   } | null;
   game: GameDefinition;
   server: string;
@@ -182,18 +183,25 @@ export function RiotAccountCheckerSection({
       : `${acc.tierVi}${acc.rank ? ' ' + acc.rank : ''}`;
   };
 
+  const isUnranked = Boolean(
+    checkedAccount &&
+      ['UNRATED', 'UNRANKED', ''].includes(String(checkedAccount.tier || '').toUpperCase().trim())
+  );
+
   const isAccountEligible = checkedAccount
-    ? isPointBoost
-      ? isLol
-        ? ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
-        : isValorant
-          ? ['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier)
-          : true
-      : isLol
-        ? !['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
-        : isValorant
-          ? checkedAccount.tier !== 'RADIANT'
-          : true
+    ? isUnranked
+      ? false
+      : isPointBoost
+        ? isLol
+          ? ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
+          : isValorant
+            ? ['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier)
+            : true
+        : isLol
+          ? !['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier)
+          : isValorant
+            ? checkedAccount.tier !== 'RADIANT'
+            : true
     : true;
 
   return (
@@ -420,19 +428,90 @@ export function RiotAccountCheckerSection({
                 <div className="text-[11px] text-amber-400 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 shadow-sm">
                   <AlertTriangle size={14} className="shrink-0" />
                   <span>
-                    {isPointBoost
+                    {isUnranked
                       ? isValorant
-                        ? 'Yêu cầu bậc Immortal 1 trở lên'
-                        : 'Chưa đủ điều kiện Cày Điểm LP'
-                      : 'Vượt quá mức Rank tối đa'}
+                        ? 'Tài khoản chưa có Rank (Unrated)'
+                        : 'Chưa có Rank mùa này (Unranked)'
+                      : isPointBoost
+                        ? isValorant
+                          ? 'Yêu cầu bậc Immortal 1 trở lên'
+                          : 'Chưa đủ điều kiện Cày Điểm LP'
+                        : 'Vượt quá mức Rank tối đa'}
                   </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* BANNER ĐIỀU HƯỚNG UX VALORANT 1: Khách chọn Cày Điểm RR nhưng Rank < Immortal 1 */}
-          {isPointBoost && isValorant && !['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier) && (
+          {/* BANNER ĐIỀU HƯỚNG UX UNRATED / UNRANKED (Áp dụng cho cả Valorant & LMHT) */}
+          {isUnranked && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1.5">
+                  <div className="font-bold text-amber-300 text-sm">
+                    Tài khoản {checkedAccount.riotId} hiện chưa có bậc Rank ({isValorant ? 'Unrated' : 'Chưa xếp hạng'})
+                    {checkedAccount.lastSeasonRank ? ` · Mùa trước: ${checkedAccount.lastSeasonRank}` : ''}
+                  </div>
+                  <p className="text-zinc-300 text-[11px] leading-relaxed">
+                    Gói <strong className="text-white">{isPointBoost ? `Cày Điểm ${unitLabel}` : 'Cày Cấp Bậc Rank'}</strong> yêu cầu tài khoản đã hoàn tất phân hạng và có bậc Rank hiện tại rõ ràng. Có 2 khả năng xảy ra:
+                  </p>
+                  <ul className="text-zinc-300 text-[11px] leading-relaxed space-y-1 list-disc pl-4">
+                    <li>
+                      Tài khoản <strong className="text-amber-300">chưa đánh đủ 5 trận Phân Hạng</strong> trong mùa mới → vui lòng chuyển sang gói <strong className="text-cyan-400">Phân Hạng (5 Trận)</strong> trước.
+                    </li>
+                    <li>
+                      Nếu bạn chắc chắn nick đã có Rank, hãy kiểm tra lại <strong className="text-white">đúng tựa game</strong> ({isValorant ? 'Valorant' : 'LMHT'}) và <strong className="text-white">đúng cụm máy chủ</strong> (hiện đang chọn: <span className="font-mono text-cyan-300">{server || 'VN'}</span>).
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-500/20">
+                <Link
+                  href={`/services/${gameIdLower}/placements?ingame=${encodeURIComponent(checkedAccount.riotId)}${
+                    checkedAccount.lastSeasonRank
+                      ? `&prevRank=${encodeURIComponent(checkedAccount.lastSeasonRank.split(/\s+/)[0].toUpperCase())}`
+                      : ''
+                  }`}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-zinc-950 font-black text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                >
+                  <Zap size={14} />
+                  <span>Chuyển sang gói Phân Hạng (5 Trận)</span>
+                  <ArrowRight size={13} />
+                </Link>
+
+                {isValorant && (
+                  <Link
+                    href={`/services/valorant/leveling?ingame=${encodeURIComponent(checkedAccount.riotId)}`}
+                    className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs inline-flex items-center gap-1.5 border border-white/10 active:scale-95 transition-all"
+                  >
+                    <span>Cày Level 20 Mở Khóa Rank</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                )}
+
+                {isLol &&
+                  checkedAccount.allLeagues?.some(
+                    (l: any) =>
+                      !['UNRANKED', 'UNRATED', ''].includes(String(l.tier || '').toUpperCase()) &&
+                      l.queueType !== (queueType === 'FLEX' ? 'RANKED_FLEX_SR' : 'RANKED_SOLO_5x5')
+                  ) && (
+                    <button
+                      type="button"
+                      onClick={() => setQueueType(queueType === 'FLEX' ? 'SOLO_DUO' : 'FLEX')}
+                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs inline-flex items-center gap-1.5 border border-white/10 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Swords size={13} className="text-cyan-400" />
+                      <span>Chuyển sang {queueType === 'FLEX' ? 'Đơn / Đôi' : 'Linh Hoạt'} (Đã có Rank)</span>
+                    </button>
+                  )}
+              </div>
+            </div>
+          )}
+
+          {/* BANNER ĐIỀU HƯỚNG UX VALORANT 1: Khách chọn Cày Điểm RR nhưng Rank < Immortal 1 (đã có Rank) */}
+          {!isUnranked && isPointBoost && isValorant && !['IMMORTAL', 'RADIANT'].includes(checkedAccount.tier) && (
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
@@ -491,8 +570,8 @@ export function RiotAccountCheckerSection({
             </div>
           )}
 
-          {/* BANNER ĐIỀU HƯỚNG UX 1: Khách chọn Cày Điểm LP nhưng Rank ở chế độ này < Cao Thủ */}
-          {isPointBoost && (game.id || '').toLowerCase() === 'lol' && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier) && (
+          {/* BANNER ĐIỀU HƯỚNG UX 1: Khách chọn Cày Điểm LP nhưng Rank ở chế độ này < Cao Thủ (đã có Rank) */}
+          {!isUnranked && isPointBoost && (game.id || '').toLowerCase() === 'lol' && !['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier) && (
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
