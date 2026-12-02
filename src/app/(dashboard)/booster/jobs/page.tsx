@@ -22,7 +22,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -55,6 +54,15 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { getBoosterOrderValue } from '@/lib/orderPricing';
+
+const ADDON_NUMBER_BADGE_STYLES = [
+  'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-500/35 ring-1 ring-blue-400/40',
+  'bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm shadow-emerald-500/35 ring-1 ring-emerald-400/40',
+  'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-orange-500/35 ring-1 ring-amber-300/40',
+  'bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-500/35 ring-1 ring-violet-400/40',
+  'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-sm shadow-rose-500/35 ring-1 ring-rose-400/40',
+  'bg-gradient-to-br from-cyan-500 to-teal-500 text-white shadow-sm shadow-cyan-500/35 ring-1 ring-cyan-300/40',
+];
 
 const REJECTION_REASONS = [
   'Lịch cày / thi đấu cá nhân bị trùng lặp',
@@ -1010,14 +1018,16 @@ export default function JobMarketPage() {
                       </span>
                     </div>
 
-                    <ul className="divide-y divide-white/5">
-                      {addonItems.map((item) => (
+                    <ol className="divide-y divide-white/5">
+                      {addonItems.map((item, idx) => (
                         <li key={item.key} className="px-3.5 py-2.5 flex items-start gap-2.5">
                           <span
                             aria-hidden="true"
-                            className="mt-0.5 w-4 h-4 rounded-[5px] bg-emerald-500/20 border border-emerald-400/50 text-emerald-400 flex items-center justify-center shrink-0"
+                            className={`mt-0.5 w-5 h-5 rounded-md font-extrabold text-[11px] leading-none flex items-center justify-center shrink-0 tabular-nums ${
+                              ADDON_NUMBER_BADGE_STYLES[idx % ADDON_NUMBER_BADGE_STYLES.length]
+                            }`}
                           >
-                            <Check className="w-3 h-3 stroke-[3]" />
+                            {idx + 1}
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
@@ -1034,7 +1044,7 @@ export default function JobMarketPage() {
                           </div>
                         </li>
                       ))}
-                    </ul>
+                    </ol>
                   </div>
                 )}
               </div>
