@@ -10,6 +10,8 @@ import {
   Zap,
   ArrowRight,
   Swords,
+  RefreshCw,
+  X,
 } from 'lucide-react';
 import { getRankImage } from '@/lib/rank-calculator';
 import { GameDefinition } from '@/lib/games';
@@ -43,7 +45,7 @@ interface RiotAccountCheckerSectionProps {
   server: string;
   queueType: string;
   setQueueType: (val: string) => void;
-  handleCheckAccountRank: (e: React.FormEvent, silent?: boolean) => void;
+  handleCheckAccountRank: (targetOrEvent?: string | React.FormEvent, silent?: boolean) => void;
 }
 
 export function RiotAccountCheckerSection({
@@ -234,7 +236,7 @@ export function RiotAccountCheckerSection({
         )}
       </div>
 
-      {/* Input & Button Tra cứu (Tự động nhận diện khi gõ) */}
+      {/* Ô nhập Tra cứu tự động (Full-width, không trùng lặp nút loading) */}
       <form
         onSubmit={(e) => {
           if (accountCheckInput.trim()) {
@@ -260,9 +262,9 @@ export function RiotAccountCheckerSection({
           setIsDropdownOpen(false);
           handleCheckAccountRank(e, false);
         }}
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 relative z-30"
+        className="relative z-30"
       >
-        <div ref={inputWrapperRef} className="relative flex-1">
+        <div ref={inputWrapperRef} className="relative w-full">
           <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none">
             <Search size={16} />
           </div>
@@ -278,22 +280,52 @@ export function RiotAccountCheckerSection({
             onKeyDown={(e) => {
               if (e.key === 'Escape') setIsDropdownOpen(false);
             }}
-            placeholder="Nhập Ingame # Tagline (Ví dụ: Mary Tái Lâm #2003)"
-            className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-28 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
+            placeholder={
+              isValorant
+                ? 'Dán hoặc nhập Riot ID # Tagline (VD: Imada#0305) — tự động kiểm tra'
+                : 'Dán hoặc nhập Ingame # Tagline (VD: Mary Tái Lâm #2003) — tự động kiểm tra'
+            }
+            className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-36 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
           />
-          {/* Trạng thái Inline bên trong ô nhập */}
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none select-none">
+
+          {/* Trạng thái & thao tác gọn gàng ngay bên trong ô nhập */}
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
             {isCheckingAccount ? (
-              <div className="flex items-center gap-1 text-cyan-400 text-xs font-semibold animate-pulse">
-                <Loader2 size={14} className="animate-spin shrink-0" />
-                <span className="hidden sm:inline text-[11px]">Đang tìm...</span>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 text-[11px] font-semibold select-none">
+                <Loader2 size={13} className="animate-spin shrink-0" />
+                <span>Đang đồng bộ...</span>
               </div>
             ) : checkedAccount && accountCheckInput.trim().toLowerCase() === checkedAccount.riotId.toLowerCase() ? (
-              <div className="flex items-center gap-1 text-emerald-400 text-xs font-semibold">
-                <CheckCircle2 size={15} className="shrink-0" />
-                <span className="hidden sm:inline text-[11px]">Hợp lệ</span>
-              </div>
+              <>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold select-none">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span className="hidden sm:inline">Hợp lệ</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCheckAccountRank(accountCheckInput.trim(), false)}
+                  title="Làm mới dữ liệu từ Riot Games"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-cyan-400 hover:bg-zinc-800/80 transition-colors cursor-pointer"
+                >
+                  <RefreshCw size={13} />
+                </button>
+              </>
             ) : null}
+
+            {!isCheckingAccount && accountCheckInput.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountCheckInput('');
+                  setAccountCheckError('');
+                  setIsDropdownOpen(true);
+                }}
+                title="Xóa để nhập tài khoản khác"
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-800/80 transition-colors cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
 
           {/* Dropdown Lịch Sử Tìm Kiếm Kiểu OP.GG */}
@@ -308,23 +340,6 @@ export function RiotAccountCheckerSection({
             onClearAll={handleClearAll}
           />
         </div>
-        <button
-          type="submit"
-          disabled={isCheckingAccount || !accountCheckInput.trim()}
-          className="h-11 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold text-xs shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shrink-0"
-        >
-          {isCheckingAccount ? (
-            <>
-              <Loader2 size={15} className="animate-spin" />
-              <span>Đang kiểm tra...</span>
-            </>
-          ) : (
-            <>
-              <Search size={15} />
-              <span>Kiểm tra</span>
-            </>
-          )}
-        </button>
       </form>
 
       {/* Thông báo lỗi validation nếu không có checkedAccount */}
