@@ -47,7 +47,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
-import { getGameById, GAMES_CATALOG, getServiceMeta, LOL_PROMOTION_SERIES, PromotionTierItem, LOL_PLACEMENT_TIERS, PlacementTierItem } from '@/lib/games';
+import { getGameById, GAMES_CATALOG, getServiceMeta, LOL_PROMOTION_SERIES, PromotionTierItem, LOL_PLACEMENT_TIERS, getPlacementTiers, PlacementTierItem } from '@/lib/games';
 import {
   LOL_RANK_STEPS,
   VALORANT_RANK_STEPS,
@@ -281,6 +281,8 @@ function ServiceBookingContent() {
     allLeagues?: any[];
     gainAnalysis?: GainAnalysisInfo | null;
     lastSeasonRank?: string | null;
+    accountLevel?: number | null;
+    minRankedLevel?: number;
   } | null>(null);
 
   // Fallback ước lượng Gain/MMR nếu API chưa trả về gainAnalysis (đảm bảo tương thích ngược)
@@ -1101,7 +1103,8 @@ function ServiceBookingContent() {
       }
 
       // 2. Nếu Booster có đơn giá cơ bản và áp hệ số
-      const tierDef = LOL_PLACEMENT_TIERS.find((t) => t.id === tierKey);
+      const activePlacementTiers = getPlacementTiers(game.id);
+      const tierDef = activePlacementTiers.find((t) => t.id === tierKey) || LOL_PLACEMENT_TIERS.find((t) => t.id === tierKey);
       const mult = tierDef?.multiplier ?? PLACEMENT_TIER_MULTIPLIERS[tierKey] ?? 1.0;
       if (assignedBooster && typeof matchingBoosterService?.price === 'number' && matchingBoosterService.price > 0) {
         return Math.round(matchingBoosterService.price * mult);
@@ -1110,7 +1113,7 @@ function ServiceBookingContent() {
       // 3. Mặc định theo hệ thống
       return tierDef?.defaultPrice ?? Math.round((serviceDef.defaultPrice || 30000) * mult);
     },
-    [assignedBooster, matchingBoosterService, boosterStepOverrides, serviceDef.defaultPrice]
+    [assignedBooster, matchingBoosterService, boosterStepOverrides, serviceDef.defaultPrice, game.id]
   );
 
   // Đơn giá thực tế theo mức Rank mùa trước đã chọn
@@ -1398,17 +1401,24 @@ function ServiceBookingContent() {
     return resolveRiotRankStep(checkedAccount.tier, checkedAccount.rank);
   }, [isRiotGame, checkedAccount, activeRankSteps, isValorant]);
 
-  // Kiểm tra tài khoản đã check có đang là Unrated / Unranked (chưa có Rank mùa này) không
+  // Kiểm tra tài khoản đã check có đang là Unrated / Unranked hoặc chưa đủ Level mở khóa Xếp Hạng không
   const isCheckedAccountUnranked = Boolean(
     checkedAccount &&
       ['UNRATED', 'UNRANKED', ''].includes(String(checkedAccount.tier || '').toUpperCase().trim())
   );
+  const minRequiredRankedLevel = checkedAccount?.minRankedLevel || (isValorant ? 20 : 30);
+  const isCheckedAccountUnderLevel = Boolean(
+    checkedAccount &&
+      typeof checkedAccount.accountLevel === 'number' &&
+      Number.isFinite(checkedAccount.accountLevel) &&
+      checkedAccount.accountLevel < minRequiredRankedLevel
+  );
 
-  // Khóa chỉnh sửa thủ công Rank hiện tại sau khi đã kiểm tra & cập nhật từ Riot (kể cả khi Unrated)
+  // Khóa chỉnh sửa thủ công Rank hiện tại sau khi đã kiểm tra & cập nhật từ Riot (kể cả khi Unrated / chưa đủ Level)
   const isCurrentRankLocked = Boolean(
     isRiotGame &&
       (isRankBoost || serviceSlug === 'rank-boost') &&
-      (syncedRiotRankStep || isCheckedAccountUnranked)
+      (syncedRiotRankStep || isCheckedAccountUnranked || isCheckedAccountUnderLevel)
   );
 
   // Xử lý mở Modal chọn Rank
@@ -1513,6 +1523,9 @@ function ServiceBookingContent() {
       fullName: string;
       queueName: string;
       overrideMaxRR?: number;
+      accountLevel?: number | null;
+      minRankedLevel?: number;
+      lastSeasonRank?: string | null;
     },
     isSilent = false
   ) => {
@@ -1525,7 +1538,45 @@ function ServiceBookingContent() {
       fullName,
       queueName,
       overrideMaxRR,
+      accountLevel,
+      minRankedLevel,
+      lastSeasonRank,
     } = accountInfo;
+
+    const reqLevel = minRankedLevel || (isValorant ? 20 : 30);
+    if (typeof accountLevel === 'number' && Number.isFinite(accountLevel) && accountLevel < reqLevel) {
+      const errMsg = `Tài khoản ${fullName} hiện mới đạt Level ${accountLevel} (chưa mở khóa Xếp Hạng, yêu cầu Level ${reqLevel}). Vui lòng sử dụng gói Cày Cấp ${reqLevel} trước!`;
+      setAccountCheckError(errMsg);
+      if (!isSilent) {
+        toast.warning(`Tài khoản đang ở Level ${accountLevel}/${reqLevel} — chưa mở khóa Đấu Xếp Hạng!`);
+      }
+      return;
+    }
+
+    // 0. DỊCH VỤ PHÂN HẠNG (PLACEMENTS): Yêu cầu đủ Level & đang Unrated/Unranked
+    if (isPlacements) {
+      const isAccUnranked = ['UNRATED', 'UNRANKED', ''].includes(rawTier);
+      if (isAccUnranked) {
+        setAccountCheckError('');
+        const activePlacementTiers = getPlacementTiers(game.id);
+        const lastTierKey = lastSeasonRank ? lastSeasonRank.split(/\s+/)[0].toUpperCase() : '';
+        if (lastTierKey && activePlacementTiers.some((t) => t.id === lastTierKey)) {
+          setPreviousSeasonRank(lastTierKey);
+        } else {
+          setPreviousSeasonRank('UNRANKED');
+        }
+        if (!isSilent) {
+          toast.success(`Tài khoản ${fullName} đủ điều kiện đánh Phân Hạng (5 Trận)!`);
+        }
+      } else {
+        const errMsg = `Tài khoản ${fullName} đã có Rank mùa này (${cleanRankDisplay}). Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`;
+        setAccountCheckError(errMsg);
+        if (!isSilent) {
+          toast.warning(`Tài khoản đã phân hạng xong (${cleanRankDisplay}). Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`);
+        }
+      }
+      return;
+    }
 
     // 1. DỊCH VỤ RANK BOOST: Áp dụng cho Rank đã phân hạng & <= Cao Thủ (LMHT) hoặc < Radiant (Valorant)
     if (isRankBoost) {
@@ -1751,7 +1802,13 @@ function ServiceBookingContent() {
 
       const resolvedGainAnalysis = resolveLeagueGainAnalysis(matchedLeague, data.gainAnalysis);
 
-      // Lưu thông tin tài khoản Riot đã xác thực (kèm kết quả phân tích Elo / Gain)
+      const resolvedAccountLevel =
+        typeof data.accountLevel === 'number' && Number.isFinite(data.accountLevel)
+          ? data.accountLevel
+          : null;
+      const resolvedMinLevel = Number(data.minRankedLevel) || (isValorant ? 20 : 30);
+
+      // Lưu thông tin tài khoản Riot đã xác thực (kèm kết quả phân tích Elo / Gain & Level tài khoản)
       setCheckedAccount({
         gameName: data.gameName || fullName,
         tagLine: data.tagLine || '',
@@ -1767,6 +1824,8 @@ function ServiceBookingContent() {
         allLeagues: data.leagues || [],
         gainAnalysis: resolvedGainAnalysis,
         lastSeasonRank: data.lastSeasonRank || null,
+        accountLevel: resolvedAccountLevel,
+        minRankedLevel: resolvedMinLevel,
       });
 
       // Tự động áp dụng mức LP/RR Gain đã xác thực từ Riot API
@@ -1783,6 +1842,9 @@ function ServiceBookingContent() {
           fullName,
           queueName: currentQueueTitle,
           overrideMaxRR: effectiveMaxRR,
+          accountLevel: resolvedAccountLevel,
+          minRankedLevel: resolvedMinLevel,
+          lastSeasonRank: data.lastSeasonRank || null,
         },
         isSilent
       );
@@ -1862,7 +1924,7 @@ function ServiceBookingContent() {
 
   // Tự động kiểm tra thông tin tài khoản Riot khi người dùng gõ (Debounce 600ms) - Tiện lợi tối đa
   useEffect(() => {
-    if (!isRiotGame || !(isRankBoost || isPointBoost || serviceSlug === 'net-wins')) return;
+    if (!isRiotGame || !(isRankBoost || isPointBoost || isPlacements || serviceSlug === 'net-wins')) return;
 
     const trimmed = accountCheckInput.trim();
     // Điều kiện auto-check: có dấu # và có cả tên lẫn tag
@@ -1986,7 +2048,7 @@ function ServiceBookingContent() {
     }
 
     // BẮT BUỘC: Kiểm tra & xác thực thông tin tài khoản Riot trước khi đặt hàng
-    if (isRiotGame && (isRankBoost || isPointBoost || serviceSlug === 'net-wins')) {
+    if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || serviceSlug === 'net-wins')) {
       if (!checkedAccount) {
         toast.error('Vui lòng kiểm tra và xác thực thông tin tài khoản Riot (Ingame # Tagline) trước khi đặt hàng!');
         const checkEl = document.getElementById('riot-account-check-box');
@@ -1996,8 +2058,28 @@ function ServiceBookingContent() {
         return;
       }
 
+      // Chặn mọi gói Ranked (Cày Rank, Cày Điểm, Phân Hạng) nếu tài khoản chưa đạt Level 20 (Valorant) / Level 30 (LMHT)
+      if (isCheckedAccountUnderLevel) {
+        toast.error(
+          `Tài khoản ${checkedAccount.riotId} hiện đang ở Level ${checkedAccount.accountLevel} (yêu cầu tối thiểu Level ${minRequiredRankedLevel} để mở khóa Đấu Xếp Hạng). Vui lòng chuyển sang gói Cày Cấp ${minRequiredRankedLevel}!`
+        );
+        const checkEl = document.getElementById('riot-account-check-box');
+        if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      // Gói Phân Hạng: chỉ áp dụng khi tài khoản chưa có Rank mùa này
+      if (isPlacements && !isCheckedAccountUnranked) {
+        toast.error(
+          `Tài khoản ${checkedAccount.riotId} đã hoàn thành Phân Hạng mùa này (${checkedAccount.tierVi}${checkedAccount.rank ? ' ' + checkedAccount.rank : ''}). Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`
+        );
+        const checkEl = document.getElementById('riot-account-check-box');
+        if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
       // Chặn đặt đơn Cày Rank / Cày Điểm nếu tài khoản đang Unrated / Unranked (chưa đánh phân hạng mùa này)
-      if (isCheckedAccountUnranked) {
+      if (!isPlacements && isCheckedAccountUnranked) {
         toast.error(
           `Tài khoản ${checkedAccount.riotId} hiện chưa có Rank (${isValorant ? 'Unrated' : 'Unranked'}). Vui lòng chuyển sang gói Phân Hạng (5 Trận) hoặc kiểm tra lại đúng game / máy chủ!`
         );
@@ -2238,9 +2320,12 @@ function ServiceBookingContent() {
           : isPlacements
             ? {
               is_placements: true,
-              service_name: 'Phân Hạng Đầu Mùa',
+              service_name: isValorant ? 'Phân Hạng Valorant (5 Trận)' : 'Phân Hạng Đầu Mùa',
               previous_season_rank: previousSeasonRank,
-              previous_rank_label: TIER_CONFIG[previousSeasonRank]?.name || previousSeasonRank,
+              previous_rank_label:
+                getPlacementTiers(game.id).find((t) => t.id === previousSeasonRank)?.name ||
+                TIER_CONFIG[previousSeasonRank]?.name ||
+                previousSeasonRank,
               placement_matches: placementMatches,
               matches: placementMatches,
               steps_count: placementMatches,
@@ -2462,6 +2547,7 @@ function ServiceBookingContent() {
                 isRiotGame={isRiotGame}
                 isRankBoost={isRankBoost}
                 isPointBoost={isPointBoost}
+                isPlacements={isPlacements}
                 serviceSlug={serviceSlug}
                 accountCheckInput={accountCheckInput}
                 setAccountCheckInput={setAccountCheckInput}

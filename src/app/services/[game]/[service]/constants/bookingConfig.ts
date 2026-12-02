@@ -580,8 +580,9 @@ export const findRankStepIndex = (gameCode: string, tier: string, div?: string):
   return steps.findIndex((r) => r.id === targetId || (r.tier === tier && (!div || r.division === div)));
 };
 
-// Hệ số giá cho Phân Hạng Đầu Mùa theo mức Rank mùa trước (Sắt đến Cao Thủ)
+// Hệ số giá cho Phân Hạng Đầu Mùa theo mức Rank mùa trước (Hỗ trợ cả LMHT & Valorant + Acc mới Unranked)
 export const PLACEMENT_TIER_MULTIPLIERS: Record<string, number> = {
+  UNRANKED: 1.0,
   IRON: 1.0,
   BRONZE: 1.0,
   SILVER: 1.05,
@@ -589,11 +590,14 @@ export const PLACEMENT_TIER_MULTIPLIERS: Record<string, number> = {
   PLATINUM: 1.3,
   EMERALD: 1.5,
   DIAMOND: 1.8,
+  ASCENDANT: 2.2,
+  IMMORTAL: 2.8,
   MASTER: 2.2,
 };
 
-// Danh sách Rank mùa trước cho Phân Hạng Đầu Mùa (Chỉ hiển thị 8 Tier từ Sắt đến Cao Thủ, không có Bậc I-IV)
+// Danh sách Rank mùa trước cho Phân Hạng Đầu Mùa LMHT
 export const PLACEMENT_AVAILABLE_TIERS = [
+  'UNRANKED',
   'IRON',
   'BRONZE',
   'SILVER',
@@ -602,4 +606,17 @@ export const PLACEMENT_AVAILABLE_TIERS = [
   'EMERALD',
   'DIAMOND',
   'MASTER',
+] as const;
+
+// Danh sách Rank mùa trước cho Phân Hạng Valorant
+export const VALORANT_PLACEMENT_AVAILABLE_TIERS = [
+  'UNRANKED',
+  'IRON',
+  'BRONZE',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'DIAMOND',
+  'ASCENDANT',
+  'IMMORTAL',
 ] as const;

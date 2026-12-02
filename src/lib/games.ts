@@ -971,6 +971,13 @@ export interface PlacementTierItem {
 
 export const LOL_PLACEMENT_TIERS: PlacementTierItem[] = [
   {
+    id: 'UNRANKED',
+    name: 'Chưa có Rank (Acc mới)',
+    icon: '',
+    defaultPrice: 30000,
+    multiplier: 1.0,
+  },
+  {
     id: 'IRON',
     name: 'Sắt',
     icon: '/images/ranks/iron.png',
@@ -1027,6 +1034,78 @@ export const LOL_PLACEMENT_TIERS: PlacementTierItem[] = [
     multiplier: 2.2,
   },
 ];
+
+export const VALORANT_PLACEMENT_TIERS: PlacementTierItem[] = [
+  {
+    id: 'UNRANKED',
+    name: 'Unrated (Acc mới Lv.20)',
+    icon: '',
+    defaultPrice: 35000,
+    multiplier: 1.0,
+  },
+  {
+    id: 'IRON',
+    name: 'Iron',
+    icon: '/images/valorant/Iron_1_Rank.png',
+    defaultPrice: 35000,
+    multiplier: 1.0,
+  },
+  {
+    id: 'BRONZE',
+    name: 'Bronze',
+    icon: '/images/valorant/Bronze_1_Rank.png',
+    defaultPrice: 35000,
+    multiplier: 1.0,
+  },
+  {
+    id: 'SILVER',
+    name: 'Silver',
+    icon: '/images/valorant/Silver_1_Rank.png',
+    defaultPrice: 40000,
+    multiplier: 1.1,
+  },
+  {
+    id: 'GOLD',
+    name: 'Gold',
+    icon: '/images/valorant/Gold_1_Rank.png',
+    defaultPrice: 45000,
+    multiplier: 1.25,
+  },
+  {
+    id: 'PLATINUM',
+    name: 'Platinum',
+    icon: '/images/valorant/Platinum_1_Rank.png',
+    defaultPrice: 55000,
+    multiplier: 1.45,
+  },
+  {
+    id: 'DIAMOND',
+    name: 'Diamond',
+    icon: '/images/valorant/Diamond_1_Rank.png',
+    defaultPrice: 70000,
+    multiplier: 1.8,
+  },
+  {
+    id: 'ASCENDANT',
+    name: 'Ascendant',
+    icon: '/images/valorant/Ascendant_1_Rank.png',
+    defaultPrice: 90000,
+    multiplier: 2.2,
+  },
+  {
+    id: 'IMMORTAL',
+    name: 'Immortal',
+    icon: '/images/valorant/Immortal_1_Rank.png',
+    defaultPrice: 120000,
+    multiplier: 2.8,
+  },
+];
+
+export function getPlacementTiers(gameCode?: string): PlacementTierItem[] {
+  const code = (gameCode || 'LOL').toUpperCase();
+  if (code.includes('VAL')) return VALORANT_PLACEMENT_TIERS;
+  return LOL_PLACEMENT_TIERS;
+}
 
 export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
   LOL: [

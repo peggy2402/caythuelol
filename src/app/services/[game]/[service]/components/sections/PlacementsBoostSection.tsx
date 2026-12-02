@@ -1,10 +1,11 @@
 import React from 'react';
-import { Medal, Crown, Gamepad2, Swords, Users, ChevronDown, Check } from 'lucide-react';
+import { Medal, Crown, Gamepad2, Swords, Users, ChevronDown, Check, Shield } from 'lucide-react';
 import ServerFlag from '@/components/ServerFlag';
+import { getPlacementTiers } from '@/lib/games';
 import {
   LolServer,
-  PLACEMENT_AVAILABLE_TIERS,
   TIER_CONFIG,
+  VALORANT_TIER_CONFIG,
 } from '../../constants/bookingConfig';
 
 interface PlacementsBoostSectionProps {
@@ -40,6 +41,11 @@ export function PlacementsBoostSection({
 }: PlacementsBoostSectionProps) {
   if (!isPlacements) return null;
 
+  const placementTiers = getPlacementTiers(isValorant ? 'VALORANT' : 'LOL');
+  const activeTierMetaMap = isValorant ? VALORANT_TIER_CONFIG : TIER_CONFIG;
+  const selectedPlacementTier =
+    placementTiers.find((t) => t.id === previousSeasonRank) || placementTiers[0];
+
   return (
     <div className="p-5 sm:p-6 rounded-3xl bg-zinc-900/80 border border-white/10 shadow-2xl backdrop-blur-md space-y-6">
       {/* Header Cấu hình Phân Hạng Đầu Mùa */}
@@ -50,11 +56,11 @@ export function PlacementsBoostSection({
           </div>
           <div>
             <h3 className="font-extrabold text-white text-base flex items-center gap-2">
-              <span>Cấu Hình Phân Hạng Đầu Mùa</span>
+              <span>{isValorant ? 'Cấu Hình Phân Hạng Valorant' : 'Cấu Hình Phân Hạng Đầu Mùa'}</span>
               <span className="text-red-500">*</span>
             </h3>
             <p className="text-xs text-zinc-400">
-              Chọn mức Rank mùa trước và số trận phân hạng bạn muốn cày (1 đến 5 trận)
+              Chọn mức Rank mùa trước (hoặc Acc mới chưa từng có Rank) và số trận phân hạng cần cày (1 đến 5 trận)
             </p>
           </div>
         </div>
@@ -67,43 +73,50 @@ export function PlacementsBoostSection({
         </div>
       </div>
 
-      {/* 1. Chọn Rank Mùa Trước (Chỉ hiển thị 8 Tier từ Sắt đến Cao Thủ - KHÔNG CÓ BẬC I-IV) */}
+      {/* 1. Chọn Rank Mùa Trước (Hỗ trợ cả Acc mới Unrated/Unranked & đúng hệ thống Rank theo tựa game) */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
             <Crown size={14} className="text-amber-400" />
             <span>Mức Rank Mùa Trước Của Bạn</span>
             <span className="text-red-500">*</span>
           </label>
           <span className="text-[11px] text-zinc-400">
-            Chỉ hiển thị từ Sắt đến Cao Thủ
+            {isValorant ? 'Unrated (Acc mới Lv.20) đến Immortal' : 'Chưa có Rank (Acc mới Lv.30) đến Cao Thủ'}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {PLACEMENT_AVAILABLE_TIERS.map((tierKey) => {
-            const tierMeta = TIER_CONFIG[tierKey];
-            const isSelected = previousSeasonRank === tierKey;
-            const matchPriceForTier = getPlacementTierPrice(tierKey);
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {placementTiers.map((tier) => {
+            const tierMeta = activeTierMetaMap[tier.id];
+            const isSelected = previousSeasonRank === tier.id;
+            const matchPriceForTier = getPlacementTierPrice(tier.id);
+            const isUnrankedTier = tier.id === 'UNRANKED';
 
             return (
               <button
-                key={tierKey}
+                key={tier.id}
                 type="button"
-                onClick={() => setPreviousSeasonRank(tierKey)}
+                onClick={() => setPreviousSeasonRank(tier.id)}
                 className={`p-3 rounded-2xl border text-left transition-all cursor-pointer relative flex flex-col justify-between gap-2.5 group ${
                   isSelected
-                    ? `bg-gradient-to-br ${tierMeta.bgGradient} ${tierMeta.activeBorder} ${tierMeta.glowClass}`
+                    ? isUnrankedTier
+                      ? 'bg-gradient-to-br from-cyan-950/50 via-zinc-900 to-zinc-950 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]'
+                      : `bg-gradient-to-br ${tierMeta?.bgGradient || 'from-amber-950/40 to-zinc-950'} ${tierMeta?.activeBorder || 'border-amber-400'} ${tierMeta?.glowClass || ''}`
                     : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 w-full">
                   <div className="w-10 h-10 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center p-1 shadow-inner shrink-0 group-hover:scale-105 transition-transform">
-                    <img
-                      src={tierMeta.image}
-                      alt={tierMeta.name}
-                      className="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
-                    />
+                    {tier.icon ? (
+                      <img
+                        src={tier.icon}
+                        alt={tier.name}
+                        className="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+                      />
+                    ) : (
+                      <Shield className="w-5 h-5 text-cyan-400" />
+                    )}
                   </div>
                   {isSelected && (
                     <div className="w-5 h-5 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-md">
@@ -113,8 +126,16 @@ export function PlacementsBoostSection({
                 </div>
 
                 <div className="space-y-0.5">
-                  <div className={`text-sm font-black ${isSelected ? tierMeta.textColor : 'text-zinc-200'}`}>
-                    {tierMeta.name}
+                  <div
+                    className={`text-xs sm:text-sm font-black leading-snug ${
+                      isSelected
+                        ? isUnrankedTier
+                          ? 'text-cyan-300'
+                          : tierMeta?.textColor || 'text-white'
+                        : 'text-zinc-200'
+                    }`}
+                  >
+                    {tier.name}
                   </div>
                   <div className="text-[11px] font-mono text-zinc-400">
                     {matchPriceForTier.toLocaleString('vi-VN')} đ/trận
@@ -142,7 +163,7 @@ export function PlacementsBoostSection({
                 {placementMatches} <span className="text-sm font-bold text-amber-400">TRẬN</span>
               </span>
               <div className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-                {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận ({TIER_CONFIG[previousSeasonRank]?.name})
+                {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận ({selectedPlacementTier?.name || previousSeasonRank})
               </div>
             </div>
             <span className="text-xs font-bold text-zinc-400">5 trận (Tối đa)</span>
@@ -188,7 +209,8 @@ export function PlacementsBoostSection({
         </div>
       </div>
 
-      {/* 3. Khối Chọn Hàng Đợi (Đơn/Đôi vs Linh Hoạt) */}
+      {/* 3. Khối Chọn Hàng Đợi (Chỉ hiển thị cho LMHT; Valorant dùng mặc định Competitive) */}
+      {!isValorant && !isAov && (
       <div className="space-y-2.5">
         <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
           <Swords size={14} className="text-blue-400" />
@@ -260,9 +282,10 @@ export function PlacementsBoostSection({
           </button>
         </div>
       </div>
+      )}
 
-      {/* 4. Chọn Server cho LOL */}
-      {!isValorant && !isAov && (
+      {/* 4. Chọn Server (Hỗ trợ cả LMHT & Valorant) */}
+      {!isAov && (
         <div className="space-y-2">
           <label className="text-xs font-bold text-zinc-300 flex items-center justify-between">
             <span>
@@ -272,7 +295,7 @@ export function PlacementsBoostSection({
               className="text-[11px] text-blue-400 cursor-pointer font-semibold"
               onClick={() => setIsServerModalOpen(true)}
             >
-              16 máy chủ
+              {isValorant ? 'Đổi khu vực' : '16 máy chủ'}
             </span>
           </label>
           <button

@@ -932,7 +932,37 @@ export class PublicService {
 
         if (accountData?.puuid) {
           const leagueUrl = `https://${platformId.toLowerCase()}.api.riotgames.com/lol/league/v4/entries/by-puuid/${accountData.puuid}?api_key=${apiKey}`;
-          const leagueRes = await axios.get(leagueUrl, { headers });
+          const summonerUrl = `https://${platformId.toLowerCase()}.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${accountData.puuid}?api_key=${apiKey}`;
+
+          const PLATFORM_TO_MATCH_REGION: Record<string, string> = {
+            VN2: 'sea', SG2: 'sea', PH2: 'sea', TH2: 'sea', TW2: 'sea', OC1: 'sea',
+            KR: 'asia', JP1: 'asia',
+            NA1: 'americas', BR1: 'americas', LA1: 'americas', LA2: 'americas',
+            EUW1: 'europe', EUN1: 'europe', TR1: 'europe', RU: 'europe',
+          };
+          const matchRegion = PLATFORM_TO_MATCH_REGION[platformId] || 'sea';
+
+          const targetQueue = (dto.queueType || dto.queue_type || '').toUpperCase();
+          let queueQuery = '';
+          if (['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(targetQueue)) {
+            queueQuery = '&queue=420';
+          } else if (['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(targetQueue)) {
+            queueQuery = '&queue=440';
+          } else {
+            queueQuery = '&type=ranked';
+          }
+          const matchHistoryUrl = `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/by-puuid/${accountData.puuid}/ids?start=0&count=20${queueQuery}&api_key=${apiKey}`;
+
+          // Gọi song song League-V4, Summoner-V4 (lấy summonerLevel) & Match-V5
+          const [leagueRes, summonerSettled, matchHistorySettled] = await Promise.all([
+            axios.get(leagueUrl, { headers }),
+            axios.get(summonerUrl, { headers }).catch(() => null),
+            axios.get(matchHistoryUrl, { headers }).catch((mErr: any) => {
+              console.warn('[Riot Match History Error]:', mErr.message);
+              return null;
+            }),
+          ]);
+
           const rawLeagues = leagueRes.data || [];
           const baseLeagues = rawLeagues.length > 0 ? rawLeagues : [
             {
@@ -949,33 +979,15 @@ export class PublicService {
             gainAnalysis: this.estimateLolLeagueGain(l),
           }));
 
-          // 3. Lấy 20 trận gần nhất (Match IDs)
-          let recentMatches: string[] = [];
-          try {
-            const PLATFORM_TO_MATCH_REGION: Record<string, string> = {
-              VN2: 'sea', SG2: 'sea', PH2: 'sea', TH2: 'sea', TW2: 'sea', OC1: 'sea',
-              KR: 'asia', JP1: 'asia',
-              NA1: 'americas', BR1: 'americas', LA1: 'americas', LA2: 'americas',
-              EUW1: 'europe', EUN1: 'europe', TR1: 'europe', RU: 'europe',
-            };
-            const matchRegion = PLATFORM_TO_MATCH_REGION[platformId] || 'sea';
-            
-            const targetQueue = (dto.queueType || dto.queue_type || '').toUpperCase();
-            let queueQuery = '';
-            if (['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(targetQueue)) {
-              queueQuery = '&queue=420';
-            } else if (['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(targetQueue)) {
-              queueQuery = '&queue=440';
-            } else {
-              queueQuery = '&type=ranked';
-            }
+          const recentMatches: string[] = Array.isArray(matchHistorySettled?.data)
+            ? matchHistorySettled.data
+            : [];
 
-            const matchHistoryUrl = `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/by-puuid/${accountData.puuid}/ids?start=0&count=20${queueQuery}&api_key=${apiKey}`;
-            const matchHistoryRes = await axios.get(matchHistoryUrl, { headers });
-            recentMatches = Array.isArray(matchHistoryRes.data) ? matchHistoryRes.data : [];
-          } catch (mErr: any) {
-            console.warn('[Riot Match History Error]:', mErr.message);
-          }
+          const rawSummonerLevel = summonerSettled?.data?.summonerLevel;
+          const accountLevel =
+            typeof rawSummonerLevel === 'number' && Number.isFinite(rawSummonerLevel)
+              ? rawSummonerLevel
+              : null;
 
           const reqQueueKey = (dto.queueType || dto.queue_type || '').toUpperCase().includes('FLEX')
             ? 'RANKED_FLEX_SR'
@@ -988,6 +1000,8 @@ export class PublicService {
             isMock: false,
             leagues,
             gainAnalysis: primaryLeague?.gainAnalysis || this.estimateLolLeagueGain(null),
+            accountLevel,
+            minRankedLevel: 30,
             puuid: accountData.puuid,
             gameName: accountData.gameName,
             tagLine: accountData.tagLine,
@@ -1409,17 +1423,19 @@ export class PublicService {
       const parsedTier = (tierParts[0] || 'UNRATED').toUpperCase();
       const parsedRank = tierParts.length > 1 ? tierParts[1] : '';
 
-      // 2. Gọi song song: danh sách trận gần nhất (v3/matches), lịch sử RR từng trận (v1/mmr-history) & Top 1 BXH
+      // 2. Gọi song song: danh sách trận gần nhất (v3/matches), lịch sử RR từng trận (v1/mmr-history), thông tin Level tài khoản (v1/account) & Top 1 BXH
       let recentMatches: string[] = [];
       const recentMatchDetails: any[] = [];
 
       const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}?mode=competitive&size=20`;
       const mmrHistoryUrl = `https://api.henrikdev.xyz/valorant/v1/mmr-history/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+      const accountUrl = `https://api.henrikdev.xyz/valorant/v1/account/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
 
-      const [matchesSettled, mmrHistorySettled, leaderboardSettled] = await Promise.allSettled([
+      const [matchesSettled, mmrHistorySettled, leaderboardSettled, accountSettled] = await Promise.allSettled([
         axios.get(matchesUrl, { headers, timeout: 10000 }),
         axios.get(mmrHistoryUrl, { headers, timeout: 8000 }),
         this.getValorantLeaderboardTopRR(region),
+        axios.get(accountUrl, { headers, timeout: 6000 }),
       ]);
 
       if (matchesSettled.status === 'fulfilled' && Array.isArray(matchesSettled.value.data?.data)) {
@@ -1487,12 +1503,23 @@ export class PublicService {
           ? leaderboardSettled.value
           : { region, top1RR: 2000, maxRR: 2000, source: 'fallback' as const };
 
+      const rawAccountLevel =
+        accountSettled.status === 'fulfilled'
+          ? accountSettled.value.data?.data?.account_level
+          : null;
+      const accountLevel =
+        typeof rawAccountLevel === 'number' && Number.isFinite(rawAccountLevel)
+          ? rawAccountLevel
+          : null;
+
       return {
         success: true,
         game: 'VALORANT',
         gameName: mmrData?.name || gameName,
         tagLine: mmrData?.tag || tagLine,
         puuid: mmrData?.puuid || '',
+        accountLevel,
+        minRankedLevel: 20,
         currentTier: currentTierPatched,
         currentLp,
         elo,

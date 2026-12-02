@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   ArrowLeft,
+  Shield,
   ShieldCheck,
   Trophy,
   Crown,
@@ -25,6 +26,7 @@ import {
   LOL_MASTERY_STEPS,
   LOL_PROMOTION_SERIES,
   LOL_PLACEMENT_TIERS,
+  getPlacementTiers,
 } from '@/lib/games';
 import { getRankSteps, getRankImage, getPointBoostTiers } from '@/lib/rank-calculator';
 import {
@@ -949,8 +951,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             toast.error('Vui lòng nhập số tiền hợp lệ');
                             return;
                           }
+                          const activePlacementTiers = getPlacementTiers(formData.gameCode || activeGameCode || 'LOL');
                           const newSteps: Record<string, number> = {};
-                          LOL_PLACEMENT_TIERS.forEach((t) => {
+                          activePlacementTiers.forEach((t) => {
                             newSteps[t.id] = Math.round(placementQuickPrice * t.multiplier);
                           });
                           setFormData({
@@ -959,7 +962,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             unitName: 'Trận',
                             stepOverrides: newSteps,
                           });
-                          toast.success('Đã tự động tính giá theo hệ số rank cho 8 mốc');
+                          toast.success(`Đã tự động tính giá theo hệ số rank cho ${activePlacementTiers.length} mốc`);
                         }}
                         className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
@@ -973,8 +976,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             toast.error('Vui lòng nhập số tiền hợp lệ');
                             return;
                           }
+                          const activePlacementTiers = getPlacementTiers(formData.gameCode || activeGameCode || 'LOL');
                           const newSteps: Record<string, number> = {};
-                          LOL_PLACEMENT_TIERS.forEach((t) => {
+                          activePlacementTiers.forEach((t) => {
                             newSteps[t.id] = placementQuickPrice;
                           });
                           setFormData({
@@ -984,7 +988,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             stepOverrides: newSteps,
                           });
                           toast.success(
-                            `Đã áp dụng ${placementQuickPrice.toLocaleString('vi-VN')} đ cho tất cả 8 rank`
+                            `Đã áp dụng ${placementQuickPrice.toLocaleString('vi-VN')} đ cho tất cả ${activePlacementTiers.length} mốc`
                           );
                         }}
                         className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
@@ -994,11 +998,11 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Bảng giá chi tiết 8 mức Rank */}
+                  {/* Bảng giá chi tiết theo từng mức Rank mùa trước */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <label className="text-zinc-200 font-extrabold uppercase block text-xs sm:text-sm">
-                        Bảng Giá Theo Từng Mức Rank Mùa Trước (8 Mốc)
+                        Bảng Giá Theo Từng Mức Rank Mùa Trước ({getPlacementTiers(formData.gameCode || activeGameCode || 'LOL').length} Mốc)
                       </label>
                       <span className="text-[11px] text-zinc-400">
                         Đơn vị: <strong>VNĐ / 1 trận</strong>
@@ -1006,7 +1010,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {LOL_PLACEMENT_TIERS.map((tier) => {
+                      {getPlacementTiers(formData.gameCode || activeGameCode || 'LOL').map((tier) => {
                         const overrideVal =
                           formData.stepOverrides?.[tier.id] ?? tier.defaultPrice;
                         return (
@@ -1016,15 +1020,19 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 rounded-xl bg-black/50 border border-white/5 flex items-center justify-center p-1 shrink-0">
-                                <img
-                                  src={tier.icon}
-                                  alt={tier.name}
-                                  className="w-full h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.5)]"
-                                />
+                                {tier.icon ? (
+                                  <img
+                                    src={tier.icon}
+                                    alt={tier.name}
+                                    className="w-full h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.5)]"
+                                  />
+                                ) : (
+                                  <Shield className="w-5 h-5 text-cyan-400" />
+                                )}
                               </div>
                               <div className="min-w-0">
                                 <div className="font-extrabold text-white text-xs sm:text-sm">
-                                  Rank {tier.name}
+                                  {tier.id === 'UNRANKED' ? tier.name : `Rank ${tier.name}`}
                                 </div>
                                 <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
                                   Gói 5 trận:{' '}
