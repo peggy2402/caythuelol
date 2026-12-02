@@ -1792,6 +1792,10 @@ function ServiceBookingContent() {
           ? Number(data.leaderboardTop1RR)
           : valorantMaxRR;
 
+      if (isValorant && typeof data.region === 'string' && data.region.trim()) {
+        setServer(data.region.trim().toUpperCase());
+      }
+
       if (isValorant && Number(data.leaderboardTop1RR) >= 550) {
         setValorantMaxRR(effectiveMaxRR);
         setValorantLeaderboardMeta((prev) => ({

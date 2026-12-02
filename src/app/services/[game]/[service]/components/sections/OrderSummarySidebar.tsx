@@ -240,7 +240,7 @@ export function OrderSummarySidebar({
                     {unitPrice.toLocaleString('vi-VN')} đ / trận thắng
                   </span>
                 </div>
-                {!isAov && (
+                {!isValorant && !isAov && (
                   <div className="flex justify-between text-zinc-400">
                     <span>Máy chủ (Server):</span>
                     <span className="text-zinc-200 flex items-center gap-1.5">
@@ -297,7 +297,7 @@ export function OrderSummarySidebar({
                     {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận
                   </span>
                 </div>
-                {!isAov && (
+                {!isValorant && !isAov && (
                   <div className="flex justify-between text-zinc-400">
                     <span>Máy chủ (Server):</span>
                     <span className="text-zinc-200 flex items-center gap-1.5">

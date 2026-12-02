@@ -284,8 +284,8 @@ export function PlacementsBoostSection({
       </div>
       )}
 
-      {/* 4. Chọn Server (Hỗ trợ cả LMHT & Valorant) */}
-      {!isAov && (
+      {/* 4. Chọn Server cho LOL (Valorant tự động nhận diện khu vực theo Riot ID) */}
+      {!isValorant && !isAov && (
         <div className="space-y-2">
           <label className="text-xs font-bold text-zinc-300 flex items-center justify-between">
             <span>
@@ -295,7 +295,7 @@ export function PlacementsBoostSection({
               className="text-[11px] text-blue-400 cursor-pointer font-semibold"
               onClick={() => setIsServerModalOpen(true)}
             >
-              {isValorant ? 'Đổi khu vực' : '16 máy chủ'}
+              16 máy chủ
             </span>
           </label>
           <button

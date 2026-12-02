@@ -1393,7 +1393,7 @@ export class PublicService {
 
     if (!tagLine) tagLine = 'RIOT';
 
-    const region = this.resolveValorantRegion(input.server);
+    let region = this.resolveValorantRegion(input.server);
 
     const apiKey = await this.getValorantApiKey();
     if (!apiKey) {
@@ -1406,14 +1406,50 @@ export class PublicService {
         'Accept': 'application/json',
       };
 
-      // 1. Lấy thông tin MMR / Rank hiện tại
-      const mmrUrl = `https://api.henrikdev.xyz/valorant/v2/mmr/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
-      const mmrRes = await axios.get(mmrUrl, { headers }).catch((err) => {
+      // 1. Tự động nhận diện đúng khu vực tài khoản (region: ap/na/eu/kr/br/latam) & Level từ Riot ID (không cần khách chọn server tay)
+      const accountUrl = `https://api.henrikdev.xyz/valorant/v1/account/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
+      const accountRes = await axios.get(accountUrl, { headers, timeout: 6000 }).catch((err) => {
         if (err.response?.status === 404) return null;
-        throw err;
+        return null;
       });
+      const accountData = accountRes?.data?.data || null;
+      const detectedRegionRaw = String(accountData?.region || '').toLowerCase().trim();
+      if (['ap', 'na', 'eu', 'kr', 'latam', 'br'].includes(detectedRegionRaw)) {
+        region = detectedRegionRaw;
+      }
 
-      const mmrData = mmrRes?.data?.data;
+      const canonicalName = accountData?.name || gameName;
+      const canonicalTag = accountData?.tag || tagLine;
+      const rawAccountLevel = accountData?.account_level;
+      const accountLevel =
+        typeof rawAccountLevel === 'number' && Number.isFinite(rawAccountLevel)
+          ? rawAccountLevel
+          : null;
+
+      // 2. Gọi song song MMR (v2/mmr), Trận gần nhất (v3/matches), Lịch sử RR (v1/mmr-history) & Top 1 BXH theo đúng region vừa nhận diện
+      const mmrUrl = `https://api.henrikdev.xyz/valorant/v2/mmr/${region}/${encodeURIComponent(canonicalName)}/${encodeURIComponent(canonicalTag)}`;
+      const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(canonicalName)}/${encodeURIComponent(canonicalTag)}?mode=competitive&size=20`;
+      const mmrHistoryUrl = `https://api.henrikdev.xyz/valorant/v1/mmr-history/${region}/${encodeURIComponent(canonicalName)}/${encodeURIComponent(canonicalTag)}`;
+
+      const [mmrSettled, matchesSettled, mmrHistorySettled, leaderboardSettled] = await Promise.allSettled([
+        axios.get(mmrUrl, { headers, timeout: 10000 }),
+        axios.get(matchesUrl, { headers, timeout: 10000 }),
+        axios.get(mmrHistoryUrl, { headers, timeout: 8000 }),
+        this.getValorantLeaderboardTopRR(region),
+      ]);
+
+      if (mmrSettled.status === 'rejected') {
+        const err: any = mmrSettled.reason;
+        if (err?.response?.status !== 404) {
+          throw err;
+        }
+        // Nếu cả account lẫn mmr đều 404 -> báo không tìm thấy tài khoản
+        if (!accountData) {
+          throw new NotFoundException(`Không tìm thấy người chơi Valorant: ${gameName}#${tagLine}`);
+        }
+      }
+
+      const mmrData = mmrSettled.status === 'fulfilled' ? mmrSettled.value?.data?.data : null;
       const currentTierPatched = mmrData?.current_data?.currenttierpatched || 'Unrated';
       const currentLp = mmrData?.current_data?.ranking_in_tier ?? 0;
       const elo = mmrData?.current_data?.elo ?? 0;
@@ -1423,25 +1459,13 @@ export class PublicService {
       const parsedTier = (tierParts[0] || 'UNRATED').toUpperCase();
       const parsedRank = tierParts.length > 1 ? tierParts[1] : '';
 
-      // 2. Gọi song song: danh sách trận gần nhất (v3/matches), lịch sử RR từng trận (v1/mmr-history), thông tin Level tài khoản (v1/account) & Top 1 BXH
       let recentMatches: string[] = [];
       const recentMatchDetails: any[] = [];
 
-      const matchesUrl = `https://api.henrikdev.xyz/valorant/v3/matches/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}?mode=competitive&size=20`;
-      const mmrHistoryUrl = `https://api.henrikdev.xyz/valorant/v1/mmr-history/${region}/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
-      const accountUrl = `https://api.henrikdev.xyz/valorant/v1/account/${encodeURIComponent(gameName)}/${encodeURIComponent(tagLine)}`;
-
-      const [matchesSettled, mmrHistorySettled, leaderboardSettled, accountSettled] = await Promise.allSettled([
-        axios.get(matchesUrl, { headers, timeout: 10000 }),
-        axios.get(mmrHistoryUrl, { headers, timeout: 8000 }),
-        this.getValorantLeaderboardTopRR(region),
-        axios.get(accountUrl, { headers, timeout: 6000 }),
-      ]);
-
       if (matchesSettled.status === 'fulfilled' && Array.isArray(matchesSettled.value.data?.data)) {
-        const targetPuuid = mmrData?.puuid || '';
-        const cleanGameName = (gameName || '').toLowerCase().replace(/\s/g, '');
-        const cleanTag = (tagLine || '').toLowerCase().replace(/\s/g, '');
+        const targetPuuid = mmrData?.puuid || accountData?.puuid || '';
+        const cleanGameName = (canonicalName || '').toLowerCase().replace(/\s/g, '');
+        const cleanTag = (canonicalTag || '').toLowerCase().replace(/\s/g, '');
 
         for (const m of matchesSettled.value.data.data) {
           const matchId = m.metadata?.matchid;
@@ -1503,21 +1527,13 @@ export class PublicService {
           ? leaderboardSettled.value
           : { region, top1RR: 2000, maxRR: 2000, source: 'fallback' as const };
 
-      const rawAccountLevel =
-        accountSettled.status === 'fulfilled'
-          ? accountSettled.value.data?.data?.account_level
-          : null;
-      const accountLevel =
-        typeof rawAccountLevel === 'number' && Number.isFinite(rawAccountLevel)
-          ? rawAccountLevel
-          : null;
-
       return {
         success: true,
         game: 'VALORANT',
-        gameName: mmrData?.name || gameName,
-        tagLine: mmrData?.tag || tagLine,
-        puuid: mmrData?.puuid || '',
+        region: region.toUpperCase(),
+        gameName: mmrData?.name || canonicalName,
+        tagLine: mmrData?.tag || canonicalTag,
+        puuid: mmrData?.puuid || accountData?.puuid || '',
         accountLevel,
         minRankedLevel: 20,
         currentTier: currentTierPatched,
