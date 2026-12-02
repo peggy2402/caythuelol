@@ -227,13 +227,13 @@ export class PublicController {
     return this.publicService.getRiotMatch(dto);
   }
 
-  // 7. Valorant Proxy (HenrikDev)
+  // 7. Valorant Lookup Proxy
   @Public()
   @ApiTags('Valorant')
   @Post('valorant/player')
   @ApiOperation({
-    summary: 'Tra cứu Rank & 20 trận gần nhất Valorant (HenrikDev)',
-    description: 'Truy vấn HenrikDev MMR & Matches để lấy Bậc Rank, LP (RR) và danh sách Match ID 20 trận gần nhất của Valorant',
+    summary: 'Tra cứu Rank & 20 trận gần nhất Valorant',
+    description: 'Truy vấn dữ liệu MMR & lịch sử trận Competitive Valorant để lấy Bậc Rank, điểm RR và danh sách 20 trận gần nhất',
   })
   async getValorantPlayer(@Body() dto: ValorantPlayerLookupDto) {
     return this.publicService.lookupValorantPlayer(dto);
@@ -255,8 +255,8 @@ export class PublicController {
   @ApiTags('Valorant')
   @Post('valorant/match')
   @ApiOperation({
-    summary: 'Tra cứu chi tiết trận đấu Valorant (HenrikDev)',
-    description: 'Truy vấn HenrikDev Match v2 theo matchId và targetName để lấy KDA, Đặc vụ (Agent), Điểm, kết quả Thắng/Thua',
+    summary: 'Tra cứu chi tiết trận đấu Valorant',
+    description: 'Truy vấn dữ liệu chi tiết trận đấu Valorant theo matchId và targetName để lấy KDA, Đặc vụ (Agent), Điểm, kết quả Thắng/Thua',
   })
   async getValorantMatch(@Body() dto: ValorantMatchLookupDto) {
     return this.publicService.lookupValorantMatch(dto);
@@ -268,7 +268,7 @@ export class PublicController {
   @Post('games/player')
   @ApiOperation({
     summary: 'Tra cứu Rank & Lịch sử trận đa năng (LOL, Valorant, TFT)',
-    description: 'Tự động định tuyến theo game: LOL -> Riot Games API, VALORANT -> HenrikDev API',
+    description: 'Tự động định tuyến tra cứu theo tựa game (Liên Minh Huyền Thoại, Valorant, TFT)',
   })
   async getUnifiedPlayer(@Body() dto: GamePlayerLookupDto) {
     return this.publicService.lookupUnifiedPlayer(dto);

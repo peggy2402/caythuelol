@@ -47,7 +47,7 @@ interface PointAndStarBoostSectionProps {
   checkedAccount: any;
   isValorant?: boolean;
   valorantMaxRR?: number;
-  valorantLeaderboardSource?: 'henrikdev' | 'fallback';
+  valorantLeaderboardSource?: 'live' | 'fallback';
   valorantTop1Player?: string;
   activePointRange?: { min: number; max: number; lockedSegmentId: string | null } | null;
 }
@@ -111,7 +111,7 @@ export function PointAndStarBoostSection({
 
     const dynamicDesc =
       isValorant && tier.id === 'immortal3_radiant'
-        ? `Khoảng 200 – ${valorantMaxRR.toLocaleString('vi-VN')} RR${valorantLeaderboardSource === 'henrikdev' ? ' (Top 1 BXH)' : ''}`
+        ? `Khoảng 200 – ${valorantMaxRR.toLocaleString('vi-VN')} RR${valorantLeaderboardSource === 'live' ? ' (Top 1 BXH)' : ''}`
         : tier.desc;
 
     // Signature active styles per high-elo rank
@@ -740,7 +740,7 @@ export function PointAndStarBoostSection({
                   </strong>
                 </span>
               </div>
-              {selectedPointSegment === 'immortal3_radiant' && valorantLeaderboardSource === 'henrikdev' && (
+              {selectedPointSegment === 'immortal3_radiant' && valorantLeaderboardSource === 'live' && (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/30">
                   Mốc Top 1 BXH{valorantTop1Player ? ` (${valorantTop1Player})` : ''}: {valorantMaxRR.toLocaleString('vi-VN')} RR
                 </span>

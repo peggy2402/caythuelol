@@ -24,6 +24,7 @@ import RatingModal from '@/components/orders/RatingModal';
 import ServerSelectModal from '@/components/ServerSelectModal';
 import { getOrderStatusInfo } from '@/lib/orderStatus';
 import { formatRankDisplayVi, getLolQueueName } from '@/lib/riotRanks';
+import { sanitizeLookupErrorMessage } from '@/lib/api';
 
 // Extracted Sub-components and Helpers
 import {
@@ -1296,12 +1297,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         }),
       });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Không thể lấy thông tin chi tiết trận đấu');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(
+          sanitizeLookupErrorMessage(data, 'Không thể lấy thông tin chi tiết trận đấu')
+        );
       }
 
-      const data = await res.json();
       if (!data.match) {
         throw new Error('Không tìm thấy dữ liệu chi tiết của trận đấu');
       }
@@ -1458,19 +1460,18 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           queueType: isFlexOrder ? 'FLEX' : 'SOLO_DUO'
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.success === false) {
-        let errMsg = data.error || data.message || data.mockReason || 'Lỗi kiểm tra thông tin người chơi';
-        if (errMsg.includes('RIOT_API_KEY') || errMsg.includes('developer.riotgames.com') || errMsg.includes('401') || errMsg.includes('403') || errMsg.includes('Unauthorized')) {
-          errMsg = 'Hệ thống đang bận. Vui lòng thử lại sau!';
-        }
-        throw new Error(errMsg);
+        throw new Error(
+          sanitizeLookupErrorMessage(data, 'Không thể kiểm tra thông tin người chơi')
+        );
       }
 
       if (data.isMock) {
-        const mockMsg = (data.mockReason?.includes('RIOT_API_KEY') || data.mockReason?.includes('developer.riotgames.com'))
-          ? 'Hệ thống đang bận. Vui lòng thử lại sau!'
-          : (data.mockReason || 'Chưa kết nối API thật');
+        const mockMsg = sanitizeLookupErrorMessage(
+          { mockReason: data.mockReason },
+          'Chưa kết nối API thật'
+        );
         toast.warning(`Chế độ giả lập (Mock): ${mockMsg}`);
       }
 
@@ -1568,14 +1569,12 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           targetName: order.details?.ingame_name || order.details?.account_username || ingameName
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
-      if (!res.ok) {
-        let errMsg = data.error || data.message || 'Lỗi lấy thông tin trận đấu';
-        if (errMsg.includes('RIOT_API_KEY') || errMsg.includes('developer.riotgames.com') || errMsg.includes('401') || errMsg.includes('403') || errMsg.includes('Unauthorized')) {
-          errMsg = 'Hệ thống đang bận. Vui lòng thử lại sau!';
-        }
-        throw new Error(errMsg);
+      if (!res.ok || data.success === false) {
+        throw new Error(
+          sanitizeLookupErrorMessage(data, 'Không thể lấy thông tin trận đấu')
+        );
       }
 
       // VALIDATE QUEUE MODE: Kiểm tra khớp chế độ Đơn / Đôi hoặc Linh Hoạt

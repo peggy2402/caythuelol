@@ -24,7 +24,7 @@ export class PublicService {
   private readonly SYSTEM_CONFIG_TTL_MS = 10_000;
   private valorantLeaderboardCache = new Map<
     string,
-    { top1RR: number; top1Player?: string; source: 'henrikdev' | 'fallback'; expiresAt: number }
+    { top1RR: number; top1Player?: string; source: 'live' | 'fallback'; expiresAt: number }
   >();
   private readonly VALORANT_LEADERBOARD_TTL_MS = 30 * 60 * 1000; // 30 phút
 
@@ -1022,7 +1022,8 @@ export class PublicService {
         return {
           success: false,
           isMock: false,
-          error: mockReason,
+          code: status === 404 ? 'PLAYER_NOT_FOUND' : 'LOOKUP_UNAVAILABLE',
+          message: mockReason,
           mockReason,
         };
       }
@@ -1238,7 +1239,7 @@ export class PublicService {
     top1RR: number;
     maxRR: number;
     top1Player?: string;
-    source: 'henrikdev' | 'fallback';
+    source: 'live' | 'fallback';
   }> {
     const region = this.resolveValorantRegion(server);
     const cached = this.valorantLeaderboardCache.get(region);
@@ -1305,7 +1306,7 @@ export class PublicService {
     }
 
     const finalTop1 = top1RR > 0 ? top1RR : FALLBACK_RR;
-    const source: 'henrikdev' | 'fallback' = top1RR > 0 ? 'henrikdev' : 'fallback';
+    const source: 'live' | 'fallback' = top1RR > 0 ? 'live' : 'fallback';
 
     this.valorantLeaderboardCache.set(region, {
       top1RR: finalTop1,
@@ -1391,13 +1392,26 @@ export class PublicService {
       gameName = input.name.trim();
     }
 
+    if (!gameName) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'Vui lòng nhập đầy đủ Tên ingame và #Tag (Ví dụ: TenZ#NA1).',
+      };
+    }
+
     if (!tagLine) tagLine = 'RIOT';
 
     let region = this.resolveValorantRegion(input.server);
 
     const apiKey = await this.getValorantApiKey();
     if (!apiKey) {
-      throw new BadRequestException('Chưa cấu hình HENRIKDEV_API_KEY / VALORANT_API_KEY trong hệ thống (.env hoặc Admin Settings)');
+      this.logger.warn('[Valorant Lookup] Missing Valorant API key configuration');
+      return {
+        success: false,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Hệ thống tra cứu tài khoản Valorant đang tạm bảo trì. Vui lòng thử lại sau ít phút!',
+      };
     }
 
     try {
@@ -1443,9 +1457,13 @@ export class PublicService {
         if (err?.response?.status !== 404) {
           throw err;
         }
-        // Nếu cả account lẫn mmr đều 404 -> báo không tìm thấy tài khoản
+        // Nếu cả account lẫn mmr đều 404 -> trả về response sạch, không throw 400/lộ provider
         if (!accountData) {
-          throw new NotFoundException(`Không tìm thấy người chơi Valorant: ${gameName}#${tagLine}`);
+          return {
+            success: false,
+            code: 'PLAYER_NOT_FOUND',
+            message: `Không tìm thấy tài khoản Valorant "${gameName}#${tagLine}". Vui lòng kiểm tra lại đúng Tên ingame và #Tag!`,
+          };
         }
       }
 
@@ -1560,25 +1578,51 @@ export class PublicService {
         recentMatchDetails,
       };
     } catch (err: any) {
-      const status = err.response?.status;
+      const status = err?.response?.status;
+      this.logger.warn(
+        `[Valorant Lookup] Failed for "${gameName}#${tagLine}" (region=${region}, status=${status || 'unknown'}): ${err?.response?.data?.message || err?.message || 'Unknown error'}`,
+      );
       if (status === 404) {
-        throw new NotFoundException(`Không tìm thấy người chơi Valorant: ${gameName}#${tagLine} trên khu vực ${region.toUpperCase()}`);
+        return {
+          success: false,
+          code: 'PLAYER_NOT_FOUND',
+          message: `Không tìm thấy tài khoản Valorant "${gameName}#${tagLine}". Vui lòng kiểm tra lại đúng Tên ingame và #Tag!`,
+        };
       }
-      if (status === 401 || status === 403) {
-        throw new BadRequestException('HENRIKDEV_API_KEY không hợp lệ hoặc đã hết hạn/hết quota (HTTP 401/403).');
+      if (status === 429) {
+        return {
+          success: false,
+          code: 'RATE_LIMITED',
+          message: 'Hệ thống tra cứu đang có nhiều yêu cầu. Vui lòng thử lại sau vài giây!',
+        };
       }
-      throw new BadRequestException(`HenrikDev API lỗi (HTTP ${status || 'Unknown'}): ${err.response?.data?.message || err.message}`);
+      return {
+        success: false,
+        code: 'LOOKUP_UNAVAILABLE',
+        message: 'Hệ thống tra cứu tài khoản đang tạm bận. Vui lòng thử lại sau ít phút!',
+      };
     }
   }
 
-  // Tra cứu chi tiết 1 trận đấu Valorant (qua HenrikDev)
+  // Tra cứu chi tiết 1 trận đấu Valorant
   async lookupValorantMatch(input: ValorantMatchLookupDto) {
     const rawMatchId = (input.matchId || '').trim();
-    if (!rawMatchId) throw new BadRequestException('Vui lòng cung cấp matchId');
+    if (!rawMatchId) {
+      return {
+        success: false,
+        code: 'INVALID_INPUT',
+        message: 'Vui lòng cung cấp mã trận đấu (Match ID).',
+      };
+    }
 
     const apiKey = await this.getValorantApiKey();
     if (!apiKey) {
-      throw new BadRequestException('Chưa cấu hình HENRIKDEV_API_KEY / VALORANT_API_KEY trong hệ thống (.env hoặc Admin Settings)');
+      this.logger.warn('[Valorant Match Lookup] Missing Valorant API key configuration');
+      return {
+        success: false,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Hệ thống tra cứu trận đấu Valorant đang tạm bảo trì. Vui lòng thử lại sau ít phút!',
+      };
     }
 
     try {
@@ -1592,7 +1636,11 @@ export class PublicService {
       const matchData = res.data?.data;
 
       if (!matchData) {
-        throw new NotFoundException('Không tìm thấy dữ liệu trận đấu Valorant');
+        return {
+          success: false,
+          code: 'MATCH_NOT_FOUND',
+          message: `Không tìm thấy dữ liệu trận đấu Valorant với mã "${rawMatchId}".`,
+        };
       }
 
       const allPlayers = matchData.players?.all_players || [];
@@ -1643,14 +1691,29 @@ export class PublicService {
         } : null,
       };
     } catch (err: any) {
-      const status = err.response?.status;
+      const status = err?.response?.status;
+      this.logger.warn(
+        `[Valorant Match Lookup] Failed for matchId="${rawMatchId}" (status=${status || 'unknown'}): ${err?.response?.data?.message || err?.message || 'Unknown error'}`,
+      );
       if (status === 404) {
-        throw new NotFoundException(`Không tìm thấy trận đấu Valorant với ID: ${rawMatchId}`);
+        return {
+          success: false,
+          code: 'MATCH_NOT_FOUND',
+          message: `Không tìm thấy trận đấu Valorant với mã "${rawMatchId}". Vui lòng kiểm tra lại Match ID!`,
+        };
       }
-      if (status === 401 || status === 403) {
-        throw new BadRequestException('HENRIKDEV_API_KEY không hợp lệ hoặc đã hết hạn/hết quota.');
+      if (status === 429) {
+        return {
+          success: false,
+          code: 'RATE_LIMITED',
+          message: 'Hệ thống tra cứu đang có nhiều yêu cầu. Vui lòng thử lại sau vài giây!',
+        };
       }
-      throw new BadRequestException(`HenrikDev API lỗi (HTTP ${status || 'Unknown'}): ${err.response?.data?.message || err.message}`);
+      return {
+        success: false,
+        code: 'LOOKUP_UNAVAILABLE',
+        message: 'Hệ thống tra cứu trận đấu đang tạm bận. Vui lòng thử lại sau ít phút!',
+      };
     }
   }
 

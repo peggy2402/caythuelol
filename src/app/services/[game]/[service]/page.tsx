@@ -9,6 +9,7 @@ import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
 import ServerFlag from '@/components/ServerFlag';
+import { sanitizeLookupErrorMessage } from '@/lib/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import UserBadge from '@/components/UserBadge';
 import {
@@ -206,7 +207,7 @@ function ServiceBookingContent() {
   const [desiredPoints, setDesiredPoints] = useState<number>(isValorant ? 100 : isAov ? 10 : 100);
   const [valorantMaxRR, setValorantMaxRR] = useState<number>(VALORANT_DEFAULT_MAX_RR);
   const [valorantLeaderboardMeta, setValorantLeaderboardMeta] = useState<{
-    source: 'henrikdev' | 'fallback';
+    source: 'live' | 'fallback';
     top1Player?: string;
   }>({ source: 'fallback' });
 
@@ -222,7 +223,7 @@ function ServiceBookingContent() {
         if (Number.isFinite(maxVal) && maxVal >= 550) {
           setValorantMaxRR(maxVal);
           setValorantLeaderboardMeta({
-            source: res?.source === 'henrikdev' ? 'henrikdev' : 'fallback',
+            source: res?.source === 'live' ? 'live' : 'fallback',
             top1Player: res?.top1Player,
           });
         }
@@ -1734,18 +1735,12 @@ function ServiceBookingContent() {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.success === false) {
-        let errMsg = data.error || data.message || data.mockReason || 'Lỗi kiểm tra thông tin người chơi';
-        if (
-          errMsg.includes('RIOT_API_KEY') ||
-          errMsg.includes('developer.riotgames.com') ||
-          errMsg.includes('401') ||
-          errMsg.includes('403') ||
-          errMsg.includes('Unauthorized')
-        ) {
-          errMsg = 'Hệ thống đang bận. Vui lòng thử lại sau!';
-        }
+        const errMsg = sanitizeLookupErrorMessage(
+          data,
+          'Không thể kiểm tra thông tin người chơi. Vui lòng thử lại!'
+        );
         setAccountCheckError(errMsg);
         setCheckedAccount(null);
         if (!isSilent) toast.error(errMsg);
@@ -1753,10 +1748,10 @@ function ServiceBookingContent() {
       }
 
       if (data.isMock && !isSilent) {
-        const mockMsg =
-          data.mockReason?.includes('RIOT_API_KEY') || data.mockReason?.includes('developer.riotgames.com')
-            ? 'Hệ thống đang bận. Vui lòng thử lại sau!'
-            : data.mockReason || 'Dữ liệu thử nghiệm';
+        const mockMsg = sanitizeLookupErrorMessage(
+          { mockReason: data.mockReason },
+          'Dữ liệu thử nghiệm'
+        );
         toast.warning(`Chế độ giả lập (Mock): ${mockMsg}`);
       }
 
@@ -1800,7 +1795,7 @@ function ServiceBookingContent() {
         setValorantMaxRR(effectiveMaxRR);
         setValorantLeaderboardMeta((prev) => ({
           ...prev,
-          source: data.leaderboardSource === 'henrikdev' ? 'henrikdev' : prev.source,
+          source: data.leaderboardSource === 'live' ? 'live' : prev.source,
         }));
       }
 

@@ -14,7 +14,6 @@ import {
   Newspaper,
   Sparkles,
 } from 'lucide-react';
-import { API_BASE_URL } from '@/lib/api';
 
 export interface ActivityFeedItem {
   id: string;
@@ -93,7 +92,7 @@ export default function LiveActivityToast() {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/activity/feed`, {
+      const res = await fetch('/api/activity/feed', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
