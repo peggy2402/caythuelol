@@ -27,35 +27,23 @@ export interface ActivityFeedItem {
   createdAt: string;
 }
 
-// Các route xác thực hoặc hệ thống đặc biệt KHÔNG BAO GIỜ hiển thị Live Activity Toast
-const EXCLUDED_ROUTES = [
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/verify-otp',
-  '/reset-password',
-  '/change-password',
-  '/google-callback',
-  '/banned',
-  '/maintenance',
+// Danh sách allowlist các trang công khai được phép hiển thị Live Activity Toast.
+// Tuyệt đối KHÔNG hiển thị và KHÔNG gọi /api/activity/feed trên các trang Dashboard (Customer / Booster / Admin).
+const ALLOWED_ROUTE_PREFIXES = [
+  '/services',
+  '/vip',
+  '/download',
+  '/boosters',
+  '/blogs',
 ];
 
-// Các route thuộc Dashboard có Sidebar cố định bên trái (w-64 = 256px trên lg:)
-const DASHBOARD_SIDEBAR_PREFIXES = [
-  '/dashboard',
-  '/orders',
-  '/wallet',
-  '/profile',
-  '/vip',
-  '/rewards',
-  '/favorites',
-  '/booster',
-  '/admin',
-  '/staff',
-  '/chat',
-  '/notifications',
-  '/support',
-];
+function isAllowedActivityRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === '/') return true;
+  return ALLOWED_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
 export default function LiveActivityToast() {
   const pathname = usePathname();
@@ -68,22 +56,23 @@ export default function LiveActivityToast() {
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  // Kiểm tra route bị loại trừ & route có Sidebar trái
-  const isExcludedRoute = EXCLUDED_ROUTES.some((route) => pathname?.startsWith(route));
-  const hasDashboardSidebar = DASHBOARD_SIDEBAR_PREFIXES.some((prefix) =>
-    pathname?.startsWith(prefix)
-  );
+  // Chỉ bật Live Activity Toast trên các trang chính theo allowlist
+  const isAllowedRoute = isAllowedActivityRoute(pathname);
 
   // Kiểm tra trạng thái đăng nhập từ localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!isAllowedRoute) {
+      setVisible(false);
+      return;
+    }
     const token = localStorage.getItem('token');
     setIsAuthenticated(Boolean(token));
-  }, [pathname]);
+  }, [pathname, isAllowedRoute]);
 
   // Lấy dữ liệu feed từ Backend API (kèm Bearer Token)
   const fetchFeed = async () => {
-    if (isExcludedRoute || typeof window === 'undefined') return;
+    if (!isAllowedRoute || typeof window === 'undefined') return;
     const token = localStorage.getItem('token');
     if (!token) {
       setFeed([]);
@@ -130,7 +119,7 @@ export default function LiveActivityToast() {
   };
 
   useEffect(() => {
-    if (isExcludedRoute || isMaintenance || !isAuthenticated) return;
+    if (!isAllowedRoute || isMaintenance || !isAuthenticated) return;
 
     fetchFeed();
     // Tự động làm mới dữ liệu feed sau mỗi 3 phút
@@ -139,11 +128,11 @@ export default function LiveActivityToast() {
     }, 3 * 60 * 1000);
 
     return () => clearInterval(refreshInterval);
-  }, [isExcludedRoute, isMaintenance, isAuthenticated]);
+  }, [isAllowedRoute, isMaintenance, isAuthenticated]);
 
-  // Vòng lặp hiển thị ticker từ dưới lên bên phải
+  // Vòng lặp hiển thị ticker từ dưới lên bên trái
   useEffect(() => {
-    if (feed.length === 0) return;
+    if (!isAllowedRoute || feed.length === 0) return;
 
     let showTimeout: NodeJS.Timeout;
     let hideTimeout: NodeJS.Timeout;
@@ -175,14 +164,14 @@ export default function LiveActivityToast() {
       clearTimeout(showTimeout);
       clearTimeout(hideTimeout);
     };
-  }, [feed]);
+  }, [isAllowedRoute, feed]);
 
   const handleDismiss = () => {
     setVisible(false);
     setCurrentIndex((prev) => (prev + 1) % (feed.length || 1));
   };
 
-  if (isExcludedRoute || isMaintenance || !isAuthenticated || feed.length === 0) return null;
+  if (!isAllowedRoute || isMaintenance || !isAuthenticated || feed.length === 0) return null;
 
   const currentItem = feed[currentIndex] || feed[0];
 
@@ -272,11 +261,7 @@ export default function LiveActivityToast() {
   };
 
   return (
-    <div
-      className={`fixed bottom-20 left-3 sm:bottom-5 sm:left-5 ${
-        hasDashboardSidebar ? 'lg:left-[276px]' : ''
-      } z-[60] pointer-events-none select-none transition-all duration-200`}
-    >
+    <div className="fixed bottom-20 left-3 sm:bottom-5 sm:left-5 z-[60] pointer-events-none select-none transition-all duration-200">
       <AnimatePresence>
         {visible && currentItem && (
           <motion.div
