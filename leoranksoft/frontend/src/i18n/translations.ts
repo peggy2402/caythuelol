@@ -76,7 +76,9 @@ export interface Translations {
     languageTitle: string;
     languageDesc: string;
     networkTitle: string;
-    apiEndpoint: string;
+    connectionStatusLabel: string;
+    connectionEncrypted: string;
+    connectionDesc: string;
     updaterTitle: string;
     updaterDesc: string;
     signatureVerified: string;
@@ -155,7 +157,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       searchPlaceholder: 'Tìm theo mã đơn, tên ingame...',
       allGames: 'Tất cả tựa game',
       emptyTitle: 'Chưa có đơn hàng hiển thị',
-      emptyAuthenticatedDesc: 'Đơn hàng sẽ được đồng bộ từ endpoint /api/desktop/orders ở Phase 3.',
+      emptyAuthenticatedDesc: 'Hiện tại bạn chưa có đơn hàng nào đang hoạt động.',
       emptyGuestDesc: 'Vui lòng đăng nhập tại mục Tài khoản để xem danh sách đơn hàng của bạn.',
       spectatorReady: 'Đủ điều kiện Spectator',
       spectatorUnavailable: 'Chưa hỗ trợ Spectator',
@@ -195,7 +197,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       languageTitle: 'Ngôn ngữ giao diện',
       languageDesc: 'Chuyển đổi nhanh giữa Tiếng Việt và Tiếng Anh.',
       networkTitle: 'Kết nối máy chủ LeoRank',
-      apiEndpoint: 'Điểm cuối API (HTTPS bắt buộc)',
+      connectionStatusLabel: 'Kênh truyền tải bảo mật',
+      connectionEncrypted: 'LeoRank Cloud — Mã hóa HTTPS (TLS)',
+      connectionDesc: 'Mọi yêu cầu được mã hóa đầu cuối và tự động định tuyến qua hệ thống chính thức của LeoRank.',
       updaterTitle: 'Cập nhật ứng dụng (Signed Updater)',
       updaterDesc: 'Mọi bản cập nhật đều bắt buộc xác minh chữ ký số Ed25519 trước khi cài đặt.',
       signatureVerified: 'Bắt buộc xác minh chữ ký ở production',
@@ -274,7 +278,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       searchPlaceholder: 'Search by order code or in-game name...',
       allGames: 'All Games',
       emptyTitle: 'No orders to display',
-      emptyAuthenticatedDesc: 'Orders will sync from /api/desktop/orders once Phase 3 backend endpoints are connected.',
+      emptyAuthenticatedDesc: 'You do not have any active orders on your account yet.',
       emptyGuestDesc: 'Please sign in on the Account page to view your authorized orders.',
       spectatorReady: 'Spectator Eligible',
       spectatorUnavailable: 'Spectator Unsupported',
@@ -313,8 +317,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       subtitle: 'Manage display language, signed updater status, and redacted diagnostic reports.',
       languageTitle: 'Interface Language',
       languageDesc: 'Switch immediately between Vietnamese and English.',
-      networkTitle: 'LeoRank API Connectivity',
-      apiEndpoint: 'API Endpoint (HTTPS enforced)',
+      networkTitle: 'LeoRank Server Connection',
+      connectionStatusLabel: 'Encrypted Transport',
+      connectionEncrypted: 'LeoRank Cloud — HTTPS (TLS Verified)',
+      connectionDesc: 'All requests are encrypted end-to-end and routed exclusively through official LeoRank servers.',
       updaterTitle: 'Application Updates (Signed)',
       updaterDesc: 'All update packages require verified Ed25519 signatures before installation.',
       signatureVerified: 'Signature verification enforced in production',

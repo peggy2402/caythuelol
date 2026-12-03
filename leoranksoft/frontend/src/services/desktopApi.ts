@@ -56,14 +56,14 @@ const PREVIEW_PLATFORM = {
   os: 'macos',
   osVersion: 'Browser Preview',
   arch: 'aarch64',
-  appVersion: '0.1.0',
+  appVersion: '0.1.1',
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
   appName: 'LeoRank Desktop',
-  version: '0.1.0',
+  version: '0.1.1',
   platform: PREVIEW_PLATFORM,
-  apiBaseUrl: 'https://apil-lr.leorank.site/',
+  connectionSecure: true,
   websiteUrl: 'https://www.leorank.site/',
 };
 
@@ -258,7 +258,7 @@ export const desktopApi = {
       return {
         generatedAt: new Date().toISOString(),
         platform: PREVIEW_PLATFORM,
-        apiBaseUrl: PREVIEW_APP_INFO.apiBaseUrl,
+        connectionMode: 'HTTPS (TLS Verified)',
         authenticated: false,
         detectedGames: PREVIEW_GAMES.map((g) => `${g.gameId}: installed=${g.installed}`),
         recentEvents: ['[preview] Diagnostic snapshot generated with zero sensitive credentials'],

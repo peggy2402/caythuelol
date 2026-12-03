@@ -3,7 +3,7 @@ use url::Url;
 
 use crate::error::CoreError;
 
-pub const DEFAULT_API_BASE_URL: &str = "https://apil-lr.leorank.site";
+pub const DEFAULT_API_BASE_URL: &str = "https://www.leorank.site";
 pub const DEFAULT_WEBSITE_URL: &str = "https://www.leorank.site";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

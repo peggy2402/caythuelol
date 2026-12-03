@@ -64,7 +64,7 @@ pub fn redact_sensitive(input: &str) -> String {
 pub struct DiagnosticReport {
     pub generated_at: DateTime<Utc>,
     pub platform: PlatformInfo,
-    pub api_base_url: String,
+    pub connection_mode: String,
     pub authenticated: bool,
     pub detected_games: Vec<String>,
     pub recent_events: Vec<String>,

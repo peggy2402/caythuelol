@@ -95,7 +95,8 @@ describe('LeoRank Desktop Application Shell', () => {
     await user.click(screen.getByRole('button', { name: 'Tạo báo cáo chẩn đoán' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/"apiBaseUrl"/)).toBeInTheDocument();
+      expect(screen.getByText(/"connectionMode"/)).toBeInTheDocument();
+      expect(screen.queryByText(/apil-lr/i)).not.toBeInTheDocument();
     });
   });
 });

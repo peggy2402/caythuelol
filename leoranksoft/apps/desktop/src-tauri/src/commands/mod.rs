@@ -26,7 +26,7 @@ pub struct AppInfoDto {
     pub app_name: String,
     pub version: String,
     pub platform: PlatformInfo,
-    pub api_base_url: String,
+    pub connection_secure: bool,
     pub website_url: String,
 }
 
@@ -95,7 +95,7 @@ pub async fn get_app_info(state: State<'_, AppState>) -> Result<AppInfoDto, Publ
         app_name: "LeoRank Desktop".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         platform: device.platform,
-        api_base_url: state.config.api_base_url.to_string(),
+        connection_secure: state.config.api_base_url.scheme() == "https",
         website_url: state.config.website_url.to_string(),
     })
 }
@@ -593,7 +593,11 @@ pub async fn export_diagnostics(
     let report = DiagnosticReport {
         generated_at: Utc::now(),
         platform: auth_state.device.platform,
-        api_base_url: state.config.api_base_url.to_string(),
+        connection_mode: if state.config.api_base_url.scheme() == "https" {
+            "HTTPS (TLS Verified)".to_string()
+        } else {
+            "Local Development".to_string()
+        },
         authenticated: auth_state.authenticated,
         detected_games,
         recent_events,

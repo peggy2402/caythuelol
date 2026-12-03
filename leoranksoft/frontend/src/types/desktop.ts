@@ -28,7 +28,7 @@ export interface AppInfoDto {
   appName: string;
   version: string;
   platform: PlatformInfo;
-  apiBaseUrl: string;
+  connectionSecure: boolean;
   websiteUrl: string;
 }
 
@@ -107,7 +107,7 @@ export interface ParsedDeepLink {
 export interface DiagnosticReport {
   generatedAt: string;
   platform: PlatformInfo;
-  apiBaseUrl: string;
+  connectionMode: string;
   authenticated: boolean;
   detectedGames: string[];
   recentEvents: string[];

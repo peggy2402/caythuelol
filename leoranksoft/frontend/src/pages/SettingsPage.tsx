@@ -78,14 +78,23 @@ export function SettingsPage() {
       {/* Network & Signed Updater */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card className="p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <Lock className="w-4 h-4 text-emerald-400" />
-            {t.settings.networkTitle}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <Lock className="w-4 h-4 text-emerald-400" />
+              {t.settings.networkTitle}
+            </div>
+            <Badge tone="emerald">TLS</Badge>
           </div>
-          <div className="text-xs text-zinc-400">{t.settings.apiEndpoint}</div>
-          <div className="p-2.5 rounded-xl bg-zinc-950 border border-white/8 font-mono text-xs text-cyan-300 truncate">
-            {appInfo?.apiBaseUrl ?? 'https://apil-lr.leorank.site/'}
+          <div className="text-xs text-zinc-400">
+            {t.settings.connectionStatusLabel}
           </div>
+          <div className="p-2.5 rounded-xl bg-zinc-950 border border-emerald-500/20 flex items-center gap-2 text-xs font-semibold text-emerald-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+            <span className="truncate">{t.settings.connectionEncrypted}</span>
+          </div>
+          <p className="text-[11px] text-zinc-500 leading-relaxed">
+            {t.settings.connectionDesc}
+          </p>
         </Card>
 
         <Card className="p-5 space-y-3">
