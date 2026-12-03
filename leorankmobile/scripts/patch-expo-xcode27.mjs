@@ -181,6 +181,26 @@ if (
   patchedCount += 1;
 }
 
+// 4. utils/fetch.js: always use @expo/cli's bundled undici fetch/Headers so
+// undici v6 Agent/EnvHttpProxyAgent dispatchers don't clash with Node 24+/26+
+// built-in undici (fixes `TypeError: fetch failed` / `invalid onError method`).
+const fetchUtilPath = path.join(expoCliDir, 'build/src/utils/fetch.js');
+if (
+  patchFile(fetchUtilPath, 'undici-matched', (src) =>
+    src
+      .replace(
+        `const fetch = typeof globalThis.fetch !== 'undefined' ? globalThis.fetch : require('undici').fetch;`,
+        `// undici-matched: keep fetch aligned with @expo/cli's undici Agent dispatcher on Node 24+/26+\nconst fetch = require('undici').fetch;`,
+      )
+      .replace(
+        `const Headers = typeof globalThis.Headers !== 'undefined' ? globalThis.Headers : require('undici').Headers;`,
+        `const Headers = require('undici').Headers;`,
+      ),
+  )
+) {
+  patchedCount += 1;
+}
+
 if (patchedCount > 0) {
-  console.log(`[leorankmobile] Patched @expo/cli for Xcode 27+ DeviceHub compatibility (${patchedCount} files).`);
+  console.log(`[leorankmobile] Patched @expo/cli for Xcode 27+ & Node 26 compatibility (${patchedCount} files).`);
 }
