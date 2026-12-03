@@ -33,7 +33,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar style="light" backgroundColor={Colors.bg} />
+        <StatusBar style="light" />
         {!hydrated ? (
           <View style={styles.splashLoader}>
             <ActivityIndicator size="large" color={Colors.cyan} />

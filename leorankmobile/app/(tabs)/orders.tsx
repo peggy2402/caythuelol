@@ -247,7 +247,6 @@ export default function OrdersScreen() {
           data={filteredList}
           keyExtractor={(item) => item.id}
           renderItem={renderOrderItem}
-          estimatedItemSize={150}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl

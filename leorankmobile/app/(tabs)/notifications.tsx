@@ -119,7 +119,6 @@ export default function NotificationsScreen() {
           data={notifications}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          estimatedItemSize={94}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
