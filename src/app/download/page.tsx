@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Apple,
+  Check,
   CheckCircle2,
+  Copy,
   Cpu,
   Download,
   ExternalLink,
@@ -112,10 +114,23 @@ function parseGitHubReleases(releases: any[]): DesktopReleaseInfo | null {
   };
 }
 
+const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank Desktop.app"';
+
 export default function DownloadDesktopPage() {
   const [release, setRelease] = useState<DesktopReleaseInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [detectedOs, setDetectedOs] = useState<DetectedOs>('other');
+  const [copiedCmd, setCopiedCmd] = useState(false);
+
+  const handleCopyMacCmd = async () => {
+    try {
+      await navigator.clipboard.writeText(MACOS_QUARANTINE_CMD);
+      setCopiedCmd(true);
+      window.setTimeout(() => setCopiedCmd(false), 2000);
+    } catch {
+      setCopiedCmd(false);
+    }
+  };
 
   useEffect(() => {
     if (typeof navigator !== 'undefined') {
@@ -360,6 +375,54 @@ export default function DownloadDesktopPage() {
               })}
             </div>
           )}
+        </section>
+
+        {/* Quick Installation Guide (macOS & Windows Beta) */}
+        <section className="rounded-2xl bg-zinc-900/70 border border-amber-500/25 p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h3 className="text-sm font-bold text-amber-200 flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-amber-400" />
+              Hướng dẫn mở ứng dụng lần đầu (Bản Beta)
+            </h3>
+            <span className="text-[11px] text-zinc-400">
+              Áp dụng cho bản thử nghiệm chưa ký chứng chỉ Apple/Windows
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="rounded-xl bg-zinc-950/80 border border-white/10 p-4 space-y-2.5">
+              <div className="font-bold text-white flex items-center gap-2">
+                <Apple className="w-4 h-4 text-cyan-400" />
+                macOS (MacBook M1 / M2 / M3 / M4 & Intel)
+              </div>
+              <p className="text-zinc-400 leading-relaxed">
+                1. Mở tệp <code className="text-zinc-200">.dmg</code> và kéo <strong className="text-white">LeoRank Desktop</strong> vào thư mục <strong className="text-white">Applications</strong>.<br />
+                2. Nếu macOS hiện thông báo không mở được, mở <strong className="text-white">Terminal</strong> và dán lệnh sau:
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900 border border-white/10 px-3 py-2 font-mono text-[11px] text-cyan-300">
+                <span className="truncate">{MACOS_QUARANTINE_CMD}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyMacCmd()}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white font-sans font-semibold shrink-0 cursor-pointer transition-colors"
+                >
+                  {copiedCmd ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedCmd ? 'Đã chép' : 'Copy'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-zinc-950/80 border border-white/10 p-4 space-y-2.5">
+              <div className="font-bold text-white flex items-center gap-2">
+                <Monitor className="w-4 h-4 text-emerald-400" />
+                Windows 10 / 11 (64-bit)
+              </div>
+              <p className="text-zinc-400 leading-relaxed">
+                1. Chạy tệp cài đặt <code className="text-zinc-200">.exe</code> vừa tải về.<br />
+                2. Nếu Windows Defender SmartScreen hiện cảnh báo xanh, chọn <strong className="text-white">More info (Thông tin thêm)</strong> ➔ bấm <strong className="text-white">Run anyway (Vẫn chạy)</strong> để hoàn tất cài đặt.
+              </p>
+            </div>
+          </div>
         </section>
 
         {/* Release Metadata & Security Guarantees */}
