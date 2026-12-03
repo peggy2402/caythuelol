@@ -59,6 +59,7 @@ interface DesktopStore {
   downloadingUpdate: boolean;
   restartingForUpdate: boolean;
   updateProgress: UpdateProgressPayload | null;
+  devInspectorOpen: boolean;
   lastError: PublicErrorDto | null;
   toasts: ToastMessage[];
 
@@ -89,6 +90,8 @@ interface DesktopStore {
   downloadUpdate: () => Promise<void>;
   restartToUpdate: () => Promise<void>;
   setUpdateProgress: (progress: UpdateProgressPayload | null) => void;
+  setDevInspectorOpen: (open: boolean) => void;
+  toggleDevInspector: () => void;
 }
 
 export const useDesktopStore = create<DesktopStore>((set, get) => ({
@@ -117,6 +120,7 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
   downloadingUpdate: false,
   restartingForUpdate: false,
   updateProgress: null,
+  devInspectorOpen: false,
   lastError: null,
   toasts: [],
 
@@ -304,8 +308,13 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
               }
             }
           })
-          .catch(() => {
-            // Tiếp tục poll ở chu kỳ tiếp theo nếu mạng thoáng gián đoạn
+          .catch((err) => {
+            const normalized = normalizeDesktopError(err, '');
+            if (normalized.code === 'AUTH_STORAGE_ERROR') {
+              stopGooglePollTimer();
+              set({ googleSigningIn: false, lastError: normalized });
+              get().pushToast('error', normalized.message);
+            }
           })
           .finally(() => {
             pollInFlight = false;
@@ -571,4 +580,8 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
       get().pushToast('error', normalized.message);
     }
   },
+
+  setDevInspectorOpen: (devInspectorOpen) => set({ devInspectorOpen }),
+  toggleDevInspector: () =>
+    set((state) => ({ devInspectorOpen: !state.devInspectorOpen })),
 }));

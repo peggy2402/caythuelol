@@ -20,6 +20,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64.workspace = true
 chrono.workspace = true
+dirs.workspace = true
 leorank-api-client.workspace = true
 leorank-auth.workspace = true
 leorank-core.workspace = true

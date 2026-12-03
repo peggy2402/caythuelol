@@ -181,3 +181,16 @@ export interface UpdateProgressPayload {
   totalBytes?: number | null;
   percent: number;
 }
+
+export interface NetworkTraceEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  path: string;
+  status?: number | null;
+  durationMs: number;
+  requestBody?: string | null;
+  responseBody?: string | null;
+  error?: string | null;
+  curlCommand: string;
+}

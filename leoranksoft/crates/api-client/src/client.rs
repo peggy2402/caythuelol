@@ -1,6 +1,9 @@
-use std::time::Duration;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
-use leorank_core::AppConfig;
+use chrono::{DateTime, Utc};
+use leorank_core::{redact_sensitive, AppConfig};
 use reqwest::{Client, Method, StatusCode};
 use serde::{de::DeserializeOwned, Serialize};
 use tracing::{debug, warn};
@@ -11,18 +14,52 @@ use crate::dto::{
     ApiErrorBody, DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
     DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
     DesktopGoogleAuthStartResponse, DesktopOrderDto, LoginRequest, LoginResponse,
-    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse, SpectatorSessionCreateRequest,
-    SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
+    NetworkTraceEntry, SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
+    SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
 };
 use crate::error::ApiClientError;
 
 const USER_AGENT: &str = concat!("LeoRankDesktop/", env!("CARGO_PKG_VERSION"));
+const MAX_NETWORK_TRACES: usize = 60;
+const MAX_TRACE_BODY_CHARS: usize = 4000;
 
 #[derive(Debug, Clone)]
 pub struct LeoRankApiClient {
     http: Client,
     base_url: Url,
     max_retries: u32,
+    traces: Arc<Mutex<VecDeque<NetworkTraceEntry>>>,
+}
+
+fn truncate_and_redact(raw: &str) -> String {
+    let redacted = redact_sensitive(raw);
+    if redacted.chars().count() > MAX_TRACE_BODY_CHARS {
+        let truncated: String = redacted.chars().take(MAX_TRACE_BODY_CHARS).collect();
+        format!("{truncated}… [truncated]")
+    } else {
+        redacted
+    }
+}
+
+fn build_safe_curl(
+    method: &Method,
+    url: &Url,
+    has_auth: bool,
+    redacted_body: Option<&str>,
+) -> String {
+    let mut parts = vec![
+        format!("curl -X {} '{}'", method.as_str(), url.as_str()),
+        "-H 'Accept: application/json'".to_string(),
+        "-H 'Content-Type: application/json'".to_string(),
+    ];
+    if has_auth {
+        parts.push("-H 'Authorization: Bearer <YOUR_TOKEN>'".to_string());
+    }
+    if let Some(body) = redacted_body {
+        let escaped = body.replace('\'', "'\\''");
+        parts.push(format!("--data-raw '{escaped}'"));
+    }
+    parts.join(" \\\n  ")
 }
 
 impl LeoRankApiClient {
@@ -39,7 +76,30 @@ impl LeoRankApiClient {
             http,
             base_url: config.api_base_url.clone(),
             max_retries: config.max_retries,
+            traces: Arc::new(Mutex::new(VecDeque::with_capacity(MAX_NETWORK_TRACES))),
         })
+    }
+
+    pub fn snapshot_traces(&self) -> Vec<NetworkTraceEntry> {
+        self.traces
+            .lock()
+            .map(|guard| guard.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    pub fn clear_traces(&self) {
+        if let Ok(mut guard) = self.traces.lock() {
+            guard.clear();
+        }
+    }
+
+    fn push_trace(&self, entry: NetworkTraceEntry) {
+        if let Ok(mut guard) = self.traces.lock() {
+            if guard.len() >= MAX_NETWORK_TRACES {
+                guard.pop_front();
+            }
+            guard.push_back(entry);
+        }
     }
 
     pub fn endpoint(&self, path: &str) -> Result<Url, ApiClientError> {
@@ -208,10 +268,22 @@ impl LeoRankApiClient {
             1
         };
 
+        let serialized_req_body = body
+            .and_then(|b| serde_json::to_string(b).ok())
+            .map(|s| truncate_and_redact(&s));
+        let curl_command = build_safe_curl(
+            &method,
+            &url,
+            bearer_token.is_some(),
+            serialized_req_body.as_deref(),
+        );
+
         let mut attempt = 0u32;
         loop {
             attempt += 1;
             let request_id = Uuid::new_v4().to_string();
+            let started_at = Instant::now();
+            let timestamp: DateTime<Utc> = Utc::now();
             debug!(
                 %request_id,
                 method = %method,
@@ -236,11 +308,24 @@ impl LeoRankApiClient {
             let response = match req_builder.send().await {
                 Ok(resp) => resp,
                 Err(err) => {
+                    let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(0);
                     let api_err = if err.is_timeout() {
                         ApiClientError::Timeout
                     } else {
                         ApiClientError::Network(err.to_string())
                     };
+                    self.push_trace(NetworkTraceEntry {
+                        id: request_id.clone(),
+                        timestamp,
+                        method: method.as_str().to_string(),
+                        path: url.path().to_string(),
+                        status: None,
+                        duration_ms,
+                        request_body: serialized_req_body.clone(),
+                        response_body: None,
+                        error: Some(redact_sensitive(&api_err.to_string())),
+                        curl_command: curl_command.clone(),
+                    });
                     if attempt < max_attempts && api_err.is_retryable() {
                         let backoff_ms = 250u64.saturating_mul(2u64.pow(attempt - 1));
                         warn!(%request_id, attempt, backoff_ms, "Transient network error; retrying");
@@ -258,18 +343,54 @@ impl LeoRankApiClient {
                 .and_then(|v| v.to_str().ok())
                 .and_then(|s| s.parse::<u64>().ok());
 
+            let raw_text = response.text().await.unwrap_or_default();
+            let duration_ms = u64::try_from(started_at.elapsed().as_millis()).unwrap_or(0);
+            let safe_res_body = if raw_text.trim().is_empty() {
+                None
+            } else {
+                Some(truncate_and_redact(&raw_text))
+            };
+
             if status.is_success() {
-                return response
-                    .json::<R>()
-                    .await
+                let parsed = serde_json::from_str::<R>(&raw_text)
                     .map_err(|e| ApiClientError::Decode(e.to_string()));
+                self.push_trace(NetworkTraceEntry {
+                    id: request_id.clone(),
+                    timestamp,
+                    method: method.as_str().to_string(),
+                    path: url.path().to_string(),
+                    status: Some(status.as_u16()),
+                    duration_ms,
+                    request_body: serialized_req_body.clone(),
+                    response_body: safe_res_body,
+                    error: parsed.as_ref().err().map(|e| e.to_string()),
+                    curl_command: curl_command.clone(),
+                });
+                return parsed;
             }
 
-            let err_body = response.json::<ApiErrorBody>().await.ok();
+            let err_body = serde_json::from_str::<ApiErrorBody>(&raw_text).ok();
             let message = err_body
                 .as_ref()
                 .map(ApiErrorBody::extract_message)
                 .unwrap_or_default();
+
+            self.push_trace(NetworkTraceEntry {
+                id: request_id.clone(),
+                timestamp,
+                method: method.as_str().to_string(),
+                path: url.path().to_string(),
+                status: Some(status.as_u16()),
+                duration_ms,
+                request_body: serialized_req_body.clone(),
+                response_body: safe_res_body,
+                error: Some(if message.is_empty() {
+                    format!("HTTP {}", status.as_u16())
+                } else {
+                    redact_sensitive(&message)
+                }),
+                curl_command: curl_command.clone(),
+            });
 
             let api_err = match status {
                 StatusCode::UNAUTHORIZED => ApiClientError::Unauthorized {

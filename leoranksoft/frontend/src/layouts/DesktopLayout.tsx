@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -20,6 +20,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 
+import { DevInspectorDrawer } from '@/components/DevInspectorDrawer';
 import { Badge } from '@/components/ui/primitives';
 import { TRANSLATIONS } from '@/i18n/translations';
 import { cn } from '@/lib/cn';
@@ -56,9 +57,21 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
     checkForUpdate,
     downloadUpdate,
     restartToUpdate,
+    toggleDevInspector,
     toasts,
     dismissToast,
   } = useDesktopStore();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        toggleDevInspector();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleDevInspector]);
 
   const t = TRANSLATIONS[locale];
   const currentVersion = appInfo?.version ?? '0.1.3';
@@ -360,6 +373,8 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
           ))}
         </div>
       )}
+      {/* Built-in Developer Inspector (Cmd+Shift+D / Ctrl+Shift+D) */}
+      <DevInspectorDrawer />
     </div>
   );
 }

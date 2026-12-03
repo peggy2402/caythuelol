@@ -120,6 +120,9 @@ pub fn run() {
             commands::check_for_update,
             commands::download_update,
             commands::restart_to_update,
+            commands::get_network_traces,
+            commands::clear_network_traces,
+            commands::get_debug_events,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

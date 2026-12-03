@@ -2147,7 +2147,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "leorank-api-client"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "leorank-core",
@@ -2163,7 +2163,7 @@ dependencies = [
 
 [[package]]
 name = "leorank-auth"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "keyring",
@@ -2178,7 +2178,7 @@ dependencies = [
 
 [[package]]
 name = "leorank-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "regex",
@@ -2193,10 +2193,11 @@ dependencies = [
 
 [[package]]
 name = "leorank-desktop"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "dirs 5.0.1",
  "leorank-api-client",
  "leorank-auth",
  "leorank-core",
@@ -2221,7 +2222,7 @@ dependencies = [
 
 [[package]]
 name = "leorank-game-adapters"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2238,7 +2239,7 @@ dependencies = [
 
 [[package]]
 name = "leorank-spectator"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "leorank-core",

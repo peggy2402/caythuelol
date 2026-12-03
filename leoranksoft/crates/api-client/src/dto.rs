@@ -189,6 +189,21 @@ pub struct ApiErrorBody {
     pub error: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkTraceEntry {
+    pub id: String,
+    pub timestamp: DateTime<Utc>,
+    pub method: String,
+    pub path: String,
+    pub status: Option<u16>,
+    pub duration_ms: u64,
+    pub request_body: Option<String>,
+    pub response_body: Option<String>,
+    pub error: Option<String>,
+    pub curl_command: String,
+}
+
 impl ApiErrorBody {
     pub fn extract_message(&self) -> String {
         if let Some(msg) = &self.message {

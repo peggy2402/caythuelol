@@ -7,8 +7,8 @@ pub use dto::{
     DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
     DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
     DesktopGoogleAuthStartResponse, DesktopOrderDto, LiveMatchInfoDto, LoginRequest, LoginResponse,
-    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse, SpectatorSessionCreateRequest,
-    SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
+    NetworkTraceEntry, SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
+    SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
 };
 pub use error::ApiClientError;
 

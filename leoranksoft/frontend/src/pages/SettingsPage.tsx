@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowDownCircle,
+  Bug,
   Check,
   Copy,
   Download,
@@ -29,6 +30,7 @@ export function SettingsPage() {
     checkForUpdate,
     downloadUpdate,
     restartToUpdate,
+    setDevInspectorOpen,
     diagnosticReport,
     generateDiagnostics,
   } = useDesktopStore();
@@ -222,7 +224,16 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDevInspectorOpen(true)}
+            >
+              <Bug className="w-3.5 h-3.5 text-cyan-400" />
+              {locale === 'vi' ? 'Network & Console (DevTools)' : 'Network & Console'}
+            </Button>
             {diagnosticReport && (
               <Button
                 type="button"

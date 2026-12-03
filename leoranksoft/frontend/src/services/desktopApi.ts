@@ -10,6 +10,7 @@ import type {
   GameStatus,
   GoogleLoginPollDto,
   GoogleLoginStartedDto,
+  NetworkTraceEntry,
   ParsedDeepLink,
   PublicAuthState,
   PublicErrorDto,
@@ -60,12 +61,12 @@ const PREVIEW_PLATFORM = {
   os: 'macos',
   osVersion: 'Browser Preview',
   arch: 'aarch64',
-  appVersion: '0.1.4',
+  appVersion: '0.1.5',
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
   appName: 'LeoRank Desktop',
-  version: '0.1.4',
+  version: '0.1.5',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
   websiteUrl: 'https://www.leorank.site/',
@@ -382,5 +383,22 @@ export const desktopApi = {
     return listen<UpdateProgressPayload>('leorank://update-progress', (event) => {
       handler(event.payload);
     });
+  },
+
+  async getNetworkTraces(): Promise<NetworkTraceEntry[]> {
+    if (!isTauriRuntime()) return [];
+    return invoke<NetworkTraceEntry[]>('get_network_traces');
+  },
+
+  async clearNetworkTraces(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke<void>('clear_network_traces');
+  },
+
+  async getDebugEvents(): Promise<string[]> {
+    if (!isTauriRuntime()) {
+      return ['[preview] Running in browser preview mode'];
+    }
+    return invoke<string[]>('get_debug_events');
   },
 };

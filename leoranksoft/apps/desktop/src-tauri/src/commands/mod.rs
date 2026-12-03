@@ -10,7 +10,8 @@ use chrono::{DateTime, Utc};
 use leorank_api_client::{
     DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
     DesktopGoogleAuthStartRequest, DesktopOrderDto, LiveMatchInfoDto, LoginRequest,
-    SpectatorSessionConsumeRequest, SpectatorSessionCreateRequest, SpectatorSessionStatusRequest,
+    NetworkTraceEntry, SpectatorSessionConsumeRequest, SpectatorSessionCreateRequest,
+    SpectatorSessionStatusRequest,
 };
 use leorank_auth::PublicAuthState;
 use leorank_core::{DiagnosticReport, PlatformInfo, PublicErrorDto, UserProfile};
@@ -301,15 +302,14 @@ pub async fn start_google_login(
     let validated_url = validate_google_oauth_url(&start_resp.auth_url)
         .map_err(|msg| PublicErrorDto::new("OAUTH_URL_INVALID", msg, false, None))?;
 
-    {
-        let mut pending = state.pending_google_auth.write().await;
-        *pending = Some(PendingGoogleAuth {
+    state
+        .save_pending_google_auth(PendingGoogleAuth {
             state: oauth_state,
             code_verifier,
             remember_me: input.remember_me,
             expires_at: start_resp.expires_at,
-        });
-    }
+        })
+        .await;
 
     app.opener()
         .open_url(validated_url.as_str(), None::<&str>)
@@ -335,8 +335,19 @@ pub async fn start_google_login(
 pub async fn poll_google_login(
     state: State<'_, AppState>,
 ) -> Result<GoogleLoginPollDto, PublicErrorDto> {
-    let pending = { state.pending_google_auth.read().await.clone() };
-    let Some(pending) = pending else {
+    // Serialize poll & deep-link completion so they never race or clear pending state prematurely.
+    let _auth_guard = state.google_auth_lock.lock().await;
+
+    let Some(pending) = state.load_pending_google_auth().await else {
+        if let Ok(current) = state.session.public_state() {
+            if current.authenticated {
+                return Ok(GoogleLoginPollDto {
+                    status: "COMPLETED".to_string(),
+                    auth_state: Some(current),
+                    message: None,
+                });
+            }
+        }
         return Ok(GoogleLoginPollDto {
             status: "IDLE".to_string(),
             auth_state: None,
@@ -345,8 +356,7 @@ pub async fn poll_google_login(
     };
 
     if Utc::now() >= pending.expires_at {
-        let mut guard = state.pending_google_auth.write().await;
-        *guard = None;
+        state.clear_pending_google_auth().await;
         return Ok(GoogleLoginPollDto {
             status: "EXPIRED".to_string(),
             auth_state: None,
@@ -371,8 +381,7 @@ pub async fn poll_google_login(
             message: None,
         }),
         "FAILED" => {
-            let mut guard = state.pending_google_auth.write().await;
-            *guard = None;
+            state.clear_pending_google_auth().await;
             Ok(GoogleLoginPollDto {
                 status: "FAILED".to_string(),
                 auth_state: None,
@@ -391,10 +400,6 @@ pub async fn poll_google_login(
                     None,
                 ));
             };
-            {
-                let mut guard = state.pending_google_auth.write().await;
-                *guard = None;
-            }
             let auth_state = persist_authenticated_session(
                 &state,
                 token,
@@ -403,6 +408,8 @@ pub async fn poll_google_login(
                 "google-oauth",
             )
             .await?;
+
+            state.clear_pending_google_auth().await;
 
             Ok(GoogleLoginPollDto {
                 status: "COMPLETED".to_string(),
@@ -423,9 +430,10 @@ pub async fn complete_google_login(
     input: CompleteGoogleLoginInput,
     state: State<'_, AppState>,
 ) -> Result<PublicAuthState, PublicErrorDto> {
-    let pending = { state.pending_google_auth.read().await.clone() };
-    let Some(pending) = pending else {
-        // Might already have been completed by background polling right before deep link arrived.
+    let _auth_guard = state.google_auth_lock.lock().await;
+
+    let Some(pending) = state.load_pending_google_auth().await else {
+        // Already completed by background polling right before deep link arrived.
         let current = state.session.public_state().map_err(|_| {
             PublicErrorDto::new(
                 "GOOGLE_AUTH_NO_SESSION",
@@ -474,26 +482,42 @@ pub async fn complete_google_login(
         ));
     };
 
-    {
-        let mut guard = state.pending_google_auth.write().await;
-        *guard = None;
-    }
-
-    persist_authenticated_session(
+    let auth_state = persist_authenticated_session(
         &state,
         token,
         user_dto.into(),
         pending.remember_me,
         "google-oauth",
     )
-    .await
+    .await?;
+
+    state.clear_pending_google_auth().await;
+    Ok(auth_state)
 }
 
 #[tauri::command]
 pub async fn cancel_google_login(state: State<'_, AppState>) -> Result<(), PublicErrorDto> {
-    let mut guard = state.pending_google_auth.write().await;
-    *guard = None;
+    let _auth_guard = state.google_auth_lock.lock().await;
+    state.clear_pending_google_auth().await;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn get_network_traces(
+    state: State<'_, AppState>,
+) -> Result<Vec<NetworkTraceEntry>, PublicErrorDto> {
+    Ok(state.api.snapshot_traces())
+}
+
+#[tauri::command]
+pub async fn clear_network_traces(state: State<'_, AppState>) -> Result<(), PublicErrorDto> {
+    state.api.clear_traces();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn get_debug_events(state: State<'_, AppState>) -> Result<Vec<String>, PublicErrorDto> {
+    Ok(state.snapshot_events().await)
 }
 
 #[tauri::command]

@@ -39,7 +39,7 @@ pub fn redact_sensitive(input: &str) -> String {
             ),
             // JSON fields containing secrets
             (
-                r#"(?i)("?(?:password|token|access_token|refresh_token|authorization|encryptionKey|encryption_key|riot_api_key|api_key|secret|session)"?\s*[:=]\s*"?)([^"\s,&}]+)("?)"#,
+                r#"(?i)("?(?:password|token|access_token|refresh_token|authorization|encryptionKey|encryption_key|riot_api_key|api_key|secret|session|codeVerifier|code_verifier)"?\s*[:=]\s*"?)([^"\s,&}]+)("?)"#,
                 "$1[REDACTED]$3",
             ),
             // Riot API keys (RGAPI-...)
