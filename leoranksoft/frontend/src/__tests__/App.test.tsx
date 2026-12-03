@@ -42,6 +42,7 @@ describe('LeoRank Desktop Application Shell', () => {
 
     await user.click(nav.getByRole('button', { name: 'Tài khoản' }));
     expect(screen.getByText('Đăng nhập LeoRank')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tiếp tục với Google' })).toBeInTheDocument();
   });
 
   it('switches interface language cleanly between Vietnamese and English', async () => {

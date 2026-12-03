@@ -8,7 +8,10 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tracing::{error, info, warn};
 
-use crate::events::{DeepLinkSpectatePayload, EVENT_DEEP_LINK_SPECTATE};
+use crate::events::{
+    DeepLinkAuthCallbackPayload, DeepLinkSpectatePayload, EVENT_DEEP_LINK_AUTH_CALLBACK,
+    EVENT_DEEP_LINK_SPECTATE,
+};
 use crate::security::{parse_deep_link, ParsedDeepLink};
 use crate::state::AppState;
 
@@ -20,6 +23,16 @@ fn handle_deep_link_urls(app: &tauri::AppHandle, urls: Vec<url::Url>) {
                 let _ = app.emit(
                     EVENT_DEEP_LINK_SPECTATE,
                     DeepLinkSpectatePayload { session_id },
+                );
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_focus();
+                }
+            }
+            Ok(ParsedDeepLink::AuthCallback { code, state }) => {
+                info!("Dispatched validated Google OAuth deep link callback to frontend");
+                let _ = app.emit(
+                    EVENT_DEEP_LINK_AUTH_CALLBACK,
+                    DeepLinkAuthCallbackPayload { code, state },
                 );
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.set_focus();
@@ -87,6 +100,10 @@ pub fn run() {
             commands::get_app_info,
             commands::get_auth_state,
             commands::login,
+            commands::start_google_login,
+            commands::poll_google_login,
+            commands::complete_google_login,
+            commands::cancel_google_login,
             commands::logout,
             commands::list_devices,
             commands::revoke_device,

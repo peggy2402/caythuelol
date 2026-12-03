@@ -1,12 +1,25 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import axios from 'axios';
+import * as crypto from 'crypto';
 import mongoose, { Model } from 'mongoose';
 
+import { IDesktopAuthSession } from '../../database/schemas/DesktopAuthSession';
 import { IDesktopDevice } from '../../database/schemas/DesktopDevice';
 import { IOrder, OrderStatus } from '../../database/schemas/Order';
-import { UserRole } from '../../database/schemas/User';
-import { RegisterDesktopDeviceDto } from './dto/desktop.dto';
+import { IUser, UserRole } from '../../database/schemas/User';
+import {
+  ExchangeDesktopGoogleAuthDto,
+  RegisterDesktopDeviceDto,
+  StartDesktopGoogleAuthDto,
+} from './dto/desktop.dto';
 
 export interface DesktopReleaseAsset {
   name: string;
@@ -37,8 +50,205 @@ export class DesktopService {
 
   constructor(
     @InjectModel('DesktopDevice') private deviceModel: Model<IDesktopDevice>,
+    @InjectModel('DesktopAuthSession') private authSessionModel: Model<IDesktopAuthSession>,
     @InjectModel('Order') private orderModel: Model<IOrder>,
+    @InjectModel('User') private userModel: Model<IUser>,
+    private readonly jwtService: JwtService,
   ) {}
+
+  private timingSafeEqualStr(a: string, b: string): boolean {
+    const bufA = Buffer.from(a, 'utf8');
+    const bufB = Buffer.from(b, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  }
+
+  /**
+   * Khởi tạo phiên đăng nhập Google OAuth cho LeoRank Desktop theo chuẩn RFC 8252 + PKCE S256.
+   */
+  async startGoogleAuthSession(dto: StartDesktopGoogleAuthDto) {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!googleClientId) {
+      throw new BadRequestException('Hệ thống chưa cấu hình đăng nhập Google.');
+    }
+
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 phút
+    await this.authSessionModel.findOneAndUpdate(
+      { state: dto.state },
+      {
+        $set: {
+          state: dto.state,
+          codeChallenge: dto.codeChallenge,
+          status: 'PENDING',
+          exchangeCodeHash: null,
+          userId: null,
+          rememberMe: dto.rememberMe !== false,
+          errorReason: null,
+          expiresAt,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+
+    const redirectUri = `${process.env.API_URL || 'https://apil-lr.leorank.site'}/api/auth/google/callback`;
+    const params = new URLSearchParams({
+      client_id: googleClientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'email profile',
+      access_type: 'offline',
+      prompt: 'select_account',
+      state: `desktop:${dto.state}`,
+    });
+
+    return {
+      authUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+      expiresAt: expiresAt.toISOString(),
+    };
+  }
+
+  /**
+   * Hoàn tất bước Google callback phía server: tạo mã đổi 1 lần (hết hạn 90s), tuyệt đối không trả JWT qua URL.
+   */
+  async completeGoogleAuthSession(state: string, userId: string) {
+    const now = new Date();
+    const exchangeCode = crypto.randomBytes(32).toString('base64url');
+    const exchangeCodeHash = crypto.createHash('sha256').update(exchangeCode).digest('hex');
+    const handoffExpiresAt = new Date(Date.now() + 90 * 1000); // 90 giây để Desktop đổi mã
+
+    const updated = await this.authSessionModel.findOneAndUpdate(
+      {
+        state: state.trim(),
+        status: 'PENDING',
+        expiresAt: { $gt: now },
+      },
+      {
+        $set: {
+          status: 'COMPLETED',
+          exchangeCodeHash,
+          userId: new mongoose.Types.ObjectId(userId),
+          expiresAt: handoffExpiresAt,
+        },
+      },
+      { new: true },
+    );
+
+    if (!updated) {
+      throw new BadRequestException('Phiên đăng nhập Desktop đã hết hạn hoặc không hợp lệ.');
+    }
+
+    return {
+      exchangeCode,
+      state: updated.state,
+    };
+  }
+
+  async failGoogleAuthSession(state: string, reason: string) {
+    await this.authSessionModel.updateOne(
+      { state: state.trim(), status: 'PENDING' },
+      {
+        $set: {
+          status: 'FAILED',
+          errorReason: reason.slice(0, 200),
+        },
+      },
+    );
+  }
+
+  /**
+   * Đổi mã xác thực PKCE (hỗ trợ cả Deep Link tức thời lẫn Polling dự phòng mỗi 2 giây).
+   * Tiêu thụ nguyên tử (single-use) để chống replay.
+   */
+  async exchangeGoogleAuthSession(dto: ExchangeDesktopGoogleAuthDto) {
+    const session = await this.authSessionModel.findOne({ state: dto.state.trim() }).lean();
+    if (!session || new Date(session.expiresAt).getTime() <= Date.now()) {
+      throw new BadRequestException('Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.');
+    }
+
+    const computedChallenge = crypto
+      .createHash('sha256')
+      .update(dto.codeVerifier)
+      .digest('base64url');
+
+    if (!this.timingSafeEqualStr(computedChallenge, session.codeChallenge)) {
+      throw new UnauthorizedException('Xác thực bảo mật PKCE không hợp lệ.');
+    }
+
+    if (session.status === 'PENDING') {
+      return { status: 'PENDING' as const };
+    }
+
+    if (session.status === 'FAILED') {
+      return {
+        status: 'FAILED' as const,
+        message: session.errorReason || 'Đăng nhập Google không thành công.',
+      };
+    }
+
+    if (session.status === 'CONSUMED') {
+      throw new BadRequestException('Phiên đăng nhập này đã được sử dụng.');
+    }
+
+    if (dto.code) {
+      const providedHash = crypto.createHash('sha256').update(dto.code).digest('hex');
+      if (
+        !session.exchangeCodeHash ||
+        !this.timingSafeEqualStr(providedHash, session.exchangeCodeHash)
+      ) {
+        throw new UnauthorizedException('Mã xác thực không khớp.');
+      }
+    }
+
+    const consumed = await this.authSessionModel.findOneAndUpdate(
+      {
+        _id: session._id,
+        status: 'COMPLETED',
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { status: 'CONSUMED' } },
+      { new: true },
+    );
+
+    if (!consumed || !consumed.userId) {
+      throw new BadRequestException('Phiên đăng nhập đã hết hạn hoặc đã được sử dụng.');
+    }
+
+    const user = await this.userModel.findById(consumed.userId).lean();
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+
+    const token = this.jwtService.sign(
+      {
+        userId: user._id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: Boolean(user.isEmailVerified),
+        staff_permissions: user.staff_permissions || [],
+      },
+      {
+        expiresIn: consumed.rememberMe ? '30d' : '1d',
+      },
+    );
+
+    this.logger.log(`[Desktop] Google PKCE login completed for user ${user.username}`);
+
+    return {
+      status: 'COMPLETED' as const,
+      token,
+      user: {
+        _id: String(user._id),
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: Boolean(user.isEmailVerified),
+        profile: {
+          avatar: user.profile?.avatar || null,
+        },
+      },
+    };
+  }
 
   private mapDeviceDto(doc: any) {
     return {

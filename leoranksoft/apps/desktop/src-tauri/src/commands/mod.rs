@@ -1,10 +1,12 @@
 use std::path::PathBuf;
 
-use chrono::Utc;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use chrono::{DateTime, Utc};
 use leorank_api_client::{
-    DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopOrderDto, LiveMatchInfoDto,
-    LoginRequest, SpectatorSessionConsumeRequest, SpectatorSessionCreateRequest,
-    SpectatorSessionStatusRequest,
+    DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
+    DesktopGoogleAuthStartRequest, DesktopOrderDto, LiveMatchInfoDto, LoginRequest,
+    SpectatorSessionConsumeRequest, SpectatorSessionCreateRequest, SpectatorSessionStatusRequest,
 };
 use leorank_auth::PublicAuthState;
 use leorank_core::{DiagnosticReport, PlatformInfo, PublicErrorDto, UserProfile};
@@ -13,12 +15,16 @@ use leorank_game_adapters::{
 };
 use leorank_spectator::{SpectatorLifecycleState, SpectatorStateSnapshot};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 use tracing::{info, warn};
+use uuid::Uuid;
 
-use crate::security::{parse_deep_link, validate_external_url, ParsedDeepLink};
-use crate::state::AppState;
+use crate::security::{
+    parse_deep_link, validate_external_url, validate_google_oauth_url, ParsedDeepLink,
+};
+use crate::state::{AppState, PendingGoogleAuth};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +43,34 @@ pub struct LoginCommandInput {
     pub password: String,
     #[serde(default = "default_remember")]
     pub remember_me: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartGoogleLoginInput {
+    #[serde(default = "default_remember")]
+    pub remember_me: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleLoginStartedDto {
+    pub expires_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompleteGoogleLoginInput {
+    pub code: String,
+    pub state: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GoogleLoginPollDto {
+    pub status: String,
+    pub auth_state: Option<PublicAuthState>,
+    pub message: Option<String>,
 }
 
 fn default_remember() -> bool {
@@ -113,6 +147,64 @@ pub async fn get_auth_state(state: State<'_, AppState>) -> Result<PublicAuthStat
     })
 }
 
+async fn persist_authenticated_session(
+    state: &AppState,
+    token: String,
+    user: UserProfile,
+    remember_me: bool,
+    method_label: &str,
+) -> Result<PublicAuthState, PublicErrorDto> {
+    let ttl_hours = if remember_me { 24 * 30 } else { 24 };
+    state
+        .session
+        .save_session(&token, user.clone(), ttl_hours)
+        .map_err(|e| {
+            warn!(error = %e, "Failed to store desktop session");
+            PublicErrorDto::new(
+                "AUTH_STORAGE_ERROR",
+                "Không thể lưu phiên đăng nhập vào kho bảo mật của hệ điều hành.",
+                true,
+                None,
+            )
+        })?;
+
+    info!(username = %user.username, method = %method_label, "Desktop login succeeded");
+    state
+        .record_event(format!(
+            "User {} signed in successfully via {}",
+            user.username, method_label
+        ))
+        .await;
+
+    // Best-effort device registration against LeoRank Desktop API
+    if let Ok(device_info) = state.session.get_or_create_device_info() {
+        let reg_req = DesktopDeviceRegisterRequest {
+            device_uuid: device_info.device_id,
+            display_name: device_info.display_name,
+            os: device_info.platform.os,
+            os_version: device_info.platform.os_version,
+            arch: device_info.platform.arch,
+            app_version: device_info.platform.app_version,
+        };
+        if let Err(err) = state.api.register_device(&token, &reg_req).await {
+            warn!(error = %err, "Device registration deferred (API unavailable or pending deploy)");
+        } else {
+            state
+                .record_event("Desktop device registered with LeoRank API")
+                .await;
+        }
+    }
+
+    state.session.public_state().map_err(|_| {
+        PublicErrorDto::new(
+            "AUTH_STORAGE_ERROR",
+            "Không thể đọc trạng thái đăng nhập sau khi lưu.",
+            true,
+            None,
+        )
+    })
+}
+
 #[tauri::command]
 pub async fn login(
     input: LoginCommandInput,
@@ -161,52 +253,225 @@ pub async fn login(
     };
 
     let user: UserProfile = user_dto.into();
-    let ttl_hours = if input.remember_me { 24 * 30 } else { 24 };
-    state
-        .session
-        .save_session(&token, user.clone(), ttl_hours)
-        .map_err(|e| {
-            warn!(error = %e, "Failed to store desktop session");
+    persist_authenticated_session(&state, token, user, input.remember_me, "password").await
+}
+
+#[tauri::command]
+pub async fn start_google_login(
+    app: AppHandle,
+    input: StartGoogleLoginInput,
+    state: State<'_, AppState>,
+) -> Result<GoogleLoginStartedDto, PublicErrorDto> {
+    let oauth_state = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let code_verifier = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+    let code_challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(code_verifier.as_bytes()));
+
+    let start_resp = state
+        .api
+        .start_google_auth(&DesktopGoogleAuthStartRequest {
+            state: oauth_state.clone(),
+            code_challenge,
+            remember_me: input.remember_me,
+        })
+        .await
+        .map_err(|e| e.to_public_error())?;
+
+    let validated_url = validate_google_oauth_url(&start_resp.auth_url)
+        .map_err(|msg| PublicErrorDto::new("OAUTH_URL_INVALID", msg, false, None))?;
+
+    {
+        let mut pending = state.pending_google_auth.write().await;
+        *pending = Some(PendingGoogleAuth {
+            state: oauth_state,
+            code_verifier,
+            remember_me: input.remember_me,
+            expires_at: start_resp.expires_at,
+        });
+    }
+
+    app.opener()
+        .open_url(validated_url.as_str(), None::<&str>)
+        .map_err(|_| {
             PublicErrorDto::new(
-                "AUTH_STORAGE_ERROR",
-                "Không thể lưu phiên đăng nhập vào kho bảo mật của hệ điều hành.",
+                "OPEN_BROWSER_FAILED",
+                "Không thể mở trình duyệt hệ thống để đăng nhập Google.",
                 true,
                 None,
             )
         })?;
 
-    info!(username = %user.username, "Desktop login succeeded");
     state
-        .record_event(format!("User {} signed in successfully", user.username))
+        .record_event("Opened system browser for Google OAuth (PKCE S256)")
         .await;
 
-    // Best-effort device registration against LeoRank Desktop API
-    if let Ok(device_info) = state.session.get_or_create_device_info() {
-        let reg_req = DesktopDeviceRegisterRequest {
-            device_uuid: device_info.device_id,
-            display_name: device_info.display_name,
-            os: device_info.platform.os,
-            os_version: device_info.platform.os_version,
-            arch: device_info.platform.arch,
-            app_version: device_info.platform.app_version,
-        };
-        if let Err(err) = state.api.register_device(&token, &reg_req).await {
-            warn!(error = %err, "Device registration deferred (API unavailable or pending deploy)");
-        } else {
-            state
-                .record_event("Desktop device registered with LeoRank API")
-                .await;
-        }
+    Ok(GoogleLoginStartedDto {
+        expires_at: start_resp.expires_at,
+    })
+}
+
+#[tauri::command]
+pub async fn poll_google_login(
+    state: State<'_, AppState>,
+) -> Result<GoogleLoginPollDto, PublicErrorDto> {
+    let pending = { state.pending_google_auth.read().await.clone() };
+    let Some(pending) = pending else {
+        return Ok(GoogleLoginPollDto {
+            status: "IDLE".to_string(),
+            auth_state: None,
+            message: None,
+        });
+    };
+
+    if Utc::now() >= pending.expires_at {
+        let mut guard = state.pending_google_auth.write().await;
+        *guard = None;
+        return Ok(GoogleLoginPollDto {
+            status: "EXPIRED".to_string(),
+            auth_state: None,
+            message: Some("Phiên đăng nhập Google đã hết hạn. Vui lòng thử lại.".to_string()),
+        });
     }
 
-    state.session.public_state().map_err(|_| {
-        PublicErrorDto::new(
-            "AUTH_STORAGE_ERROR",
-            "Không thể đọc trạng thái đăng nhập sau khi lưu.",
-            true,
+    let resp = state
+        .api
+        .exchange_google_auth(&DesktopGoogleAuthExchangeRequest {
+            state: pending.state.clone(),
+            code_verifier: pending.code_verifier.clone(),
+            code: None,
+        })
+        .await
+        .map_err(|e| e.to_public_error())?;
+
+    match resp.status.as_str() {
+        "PENDING" => Ok(GoogleLoginPollDto {
+            status: "PENDING".to_string(),
+            auth_state: None,
+            message: None,
+        }),
+        "FAILED" => {
+            let mut guard = state.pending_google_auth.write().await;
+            *guard = None;
+            Ok(GoogleLoginPollDto {
+                status: "FAILED".to_string(),
+                auth_state: None,
+                message: Some(
+                    resp.message
+                        .unwrap_or_else(|| "Đăng nhập Google không thành công.".to_string()),
+                ),
+            })
+        }
+        "COMPLETED" => {
+            let (Some(token), Some(user_dto)) = (resp.token, resp.user) else {
+                return Err(PublicErrorDto::new(
+                    "GOOGLE_AUTH_INCOMPLETE",
+                    "Không nhận được thông tin phiên đăng nhập từ máy chủ.",
+                    true,
+                    None,
+                ));
+            };
+            {
+                let mut guard = state.pending_google_auth.write().await;
+                *guard = None;
+            }
+            let auth_state = persist_authenticated_session(
+                &state,
+                token,
+                user_dto.into(),
+                pending.remember_me,
+                "google-oauth",
+            )
+            .await?;
+
+            Ok(GoogleLoginPollDto {
+                status: "COMPLETED".to_string(),
+                auth_state: Some(auth_state),
+                message: None,
+            })
+        }
+        _ => Ok(GoogleLoginPollDto {
+            status: "PENDING".to_string(),
+            auth_state: None,
+            message: None,
+        }),
+    }
+}
+
+#[tauri::command]
+pub async fn complete_google_login(
+    input: CompleteGoogleLoginInput,
+    state: State<'_, AppState>,
+) -> Result<PublicAuthState, PublicErrorDto> {
+    let pending = { state.pending_google_auth.read().await.clone() };
+    let Some(pending) = pending else {
+        // Might already have been completed by background polling right before deep link arrived.
+        let current = state.session.public_state().map_err(|_| {
+            PublicErrorDto::new(
+                "GOOGLE_AUTH_NO_SESSION",
+                "Không có phiên đăng nhập Google nào đang chờ xử lý.",
+                false,
+                None,
+            )
+        })?;
+        if current.authenticated {
+            return Ok(current);
+        }
+        return Err(PublicErrorDto::new(
+            "GOOGLE_AUTH_NO_SESSION",
+            "Không có phiên đăng nhập Google nào đang chờ xử lý.",
+            false,
             None,
-        )
-    })
+        ));
+    };
+
+    if pending.state != input.state {
+        return Err(PublicErrorDto::new(
+            "GOOGLE_AUTH_STATE_MISMATCH",
+            "Mã phiên đăng nhập Google không khớp. Vui lòng thử lại.",
+            false,
+            None,
+        ));
+    }
+
+    let resp = state
+        .api
+        .exchange_google_auth(&DesktopGoogleAuthExchangeRequest {
+            state: pending.state.clone(),
+            code_verifier: pending.code_verifier.clone(),
+            code: Some(input.code),
+        })
+        .await
+        .map_err(|e| e.to_public_error())?;
+
+    let (Some(token), Some(user_dto)) = (resp.token, resp.user) else {
+        return Err(PublicErrorDto::new(
+            "GOOGLE_AUTH_FAILED",
+            resp.message
+                .unwrap_or_else(|| "Không thể hoàn tất đăng nhập Google.".to_string()),
+            false,
+            None,
+        ));
+    };
+
+    {
+        let mut guard = state.pending_google_auth.write().await;
+        *guard = None;
+    }
+
+    persist_authenticated_session(
+        &state,
+        token,
+        user_dto.into(),
+        pending.remember_me,
+        "google-oauth",
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn cancel_google_login(state: State<'_, AppState>) -> Result<(), PublicErrorDto> {
+    let mut guard = state.pending_google_auth.write().await;
+    *guard = None;
+    Ok(())
 }
 
 #[tauri::command]

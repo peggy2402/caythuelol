@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use leorank_api_client::LeoRankApiClient;
 use leorank_auth::{KeyringSecretStore, SessionManager};
 use leorank_core::{redact_sensitive, AppConfig, CoreError};
@@ -10,12 +11,23 @@ use tokio::sync::RwLock;
 
 const MAX_DIAGNOSTIC_EVENTS: usize = 100;
 
+/// In-memory PKCE state for an active Google OAuth login attempt.
+/// `code_verifier` NEVER leaves Rust memory.
+#[derive(Debug, Clone)]
+pub struct PendingGoogleAuth {
+    pub state: String,
+    pub code_verifier: String,
+    pub remember_me: bool,
+    pub expires_at: DateTime<Utc>,
+}
+
 pub struct AppState {
     pub config: AppConfig,
     pub api: LeoRankApiClient,
     pub session: SessionManager,
     pub games: GameManager,
     pub spectator: RwLock<SpectatorCoordinator>,
+    pub pending_google_auth: RwLock<Option<PendingGoogleAuth>>,
     diagnostic_events: RwLock<VecDeque<String>>,
 }
 
@@ -34,6 +46,7 @@ impl AppState {
             session,
             games,
             spectator: RwLock::new(SpectatorCoordinator::default()),
+            pending_google_auth: RwLock::new(None),
             diagnostic_events: RwLock::new(VecDeque::with_capacity(MAX_DIAGNOSTIC_EVENTS)),
         };
 

@@ -57,6 +57,39 @@ pub struct LoginResponse {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DesktopGoogleAuthStartRequest {
+    pub state: String,
+    pub code_challenge: String,
+    pub remember_me: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopGoogleAuthStartResponse {
+    pub auth_url: String,
+    pub expires_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopGoogleAuthExchangeRequest {
+    pub state: String,
+    pub code_verifier: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopGoogleAuthExchangeResponse {
+    pub status: String,
+    pub message: Option<String>,
+    pub token: Option<String>,
+    pub user: Option<LoginUserDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DesktopDeviceRegisterRequest {
     pub device_uuid: Uuid,
     pub display_name: String,

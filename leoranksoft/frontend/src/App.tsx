@@ -12,14 +12,20 @@ import { desktopApi } from '@/services/desktopApi';
 import { useDesktopStore } from '@/stores/useDesktopStore';
 
 export function App() {
-  const { activeRoute, bootstrapping, bootstrap, handleIncomingSpectateSession } =
-    useDesktopStore();
+  const {
+    activeRoute,
+    bootstrapping,
+    bootstrap,
+    handleIncomingSpectateSession,
+    completeGoogleSignIn,
+  } = useDesktopStore();
 
   useEffect(() => {
     void bootstrap();
 
     let active = true;
-    let unlisten: (() => void) | null = null;
+    let unlistenSpectate: (() => void) | null = null;
+    let unlistenAuth: (() => void) | null = null;
 
     void desktopApi
       .onDeepLinkSpectate((payload) => {
@@ -29,7 +35,21 @@ export function App() {
       })
       .then((fn) => {
         if (active) {
-          unlisten = fn;
+          unlistenSpectate = fn;
+        } else {
+          fn();
+        }
+      });
+
+    void desktopApi
+      .onDeepLinkAuthCallback((payload) => {
+        if (active) {
+          void completeGoogleSignIn(payload.code, payload.state);
+        }
+      })
+      .then((fn) => {
+        if (active) {
+          unlistenAuth = fn;
         } else {
           fn();
         }
@@ -37,9 +57,10 @@ export function App() {
 
     return () => {
       active = false;
-      if (unlisten) unlisten();
+      if (unlistenSpectate) unlistenSpectate();
+      if (unlistenAuth) unlistenAuth();
     };
-  }, [bootstrap, handleIncomingSpectateSession]);
+  }, [bootstrap, handleIncomingSpectateSession, completeGoogleSignIn]);
 
   return (
     <DesktopLayout>

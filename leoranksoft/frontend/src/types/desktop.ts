@@ -155,3 +155,13 @@ export interface RegisteredDeviceDto {
   createdAt: string;
   revoked: boolean;
 }
+
+export interface GoogleLoginStartedDto {
+  expiresAt: string;
+}
+
+export interface GoogleLoginPollDto {
+  status: 'IDLE' | 'PENDING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+  authState?: PublicAuthState | null;
+  message?: string | null;
+}

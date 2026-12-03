@@ -5,7 +5,11 @@ import { ReqUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { DesktopService } from './desktop.service';
-import { RegisterDesktopDeviceDto } from './dto/desktop.dto';
+import {
+  ExchangeDesktopGoogleAuthDto,
+  RegisterDesktopDeviceDto,
+  StartDesktopGoogleAuthDto,
+} from './dto/desktop.dto';
 
 @ApiTags('Desktop')
 @Controller('desktop')
@@ -42,6 +46,20 @@ export class DesktopController {
   @ApiOperation({ summary: 'Danh sách đơn hàng an toàn (không chứa mật khẩu game) cho Desktop' })
   async listDesktopOrders(@ReqUser() user: any) {
     return this.desktopService.listDesktopOrders(user.userId, user.role);
+  }
+
+  @Public()
+  @Post('auth/google/start')
+  @ApiOperation({ summary: 'Khởi tạo phiên đăng nhập Google PKCE cho LeoRank Desktop' })
+  async startGoogleAuth(@Body() dto: StartDesktopGoogleAuthDto) {
+    return this.desktopService.startGoogleAuthSession(dto);
+  }
+
+  @Public()
+  @Post('auth/google/exchange')
+  @ApiOperation({ summary: 'Kiểm tra / đổi mã PKCE đăng nhập Google cho LeoRank Desktop' })
+  async exchangeGoogleAuth(@Body() dto: ExchangeDesktopGoogleAuthDto) {
+    return this.desktopService.exchangeGoogleAuthSession(dto);
   }
 
   @Public()

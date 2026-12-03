@@ -4,9 +4,11 @@ pub mod error;
 
 pub use client::LeoRankApiClient;
 pub use dto::{
-    DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopOrderDto, LiveMatchInfoDto,
-    LoginRequest, LoginResponse, SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
-    SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
+    DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
+    DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
+    DesktopGoogleAuthStartResponse, DesktopOrderDto, LiveMatchInfoDto, LoginRequest, LoginResponse,
+    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse, SpectatorSessionCreateRequest,
+    SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
 };
 pub use error::ApiClientError;
 

@@ -8,9 +8,11 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::dto::{
-    ApiErrorBody, DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopOrderDto, LoginRequest,
-    LoginResponse, SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
-    SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
+    ApiErrorBody, DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
+    DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
+    DesktopGoogleAuthStartResponse, DesktopOrderDto, LoginRequest, LoginResponse,
+    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse, SpectatorSessionCreateRequest,
+    SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
 };
 use crate::error::ApiClientError;
 
@@ -58,6 +60,34 @@ impl LeoRankApiClient {
         // Never retry login automatically to avoid duplicate lockout attempts.
         self.send_json(Method::POST, "/auth/login", None, Some(req), false)
             .await
+    }
+
+    pub async fn start_google_auth(
+        &self,
+        req: &DesktopGoogleAuthStartRequest,
+    ) -> Result<DesktopGoogleAuthStartResponse, ApiClientError> {
+        self.send_json(
+            Method::POST,
+            "/desktop/auth/google/start",
+            None,
+            Some(req),
+            false,
+        )
+        .await
+    }
+
+    pub async fn exchange_google_auth(
+        &self,
+        req: &DesktopGoogleAuthExchangeRequest,
+    ) -> Result<DesktopGoogleAuthExchangeResponse, ApiClientError> {
+        self.send_json(
+            Method::POST,
+            "/desktop/auth/google/exchange",
+            None,
+            Some(req),
+            false,
+        )
+        .await
     }
 
     pub async fn register_device(

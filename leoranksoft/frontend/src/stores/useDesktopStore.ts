@@ -16,6 +16,15 @@ import type {
   SpectatorStateSnapshot,
 } from '@/types/desktop';
 
+let googlePollIntervalId: number | null = null;
+
+function stopGooglePollTimer() {
+  if (googlePollIntervalId !== null) {
+    window.clearInterval(googlePollIntervalId);
+    googlePollIntervalId = null;
+  }
+}
+
 export interface ToastMessage {
   id: string;
   tone: 'success' | 'error' | 'info';
@@ -42,6 +51,7 @@ interface DesktopStore {
   loadingOrders: boolean;
   loadingDevices: boolean;
   signingIn: boolean;
+  googleSigningIn: boolean;
   lastError: PublicErrorDto | null;
   toasts: ToastMessage[];
 
@@ -57,6 +67,9 @@ interface DesktopStore {
   refreshDevices: () => Promise<void>;
   revokeRegisteredDevice: (deviceId: string) => Promise<void>;
   signIn: (identifier: string, password: string, rememberMe: boolean) => Promise<boolean>;
+  startGoogleSignIn: (rememberMe: boolean) => Promise<void>;
+  completeGoogleSignIn: (code: string, state: string) => Promise<void>;
+  cancelGoogleSignIn: () => Promise<void>;
   signOut: () => Promise<void>;
   selectManualGamePath: (gameId: string, dialogTitle: string) => Promise<void>;
   resetManualGamePath: (gameId: string) => Promise<void>;
@@ -87,6 +100,7 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
   loadingOrders: false,
   loadingDevices: false,
   signingIn: false,
+  googleSigningIn: false,
   lastError: null,
   toasts: [],
 
@@ -227,10 +241,110 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
     }
   },
 
+  startGoogleSignIn: async (rememberMe) => {
+    stopGooglePollTimer();
+    set({ googleSigningIn: true, lastError: null });
+    try {
+      await desktopApi.startGoogleLogin(rememberMe);
+      get().pushToast(
+        'info',
+        get().locale === 'vi'
+          ? 'Đã mở trình duyệt để xác thực Google. Hãy hoàn tất trên trình duyệt.'
+          : 'System browser opened for Google sign-in. Complete authentication in your browser.'
+      );
+
+      let pollInFlight = false;
+      googlePollIntervalId = window.setInterval(() => {
+        if (pollInFlight) return;
+        pollInFlight = true;
+        void desktopApi
+          .pollGoogleLogin()
+          .then((res) => {
+            if (res.status === 'COMPLETED' && res.authState) {
+              stopGooglePollTimer();
+              set({ authState: res.authState, googleSigningIn: false, lastError: null });
+              void get().refreshOrders();
+              void get().refreshDevices();
+              get().pushToast(
+                'success',
+                get().locale === 'vi'
+                  ? `Đăng nhập Google thành công! Chào mừng ${res.authState.user?.username ?? ''}.`
+                  : `Signed in with Google! Welcome, ${res.authState.user?.username ?? ''}.`
+              );
+            } else if (res.status === 'FAILED' || res.status === 'EXPIRED' || res.status === 'IDLE') {
+              stopGooglePollTimer();
+              set({
+                googleSigningIn: false,
+                lastError: res.message
+                  ? {
+                      code: `GOOGLE_AUTH_${res.status}`,
+                      message: res.message,
+                      retryable: true,
+                    }
+                  : null,
+              });
+              if (res.message) {
+                get().pushToast('error', res.message);
+              }
+            }
+          })
+          .catch(() => {
+            // Tiếp tục poll ở chu kỳ tiếp theo nếu mạng thoáng gián đoạn
+          })
+          .finally(() => {
+            pollInFlight = false;
+          });
+      }, 2000);
+    } catch (err) {
+      stopGooglePollTimer();
+      const normalized = normalizeDesktopError(err, 'Không thể khởi tạo đăng nhập Google.');
+      set({ googleSigningIn: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  completeGoogleSignIn: async (code, state) => {
+    stopGooglePollTimer();
+    set({ googleSigningIn: true, lastError: null, activeRoute: 'account' });
+    try {
+      const authState = await desktopApi.completeGoogleLogin(code, state);
+      set({ authState, googleSigningIn: false, lastError: null });
+      void get().refreshOrders();
+      void get().refreshDevices();
+      get().pushToast(
+        'success',
+        get().locale === 'vi'
+          ? `Đăng nhập Google thành công! Chào mừng ${authState.user?.username ?? ''}.`
+          : `Signed in with Google! Welcome, ${authState.user?.username ?? ''}.`
+      );
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể hoàn tất đăng nhập Google.');
+      set({ googleSigningIn: false, lastError: normalized });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  cancelGoogleSignIn: async () => {
+    stopGooglePollTimer();
+    set({ googleSigningIn: false });
+    try {
+      await desktopApi.cancelGoogleLogin();
+    } catch {
+      // Ignore cancel cleanup errors
+    }
+  },
+
   signOut: async () => {
+    stopGooglePollTimer();
     try {
       const authState = await desktopApi.logout();
-      set({ authState, orders: [], registeredDevices: [], lastError: null });
+      set({
+        authState,
+        googleSigningIn: false,
+        orders: [],
+        registeredDevices: [],
+        lastError: null,
+      });
       get().pushToast(
         'info',
         get().locale === 'vi' ? 'Đã đăng xuất và xóa phiên bảo mật.' : 'Signed out and cleared local session.'

@@ -100,6 +100,10 @@ export interface Translations {
     rememberMe: string;
     signInButton: string;
     signingIn: string;
+    orDivider: string;
+    googleSignInButton: string;
+    googleWaitingTitle: string;
+    googleWaitingDesc: string;
     signOutButton: string;
     confirmSignOutTitle: string;
     confirmSignOutDesc: string;
@@ -221,6 +225,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       rememberMe: 'Duy trì phiên đăng nhập trên thiết bị này (30 ngày)',
       signInButton: 'Đăng nhập an toàn',
       signingIn: 'Đang xác thực...',
+      orDivider: 'hoặc',
+      googleSignInButton: 'Tiếp tục với Google',
+      googleWaitingTitle: 'Đang chờ xác thực Google trên trình duyệt...',
+      googleWaitingDesc: 'Chọn tài khoản Google trên trình duyệt vừa mở, LeoRank Desktop sẽ tự động đăng nhập ngay sau đó.',
       signOutButton: 'Đăng xuất',
       confirmSignOutTitle: 'Xác nhận đăng xuất?',
       confirmSignOutDesc:
@@ -342,6 +350,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       rememberMe: 'Keep signed in on this device (30 days)',
       signInButton: 'Secure Sign In',
       signingIn: 'Authenticating...',
+      orDivider: 'or',
+      googleSignInButton: 'Continue with Google',
+      googleWaitingTitle: 'Waiting for Google sign-in in your browser...',
+      googleWaitingDesc: 'Choose your Google account in the browser window; LeoRank Desktop will sign in automatically.',
       signOutButton: 'Sign Out',
       confirmSignOutTitle: 'Confirm Sign Out?',
       confirmSignOutDesc:

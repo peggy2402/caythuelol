@@ -8,6 +8,8 @@ import type {
   DiagnosticReport,
   GameInstallation,
   GameStatus,
+  GoogleLoginPollDto,
+  GoogleLoginStartedDto,
   ParsedDeepLink,
   PublicAuthState,
   PublicErrorDto,
@@ -56,12 +58,12 @@ const PREVIEW_PLATFORM = {
   os: 'macos',
   osVersion: 'Browser Preview',
   arch: 'aarch64',
-  appVersion: '0.1.1',
+  appVersion: '0.1.2',
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
   appName: 'LeoRank Desktop',
-  version: '0.1.1',
+  version: '0.1.2',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
   websiteUrl: 'https://www.leorank.site/',
@@ -130,6 +132,44 @@ export const desktopApi = {
       } satisfies PublicErrorDto;
     }
     return invoke<PublicAuthState>('login', { input });
+  },
+
+  async startGoogleLogin(rememberMe: boolean): Promise<GoogleLoginStartedDto> {
+    if (!isTauriRuntime()) {
+      throw {
+        code: 'PREVIEW_MODE',
+        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        retryable: false,
+      } satisfies PublicErrorDto;
+    }
+    return invoke<GoogleLoginStartedDto>('start_google_login', {
+      input: { rememberMe },
+    });
+  },
+
+  async pollGoogleLogin(): Promise<GoogleLoginPollDto> {
+    if (!isTauriRuntime()) {
+      return { status: 'IDLE', authState: null, message: null };
+    }
+    return invoke<GoogleLoginPollDto>('poll_google_login');
+  },
+
+  async completeGoogleLogin(code: string, state: string): Promise<PublicAuthState> {
+    if (!isTauriRuntime()) {
+      throw {
+        code: 'PREVIEW_MODE',
+        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        retryable: false,
+      } satisfies PublicErrorDto;
+    }
+    return invoke<PublicAuthState>('complete_google_login', {
+      input: { code, state },
+    });
+  },
+
+  async cancelGoogleLogin(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke<void>('cancel_google_login');
   },
 
   async logout(): Promise<PublicAuthState> {
@@ -284,5 +324,19 @@ export const desktopApi = {
     return listen<{ sessionId: string }>('leorank://deep-link-spectate', (event) => {
       handler(event.payload);
     });
+  },
+
+  async onDeepLinkAuthCallback(
+    handler: (payload: { code: string; state: string }) => void
+  ): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) {
+      return () => {};
+    }
+    return listen<{ code: string; state: string }>(
+      'leorank://deep-link-auth-callback',
+      (event) => {
+        handler(event.payload);
+      }
+    );
   },
 };

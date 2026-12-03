@@ -26,6 +26,7 @@ import BoosterRankingHistory from './schemas/BoosterRankingHistory';
 import WebhookLog from './schemas/WebhookLog';
 import UnmatchedDeposit from './schemas/UnmatchedDeposit';
 import DesktopDevice from './schemas/DesktopDevice';
+import DesktopAuthSession from './schemas/DesktopAuthSession';
 import SpectatorSession from './schemas/SpectatorSession';
 
 const models = [
@@ -54,6 +55,7 @@ const models = [
   { name: 'WebhookLog', schema: WebhookLog.schema },
   { name: 'UnmatchedDeposit', schema: UnmatchedDeposit.schema },
   { name: 'DesktopDevice', schema: DesktopDevice.schema },
+  { name: 'DesktopAuthSession', schema: DesktopAuthSession.schema },
   { name: 'SpectatorSession', schema: SpectatorSession.schema },
 ];
 

@@ -12,6 +12,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response, Request } from 'express';
 
 import { AuthService } from './auth.service';
+import { DesktopService } from '../desktop/desktop.service';
 import { RegisterDto } from './dto/register.dto';
 import {
   LoginDto,
@@ -27,7 +28,10 @@ import { ReqUser } from '../../common/decorators/current-user.decorator';
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private desktopService: DesktopService,
+  ) {}
 
   @Public()
   @Post('register')
@@ -150,14 +154,28 @@ export class AuthController {
   @ApiOperation({ summary: 'Google OAuth callback handler' })
   async googleCallback(
     @Query('code') code: string,
+    @Query('state') state: string,
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
     const redirectUri = `${process.env.API_URL || 'https://apil-lr.leorank.site'}/api/auth/google/callback`;
+    const isDesktopFlow = typeof state === 'string' && state.startsWith('desktop:');
+    const desktopState = isDesktopFlow ? state.slice('desktop:'.length).trim() : '';
 
     try {
       const { token, user } = await this.authService.googleAuthCallback(code, redirectUri);
+
+      if (isDesktopFlow && desktopState) {
+        const handoff = await this.desktopService.completeGoogleAuthSession(
+          desktopState,
+          String(user._id),
+        );
+        return res.redirect(
+          `${frontendUrl}/desktop-auth-success?code=${encodeURIComponent(handoff.exchangeCode)}&state=${encodeURIComponent(handoff.state)}`,
+        );
+      }
+
       res.cookie('token', token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
@@ -183,6 +201,16 @@ export class AuthController {
         err?.message ||
         'GoogleAuthFailed';
       console.error('[Google OAuth Callback Error]:', err?.response?.data || err?.message || err);
+
+      if (isDesktopFlow && desktopState) {
+        await this.desktopService
+          .failGoogleAuthSession(desktopState, 'Không thể xác thực tài khoản Google.')
+          .catch(() => undefined);
+        return res.redirect(
+          `${frontendUrl}/desktop-auth-success?error=${encodeURIComponent('GoogleAuthFailed')}`,
+        );
+      }
+
       return res.redirect(`${frontendUrl}/login?error=GoogleAuthFailed&reason=${encodeURIComponent(errorMsg)}`);
     }
   }
