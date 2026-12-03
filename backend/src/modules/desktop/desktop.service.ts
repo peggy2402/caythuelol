@@ -171,8 +171,8 @@ export class DesktopService {
   }
 
   /**
-   * Đọc bản phát hành LeoRank Desktop mới nhất từ GitHub Releases (cache 10 phút)
-   * để trang https://www.leorank.site/download tự động đồng bộ link tải macOS & Windows.
+   * Đọc danh sách bản phát hành LeoRank Desktop (cache 10 phút)
+   * và trả về dữ liệu đã làm sạch (không để lộ URL kho mã nguồn nội bộ).
    */
   async getLatestReleaseInfo(): Promise<DesktopReleaseInfo> {
     const now = Date.now();
@@ -181,15 +181,19 @@ export class DesktopService {
     }
 
     const repo = (process.env.DESKTOP_GITHUB_REPO || 'peggy2402/caythuelol').trim();
-    const releasesPageUrl = `https://github.com/${repo}/releases`;
+    const publicBaseUrl = (process.env.PUBLIC_WEB_URL || 'https://www.leorank.site').replace(
+      /\/+$/,
+      '',
+    );
+    const releasesPageUrl = `${publicBaseUrl}/download#release-history`;
 
     const fallback: DesktopReleaseInfo = {
       hasRelease: false,
-      version: '0.1.0',
-      tag: 'desktop-v0.1.0',
+      version: '0.1.1',
+      tag: 'desktop-v0.1.1',
       publishedAt: null,
       releaseNotes:
-        'Bản phát hành LeoRank Desktop (macOS & Windows) sẽ xuất hiện tự động ngay khi tag desktop-v* đầu tiên được đẩy lên GitHub Releases.',
+        'Bản phát hành LeoRank Desktop (macOS & Windows) đang được đồng bộ tự động.',
       releaseUrl: releasesPageUrl,
       releasesPageUrl,
       downloads: {
@@ -223,12 +227,18 @@ export class DesktopService {
         return fallback;
       }
 
+      const rawTag = String(target.tag_name || 'desktop-v0.1.1');
+      const cleanVersion = rawTag.replace(/^desktop-v/i, '').replace(/^v/i, '');
       const assets: any[] = Array.isArray(target.assets) ? target.assets : [];
-      const toAsset = (a: any): DesktopReleaseAsset | null =>
+
+      const toAsset = (
+        a: any,
+        platform: 'macos-arm64' | 'macos-x64' | 'windows-x64',
+      ): DesktopReleaseAsset | null =>
         a
           ? {
               name: String(a.name || ''),
-              downloadUrl: String(a.browser_download_url || ''),
+              downloadUrl: `${publicBaseUrl}/download/file?tag=${encodeURIComponent(rawTag)}&platform=${platform}`,
               sizeBytes: Number(a.size || 0),
             }
           : null;
@@ -238,6 +248,7 @@ export class DesktopService {
           const n = String(a.name || '').toLowerCase();
           return n.endsWith('.dmg') && (n.includes('aarch64') || n.includes('arm64'));
         }),
+        'macos-arm64',
       );
 
       const macosX64 = toAsset(
@@ -245,6 +256,7 @@ export class DesktopService {
           const n = String(a.name || '').toLowerCase();
           return n.endsWith('.dmg') && (n.includes('x64') || n.includes('x86_64') || n.includes('intel'));
         }),
+        'macos-x64',
       );
 
       const windowsX64 = toAsset(
@@ -256,10 +268,8 @@ export class DesktopService {
             const n = String(a.name || '').toLowerCase();
             return n.endsWith('.msi') && !n.endsWith('.sig');
           }),
+        'windows-x64',
       );
-
-      const rawTag = String(target.tag_name || 'desktop-v0.1.0');
-      const cleanVersion = rawTag.replace(/^desktop-v/i, '').replace(/^v/i, '');
 
       const info: DesktopReleaseInfo = {
         hasRelease: Boolean(macosArm64 || macosX64 || windowsX64),
@@ -267,7 +277,7 @@ export class DesktopService {
         tag: rawTag,
         publishedAt: target.published_at || null,
         releaseNotes: String(target.body || '').trim(),
-        releaseUrl: String(target.html_url || releasesPageUrl),
+        releaseUrl: releasesPageUrl,
         releasesPageUrl,
         downloads: {
           macosArm64,
@@ -279,7 +289,7 @@ export class DesktopService {
       this.cachedRelease = { data: info, expiresAt: now + this.RELEASE_CACHE_TTL_MS };
       return info;
     } catch (err: any) {
-      this.logger.warn(`[Desktop] Could not fetch GitHub release metadata: ${err?.message}`);
+      this.logger.warn(`[Desktop] Could not fetch release metadata: ${err?.message}`);
       this.cachedRelease = { data: fallback, expiresAt: now + 2 * 60 * 1000 };
       return fallback;
     }

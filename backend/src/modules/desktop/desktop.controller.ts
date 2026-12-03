@@ -46,7 +46,7 @@ export class DesktopController {
 
   @Public()
   @Get('app/version')
-  @ApiOperation({ summary: 'Thông tin phiên bản & link tải LeoRank Desktop mới nhất từ GitHub Releases' })
+  @ApiOperation({ summary: 'Thông tin phiên bản & danh sách bản phát hành LeoRank Desktop' })
   async getAppVersion() {
     return this.desktopService.getLatestReleaseInfo();
   }

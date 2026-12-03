@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Apple,
+  ArrowDown,
   Check,
   CheckCircle2,
   Copy,
   Cpu,
   Download,
-  ExternalLink,
   Gamepad2,
+  History,
   KeyRound,
   Loader2,
   Monitor,
@@ -21,32 +22,20 @@ import {
 
 import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
+import ReleaseHistorySection, {
+  type DesktopReleaseItemClient,
+} from './components/ReleaseHistorySection';
 
-interface DesktopReleaseAsset {
-  name: string;
-  downloadUrl: string;
-  sizeBytes: number;
-}
-
-interface DesktopReleaseInfo {
+interface DesktopReleasesResponse {
   hasRelease: boolean;
-  version: string;
-  tag: string;
-  publishedAt: string | null;
-  releaseNotes: string;
-  releaseUrl: string;
-  releasesPageUrl: string;
-  downloads: {
-    macosArm64: DesktopReleaseAsset | null;
-    macosX64: DesktopReleaseAsset | null;
-    windowsX64: DesktopReleaseAsset | null;
-  };
+  latest: DesktopReleaseItemClient | null;
+  releases: DesktopReleaseItemClient[];
+  totalCount: number;
 }
 
 type DetectedOs = 'macos' | 'windows' | 'other';
 
-const GITHUB_REPO = 'peggy2402/caythuelol';
-const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank Desktop.app"';
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '';
@@ -54,70 +43,9 @@ function formatBytes(bytes: number): string {
   return `${mb.toFixed(1)} MB`;
 }
 
-function parseGitHubReleases(releases: any[]): DesktopReleaseInfo | null {
-  const published = releases.filter((r) => r && !r.draft);
-  const target =
-    published.find((r) => String(r.tag_name || '').startsWith('desktop-v')) || published[0];
-  if (!target) return null;
-
-  const assets: any[] = Array.isArray(target.assets) ? target.assets : [];
-  const toAsset = (a: any): DesktopReleaseAsset | null =>
-    a
-      ? {
-          name: String(a.name || ''),
-          downloadUrl: String(a.browser_download_url || ''),
-          sizeBytes: Number(a.size || 0),
-        }
-      : null;
-
-  const macosArm64 = toAsset(
-    assets.find((a) => {
-      const n = String(a.name || '').toLowerCase();
-      return n.endsWith('.dmg') && (n.includes('aarch64') || n.includes('arm64'));
-    }),
-  );
-
-  const macosX64 = toAsset(
-    assets.find((a) => {
-      const n = String(a.name || '').toLowerCase();
-      return n.endsWith('.dmg') && (n.includes('x64') || n.includes('x86_64') || n.includes('intel'));
-    }),
-  );
-
-  const windowsX64 = toAsset(
-    assets.find((a) => {
-      const n = String(a.name || '').toLowerCase();
-      return n.endsWith('.exe') && !n.endsWith('.sig');
-    }) ||
-      assets.find((a) => {
-        const n = String(a.name || '').toLowerCase();
-        return n.endsWith('.msi') && !n.endsWith('.sig');
-      }),
-  );
-
-  const rawTag = String(target.tag_name || 'desktop-v0.1.0');
-  const cleanVersion = rawTag.replace(/^desktop-v/i, '').replace(/^v/i, '');
-
-  return {
-    hasRelease: Boolean(macosArm64 || macosX64 || windowsX64),
-    version: cleanVersion,
-    tag: rawTag,
-    publishedAt: target.published_at || null,
-    releaseNotes: String(target.body || '').trim(),
-    releaseUrl: String(target.html_url || RELEASES_PAGE_URL),
-    releasesPageUrl: RELEASES_PAGE_URL,
-    downloads: {
-      macosArm64,
-      macosX64,
-      windowsX64,
-    },
-  };
-}
-
-const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank Desktop.app"';
-
 export default function DownloadDesktopPage() {
-  const [release, setRelease] = useState<DesktopReleaseInfo | null>(null);
+  const [latest, setLatest] = useState<DesktopReleaseItemClient | null>(null);
+  const [releases, setReleases] = useState<DesktopReleaseItemClient[]>([]);
   const [loading, setLoading] = useState(true);
   const [detectedOs, setDetectedOs] = useState<DetectedOs>('other');
   const [copiedCmd, setCopiedCmd] = useState(false);
@@ -144,65 +72,26 @@ export default function DownloadDesktopPage() {
 
     let cancelled = false;
 
-    const loadRelease = async () => {
-      let resolved: DesktopReleaseInfo | null = null;
-
-      // 1. Ưu tiên gọi Backend API (đã cache 10 phút)
+    const loadReleases = async () => {
       try {
-        const res = await fetch('/api/desktop/app/version', { cache: 'no-store' });
+        const res = await fetch('/download/releases', { cache: 'no-store' });
         if (res.ok) {
-          const data: DesktopReleaseInfo = await res.json();
-          if (data?.hasRelease) {
-            resolved = data;
+          const data: DesktopReleasesResponse = await res.json();
+          if (!cancelled) {
+            setLatest(data.latest ?? null);
+            setReleases(Array.isArray(data.releases) ? data.releases : []);
           }
         }
       } catch {
-        // Fallback sang GitHub API trực tiếp từ trình duyệt người dùng
-      }
-
-      // 2. Fallback trực tiếp GitHub Public Releases API nếu backend đang cache cũ hoặc bị rate-limit IP dùng chung
-      if (!resolved) {
-        try {
-          const ghRes = await fetch(
-            `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`,
-            {
-              headers: { Accept: 'application/vnd.github+json' },
-              cache: 'no-store',
-            },
-          );
-          if (ghRes.ok) {
-            const ghData = await ghRes.json();
-            if (Array.isArray(ghData)) {
-              resolved = parseGitHubReleases(ghData);
-            }
-          }
-        } catch {
-          // Safe fallback below
+        // Giữ trạng thái mặc định an toàn nếu mạng tạm gián đoạn
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
         }
-      }
-
-      if (!cancelled) {
-        setRelease(
-          resolved || {
-            hasRelease: false,
-            version: '0.1.0',
-            tag: 'desktop-v0.1.0',
-            publishedAt: null,
-            releaseNotes: '',
-            releaseUrl: RELEASES_PAGE_URL,
-            releasesPageUrl: RELEASES_PAGE_URL,
-            downloads: {
-              macosArm64: null,
-              macosX64: null,
-              windowsX64: null,
-            },
-          },
-        );
-        setLoading(false);
       }
     };
 
-    void loadRelease();
+    void loadReleases();
 
     return () => {
       cancelled = true;
@@ -217,7 +106,7 @@ export default function DownloadDesktopPage() {
       ext: '.dmg',
       icon: Apple,
       recommended: detectedOs === 'macos',
-      asset: release?.downloads.macosArm64 ?? null,
+      asset: latest?.downloads.macosArm64 ?? null,
       accent: 'from-cyan-500/20 to-blue-600/10 border-cyan-500/35',
     },
     {
@@ -227,7 +116,7 @@ export default function DownloadDesktopPage() {
       ext: '.dmg',
       icon: Cpu,
       recommended: false,
-      asset: release?.downloads.macosX64 ?? null,
+      asset: latest?.downloads.macosX64 ?? null,
       accent: 'from-blue-500/15 to-indigo-600/10 border-blue-500/30',
     },
     {
@@ -237,10 +126,17 @@ export default function DownloadDesktopPage() {
       ext: '.exe / .msi',
       icon: Monitor,
       recommended: detectedOs === 'windows',
-      asset: release?.downloads.windowsX64 ?? null,
+      asset: latest?.downloads.windowsX64 ?? null,
       accent: 'from-emerald-500/15 to-teal-600/10 border-emerald-500/30',
     },
   ];
+
+  const scrollToHistory = () => {
+    const el = document.getElementById('release-history');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -257,15 +153,18 @@ export default function DownloadDesktopPage() {
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-xs font-bold text-cyan-300">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Rust + Tauri 2 Native Desktop App</span>
-              {release && (
+              {latest && (
                 <span className="font-mono text-white bg-cyan-500/20 px-2 py-0.5 rounded-full">
-                  v{release.version}
+                  v{latest.version}
                 </span>
               )}
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              Tải <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">LeoRank Desktop</span>
+              Tải{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+                LeoRank Desktop
+              </span>
             </h1>
 
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
@@ -281,7 +180,7 @@ export default function DownloadDesktopPage() {
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-white/10">
                 <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-                Tự động cập nhật có chữ ký số
+                Kiểm duyệt tính toàn vẹn gói cài đặt
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-white/10">
                 <Gamepad2 className="w-3.5 h-3.5 text-blue-400" />
@@ -297,16 +196,16 @@ export default function DownloadDesktopPage() {
             <h2 className="text-lg font-extrabold text-white">
               Chọn phiên bản phù hợp với máy tính của bạn
             </h2>
-            {release && (
-              <a
-                href={release.releasesPageUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+            {releases.length > 0 && (
+              <button
+                type="button"
+                onClick={scrollToHistory}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer self-start sm:self-auto"
               >
-                <span>Xem toàn bộ lịch sử phiên bản (GitHub Releases)</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+                <History className="w-3.5 h-3.5" />
+                <span>Xem lịch sử phiên bản ({releases.length})</span>
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
 
@@ -319,7 +218,6 @@ export default function DownloadDesktopPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {cards.map((card) => {
                 const Icon = card.icon;
-                const downloadHref = card.asset?.downloadUrl || release?.releasesPageUrl || '#';
                 const isDirect = Boolean(card.asset?.downloadUrl);
 
                 return (
@@ -347,29 +245,34 @@ export default function DownloadDesktopPage() {
                       <div className="text-[11px] font-mono text-zinc-400 flex items-center justify-between pt-2 border-t border-white/10">
                         <span>Định dạng: {card.ext}</span>
                         <span>
-                          {card.asset?.sizeBytes ? formatBytes(card.asset.sizeBytes) : `v${release?.version ?? '0.1.0'}`}
+                          {card.asset?.sizeBytes
+                            ? formatBytes(card.asset.sizeBytes)
+                            : latest
+                              ? `v${latest.version}`
+                              : 'Đang cập nhật'}
                         </span>
                       </div>
                     </div>
 
-                    <a
-                      href={downloadHref}
-                      download={isDirect ? card.asset?.name || true : undefined}
-                      target={isDirect ? undefined : '_blank'}
-                      rel={isDirect ? undefined : 'noreferrer'}
-                      className={`h-11 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
-                        isDirect
-                          ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-lg shadow-blue-500/25'
-                          : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-white/15'
-                      }`}
-                    >
-                      <Download className="w-4 h-4 shrink-0" />
-                      <span>
-                        {isDirect
-                          ? `Download (${card.ext})`
-                          : 'Đang đóng gói bản cài đặt...'}
-                      </span>
-                    </a>
+                    {isDirect && card.asset ? (
+                      <a
+                        href={card.asset.downloadUrl}
+                        download={card.asset.name || true}
+                        className="h-11 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-lg shadow-blue-500/25"
+                      >
+                        <Download className="w-4 h-4 shrink-0" />
+                        <span>Download ({card.ext})</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="h-11 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-zinc-900/90 text-zinc-400 border border-white/10 cursor-not-allowed"
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>Đang đóng gói bản cài đặt...</span>
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -396,8 +299,11 @@ export default function DownloadDesktopPage() {
                 macOS (MacBook M1 / M2 / M3 / M4 & Intel)
               </div>
               <p className="text-zinc-400 leading-relaxed">
-                1. Mở tệp <code className="text-zinc-200">.dmg</code> và kéo <strong className="text-white">LeoRank Desktop</strong> vào thư mục <strong className="text-white">Applications</strong>.<br />
-                2. Nếu macOS hiện thông báo không mở được, mở <strong className="text-white">Terminal</strong> và dán lệnh sau:
+                1. Mở tệp <code className="text-zinc-200">.dmg</code> và kéo{' '}
+                <strong className="text-white">LeoRank Desktop</strong> vào thư mục{' '}
+                <strong className="text-white">Applications</strong>.<br />
+                2. Nếu macOS hiện thông báo không mở được, mở{' '}
+                <strong className="text-white">Terminal</strong> và dán lệnh sau:
               </p>
               <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900 border border-white/10 px-3 py-2 font-mono text-[11px] text-cyan-300">
                 <span className="truncate">{MACOS_QUARANTINE_CMD}</span>
@@ -406,7 +312,11 @@ export default function DownloadDesktopPage() {
                   onClick={() => void handleCopyMacCmd()}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white font-sans font-semibold shrink-0 cursor-pointer transition-colors"
                 >
-                  {copiedCmd ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                  {copiedCmd ? (
+                    <Check className="w-3 h-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
                   <span>{copiedCmd ? 'Đã chép' : 'Copy'}</span>
                 </button>
               </div>
@@ -419,13 +329,18 @@ export default function DownloadDesktopPage() {
               </div>
               <p className="text-zinc-400 leading-relaxed">
                 1. Chạy tệp cài đặt <code className="text-zinc-200">.exe</code> vừa tải về.<br />
-                2. Nếu Windows Defender SmartScreen hiện cảnh báo xanh, chọn <strong className="text-white">More info (Thông tin thêm)</strong> ➔ bấm <strong className="text-white">Run anyway (Vẫn chạy)</strong> để hoàn tất cài đặt.
+                2. Nếu Windows Defender SmartScreen hiện cảnh báo xanh, chọn{' '}
+                <strong className="text-white">More info (Thông tin thêm)</strong> ➔ bấm{' '}
+                <strong className="text-white">Run anyway (Vẫn chạy)</strong> để hoàn tất cài đặt.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Release Metadata & Security Guarantees */}
+        {/* Release History Archive */}
+        <ReleaseHistorySection releases={releases} loading={loading} />
+
+        {/* Security Guarantees & Latest Metadata */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="rounded-2xl bg-zinc-900/70 border border-white/10 p-6 space-y-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -435,34 +350,45 @@ export default function DownloadDesktopPage() {
             <ul className="space-y-2 text-xs text-zinc-400 leading-relaxed">
               <li>• Không lưu mật khẩu game hoặc token dưới dạng văn bản thuần.</li>
               <li>• Không tự động thay đổi quyền file hệ thống hay chạy lệnh shell ngầm.</li>
-              <li>• Liên kết xem trận <code className="text-cyan-300">leorank://spectate</code> chỉ có hiệu lực 1 lần trong thời gian ngắn.</li>
-              <li>• Tự động đóng gói sạch trên GitHub Actions từ mã nguồn đã kiểm duyệt.</li>
+              <li>
+                • Liên kết xem trận <code className="text-cyan-300">leorank://spectate</code> chỉ có hiệu lực 1 lần trong thời gian ngắn.
+              </li>
+              <li>
+                • Quy trình đóng gói khép kín, tự động kiểm tra tính toàn vẹn gói cài đặt trước khi phát hành.
+              </li>
             </ul>
           </div>
 
           <div className="rounded-2xl bg-zinc-900/70 border border-white/10 p-6 space-y-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Terminal className="w-4 h-4 text-cyan-400" />
-              Thông tin phiên bản mới nhất
+              Thông tin bản phát hành hiện tại
             </h3>
             <div className="text-xs space-y-1.5 text-zinc-400">
               <div>
-                Phiên bản:{' '}
+                Phiên bản mới nhất:{' '}
                 <strong className="font-mono text-white">
-                  {release?.tag ?? 'desktop-v0.1.0'}
+                  {latest ? `v${latest.version}` : 'Đang đồng bộ'}
                 </strong>
               </div>
-              {release?.publishedAt && (
+              {latest?.publishedAt && (
                 <div>
                   Ngày phát hành:{' '}
                   <strong className="text-zinc-200">
-                    {new Date(release.publishedAt).toLocaleDateString('vi-VN')}
+                    {new Date(latest.publishedAt).toLocaleDateString('vi-VN')}
                   </strong>
                 </div>
               )}
-              <p className="pt-2 text-zinc-400 leading-relaxed whitespace-pre-line">
-                {release?.releaseNotes ||
-                  'Mỗi lần nâng cấp phiên bản, ứng dụng sẽ tự động thông báo bản cập nhật mới và cho phép cập nhật ngay trong app.'}
+              <p className="pt-2 text-zinc-400 leading-relaxed">
+                Bạn luôn có thể cài lại các bản cũ hơn trong mục{' '}
+                <button
+                  type="button"
+                  onClick={scrollToHistory}
+                  className="text-cyan-400 hover:text-cyan-300 font-semibold underline underline-offset-2 cursor-pointer"
+                >
+                  Lịch sử phiên bản
+                </button>{' '}
+                ở trên nếu cần tương thích với cấu hình máy tính của mình.
               </p>
             </div>
             <div className="pt-2">
