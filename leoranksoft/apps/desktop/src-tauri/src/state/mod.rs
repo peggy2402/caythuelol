@@ -7,7 +7,7 @@ use leorank_auth::{KeyringSecretStore, SessionManager};
 use leorank_core::{redact_sensitive, AppConfig, CoreError};
 use leorank_game_adapters::GameManager;
 use leorank_spectator::SpectatorCoordinator;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
 const MAX_DIAGNOSTIC_EVENTS: usize = 100;
 
@@ -21,6 +21,12 @@ pub struct PendingGoogleAuth {
     pub expires_at: DateTime<Utc>,
 }
 
+#[cfg(feature = "signed-updater")]
+pub struct PendingAppUpdate {
+    pub update: tauri_plugin_updater::Update,
+    pub downloaded_bytes: Option<Vec<u8>>,
+}
+
 pub struct AppState {
     pub config: AppConfig,
     pub api: LeoRankApiClient,
@@ -28,6 +34,8 @@ pub struct AppState {
     pub games: GameManager,
     pub spectator: RwLock<SpectatorCoordinator>,
     pub pending_google_auth: RwLock<Option<PendingGoogleAuth>>,
+    #[cfg(feature = "signed-updater")]
+    pub pending_update: Mutex<Option<PendingAppUpdate>>,
     diagnostic_events: RwLock<VecDeque<String>>,
 }
 
@@ -47,6 +55,8 @@ impl AppState {
             games,
             spectator: RwLock::new(SpectatorCoordinator::default()),
             pending_google_auth: RwLock::new(None),
+            #[cfg(feature = "signed-updater")]
+            pending_update: Mutex::new(None),
             diagnostic_events: RwLock::new(VecDeque::with_capacity(MAX_DIAGNOSTIC_EVENTS)),
         };
 

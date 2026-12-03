@@ -1,4 +1,8 @@
 use std::path::PathBuf;
+#[cfg(feature = "signed-updater")]
+use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(feature = "signed-updater")]
+use std::sync::Arc;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -16,14 +20,22 @@ use leorank_game_adapters::{
 use leorank_spectator::{SpectatorLifecycleState, SpectatorStateSnapshot};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+#[cfg(feature = "signed-updater")]
+use tauri::Emitter;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
+#[cfg(feature = "signed-updater")]
+use tauri_plugin_updater::UpdaterExt;
 use tracing::{info, warn};
 use uuid::Uuid;
 
+#[cfg(feature = "signed-updater")]
+use crate::events::{UpdateProgressPayload, EVENT_UPDATE_PROGRESS};
 use crate::security::{
     parse_deep_link, validate_external_url, validate_google_oauth_url, ParsedDeepLink,
 };
+#[cfg(feature = "signed-updater")]
+use crate::state::PendingAppUpdate;
 use crate::state::{AppState, PendingGoogleAuth};
 
 #[derive(Debug, Clone, Serialize)]
@@ -71,6 +83,16 @@ pub struct GoogleLoginPollDto {
     pub status: String,
     pub auth_state: Option<PublicAuthState>,
     pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateStatusDto {
+    pub status: String,
+    pub current_version: String,
+    pub latest_version: Option<String>,
+    pub release_notes: Option<String>,
+    pub published_at: Option<String>,
 }
 
 fn default_remember() -> bool {
@@ -887,4 +909,294 @@ pub async fn open_external_url(app: AppHandle, url: String) -> Result<(), Public
                 None,
             )
         })
+}
+
+#[tauri::command]
+pub async fn check_for_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<UpdateStatusDto, PublicErrorDto> {
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
+
+    #[cfg(not(feature = "signed-updater"))]
+    {
+        let _ = (&app, &state);
+        return Ok(UpdateStatusDto {
+            status: "UP_TO_DATE".to_string(),
+            current_version: current_version.clone(),
+            latest_version: Some(current_version),
+            release_notes: None,
+            published_at: None,
+        });
+    }
+
+    #[cfg(feature = "signed-updater")]
+    {
+        // Nếu đã tải sẵn bản cập nhật và đang chờ khởi động lại, giữ nguyên trạng thái READY_TO_RESTART
+        {
+            let guard = state.pending_update.lock().await;
+            if let Some(pending) = guard.as_ref() {
+                if pending.downloaded_bytes.is_some() {
+                    return Ok(UpdateStatusDto {
+                        status: "READY_TO_RESTART".to_string(),
+                        current_version,
+                        latest_version: Some(pending.update.version.clone()),
+                        release_notes: pending.update.body.clone(),
+                        published_at: pending.update.date.map(|d| d.to_string()),
+                    });
+                }
+            }
+        }
+
+        let updater = app.updater().map_err(|e| {
+            warn!(error = %e, "Failed to initialize Tauri updater handle");
+            PublicErrorDto::new(
+                "UPDATER_INIT_ERROR",
+                "Không thể khởi tạo trình kiểm tra cập nhật.",
+                true,
+                None,
+            )
+        })?;
+
+        let check_result = updater.check().await.map_err(|e| {
+            warn!(error = %e, "Updater check request failed");
+            PublicErrorDto::new(
+                "UPDATER_CHECK_FAILED",
+                "Không thể kiểm tra bản cập nhật lúc này. Vui lòng thử lại sau.",
+                true,
+                None,
+            )
+        })?;
+
+        if let Some(update) = check_result {
+            let latest_version = update.version.clone();
+            let release_notes = update.body.clone();
+            let published_at = update.date.map(|d| d.to_string());
+
+            {
+                let mut guard = state.pending_update.lock().await;
+                *guard = Some(PendingAppUpdate {
+                    update,
+                    downloaded_bytes: None,
+                });
+            }
+
+            state
+                .record_event(format!("Signed update available: v{latest_version}"))
+                .await;
+
+            Ok(UpdateStatusDto {
+                status: "AVAILABLE".to_string(),
+                current_version,
+                latest_version: Some(latest_version),
+                release_notes,
+                published_at,
+            })
+        } else {
+            {
+                let mut guard = state.pending_update.lock().await;
+                *guard = None;
+            }
+            Ok(UpdateStatusDto {
+                status: "UP_TO_DATE".to_string(),
+                current_version: current_version.clone(),
+                latest_version: Some(current_version),
+                release_notes: None,
+                published_at: None,
+            })
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn download_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<UpdateStatusDto, PublicErrorDto> {
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
+
+    #[cfg(not(feature = "signed-updater"))]
+    {
+        let _ = (&app, &state);
+        return Err(PublicErrorDto::new(
+            "UPDATER_DISABLED",
+            "Trình tự động cập nhật chưa được kích hoạt ở bản dựng này.",
+            false,
+            None,
+        ));
+    }
+
+    #[cfg(feature = "signed-updater")]
+    {
+        let existing = { state.pending_update.lock().await.take() };
+        let pending = match existing {
+            Some(p) => p,
+            None => {
+                let updater = app.updater().map_err(|_| {
+                    PublicErrorDto::new(
+                        "UPDATER_INIT_ERROR",
+                        "Không thể khởi tạo trình cập nhật.",
+                        true,
+                        None,
+                    )
+                })?;
+                let Some(update) = updater.check().await.map_err(|_| {
+                    PublicErrorDto::new(
+                        "UPDATER_CHECK_FAILED",
+                        "Không thể kiểm tra bản cập nhật mới.",
+                        true,
+                        None,
+                    )
+                })?
+                else {
+                    return Ok(UpdateStatusDto {
+                        status: "UP_TO_DATE".to_string(),
+                        current_version: current_version.clone(),
+                        latest_version: Some(current_version),
+                        release_notes: None,
+                        published_at: None,
+                    });
+                };
+                PendingAppUpdate {
+                    update,
+                    downloaded_bytes: None,
+                }
+            }
+        };
+
+        let latest_version = pending.update.version.clone();
+        let release_notes = pending.update.body.clone();
+        let published_at = pending.update.date.map(|d| d.to_string());
+
+        if pending.downloaded_bytes.is_some() {
+            let mut guard = state.pending_update.lock().await;
+            *guard = Some(pending);
+            return Ok(UpdateStatusDto {
+                status: "READY_TO_RESTART".to_string(),
+                current_version,
+                latest_version: Some(latest_version),
+                release_notes,
+                published_at,
+            });
+        }
+
+        let downloaded = Arc::new(AtomicU64::new(0));
+        let downloaded_clone = Arc::clone(&downloaded);
+        let app_for_progress = app.clone();
+        let app_for_finish = app.clone();
+
+        let bytes = pending
+            .update
+            .download(
+                move |chunk_len, content_length| {
+                    let prev = downloaded_clone.fetch_add(chunk_len as u64, Ordering::Relaxed);
+                    let current = prev.saturating_add(chunk_len as u64);
+                    let percent = match content_length {
+                        Some(total) if total > 0 => {
+                            let pct = (current.saturating_mul(100)) / total;
+                            u8::try_from(pct.min(99)).unwrap_or(99)
+                        }
+                        _ => 0,
+                    };
+                    let _ = app_for_progress.emit(
+                        EVENT_UPDATE_PROGRESS,
+                        UpdateProgressPayload {
+                            downloaded_bytes: current,
+                            total_bytes: content_length,
+                            percent,
+                        },
+                    );
+                },
+                move || {
+                    let _ = app_for_finish.emit(
+                        EVENT_UPDATE_PROGRESS,
+                        UpdateProgressPayload {
+                            downloaded_bytes: downloaded.load(Ordering::Relaxed),
+                            total_bytes: None,
+                            percent: 100,
+                        },
+                    );
+                },
+            )
+            .await
+            .map_err(|e| {
+                warn!(error = %e, "Failed to download signed update package");
+                PublicErrorDto::new(
+                    "UPDATER_DOWNLOAD_FAILED",
+                    "Không thể tải hoặc xác minh chữ ký gói cập nhật. Vui lòng thử lại.",
+                    true,
+                    None,
+                )
+            })?;
+
+        {
+            let mut guard = state.pending_update.lock().await;
+            *guard = Some(PendingAppUpdate {
+                update: pending.update,
+                downloaded_bytes: Some(bytes),
+            });
+        }
+
+        state
+            .record_event(format!(
+                "Verified Ed25519 signature & staged update v{latest_version} (ready to restart)"
+            ))
+            .await;
+
+        Ok(UpdateStatusDto {
+            status: "READY_TO_RESTART".to_string(),
+            current_version,
+            latest_version: Some(latest_version),
+            release_notes,
+            published_at,
+        })
+    }
+}
+
+#[tauri::command]
+pub async fn restart_to_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), PublicErrorDto> {
+    #[cfg(not(feature = "signed-updater"))]
+    {
+        let _ = (&app, &state);
+        return Err(PublicErrorDto::new(
+            "UPDATER_DISABLED",
+            "Trình tự động cập nhật chưa được kích hoạt ở bản dựng này.",
+            false,
+            None,
+        ));
+    }
+
+    #[cfg(feature = "signed-updater")]
+    {
+        let pending = { state.pending_update.lock().await.take() };
+        let Some(PendingAppUpdate {
+            update,
+            downloaded_bytes: Some(bytes),
+        }) = pending
+        else {
+            return Err(PublicErrorDto::new(
+                "UPDATER_NOT_READY",
+                "Chưa có bản cập nhật nào sẵn sàng cài đặt. Vui lòng tải bản cập nhật trước.",
+                false,
+                None,
+            ));
+        };
+
+        let target_version = update.version.clone();
+        update.install(&bytes).map_err(|e| {
+            warn!(error = %e, "Failed to install verified update package");
+            PublicErrorDto::new(
+                "UPDATER_INSTALL_FAILED",
+                "Không thể cài đặt bản cập nhật mới. Vui lòng thử lại hoặc tải từ trang chính thức.",
+                true,
+                None,
+            )
+        })?;
+
+        info!(version = %target_version, "Update installed successfully — restarting LeoRank Desktop");
+        app.restart();
+    }
 }

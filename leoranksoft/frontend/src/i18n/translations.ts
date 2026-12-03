@@ -14,6 +14,12 @@ export interface Translations {
     version: string;
     upToDate: string;
     updateAvailable: string;
+    checkForUpdate: string;
+    checkingUpdate: string;
+    updateNow: string;
+    downloadingUpdate: string;
+    restartToUpdate: string;
+    restarting: string;
   };
   dashboard: {
     title: string;
@@ -138,6 +144,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       version: 'Phiên bản',
       upToDate: 'Đang ở bản mới nhất',
       updateAvailable: 'Có bản cập nhật mới',
+      checkForUpdate: 'Kiểm tra cập nhật',
+      checkingUpdate: 'Đang kiểm tra...',
+      updateNow: 'Cập nhật ngay',
+      downloadingUpdate: 'Đang tải cập nhật...',
+      restartToUpdate: 'Khởi động lại để cập nhật',
+      restarting: 'Đang khởi động lại...',
     },
     dashboard: {
       title: 'Bảng điều khiển LeoRank Desktop',
@@ -263,6 +275,12 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       version: 'Version',
       upToDate: 'Up to date',
       updateAvailable: 'Update available',
+      checkForUpdate: 'Check for updates',
+      checkingUpdate: 'Checking...',
+      updateNow: 'Update now',
+      downloadingUpdate: 'Downloading update...',
+      restartToUpdate: 'Restart to Update',
+      restarting: 'Restarting...',
     },
     dashboard: {
       title: 'LeoRank Desktop Control Center',

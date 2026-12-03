@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import {
+  ArrowDownCircle,
   Check,
   Copy,
   Download,
   FileJson,
   Globe,
   Lock,
+  RefreshCw,
+  RotateCw,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -14,10 +17,27 @@ import { TRANSLATIONS } from '@/i18n/translations';
 import { useDesktopStore } from '@/stores/useDesktopStore';
 
 export function SettingsPage() {
-  const { locale, setLocale, appInfo, diagnosticReport, generateDiagnostics } =
-    useDesktopStore();
+  const {
+    locale,
+    setLocale,
+    appInfo,
+    updateInfo,
+    checkingUpdate,
+    downloadingUpdate,
+    restartingForUpdate,
+    updateProgress,
+    checkForUpdate,
+    downloadUpdate,
+    restartToUpdate,
+    diagnosticReport,
+    generateDiagnostics,
+  } = useDesktopStore();
   const t = TRANSLATIONS[locale];
   const [copied, setCopied] = useState(false);
+
+  const currentVersion = appInfo?.version ?? '0.1.3';
+  const isUpdateReady = updateInfo?.status === 'READY_TO_RESTART';
+  const isUpdateAvailable = updateInfo?.status === 'AVAILABLE';
 
   const handleCopyJson = async () => {
     if (!diagnosticReport) return;
@@ -97,20 +117,92 @@ export function SettingsPage() {
           </p>
         </Card>
 
-        <Card className="p-5 space-y-3">
+        <Card className="p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold text-white">
               <Download className="w-4 h-4 text-blue-400" />
               {t.settings.updaterTitle}
             </div>
-            <Badge tone="emerald">v{appInfo?.version ?? '0.1.0'}</Badge>
+            <Badge
+              tone={
+                isUpdateReady ? 'emerald' : isUpdateAvailable ? 'cyan' : 'emerald'
+              }
+            >
+              v{currentVersion}
+            </Badge>
           </div>
+
           <p className="text-xs text-zinc-400 leading-relaxed">
-            {t.settings.updaterDesc}
+            {isUpdateReady && updateInfo?.latestVersion
+              ? locale === 'vi'
+                ? `Phiên bản v${updateInfo.latestVersion} đã được xác minh chữ ký Ed25519 và sẵn sàng cài đặt.`
+                : `Version v${updateInfo.latestVersion} has passed Ed25519 verification and is ready to install.`
+              : isUpdateAvailable && updateInfo?.latestVersion
+                ? locale === 'vi'
+                  ? `Đã phát hiện phiên bản mới v${updateInfo.latestVersion}. Nhấn nút bên dưới để tải và cập nhật ngay trong ứng dụng.`
+                  : `New version v${updateInfo.latestVersion} is available. Click below to download and install in-app.`
+                : t.settings.updaterDesc}
           </p>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            {t.settings.signatureVerified}
+
+          {downloadingUpdate && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-mono text-cyan-300">
+                <span>{t.common.downloadingUpdate}</span>
+                <span>{updateProgress?.percent ?? 0}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-zinc-950 border border-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-200"
+                  style={{ width: `${Math.max(5, updateProgress?.percent ?? 5)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {updateInfo?.releaseNotes && (isUpdateAvailable || isUpdateReady) && (
+            <div className="p-2.5 rounded-xl bg-zinc-950/90 border border-white/8 text-[11px] text-zinc-300 whitespace-pre-line max-h-24 overflow-y-auto">
+              {updateInfo.releaseNotes}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.settings.signatureVerified}</span>
+            </div>
+
+            {isUpdateReady ? (
+              <Button
+                type="button"
+                size="sm"
+                loading={restartingForUpdate}
+                onClick={() => void restartToUpdate()}
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                {restartingForUpdate ? t.common.restarting : t.common.restartToUpdate}
+              </Button>
+            ) : isUpdateAvailable ? (
+              <Button
+                type="button"
+                size="sm"
+                loading={downloadingUpdate}
+                onClick={() => void downloadUpdate()}
+              >
+                <ArrowDownCircle className="w-3.5 h-3.5" />
+                {t.common.updateNow}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={checkingUpdate}
+                onClick={() => void checkForUpdate(false)}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {checkingUpdate ? t.common.checkingUpdate : t.common.checkForUpdate}
+              </Button>
+            )}
           </div>
         </Card>
       </div>

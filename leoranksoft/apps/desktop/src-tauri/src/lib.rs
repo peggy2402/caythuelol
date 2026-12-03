@@ -117,6 +117,9 @@ pub fn run() {
             commands::validate_deep_link,
             commands::export_diagnostics,
             commands::open_external_url,
+            commands::check_for_update,
+            commands::download_update,
+            commands::restart_to_update,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

@@ -16,6 +16,8 @@ import type {
   RegisteredDeviceDto,
   SpectatorExecutionResult,
   SpectatorStateSnapshot,
+  UpdateProgressPayload,
+  UpdateStatusDto,
 } from '@/types/desktop';
 
 declare global {
@@ -58,12 +60,12 @@ const PREVIEW_PLATFORM = {
   os: 'macos',
   osVersion: 'Browser Preview',
   arch: 'aarch64',
-  appVersion: '0.1.2',
+  appVersion: '0.1.3',
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
   appName: 'LeoRank Desktop',
-  version: '0.1.2',
+  version: '0.1.3',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
   websiteUrl: 'https://www.leorank.site/',
@@ -338,5 +340,47 @@ export const desktopApi = {
         handler(event.payload);
       }
     );
+  },
+
+  async checkForUpdate(): Promise<UpdateStatusDto> {
+    if (!isTauriRuntime()) {
+      return {
+        status: 'UP_TO_DATE',
+        currentVersion: PREVIEW_APP_INFO.version,
+        latestVersion: PREVIEW_APP_INFO.version,
+        releaseNotes: null,
+        publishedAt: null,
+      };
+    }
+    return invoke<UpdateStatusDto>('check_for_update');
+  },
+
+  async downloadUpdate(): Promise<UpdateStatusDto> {
+    if (!isTauriRuntime()) {
+      return {
+        status: 'UP_TO_DATE',
+        currentVersion: PREVIEW_APP_INFO.version,
+        latestVersion: PREVIEW_APP_INFO.version,
+        releaseNotes: null,
+        publishedAt: null,
+      };
+    }
+    return invoke<UpdateStatusDto>('download_update');
+  },
+
+  async restartToUpdate(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    await invoke<void>('restart_to_update');
+  },
+
+  async onUpdateProgress(
+    handler: (payload: UpdateProgressPayload) => void
+  ): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) {
+      return () => {};
+    }
+    return listen<UpdateProgressPayload>('leorank://update-progress', (event) => {
+      handler(event.payload);
+    });
   },
 };

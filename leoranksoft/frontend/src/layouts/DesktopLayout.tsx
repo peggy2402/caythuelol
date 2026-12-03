@@ -14,6 +14,10 @@ import {
   Info,
   X,
   Wifi,
+  ArrowDownCircle,
+  Loader2,
+  RefreshCw,
+  RotateCw,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/primitives';
@@ -44,11 +48,22 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
     appInfo,
     authState,
     isNativeRuntime,
+    updateInfo,
+    checkingUpdate,
+    downloadingUpdate,
+    restartingForUpdate,
+    updateProgress,
+    checkForUpdate,
+    downloadUpdate,
+    restartToUpdate,
     toasts,
     dismissToast,
   } = useDesktopStore();
 
   const t = TRANSLATIONS[locale];
+  const currentVersion = appInfo?.version ?? '0.1.3';
+  const isUpdateReady = updateInfo?.status === 'READY_TO_RESTART';
+  const isUpdateAvailable = updateInfo?.status === 'AVAILABLE';
 
   const handleOpenWebsite = () => {
     void desktopApi.openExternalUrl('https://www.leorank.site/');
@@ -72,8 +87,12 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
                 DESKTOP
               </span>
             </div>
-            <div className="text-[11px] text-zinc-500 font-mono">
-              v{appInfo?.version ?? '0.1.0'}
+            <div className="text-[11px] text-zinc-400 font-mono flex items-center gap-1.5">
+              <span>v{currentVersion}</span>
+              <span className="text-zinc-600">•</span>
+              <span className="uppercase text-zinc-500">
+                {appInfo?.platform.arch ?? 'arm64'}
+              </span>
             </div>
           </div>
         </div>
@@ -106,8 +125,65 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        {/* Sidebar Footer */}
+        {/* Sidebar Footer — Riot Client Version Panel & Antigravity Restart-to-Update */}
         <div className="p-3 border-t border-white/8 space-y-2.5">
+          {isUpdateReady ? (
+            <button
+              type="button"
+              disabled={restartingForUpdate}
+              onClick={() => void restartToUpdate()}
+              className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-cyan-500 hover:from-emerald-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center justify-between gap-2 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-70"
+            >
+              <span className="flex items-center gap-2 truncate">
+                {restartingForUpdate ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <RotateCw className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="truncate">
+                  {restartingForUpdate ? t.common.restarting : t.common.restartToUpdate}
+                </span>
+              </span>
+              {updateInfo?.latestVersion && (
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25 shrink-0">
+                  v{updateInfo.latestVersion}
+                </span>
+              )}
+            </button>
+          ) : downloadingUpdate ? (
+            <div className="px-3 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-cyan-200">
+                <span className="flex items-center gap-1.5 truncate">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400 shrink-0" />
+                  <span className="truncate">{t.common.downloadingUpdate}</span>
+                </span>
+                <span className="font-mono shrink-0">{updateProgress?.percent ?? 0}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-zinc-900 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-200"
+                  style={{ width: `${Math.max(5, updateProgress?.percent ?? 5)}%` }}
+                />
+              </div>
+            </div>
+          ) : isUpdateAvailable ? (
+            <button
+              type="button"
+              onClick={() => void downloadUpdate()}
+              className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-blue-600/90 to-cyan-500/90 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center justify-between gap-2 shadow-lg shadow-blue-500/20 transition-all cursor-pointer"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <ArrowDownCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.common.updateNow}</span>
+              </span>
+              {updateInfo?.latestVersion && (
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25 shrink-0">
+                  v{updateInfo.latestVersion}
+                </span>
+              )}
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={handleOpenWebsite}
@@ -120,15 +196,42 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
             <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
           </button>
 
-          <div className="px-2 flex items-center justify-between text-[11px] text-zinc-500">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              {t.common.upToDate}
+          <button
+            type="button"
+            disabled={checkingUpdate || downloadingUpdate}
+            onClick={() => void checkForUpdate(false)}
+            title={t.common.checkForUpdate}
+            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/5 flex items-center justify-between text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              {checkingUpdate ? (
+                <RefreshCw className="w-3 h-3 animate-spin text-cyan-400 shrink-0" />
+              ) : (
+                <span
+                  className={cn(
+                    'w-2 h-2 rounded-full shrink-0',
+                    isUpdateReady
+                      ? 'bg-emerald-400 animate-pulse'
+                      : isUpdateAvailable
+                        ? 'bg-cyan-400 animate-pulse'
+                        : 'bg-emerald-400'
+                  )}
+                />
+              )}
+              <span className="truncate">
+                {checkingUpdate
+                  ? t.common.checkingUpdate
+                  : isUpdateReady
+                    ? t.common.restartToUpdate
+                    : isUpdateAvailable
+                      ? `${t.common.updateAvailable}`
+                      : `v${currentVersion} • ${t.common.upToDate}`}
+              </span>
             </span>
-            <span className="font-mono uppercase">
+            <span className="font-mono uppercase text-[10px] text-zinc-500 shrink-0 ml-1">
               {appInfo?.platform.arch ?? 'arm64'}
             </span>
-          </div>
+          </button>
         </div>
       </aside>
 
@@ -147,6 +250,42 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {/* Antigravity-style Top Bar Update / Restart-to-Update Action */}
+            {isUpdateReady ? (
+              <button
+                type="button"
+                disabled={restartingForUpdate}
+                onClick={() => void restartToUpdate()}
+                className="h-8 px-3 rounded-lg bg-gradient-to-r from-emerald-600 to-cyan-500 hover:from-emerald-500 hover:to-cyan-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-500/20 transition-all cursor-pointer disabled:opacity-70"
+              >
+                {restartingForUpdate ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <RotateCw className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {restartingForUpdate ? t.common.restarting : t.common.restartToUpdate}
+                </span>
+              </button>
+            ) : downloadingUpdate ? (
+              <div className="h-8 px-3 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-xs font-semibold flex items-center gap-2">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                <span className="font-mono">{updateProgress?.percent ?? 0}%</span>
+              </div>
+            ) : isUpdateAvailable ? (
+              <button
+                type="button"
+                onClick={() => void downloadUpdate()}
+                className="h-8 px-3 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <ArrowDownCircle className="w-3.5 h-3.5 text-cyan-400" />
+                <span>
+                  {t.common.updateNow}{' '}
+                  {updateInfo?.latestVersion ? `v${updateInfo.latestVersion}` : ''}
+                </span>
+              </button>
+            ) : null}
+
             {/* Locale Toggle */}
             <button
               type="button"

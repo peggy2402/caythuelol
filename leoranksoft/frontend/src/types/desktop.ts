@@ -165,3 +165,19 @@ export interface GoogleLoginPollDto {
   authState?: PublicAuthState | null;
   message?: string | null;
 }
+
+export type UpdateLifecycleStatus = 'UP_TO_DATE' | 'AVAILABLE' | 'READY_TO_RESTART';
+
+export interface UpdateStatusDto {
+  status: UpdateLifecycleStatus;
+  currentVersion: string;
+  latestVersion?: string | null;
+  releaseNotes?: string | null;
+  publishedAt?: string | null;
+}
+
+export interface UpdateProgressPayload {
+  downloadedBytes: number;
+  totalBytes?: number | null;
+  percent: number;
+}

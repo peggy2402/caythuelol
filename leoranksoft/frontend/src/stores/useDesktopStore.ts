@@ -14,6 +14,8 @@ import type {
   RegisteredDeviceDto,
   SpectatorExecutionResult,
   SpectatorStateSnapshot,
+  UpdateProgressPayload,
+  UpdateStatusDto,
 } from '@/types/desktop';
 
 let googlePollIntervalId: number | null = null;
@@ -52,6 +54,11 @@ interface DesktopStore {
   loadingDevices: boolean;
   signingIn: boolean;
   googleSigningIn: boolean;
+  updateInfo: UpdateStatusDto | null;
+  checkingUpdate: boolean;
+  downloadingUpdate: boolean;
+  restartingForUpdate: boolean;
+  updateProgress: UpdateProgressPayload | null;
   lastError: PublicErrorDto | null;
   toasts: ToastMessage[];
 
@@ -78,6 +85,10 @@ interface DesktopStore {
   startOrderSpectator: (orderId: string) => Promise<void>;
   consumeSpectatorSession: (sessionId: string) => Promise<void>;
   handleIncomingSpectateSession: (sessionId: string) => void;
+  checkForUpdate: (silent?: boolean) => Promise<void>;
+  downloadUpdate: () => Promise<void>;
+  restartToUpdate: () => Promise<void>;
+  setUpdateProgress: (progress: UpdateProgressPayload | null) => void;
 }
 
 export const useDesktopStore = create<DesktopStore>((set, get) => ({
@@ -101,6 +112,11 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
   loadingDevices: false,
   signingIn: false,
   googleSigningIn: false,
+  updateInfo: null,
+  checkingUpdate: false,
+  downloadingUpdate: false,
+  restartingForUpdate: false,
+  updateProgress: null,
   lastError: null,
   toasts: [],
 
@@ -470,5 +486,89 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
       },
     });
     get().pushToast('info', 'Đã nhận liên kết Live Spectator hợp lệ.');
+  },
+
+  setUpdateProgress: (updateProgress) => set({ updateProgress }),
+
+  checkForUpdate: async (silent = false) => {
+    if (get().checkingUpdate || get().downloadingUpdate) return;
+    set({ checkingUpdate: true });
+    try {
+      const info = await desktopApi.checkForUpdate();
+      set({ updateInfo: info, checkingUpdate: false });
+
+      if (info.status === 'AVAILABLE' && info.latestVersion) {
+        get().pushToast(
+          'info',
+          get().locale === 'vi'
+            ? `Đã có phiên bản mới v${info.latestVersion}. Nhấn Cập nhật để nâng cấp ngay.`
+            : `New version v${info.latestVersion} is available. Click Update to install.`
+        );
+      } else if (info.status === 'READY_TO_RESTART' && info.latestVersion) {
+        get().pushToast(
+          'success',
+          get().locale === 'vi'
+            ? `Bản v${info.latestVersion} đã sẵn sàng — nhấn Khởi động lại để cập nhật.`
+            : `v${info.latestVersion} is ready — click Restart to Update.`
+        );
+      } else if (!silent) {
+        get().pushToast(
+          'success',
+          get().locale === 'vi'
+            ? `Bạn đang dùng phiên bản mới nhất (v${info.currentVersion}).`
+            : `You are on the latest version (v${info.currentVersion}).`
+        );
+      }
+    } catch (err) {
+      set({ checkingUpdate: false });
+      if (!silent) {
+        const normalized = normalizeDesktopError(err, 'Không thể kiểm tra cập nhật lúc này.');
+        get().pushToast('error', normalized.message);
+      }
+    }
+  },
+
+  downloadUpdate: async () => {
+    if (get().downloadingUpdate) return;
+    set({
+      downloadingUpdate: true,
+      updateProgress: { downloadedBytes: 0, totalBytes: null, percent: 0 },
+    });
+    try {
+      const info = await desktopApi.downloadUpdate();
+      set({
+        updateInfo: info,
+        downloadingUpdate: false,
+        updateProgress:
+          info.status === 'READY_TO_RESTART'
+            ? { downloadedBytes: 0, totalBytes: null, percent: 100 }
+            : null,
+      });
+
+      if (info.status === 'READY_TO_RESTART') {
+        get().pushToast(
+          'success',
+          get().locale === 'vi'
+            ? `Đã tải xong v${info.latestVersion ?? ''}. Nhấn "Khởi động lại để cập nhật" để hoàn tất!`
+            : `Downloaded v${info.latestVersion ?? ''}. Click "Restart to Update" to finish!`
+        );
+      }
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể tải bản cập nhật.');
+      set({ downloadingUpdate: false, updateProgress: null });
+      get().pushToast('error', normalized.message);
+    }
+  },
+
+  restartToUpdate: async () => {
+    if (get().restartingForUpdate) return;
+    set({ restartingForUpdate: true });
+    try {
+      await desktopApi.restartToUpdate();
+    } catch (err) {
+      const normalized = normalizeDesktopError(err, 'Không thể cài đặt và khởi động lại.');
+      set({ restartingForUpdate: false });
+      get().pushToast('error', normalized.message);
+    }
   },
 }));

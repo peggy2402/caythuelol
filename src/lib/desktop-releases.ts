@@ -31,6 +31,7 @@ export interface DesktopReleasesPayload {
 interface InternalReleaseRecord {
   item: DesktopReleaseItemDto;
   upstreamUrls: Partial<Record<DesktopPlatform, { url: string; name: string }>>;
+  allAssetUrls: Record<string, string>;
 }
 
 interface ReleaseCacheEntry {
@@ -159,6 +160,15 @@ function parseReleaseRecords(rawReleases: unknown[]): InternalReleaseRecord[] {
     if (macIntel) upstreamUrls['macos-x64'] = { url: macIntel.upstreamUrl, name: macIntel.dto.name };
     if (winX64) upstreamUrls['windows-x64'] = { url: winX64.upstreamUrl, name: winX64.dto.name };
 
+    const allAssetUrls: Record<string, string> = {};
+    for (const a of assets) {
+      const assetName = String(a?.name || '').trim();
+      const assetUrl = String(a?.browser_download_url || '').trim();
+      if (assetName && assetUrl) {
+        allAssetUrls[assetName] = assetUrl;
+      }
+    }
+
     const { text, highlights } = sanitizeReleaseNotes(String(rel.body || ''));
 
     return {
@@ -176,6 +186,7 @@ function parseReleaseRecords(rawReleases: unknown[]): InternalReleaseRecord[] {
         },
       },
       upstreamUrls,
+      allAssetUrls,
     };
   });
 }
@@ -251,4 +262,154 @@ export async function resolveDesktopAssetUpstream(
   }
 
   return match ?? null;
+}
+
+export async function resolveNamedReleaseAssetUpstream(
+  tag: string,
+  assetName: string,
+): Promise<{ url: string; name: string } | null> {
+  let records = await getCachedReleaseRecords();
+  let url = records.find((r) => r.item.tag === tag)?.allAssetUrls[assetName];
+
+  if (!url) {
+    records = await getCachedReleaseRecords(true);
+    url = records.find((r) => r.item.tag === tag)?.allAssetUrls[assetName];
+  }
+
+  return url ? { url, name: assetName } : null;
+}
+
+export interface TauriDynamicUpdaterPayload {
+  version: string;
+  notes: string;
+  pub_date?: string;
+  url: string;
+  signature: string;
+}
+
+export function compareSemver(a: string, b: string): number {
+  const clean = (v: string) =>
+    v
+      .trim()
+      .replace(/^desktop-v/i, '')
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .map((n) => Number.parseInt(n, 10) || 0);
+
+  const pa = clean(a);
+  const pb = clean(b);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+interface UpdaterManifestCache {
+  tag: string;
+  data: any;
+  expiresAt: number;
+}
+
+let updaterManifestCache: UpdaterManifestCache | null = null;
+
+export async function getSignedUpdaterPayload(
+  target: string,
+  arch: string,
+  currentVersion: string,
+  publicOrigin: string,
+): Promise<TauriDynamicUpdaterPayload | null> {
+  const records = await getCachedReleaseRecords();
+  const latestWithManifest = records.find((r) => Boolean(r.allAssetUrls['latest.json']));
+  if (!latestWithManifest) return null;
+
+  const tag = latestWithManifest.item.tag;
+  const manifestUrl = latestWithManifest.allAssetUrls['latest.json'];
+  if (!manifestUrl) return null;
+
+  const now = Date.now();
+  let manifest: any = null;
+
+  if (
+    updaterManifestCache &&
+    updaterManifestCache.tag === tag &&
+    updaterManifestCache.expiresAt > now
+  ) {
+    manifest = updaterManifestCache.data;
+  } else {
+    try {
+      const res = await fetch(manifestUrl, {
+        headers: { 'User-Agent': 'LeoRank-Web/1.0' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      manifest = await res.json();
+      updaterManifestCache = {
+        tag,
+        data: manifest,
+        expiresAt: now + RELEASE_CACHE_TTL_MS,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const latestVersion = String(manifest?.version || latestWithManifest.item.version).replace(
+    /^v/i,
+    '',
+  );
+  if (compareSemver(latestVersion, currentVersion) <= 0) {
+    return null;
+  }
+
+  const platforms: Record<string, { url?: string; signature?: string }> = manifest?.platforms || {};
+  const normalizedTarget = target.toLowerCase();
+  const normalizedArch = arch.toLowerCase();
+  const candidateKeys = [
+    `${normalizedTarget}-${normalizedArch}`,
+    normalizedTarget === 'windows' ? `${normalizedTarget}-${normalizedArch}-nsis` : '',
+    normalizedTarget === 'windows' ? `${normalizedTarget}-${normalizedArch}-msi` : '',
+  ].filter(Boolean);
+
+  let selected: { url?: string; signature?: string } | undefined;
+  for (const key of candidateKeys) {
+    if (platforms[key]?.url && platforms[key]?.signature) {
+      selected = platforms[key];
+      break;
+    }
+  }
+
+  if (!selected?.url || !selected?.signature) {
+    return null;
+  }
+
+  // Lấy tên tệp artifact từ manifest để định tuyến qua cổng chính thức leorank.site
+  let assetFileName = '';
+  try {
+    const parsedUrl = new URL(selected.url);
+    assetFileName = decodeURIComponent(parsedUrl.pathname.split('/').pop() || '');
+  } catch {
+    return null;
+  }
+
+  if (!assetFileName || !latestWithManifest.allAssetUrls[assetFileName]) {
+    return null;
+  }
+
+  const origin = publicOrigin.replace(/\/+$/, '');
+  const proxiedUrl = `${origin}/download/updater-asset?tag=${encodeURIComponent(tag)}&asset=${encodeURIComponent(assetFileName)}`;
+  const { text: cleanNotes } = sanitizeReleaseNotes(
+    String(manifest?.notes || latestWithManifest.item.releaseNotes || ''),
+  );
+
+  return {
+    version: latestVersion,
+    notes: cleanNotes || `Bản cập nhật LeoRank Desktop v${latestVersion}.`,
+    pub_date: manifest?.pub_date || latestWithManifest.item.publishedAt || undefined,
+    url: proxiedUrl,
+    signature: selected.signature,
+  };
 }

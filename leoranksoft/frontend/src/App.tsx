@@ -18,6 +18,8 @@ export function App() {
     bootstrap,
     handleIncomingSpectateSession,
     completeGoogleSignIn,
+    checkForUpdate,
+    setUpdateProgress,
   } = useDesktopStore();
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export function App() {
     let active = true;
     let unlistenSpectate: (() => void) | null = null;
     let unlistenAuth: (() => void) | null = null;
+    let unlistenUpdateProgress: (() => void) | null = null;
 
     void desktopApi
       .onDeepLinkSpectate((payload) => {
@@ -55,12 +58,41 @@ export function App() {
         }
       });
 
+    void desktopApi
+      .onUpdateProgress((payload) => {
+        if (active) {
+          setUpdateProgress(payload);
+        }
+      })
+      .then((fn) => {
+        if (active) {
+          unlistenUpdateProgress = fn;
+        } else {
+          fn();
+        }
+      });
+
+    // Tự động kiểm tra bản cập nhật có chữ ký sau khi app khởi động 2.5 giây
+    const updateTimer = window.setTimeout(() => {
+      if (active && useDesktopStore.getState().isNativeRuntime) {
+        void checkForUpdate(true);
+      }
+    }, 2500);
+
     return () => {
       active = false;
+      window.clearTimeout(updateTimer);
       if (unlistenSpectate) unlistenSpectate();
       if (unlistenAuth) unlistenAuth();
+      if (unlistenUpdateProgress) unlistenUpdateProgress();
     };
-  }, [bootstrap, handleIncomingSpectateSession, completeGoogleSignIn]);
+  }, [
+    bootstrap,
+    handleIncomingSpectateSession,
+    completeGoogleSignIn,
+    checkForUpdate,
+    setUpdateProgress,
+  ]);
 
   return (
     <DesktopLayout>

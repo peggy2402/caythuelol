@@ -74,10 +74,13 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: leoranksoft/apps/desktop
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
           releaseName: "LeoRank Desktop ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          includeUpdaterJson: true
           releaseBody: |
             ## LeoRank Desktop — Bản phát hành đa nền tảng (macOS & Windows)
 
