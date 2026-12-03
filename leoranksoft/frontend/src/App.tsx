@@ -72,16 +72,34 @@ export function App() {
         }
       });
 
-    // Tự động kiểm tra bản cập nhật có chữ ký sau khi app khởi động 2.5 giây
+    // Tự động kiểm tra bản cập nhật khi khởi động (2.5s), định kỳ mỗi 15 phút, và khi quay lại cửa sổ app
+    let lastCheckedAt = 0;
+    const runSilentCheck = () => {
+      if (!active || !useDesktopStore.getState().isNativeRuntime) return;
+      const now = Date.now();
+      if (now - lastCheckedAt < 5 * 60 * 1000) return;
+      lastCheckedAt = now;
+      void checkForUpdate(true);
+    };
+
     const updateTimer = window.setTimeout(() => {
-      if (active && useDesktopStore.getState().isNativeRuntime) {
-        void checkForUpdate(true);
-      }
+      runSilentCheck();
     }, 2500);
+
+    const periodicTimer = window.setInterval(() => {
+      runSilentCheck();
+    }, 15 * 60 * 1000);
+
+    const onWindowFocus = () => {
+      runSilentCheck();
+    };
+    window.addEventListener('focus', onWindowFocus);
 
     return () => {
       active = false;
       window.clearTimeout(updateTimer);
+      window.clearInterval(periodicTimer);
+      window.removeEventListener('focus', onWindowFocus);
       if (unlistenSpectate) unlistenSpectate();
       if (unlistenAuth) unlistenAuth();
       if (unlistenUpdateProgress) unlistenUpdateProgress();

@@ -13,6 +13,7 @@ export interface Translations {
     openWebsite: string;
     version: string;
     upToDate: string;
+    upToDateShort: string;
     updateAvailable: string;
     checkForUpdate: string;
     checkingUpdate: string;
@@ -20,6 +21,11 @@ export interface Translations {
     downloadingUpdate: string;
     restartToUpdate: string;
     restarting: string;
+    updateLater: string;
+    updateBannerAvailableTitle: string;
+    updateBannerAvailableDesc: string;
+    updateBannerReadyTitle: string;
+    updateBannerReadyDesc: string;
   };
   dashboard: {
     title: string;
@@ -143,6 +149,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       openWebsite: 'Mở leorank.site',
       version: 'Phiên bản',
       upToDate: 'Đang ở bản mới nhất',
+      upToDateShort: 'Mới nhất',
       updateAvailable: 'Có bản cập nhật mới',
       checkForUpdate: 'Kiểm tra cập nhật',
       checkingUpdate: 'Đang kiểm tra...',
@@ -150,6 +157,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       downloadingUpdate: 'Đang tải cập nhật...',
       restartToUpdate: 'Khởi động lại để cập nhật',
       restarting: 'Đang khởi động lại...',
+      updateLater: 'Để sau',
+      updateBannerAvailableTitle: 'Đã có bản cập nhật mới',
+      updateBannerAvailableDesc: 'Nâng cấp ngay trong ứng dụng để nhận tính năng mới và bản vá bảo mật.',
+      updateBannerReadyTitle: 'Bản cập nhật đã sẵn sàng cài đặt',
+      updateBannerReadyDesc: 'Gói cập nhật đã được xác minh chữ ký số Ed25519. Khởi động lại để áp dụng ngay.',
     },
     dashboard: {
       title: 'Bảng điều khiển LeoRank Desktop',
@@ -274,6 +286,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       openWebsite: 'Open leorank.site',
       version: 'Version',
       upToDate: 'Up to date',
+      upToDateShort: 'Latest',
       updateAvailable: 'Update available',
       checkForUpdate: 'Check for updates',
       checkingUpdate: 'Checking...',
@@ -281,6 +294,11 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       downloadingUpdate: 'Downloading update...',
       restartToUpdate: 'Restart to Update',
       restarting: 'Restarting...',
+      updateLater: 'Later',
+      updateBannerAvailableTitle: 'New update available',
+      updateBannerAvailableDesc: 'Update directly in-app for the latest features and security improvements.',
+      updateBannerReadyTitle: 'Update ready to install',
+      updateBannerReadyDesc: 'Ed25519 signature verified. Restart LeoRank Desktop to apply the update.',
     },
     dashboard: {
       title: 'LeoRank Desktop Control Center',

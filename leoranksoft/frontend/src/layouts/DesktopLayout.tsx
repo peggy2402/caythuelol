@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -18,6 +18,7 @@ import {
   Loader2,
   RefreshCw,
   RotateCw,
+  Sparkles,
 } from 'lucide-react';
 
 import { DevInspectorDrawer } from '@/components/DevInspectorDrawer';
@@ -74,9 +75,16 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
   }, [toggleDevInspector]);
 
   const t = TRANSLATIONS[locale];
-  const currentVersion = appInfo?.version ?? '0.1.3';
+  const currentVersion = appInfo?.version ?? '0.1.6';
   const isUpdateReady = updateInfo?.status === 'READY_TO_RESTART';
   const isUpdateAvailable = updateInfo?.status === 'AVAILABLE';
+  const [bannerDismissedVersion, setBannerDismissedVersion] = useState<string | null>(null);
+
+  const latestVersionKey = updateInfo?.latestVersion ?? null;
+  const showTopUpdateBanner =
+    downloadingUpdate ||
+    isUpdateReady ||
+    (isUpdateAvailable && bannerDismissedVersion !== latestVersionKey);
 
   const handleOpenWebsite = () => {
     void desktopApi.openExternalUrl('https://www.leorank.site/');
@@ -231,14 +239,14 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
                   )}
                 />
               )}
-              <span className="truncate">
+              <span className="truncate font-medium">
                 {checkingUpdate
                   ? t.common.checkingUpdate
                   : isUpdateReady
                     ? t.common.restartToUpdate
                     : isUpdateAvailable
-                      ? `${t.common.updateAvailable}`
-                      : `v${currentVersion} • ${t.common.upToDate}`}
+                      ? `v${updateInfo?.latestVersion ?? ''}`
+                      : `v${currentVersion} · ${t.common.upToDateShort}`}
               </span>
             </span>
             <span className="font-mono uppercase text-[10px] text-zinc-500 shrink-0 ml-1">
@@ -325,6 +333,109 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+
+        {/* Unmissable Full-Width Update Banner (Riot / Antigravity / Discord Style) */}
+        {showTopUpdateBanner && (
+          <div
+            className={cn(
+              'px-6 py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0 transition-all',
+              isUpdateReady
+                ? 'bg-gradient-to-r from-emerald-950/90 via-cyan-950/80 to-zinc-950 border-emerald-500/35'
+                : 'bg-gradient-to-r from-blue-950/90 via-cyan-950/75 to-zinc-950 border-cyan-500/35'
+            )}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className={cn(
+                  'w-9 h-9 rounded-xl border flex items-center justify-center shrink-0',
+                  isUpdateReady
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                )}
+              >
+                {downloadingUpdate ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : isUpdateReady ? (
+                  <RotateCw className="w-4 h-4" />
+                ) : (
+                  <Sparkles className="w-4 h-4" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs sm:text-sm font-extrabold text-white">
+                    {downloadingUpdate
+                      ? `${t.common.downloadingUpdate} (${updateProgress?.percent ?? 0}%)`
+                      : isUpdateReady
+                        ? t.common.updateBannerReadyTitle
+                        : t.common.updateBannerAvailableTitle}
+                  </span>
+                  {updateInfo?.latestVersion && (
+                    <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-white/10 text-cyan-200 border border-white/15">
+                      v{currentVersion} → v{updateInfo.latestVersion}
+                    </span>
+                  )}
+                </div>
+
+                {downloadingUpdate ? (
+                  <div className="mt-1.5 h-1.5 w-full max-w-md rounded-full bg-zinc-900/90 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-200"
+                      style={{ width: `${Math.max(5, updateProgress?.percent ?? 5)}%` }}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-zinc-300 truncate mt-0.5">
+                    {isUpdateReady
+                      ? t.common.updateBannerReadyDesc
+                      : t.common.updateBannerAvailableDesc}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {!downloadingUpdate && (
+              <div className="flex items-center gap-2 shrink-0">
+                {isUpdateReady ? (
+                  <button
+                    type="button"
+                    disabled={restartingForUpdate}
+                    onClick={() => void restartToUpdate()}
+                    className="h-9 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-70"
+                  >
+                    {restartingForUpdate ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RotateCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {restartingForUpdate ? t.common.restarting : t.common.restartToUpdate}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBannerDismissedVersion(latestVersionKey)}
+                      className="h-9 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {t.common.updateLater}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void downloadUpdate()}
+                      className="h-9 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-cyan-500/25 transition-all cursor-pointer"
+                    >
+                      <ArrowDownCircle className="w-3.5 h-3.5" />
+                      <span>{t.common.updateNow}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Scrollable Content */}
         <main className="flex-1 overflow-y-auto p-6 bg-[radial-gradient(ellipse_at_top_right,rgba(34,211,238,0.06),transparent_45%),radial-gradient(ellipse_at_bottom_left,rgba(59,130,246,0.06),transparent_45%)] select-text">
