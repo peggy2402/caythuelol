@@ -29,9 +29,18 @@ impl KeyringSecretStore {
 
 impl SecretStore for KeyringSecretStore {
     fn set(&self, key: &str, value: &str) -> Result<(), SecretStoreError> {
-        self.entry(key)?
-            .set_password(value)
-            .map_err(|e| SecretStoreError::Backend(e.to_string()))
+        let entry = self.entry(key)?;
+        match entry.set_password(value) {
+            Ok(()) => Ok(()),
+            Err(_) => {
+                // On macOS, replacing an item created by an older ad-hoc signed binary
+                // may fail in-place; delete first then write cleanly.
+                let _ = entry.delete_credential();
+                entry
+                    .set_password(value)
+                    .map_err(|e| SecretStoreError::Backend(e.to_string()))
+            }
+        }
     }
 
     fn get(&self, key: &str) -> Result<Option<String>, SecretStoreError> {

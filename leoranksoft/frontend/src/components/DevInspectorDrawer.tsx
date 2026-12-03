@@ -34,6 +34,7 @@ export function DevInspectorDrawer() {
   const [events, setEvents] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedLogs, setCopiedLogs] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [drawerHeight, setDrawerHeight] = useState<number>(() =>
     typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.48) : 380
@@ -118,6 +119,22 @@ export function DevInspectorDrawer() {
     }
   };
 
+  const handleCopyLogs = async () => {
+    const lines: string[] = [];
+    if (lastError) {
+      lines.push(`[UI Last Error] ${lastError.code}: ${lastError.message}`);
+    }
+    lines.push(...events);
+    const payload = lines.length > 0 ? lines.join('\n') : '(No console logs)';
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopiedLogs(true);
+      window.setTimeout(() => setCopiedLogs(false), 2000);
+    } catch {
+      setCopiedLogs(false);
+    }
+  };
+
   if (!devInspectorOpen) return null;
 
   const selectedTrace = traces.find((t) => t.id === selectedId) ?? traces[0] ?? null;
@@ -192,6 +209,20 @@ export function DevInspectorDrawer() {
             <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
           </button>
+          {activeTab === 'console' && (events.length > 0 || lastError) && (
+            <button
+              type="button"
+              onClick={() => void handleCopyLogs()}
+              className="h-7 px-2.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-bold text-cyan-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedLogs ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedLogs ? 'Đã copy logs' : 'Copy Logs'}</span>
+            </button>
+          )}
           {activeTab === 'network' && traces.length > 0 && (
             <button
               type="button"

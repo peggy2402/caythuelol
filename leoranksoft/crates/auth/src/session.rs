@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use chrono::{DateTime, Duration, Utc};
 use leorank_core::{DeviceInfo, PlatformInfo, UserProfile};
@@ -48,9 +48,17 @@ pub struct PublicAuthState {
     pub device: DeviceInfo,
 }
 
+#[derive(Debug, Clone)]
+struct CachedSession {
+    token: String,
+    meta: SessionMetadata,
+}
+
 pub struct SessionManager {
     store: Arc<dyn SecretStore>,
     app_version: String,
+    cached_session: RwLock<Option<CachedSession>>,
+    cached_device_id: RwLock<Option<Uuid>>,
 }
 
 impl SessionManager {
@@ -58,24 +66,41 @@ impl SessionManager {
         Self {
             store,
             app_version: app_version.into(),
+            cached_session: RwLock::new(None),
+            cached_device_id: RwLock::new(None),
         }
     }
 
     /// Returns a stable per-installation device UUID persisted in OS secure storage.
     pub fn get_or_create_device_info(&self) -> Result<DeviceInfo, AuthError> {
-        let device_id = match self.store.get(KEY_DEVICE_UUID)? {
-            Some(raw) => match Uuid::parse_str(&raw) {
-                Ok(parsed) => parsed,
-                Err(_) => {
-                    let fresh = Uuid::new_v4();
-                    self.store.set(KEY_DEVICE_UUID, &fresh.to_string())?;
-                    fresh
-                }
-            },
+        let device_id = if let Ok(guard) = self.cached_device_id.read() {
+            *guard
+        } else {
+            None
+        };
+
+        let device_id = match device_id {
+            Some(id) => id,
             None => {
-                let fresh = Uuid::new_v4();
-                self.store.set(KEY_DEVICE_UUID, &fresh.to_string())?;
-                fresh
+                let resolved = match self.store.get(KEY_DEVICE_UUID)? {
+                    Some(raw) => match Uuid::parse_str(&raw) {
+                        Ok(parsed) => parsed,
+                        Err(_) => {
+                            let fresh = Uuid::new_v4();
+                            self.store.set(KEY_DEVICE_UUID, &fresh.to_string())?;
+                            fresh
+                        }
+                    },
+                    None => {
+                        let fresh = Uuid::new_v4();
+                        self.store.set(KEY_DEVICE_UUID, &fresh.to_string())?;
+                        fresh
+                    }
+                };
+                if let Ok(mut guard) = self.cached_device_id.write() {
+                    *guard = Some(resolved);
+                }
+                resolved
             }
         };
 
@@ -113,21 +138,54 @@ impl SessionManager {
 
         self.store.set(KEY_ACCESS_TOKEN, token)?;
         self.store.set(KEY_SESSION_META, &serialized)?;
+
+        if let Ok(mut guard) = self.cached_session.write() {
+            *guard = Some(CachedSession {
+                token: token.to_string(),
+                meta: meta.clone(),
+            });
+        }
+
         info!(user_id = %meta.user.id, "Stored desktop session in OS secure storage");
         Ok(meta)
     }
 
-    pub fn get_active_token(&self) -> Result<String, AuthError> {
-        let meta = self.get_metadata()?.ok_or(AuthError::Unauthenticated)?;
+    fn load_session(&self) -> Result<Option<CachedSession>, AuthError> {
+        if let Ok(guard) = self.cached_session.read() {
+            if let Some(cached) = guard.as_ref() {
+                if Utc::now() < cached.meta.expires_at {
+                    return Ok(Some(cached.clone()));
+                }
+            }
+        }
+
+        let Some(meta) = self.get_metadata()? else {
+            return Ok(None);
+        };
         if Utc::now() >= meta.expires_at {
             warn!(user_id = %meta.user.id, "Desktop session expired; wiping local token");
             let _ = self.logout();
-            return Err(AuthError::SessionExpired);
+            return Ok(None);
         }
 
-        self.store
-            .get(KEY_ACCESS_TOKEN)?
-            .ok_or(AuthError::Unauthenticated)
+        let Some(token) = self.store.get(KEY_ACCESS_TOKEN)? else {
+            return Ok(None);
+        };
+
+        let loaded = CachedSession { token, meta };
+        if let Ok(mut guard) = self.cached_session.write() {
+            *guard = Some(loaded.clone());
+        }
+        Ok(Some(loaded))
+    }
+
+    pub fn get_active_token(&self) -> Result<String, AuthError> {
+        let session = self.load_session()?.ok_or(AuthError::Unauthenticated)?;
+        if Utc::now() >= session.meta.expires_at {
+            let _ = self.logout();
+            return Err(AuthError::SessionExpired);
+        }
+        Ok(session.token)
     }
 
     pub fn get_metadata(&self) -> Result<Option<SessionMetadata>, AuthError> {
@@ -141,26 +199,13 @@ impl SessionManager {
 
     pub fn public_state(&self) -> Result<PublicAuthState, AuthError> {
         let device = self.get_or_create_device_info()?;
-        match self.get_metadata()? {
-            Some(meta)
-                if Utc::now() < meta.expires_at && self.store.get(KEY_ACCESS_TOKEN)?.is_some() =>
-            {
-                Ok(PublicAuthState {
-                    authenticated: true,
-                    user: Some(meta.user),
-                    expires_at: Some(meta.expires_at),
-                    device,
-                })
-            }
-            Some(_) => {
-                let _ = self.logout();
-                Ok(PublicAuthState {
-                    authenticated: false,
-                    user: None,
-                    expires_at: None,
-                    device,
-                })
-            }
+        match self.load_session()? {
+            Some(session) => Ok(PublicAuthState {
+                authenticated: true,
+                user: Some(session.meta.user),
+                expires_at: Some(session.meta.expires_at),
+                device,
+            }),
             None => Ok(PublicAuthState {
                 authenticated: false,
                 user: None,
@@ -171,6 +216,9 @@ impl SessionManager {
     }
 
     pub fn logout(&self) -> Result<(), AuthError> {
+        if let Ok(mut guard) = self.cached_session.write() {
+            *guard = None;
+        }
         self.store.delete(KEY_ACCESS_TOKEN)?;
         self.store.delete(KEY_SESSION_META)?;
         info!("Cleared local desktop authentication credentials");

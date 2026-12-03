@@ -10,7 +10,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.5"
+version = "0.1.6"
 edition = "2021"
 rust-version = "1.78"
 license = "PROPRIETARY"
@@ -23,7 +23,7 @@ async-trait = "0.1"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 dirs = "5.0"
-keyring = "3.6"
+keyring = { version = "3.6", features = ["apple-native", "windows-native"] }
 plist = "1.7"
 regex = "1.11"
 reqwest = { version = "0.12", default-features = false, features = ["json", "gzip", "rustls-tls"] }

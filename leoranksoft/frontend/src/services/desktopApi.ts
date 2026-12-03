@@ -61,12 +61,12 @@ const PREVIEW_PLATFORM = {
   os: 'macos',
   osVersion: 'Browser Preview',
   arch: 'aarch64',
-  appVersion: '0.1.5',
+  appVersion: '0.1.6',
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
   appName: 'LeoRank Desktop',
-  version: '0.1.5',
+  version: '0.1.6',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
   websiteUrl: 'https://www.leorank.site/',
