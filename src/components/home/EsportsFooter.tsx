@@ -7,6 +7,7 @@ import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 import { openFeedbackModal } from '@/components/home/FeedbackModal';
+import MobileAppStoreBadges from '@/components/common/MobileAppStoreBadges';
 
 export default function EsportsFooter() {
   const currentYear = new Date().getFullYear();
@@ -100,6 +101,14 @@ export default function EsportsFooter() {
                 <FaXTwitter size={16} />
               </a>
             </div>
+
+            {/* Mobile App Store Badges */}
+            <div className="mt-6 space-y-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                Tải ứng dụng di động
+              </p>
+              <MobileAppStoreBadges size="sm" />
+            </div>
           </div>
 
           {/* Services Col */}
@@ -118,6 +127,7 @@ export default function EsportsFooter() {
           <div>
             <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Hỗ Trợ Khách Hàng</h4>
             <ul className="space-y-3 text-sm text-zinc-400">
+              <li><Link href="/download" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Tải LeoRank App</Link></li>
               <li><Link href="/help" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Trung tâm trợ giúp</Link></li>
               <li><Link href="/contact" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Liên hệ hỗ trợ</Link></li>
               <li>

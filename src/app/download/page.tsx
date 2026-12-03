@@ -16,12 +16,14 @@ import {
   Loader2,
   Monitor,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Terminal,
 } from 'lucide-react';
 
 import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
+import MobileAppStoreBadges from '@/components/common/MobileAppStoreBadges';
 import ReleaseHistorySection, {
   type DesktopReleaseItemClient,
 } from './components/ReleaseHistorySection';
@@ -278,6 +280,28 @@ export default function DownloadDesktopPage() {
               })}
             </div>
           )}
+        </section>
+
+        {/* Mobile App Store Section (iOS & Android) */}
+        <section className="relative overflow-hidden rounded-3xl border border-indigo-500/25 bg-gradient-to-r from-zinc-900/90 via-indigo-950/35 to-cyan-950/30 p-6 sm:p-8 shadow-xl">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2.5 max-w-xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-[11px] font-bold text-indigo-300">
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>LeoRank Mobile — iOS & Android</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                Theo dõi đơn hàng mọi lúc trên điện thoại
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                Nhận thông báo tiến độ cày rank tức thì, nhắn tin trực tiếp với Booster và quản lý ví an toàn ngay trên App Store & Google Play.
+              </p>
+            </div>
+
+            <div className="shrink-0">
+              <MobileAppStoreBadges size="md" />
+            </div>
+          </div>
         </section>
 
         {/* Quick Installation Guide (macOS & Windows Beta) */}
