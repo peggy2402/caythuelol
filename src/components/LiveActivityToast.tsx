@@ -53,26 +53,42 @@ export default function LiveActivityToast() {
   const [isPaused, setIsPaused] = useState(false);
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
 
-  // Chỉ bật Live Activity Toast trên các trang chính theo allowlist
+  // Chỉ bật Live Activity Toast trên các trang chính theo allowlist và ẩn hoàn toàn trên thiết bị di động (< 768px)
   const isAllowedRoute = isAllowedActivityRoute(pathname);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const syncViewport = () => {
+      const desktop = mq.matches;
+      setIsDesktopViewport(desktop);
+      if (!desktop) {
+        setVisible(false);
+      }
+    };
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
 
   // Kiểm tra trạng thái đăng nhập từ localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!isAllowedRoute) {
+    if (!isAllowedRoute || !isDesktopViewport) {
       setVisible(false);
       return;
     }
     const token = localStorage.getItem('token');
     setIsAuthenticated(Boolean(token));
-  }, [pathname, isAllowedRoute]);
+  }, [pathname, isAllowedRoute, isDesktopViewport]);
 
   // Lấy dữ liệu feed từ Backend API (kèm Bearer Token)
   const fetchFeed = async () => {
-    if (!isAllowedRoute || typeof window === 'undefined') return;
+    if (!isAllowedRoute || !isDesktopViewport || typeof window === 'undefined') return;
     const token = localStorage.getItem('token');
     if (!token) {
       setFeed([]);
@@ -119,7 +135,7 @@ export default function LiveActivityToast() {
   };
 
   useEffect(() => {
-    if (!isAllowedRoute || isMaintenance || !isAuthenticated) return;
+    if (!isAllowedRoute || !isDesktopViewport || isMaintenance || !isAuthenticated) return;
 
     fetchFeed();
     // Tự động làm mới dữ liệu feed sau mỗi 3 phút
@@ -128,11 +144,11 @@ export default function LiveActivityToast() {
     }, 3 * 60 * 1000);
 
     return () => clearInterval(refreshInterval);
-  }, [isAllowedRoute, isMaintenance, isAuthenticated]);
+  }, [isAllowedRoute, isDesktopViewport, isMaintenance, isAuthenticated]);
 
-  // Vòng lặp hiển thị ticker từ dưới lên bên trái
+  // Vòng lặp hiển thị ticker từ dưới lên bên trái (chỉ trên Desktop)
   useEffect(() => {
-    if (!isAllowedRoute || feed.length === 0) return;
+    if (!isAllowedRoute || !isDesktopViewport || feed.length === 0) return;
 
     let showTimeout: NodeJS.Timeout;
     let hideTimeout: NodeJS.Timeout;
@@ -164,14 +180,16 @@ export default function LiveActivityToast() {
       clearTimeout(showTimeout);
       clearTimeout(hideTimeout);
     };
-  }, [isAllowedRoute, feed]);
+  }, [isAllowedRoute, isDesktopViewport, feed]);
 
   const handleDismiss = () => {
     setVisible(false);
     setCurrentIndex((prev) => (prev + 1) % (feed.length || 1));
   };
 
-  if (!isAllowedRoute || isMaintenance || !isAuthenticated || feed.length === 0) return null;
+  if (!isAllowedRoute || !isDesktopViewport || isMaintenance || !isAuthenticated || feed.length === 0) {
+    return null;
+  }
 
   const currentItem = feed[currentIndex] || feed[0];
 
@@ -261,18 +279,18 @@ export default function LiveActivityToast() {
   };
 
   return (
-    <div className="fixed bottom-20 left-3 sm:bottom-5 sm:left-5 z-[60] pointer-events-none select-none transition-all duration-200">
+    <div className="hidden md:block fixed bottom-5 left-5 z-[60] pointer-events-none select-none transition-all duration-200">
       <AnimatePresence>
         {visible && currentItem && (
           <motion.div
             key={currentItem.id}
-            initial={{ opacity: 0, y: -10, scale: 0.96 }}
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="pointer-events-auto relative flex items-center gap-2.5 pl-2.5 pr-7 py-2 max-w-[270px] sm:max-w-[310px] rounded-xl bg-[#0b0f14]/92 border border-zinc-800/80 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md overflow-hidden"
+            className="pointer-events-auto relative flex items-center gap-2.5 pl-2.5 pr-7 py-2 max-w-[320px] rounded-xl bg-[#0b0f14]/92 border border-zinc-800/80 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md overflow-hidden"
           >
             {/* Khối icon bên trái thu gọn */}
             <div

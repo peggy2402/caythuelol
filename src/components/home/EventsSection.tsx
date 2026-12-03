@@ -134,14 +134,14 @@ export default function EventsSection() {
                       style={{ backgroundImage: `url(${data.banner})` }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
-                    <div className="absolute top-3 left-3 z-10">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40">
-                        <Sparkles className="w-3 h-3 text-cyan-400" />
-                        {data.badgeStr}
+                    <div className="absolute top-3 left-3 right-3 z-10 flex items-start">
+                      <span className="inline-flex items-center gap-1 max-w-full px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40 truncate">
+                        <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="truncate">{data.badgeStr}</span>
                       </span>
                     </div>
-                    <div className="absolute top-3 right-3 z-10">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40">
+                    <div className="absolute bottom-3 left-3 right-3 z-10 flex items-end">
+                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wide text-amber-300 bg-amber-950/90 backdrop-blur-md border border-amber-500/45 shadow-md truncate">
                         {data.discountStr}
                       </span>
                     </div>
@@ -203,14 +203,14 @@ export default function EventsSection() {
                     style={{ backgroundImage: `url(${data.banner})` }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-[#0c1017] via-transparent to-transparent" />
-                  <div className="absolute top-4 left-4 z-10">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-amber-300 border border-amber-400/50 shadow-lg">
-                      <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
-                      {data.badgeStr}
+                  <div className="absolute top-4 left-4 right-4 z-10 flex items-start">
+                    <span className="inline-flex items-center gap-1.5 max-w-full px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider bg-black/80 backdrop-blur-md text-amber-300 border border-amber-400/50 shadow-lg truncate">
+                      <Flame className="w-4 h-4 text-amber-400 animate-pulse shrink-0" />
+                      <span className="truncate">{data.badgeStr}</span>
                     </span>
                   </div>
-                  <div className="absolute bottom-4 left-4 z-10 md:hidden">
-                    <span className="inline-block px-2.5 py-1 rounded text-xs font-bold text-cyan-300 bg-cyan-950/80 border border-cyan-500/40">
+                  <div className="absolute bottom-4 left-4 right-4 z-10 md:hidden flex items-end">
+                    <span className="inline-block max-w-full px-2.5 py-1 rounded-md text-xs font-bold text-cyan-300 bg-cyan-950/85 backdrop-blur-md border border-cyan-500/40 truncate">
                       {data.discountStr}
                     </span>
                   </div>
@@ -287,14 +287,14 @@ export default function EventsSection() {
                       style={{ backgroundImage: `url(${data.banner})` }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
-                    <div className="absolute top-3 left-3 z-10">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40">
-                        <Sparkles className="w-3 h-3 text-cyan-400" />
-                        {data.badgeStr}
+                    <div className="absolute top-3 left-3 right-3 z-10 flex items-start">
+                      <span className="inline-flex items-center gap-1 max-w-full px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/40 truncate">
+                        <Sparkles className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="truncate">{data.badgeStr}</span>
                       </span>
                     </div>
-                    <div className="absolute top-3 right-3 z-10">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40">
+                    <div className="absolute bottom-3 left-3 right-3 z-10 flex items-end">
+                      <span className="inline-block max-w-full px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wide text-amber-300 bg-amber-950/90 backdrop-blur-md border border-amber-500/45 shadow-md truncate">
                         {data.discountStr}
                       </span>
                     </div>
