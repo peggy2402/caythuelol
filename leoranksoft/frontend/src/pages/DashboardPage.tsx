@@ -12,6 +12,11 @@ import {
 import { Badge, Button, Card } from '@/components/ui/primitives';
 import { TRANSLATIONS } from '@/i18n/translations';
 import { useDesktopStore } from '@/stores/useDesktopStore';
+import {
+  getGameDisplay,
+  getOrderStatusDisplay,
+  getServiceDisplay,
+} from '@/utils/orderLabels';
 
 export function DashboardPage() {
   const {
@@ -192,24 +197,35 @@ export function DashboardPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              {orders.slice(0, 4).map((order) => (
-                <div
-                  key={order.id}
-                  className="p-3 rounded-xl bg-zinc-950/70 border border-white/8 flex items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="text-xs font-bold text-white">
-                      #{order.orderCode} • {order.gameCode}
+              {orders.slice(0, 4).map((order) => {
+                const game = getGameDisplay(order.gameCode, locale);
+                const serviceName = getServiceDisplay(order.serviceType, locale);
+                const status = getOrderStatusDisplay(order.status, locale);
+                return (
+                  <div
+                    key={order.id}
+                    className="p-3 rounded-xl bg-zinc-950/70 border border-white/8 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge tone={game.tone}>{game.label}</Badge>
+                        <span className="text-xs font-bold text-white truncate">
+                          {serviceName}
+                        </span>
+                        <span className="font-mono text-[11px] text-zinc-500">
+                          #{order.orderCode}
+                        </span>
+                      </div>
+                      {order.ingameName && (
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          Ingame: <span className="text-zinc-200">{order.ingameName}</span>
+                        </div>
+                      )}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
-                      {order.serviceType}
-                    </div>
+                    <Badge tone={status.tone}>{status.label}</Badge>
                   </div>
-                  <Badge tone={order.spectatorEligible ? 'emerald' : 'neutral'}>
-                    {order.status}
-                  </Badge>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

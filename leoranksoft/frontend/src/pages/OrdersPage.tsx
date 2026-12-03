@@ -1,16 +1,32 @@
 import { useMemo, useState } from 'react';
-import { ClipboardList, Eye, RefreshCw, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  ClipboardList,
+  Eye,
+  Gamepad2,
+  RefreshCw,
+  Search,
+  User,
+} from 'lucide-react';
 
 import { Badge, Button, Card, Input } from '@/components/ui/primitives';
 import { TRANSLATIONS } from '@/i18n/translations';
 import { useDesktopStore } from '@/stores/useDesktopStore';
+import {
+  formatVndPrice,
+  getGameDisplay,
+  getOrderStatusDisplay,
+  getServiceDisplay,
+} from '@/utils/orderLabels';
 
 const GAME_FILTERS = [
-  { id: 'ALL', label: 'ALL' },
-  { id: 'LOL', label: 'League of Legends' },
-  { id: 'VALORANT', label: 'VALORANT' },
-  { id: 'TFT', label: 'TFT' },
-  { id: 'AOV', label: 'Liên Quân' },
+  { id: 'ALL', labelVi: 'Tất cả tựa game', labelEn: 'All Games' },
+  { id: 'LOL', labelVi: 'Liên Minh', labelEn: 'League of Legends' },
+  { id: 'VALORANT', labelVi: 'VALORANT', labelEn: 'VALORANT' },
+  { id: 'TFT', labelVi: 'ĐTCL (TFT)', labelEn: 'TFT' },
+  { id: 'AOV', labelVi: 'Liên Quân', labelEn: 'Arena of Valor' },
+  { id: 'WILDRIFT', labelVi: 'Tốc Chiến', labelEn: 'Wild Rift' },
 ];
 
 export function OrdersPage() {
@@ -31,6 +47,10 @@ export function OrdersPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((order) => {
+      const gameDisplay = getGameDisplay(order.gameCode, locale);
+      const serviceDisplay = getServiceDisplay(order.serviceType, locale);
+      const statusDisplay = getOrderStatusDisplay(order.status, locale);
+
       const gameMatch =
         selectedGame === 'ALL' ||
         order.gameCode.toUpperCase() === selectedGame;
@@ -38,10 +58,13 @@ export function OrdersPage() {
         !q ||
         order.orderCode.toLowerCase().includes(q) ||
         (order.ingameName ?? '').toLowerCase().includes(q) ||
-        order.serviceType.toLowerCase().includes(q);
+        order.serviceType.toLowerCase().includes(q) ||
+        serviceDisplay.toLowerCase().includes(q) ||
+        gameDisplay.label.toLowerCase().includes(q) ||
+        statusDisplay.label.toLowerCase().includes(q);
       return gameMatch && textMatch;
     });
-  }, [orders, selectedGame, query]);
+  }, [orders, selectedGame, query, locale]);
 
   return (
     <div className="space-y-6">
@@ -80,7 +103,7 @@ export function OrdersPage() {
                   : 'bg-zinc-900/70 text-zinc-400 border-white/8 hover:text-white'
               }`}
             >
-              {f.id === 'ALL' ? t.orders.allGames : f.label}
+              {locale === 'vi' ? f.labelVi : f.labelEn}
             </button>
           ))}
         </div>
@@ -90,7 +113,11 @@ export function OrdersPage() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.orders.searchPlaceholder}
+            placeholder={
+              locale === 'vi'
+                ? 'Tìm mã đơn, dịch vụ, ingame...'
+                : t.orders.searchPlaceholder
+            }
             className="pl-9 h-9 text-xs"
           />
         </div>
@@ -118,47 +145,109 @@ export function OrdersPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((order) => (
-            <Card key={order.id} className="p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-white">
-                  #{order.orderCode}
-                </span>
-                <Badge tone="cyan">{order.gameCode}</Badge>
-              </div>
-              <div className="space-y-1 text-xs">
-                <div className="font-semibold text-zinc-100">
-                  {order.serviceType}
-                </div>
-                {order.ingameName && (
-                  <div className="text-zinc-400">
-                    Ingame: <span className="text-zinc-200">{order.ingameName}</span>
+          {filtered.map((order) => {
+            const game = getGameDisplay(order.gameCode, locale);
+            const serviceName = getServiceDisplay(order.serviceType, locale);
+            const status = getOrderStatusDisplay(order.status, locale);
+            const priceText = formatVndPrice(order.totalPrice);
+            const createdDate = new Date(order.createdAt).toLocaleDateString(
+              locale === 'vi' ? 'vi-VN' : 'en-US'
+            );
+
+            return (
+              <Card
+                key={order.id}
+                className="p-4 flex flex-col justify-between gap-3.5 hover:border-white/15 transition-colors"
+              >
+                {/* Header: Game Badge + Status Badge */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Badge tone={game.tone}>
+                        <Gamepad2 className="w-3 h-3 shrink-0" />
+                        {game.label}
+                      </Badge>
+                      <span className="font-mono text-[11px] font-semibold text-zinc-400 truncate">
+                        #{order.orderCode}
+                      </span>
+                    </div>
+                    <Badge tone={status.tone}>{status.label}</Badge>
                   </div>
-                )}
-              </div>
-              <div className="pt-2 border-t border-white/8 flex items-center justify-between gap-2">
-                {order.spectatorEligible ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    loading={launchingSpectator}
-                    onClick={() => void startOrderSpectator(order.id)}
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    {t.orders.spectatorReady}
-                  </Button>
-                ) : (
-                  <Badge tone="neutral">
-                    <Eye className="w-3 h-3" />
-                    {t.orders.spectatorUnavailable}
-                  </Badge>
-                )}
-                <span className="text-[11px] text-zinc-500 font-mono">
-                  {order.status}
-                </span>
-              </div>
-            </Card>
-          ))}
+
+                  {/* Service Title & Optional Rank Progression */}
+                  <div>
+                    <div className="text-sm font-extrabold text-white tracking-tight">
+                      {serviceName}
+                    </div>
+                    {order.currentRank && order.targetRank && (
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950/90 border border-white/8 text-[11px] font-semibold">
+                        <span className="text-zinc-300">{order.currentRank}</span>
+                        <ArrowRight className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="text-cyan-300">{order.targetRank}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Ingame / Server / Date metadata */}
+                  <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+                    {order.ingameName && (
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <User className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        <span className="text-zinc-200 font-medium truncate">
+                          {order.ingameName}
+                        </span>
+                        {order.server && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-zinc-400">
+                            {order.server}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      {createdDate}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Footer: Spectator Action or Contextual Note + Price */}
+                <div className="pt-2.5 border-t border-white/8 flex items-center justify-between gap-2">
+                  {order.spectatorEligible ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      loading={launchingSpectator}
+                      onClick={() => void startOrderSpectator(order.id)}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      {locale === 'vi' ? 'Xem trận trực tiếp' : 'Watch Live Match'}
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-zinc-500 flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                      {status.isTerminal
+                        ? locale === 'vi'
+                          ? 'Đơn đã kết thúc'
+                          : 'Order finished'
+                        : game.code !== 'LOL'
+                          ? locale === 'vi'
+                            ? `${game.label} chưa hỗ trợ xem trực tiếp`
+                            : `${game.label} has no live spectator`
+                          : locale === 'vi'
+                            ? 'Chờ đơn đang thực hiện'
+                            : 'Available while in progress'}
+                    </span>
+                  )}
+
+                  {priceText && (
+                    <span className="font-mono text-xs font-bold text-emerald-400 shrink-0">
+                      {priceText}
+                    </span>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

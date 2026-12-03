@@ -61,6 +61,7 @@ mod tests {
         assert!(ApiClientError::Timeout.is_retryable());
         assert!(ApiClientError::ServerError {
             status: 503,
+            message: "Hệ thống tra cứu trận trực tiếp Riot đang tạm bận.".into(),
             request_id: "1".into()
         }
         .is_retryable());
@@ -70,8 +71,29 @@ mod tests {
         .is_retryable());
         assert!(!ApiClientError::ServerError {
             status: 500,
+            message: "Internal Server Error".into(),
             request_id: "1".into()
         }
         .is_retryable());
+    }
+
+    #[test]
+    fn preserves_safe_503_messages_while_hiding_500_internals() {
+        let riot_busy = ApiClientError::ServerError {
+            status: 503,
+            message: "Khóa kết nối máy chủ Riot tạm thời hết hạn.".into(),
+            request_id: "req-503".into(),
+        };
+        assert_eq!(
+            riot_busy.to_public_error().message,
+            "Khóa kết nối máy chủ Riot tạm thời hết hạn."
+        );
+
+        let internal_500 = ApiClientError::ServerError {
+            status: 500,
+            message: "MongoServerError: connection reset".into(),
+            request_id: "req-500".into(),
+        };
+        assert!(!internal_500.to_public_error().message.contains("Mongo"));
     }
 }

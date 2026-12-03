@@ -124,6 +124,12 @@ pub struct DesktopOrderDto {
     pub status: String,
     pub ingame_name: Option<String>,
     pub server: Option<String>,
+    #[serde(default)]
+    pub current_rank: Option<String>,
+    #[serde(default)]
+    pub target_rank: Option<String>,
+    #[serde(default)]
+    pub total_price: Option<f64>,
     pub spectator_eligible: bool,
     pub created_at: DateTime<Utc>,
 }

@@ -121,6 +121,9 @@ export interface DesktopOrderSummary {
   status: string;
   ingameName?: string | null;
   server?: string | null;
+  currentRank?: string | null;
+  targetRank?: string | null;
+  totalPrice?: number | null;
   spectatorEligible: boolean;
   createdAt: string;
 }

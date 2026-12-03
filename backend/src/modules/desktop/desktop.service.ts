@@ -342,7 +342,7 @@ export class DesktopService {
     const orders = await this.orderModel
       .find(query)
       .select(
-        '_id orderCode game serviceType status snapshot.gameCode details.game details.ingame_name details.server createdAt',
+        '_id orderCode game serviceType status pricing.total_amount snapshot.gameCode details.game details.ingame_name details.server details.current_rank details.desired_rank details.target_rank createdAt',
       )
       .sort({ createdAt: -1 })
       .limit(50)
@@ -360,6 +360,17 @@ export class DesktopService {
         typeof order.details?.server === 'string' && order.details.server.trim()
           ? order.details.server.trim()
           : null;
+      const currentRank =
+        typeof order.details?.current_rank === 'string' && order.details.current_rank.trim()
+          ? order.details.current_rank.trim()
+          : null;
+      const targetRankRaw = order.details?.desired_rank || order.details?.target_rank;
+      const targetRank =
+        typeof targetRankRaw === 'string' && targetRankRaw.trim() ? targetRankRaw.trim() : null;
+      const totalPrice =
+        typeof order.pricing?.total_amount === 'number' && Number.isFinite(order.pricing.total_amount)
+          ? order.pricing.total_amount
+          : null;
 
       const isLol = gameCode === 'LOL' || gameCode.includes('LEAGUE');
       const isInProgress = order.status === OrderStatus.IN_PROGRESS;
@@ -372,6 +383,9 @@ export class DesktopService {
         status: order.status,
         ingameName,
         server,
+        currentRank,
+        targetRank,
+        totalPrice,
         spectatorEligible: Boolean(isLol && isInProgress && ingameName),
         createdAt: order.createdAt
           ? new Date(order.createdAt).toISOString()

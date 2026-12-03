@@ -411,6 +411,7 @@ impl LeoRankApiClient {
                 },
                 s => ApiClientError::ServerError {
                     status: s.as_u16(),
+                    message,
                     request_id: request_id.clone(),
                 },
             };

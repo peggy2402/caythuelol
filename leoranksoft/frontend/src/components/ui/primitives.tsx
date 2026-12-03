@@ -66,7 +66,7 @@ export function Badge({
   className,
   children,
 }: {
-  tone?: 'neutral' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'blue';
+  tone?: 'neutral' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'blue' | 'purple';
   className?: string;
   children: ReactNode;
 }) {
@@ -80,6 +80,7 @@ export function Badge({
         tone === 'amber' && 'bg-amber-500/10 text-amber-300 border-amber-500/25',
         tone === 'rose' && 'bg-rose-500/10 text-rose-300 border-rose-500/25',
         tone === 'blue' && 'bg-blue-500/10 text-blue-300 border-blue-500/25',
+        tone === 'purple' && 'bg-purple-500/10 text-purple-300 border-purple-500/25',
         className
       )}
     >

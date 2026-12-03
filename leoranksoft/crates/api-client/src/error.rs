@@ -31,8 +31,12 @@ pub enum ApiClientError {
         request_id: String,
     },
 
-    #[error("Server error (HTTP {status})")]
-    ServerError { status: u16, request_id: String },
+    #[error("Server error (HTTP {status}): {message}")]
+    ServerError {
+        status: u16,
+        message: String,
+        request_id: String,
+    },
 
     #[error("Failed to decode API response: {0}")]
     Decode(String),
@@ -94,12 +98,24 @@ impl ApiClientError {
                 true,
                 None,
             ),
-            Self::ServerError { request_id, .. } => PublicErrorDto::new(
-                "SERVICE_UNAVAILABLE",
-                "Máy chủ LeoRank đang tạm bận. Vui lòng thử lại sau ít phút.",
-                true,
-                Some(request_id.clone()),
-            ),
+            Self::ServerError {
+                status,
+                message,
+                request_id,
+            } => {
+                let fallback = "Máy chủ LeoRank đang tạm bận. Vui lòng thử lại sau ít phút.";
+                let public_msg = if *status == 503 {
+                    sanitize_api_message(message, fallback)
+                } else {
+                    fallback.to_string()
+                };
+                PublicErrorDto::new(
+                    "SERVICE_UNAVAILABLE",
+                    public_msg,
+                    true,
+                    Some(request_id.clone()),
+                )
+            }
             Self::InvalidUrl(_) | Self::Decode(_) => {
                 PublicErrorDto::from_core(&CoreError::Internal(self.to_string()), None)
             }
@@ -115,9 +131,16 @@ fn sanitize_api_message(raw: &str, fallback: &str) -> String {
     let lower = trimmed.to_lowercase();
     if matches!(
         lower.as_str(),
-        "bad request" | "unauthorized" | "forbidden" | "not found" | "internal server error"
+        "bad request"
+            | "unauthorized"
+            | "forbidden"
+            | "not found"
+            | "internal server error"
+            | "service unavailable"
     ) || lower.contains("henrikdev")
         || lower.contains("riot_api_key")
+        || lower.starts_with("<!doctype")
+        || lower.starts_with("<html")
     {
         return fallback.to_string();
     }

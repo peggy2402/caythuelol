@@ -275,6 +275,14 @@ export class SpectatorService {
           `Tài khoản "${gameName}#${tagLine}" hiện không ở trong trận đấu trực tiếp nào trên máy chủ ${platformId}.`,
         );
       }
+      if (status === 401 || status === 403) {
+        this.logger.error(
+          `[Spectator] RIOT_API_KEY rejected by Riot API (status=${status}). Please refresh RIOT_API_KEY in Admin Settings or .env!`,
+        );
+        throw new ServiceUnavailableException(
+          'Khóa kết nối máy chủ Riot tạm thời hết hạn. Quản trị viên cần làm mới khóa Riot API trong cài đặt hệ thống!',
+        );
+      }
       if (status === 429) {
         throw new ServiceUnavailableException(
           'Hệ thống tra cứu đang có nhiều yêu cầu. Vui lòng thử lại sau vài giây!',
