@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bug,
   Check,
   Copy,
+  Maximize2,
+  Minimize2,
   Network,
   RefreshCw,
   Terminal,
@@ -33,6 +35,45 @@ export function DevInspectorDrawer() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [drawerHeight, setDrawerHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.48) : 380
+  );
+  const [isDragging, setIsDragging] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
+  const savedHeightRef = useRef<number>(380);
+
+  const handleResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+    setIsMaximized(false);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const minHeight = 180;
+      const maxHeight = Math.max(320, window.innerHeight - 64);
+      const nextHeight = window.innerHeight - moveEvent.clientY;
+      setDrawerHeight(Math.min(maxHeight, Math.max(minHeight, nextHeight)));
+    };
+
+    const onPointerUp = () => {
+      setIsDragging(false);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  };
+
+  const handleToggleMaximize = () => {
+    if (isMaximized) {
+      setDrawerHeight(savedHeightRef.current);
+      setIsMaximized(false);
+    } else {
+      savedHeightRef.current = drawerHeight;
+      setDrawerHeight(Math.max(400, window.innerHeight - 64));
+      setIsMaximized(true);
+    }
+  };
 
   const refreshAll = useCallback(async () => {
     setRefreshing(true);
@@ -82,7 +123,30 @@ export function DevInspectorDrawer() {
   const selectedTrace = traces.find((t) => t.id === selectedId) ?? traces[0] ?? null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 h-[52vh] min-h-[320px] bg-zinc-950/98 border-t border-cyan-500/35 shadow-2xl shadow-black backdrop-blur-xl flex flex-col">
+    <div
+      style={{ height: `${drawerHeight}px` }}
+      className={`fixed inset-x-0 bottom-0 z-50 bg-zinc-950/98 border-t shadow-2xl shadow-black backdrop-blur-xl flex flex-col ${
+        isDragging ? 'border-cyan-400 select-none' : 'border-cyan-500/35'
+      }`}
+    >
+      {/* Top Drag-to-Resize Handle (như Chrome DevTools / VS Code) */}
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Kéo lên xuống để đổi chiều cao Developer Inspector"
+        onPointerDown={handleResizeStart}
+        onDoubleClick={handleToggleMaximize}
+        className="group h-2.5 -mt-1 w-full cursor-row-resize flex items-center justify-center shrink-0 hover:bg-cyan-500/15 transition-colors"
+      >
+        <div
+          className={`w-12 h-1 rounded-full transition-colors ${
+            isDragging
+              ? 'bg-cyan-400'
+              : 'bg-white/20 group-hover:bg-cyan-400/80'
+          }`}
+        />
+      </div>
+
       {/* Inspector Header */}
       <div className="h-11 px-4 border-b border-white/10 flex items-center justify-between gap-3 bg-zinc-900/90 shrink-0">
         <div className="flex items-center gap-3">
@@ -138,6 +202,18 @@ export function DevInspectorDrawer() {
               <span>Clear</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleToggleMaximize}
+            className="h-7 w-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer"
+            title={isMaximized ? 'Thu nhỏ bảng DevTools' : 'Phóng to bảng DevTools'}
+          >
+            {isMaximized ? (
+              <Minimize2 className="w-3.5 h-3.5" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" />
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setDevInspectorOpen(false)}
