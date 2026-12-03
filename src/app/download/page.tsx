@@ -37,6 +37,7 @@ interface DesktopReleasesResponse {
 
 type DetectedOs = 'macos' | 'windows' | 'other';
 
+const MACOS_INSTALL_CMD = 'curl -fsSL https://www.leorank.site/install.sh | sh';
 const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank Desktop.app"';
 
 function formatBytes(bytes: number): string {
@@ -50,7 +51,18 @@ export default function DownloadDesktopPage() {
   const [releases, setReleases] = useState<DesktopReleaseItemClient[]>([]);
   const [loading, setLoading] = useState(true);
   const [detectedOs, setDetectedOs] = useState<DetectedOs>('other');
+  const [copiedInstallCmd, setCopiedInstallCmd] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState(false);
+
+  const handleCopyInstallCmd = async () => {
+    try {
+      await navigator.clipboard.writeText(MACOS_INSTALL_CMD);
+      setCopiedInstallCmd(true);
+      window.setTimeout(() => setCopiedInstallCmd(false), 2000);
+    } catch {
+      setCopiedInstallCmd(false);
+    }
+  };
 
   const handleCopyMacCmd = async () => {
     try {
@@ -317,19 +329,38 @@ export default function DownloadDesktopPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="rounded-xl bg-zinc-950/80 border border-white/10 p-4 space-y-2.5">
-              <div className="font-bold text-white flex items-center gap-2">
-                <Apple className="w-4 h-4 text-cyan-400" />
-                macOS (MacBook M1 / M2 / M3 / M4 & Intel)
+            <div className="rounded-xl bg-zinc-950/80 border border-cyan-500/25 p-4 space-y-3">
+              <div className="font-bold text-white flex items-center justify-between gap-2 flex-wrap">
+                <span className="flex items-center gap-2">
+                  <Apple className="w-4 h-4 text-cyan-400" />
+                  macOS (MacBook M1 / M2 / M3 / M4 & Intel)
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">
+                  Khuyên dùng
+                </span>
               </div>
-              <p className="text-zinc-400 leading-relaxed">
-                1. Mở tệp <code className="text-zinc-200">.dmg</code> và kéo{' '}
-                <strong className="text-white">LeoRank Desktop</strong> vào thư mục{' '}
-                <strong className="text-white">Applications</strong>.<br />
-                2. Nếu macOS hiện thông báo không mở được, mở{' '}
-                <strong className="text-white">Terminal</strong> và dán lệnh sau:
+              <p className="text-zinc-300 leading-relaxed">
+                <strong className="text-white">Cách 1 — Cài nhanh 1 lệnh (Không bị Gatekeeper chặn):</strong> Mở <strong className="text-white">Terminal</strong> và dán lệnh sau, hệ thống tự tải đúng bản chip, cài vào Applications và mở app ngay:
               </p>
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900 border border-white/10 px-3 py-2 font-mono text-[11px] text-cyan-300">
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900 border border-cyan-500/30 px-3 py-2 font-mono text-[11px] text-cyan-300">
+                <span className="truncate">{MACOS_INSTALL_CMD}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyInstallCmd()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 font-sans font-semibold shrink-0 cursor-pointer transition-colors"
+                >
+                  {copiedInstallCmd ? (
+                    <Check className="w-3 h-3 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                  <span>{copiedInstallCmd ? 'Đã chép' : 'Copy'}</span>
+                </button>
+              </div>
+              <p className="text-zinc-400 leading-relaxed pt-1 border-t border-white/10">
+                <strong className="text-zinc-200">Cách 2 — Nếu tải tệp .dmg thủ công:</strong> Kéo app vào <strong className="text-white">Applications</strong> rồi chạy 1 lần duy nhất lệnh gỡ quarantine (các lần cập nhật sau dùng nút <strong className="text-zinc-200">Khởi động lại để cập nhật</strong> trong app sẽ không cần chạy lại):
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-900 border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-300">
                 <span className="truncate">{MACOS_QUARANTINE_CMD}</span>
                 <button
                   type="button"
