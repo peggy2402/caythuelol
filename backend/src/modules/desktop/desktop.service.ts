@@ -250,8 +250,12 @@ export class DesktopService {
       const windowsX64 = toAsset(
         assets.find((a) => {
           const n = String(a.name || '').toLowerCase();
-          return (n.endsWith('.exe') || n.endsWith('.msi')) && !n.endsWith('.sig');
-        }),
+          return n.endsWith('.exe') && !n.endsWith('.sig');
+        }) ||
+          assets.find((a) => {
+            const n = String(a.name || '').toLowerCase();
+            return n.endsWith('.msi') && !n.endsWith('.sig');
+          }),
       );
 
       const rawTag = String(target.tag_name || 'desktop-v0.1.0');

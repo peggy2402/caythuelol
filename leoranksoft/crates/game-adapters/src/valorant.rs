@@ -57,7 +57,7 @@ impl ValorantAdapter {
                 root.join("ShooterGame\\Binaries\\Win64\\VALORANT-Win64-Shipping.exe"),
                 root.to_path_buf(),
             ];
-            return candidates.into_iter().find(|p| p.is_file());
+            candidates.into_iter().find(|p| p.is_file())
         }
 
         #[cfg(not(target_os = "windows"))]

@@ -5,7 +5,9 @@ use leorank_spectator::ValidatedSpectatorParams;
 use tokio::sync::RwLock;
 use tracing::{info, warn};
 
-use crate::detection::{inspect_macos_bundle, validate_executable_file};
+#[cfg(target_os = "macos")]
+use crate::detection::inspect_macos_bundle;
+use crate::detection::validate_executable_file;
 use crate::models::{
     DetectionSource, GameError, GameInstallation, GameLaunchRequest, GameLaunchResult, GameStatus,
     LaunchMode, LaunchValidation, SpectatorSupport,

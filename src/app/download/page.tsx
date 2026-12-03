@@ -43,10 +43,73 @@ interface DesktopReleaseInfo {
 
 type DetectedOs = 'macos' | 'windows' | 'other';
 
+const GITHUB_REPO = 'peggy2402/caythuelol';
+const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
+
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '';
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(1)} MB`;
+}
+
+function parseGitHubReleases(releases: any[]): DesktopReleaseInfo | null {
+  const published = releases.filter((r) => r && !r.draft);
+  const target =
+    published.find((r) => String(r.tag_name || '').startsWith('desktop-v')) || published[0];
+  if (!target) return null;
+
+  const assets: any[] = Array.isArray(target.assets) ? target.assets : [];
+  const toAsset = (a: any): DesktopReleaseAsset | null =>
+    a
+      ? {
+          name: String(a.name || ''),
+          downloadUrl: String(a.browser_download_url || ''),
+          sizeBytes: Number(a.size || 0),
+        }
+      : null;
+
+  const macosArm64 = toAsset(
+    assets.find((a) => {
+      const n = String(a.name || '').toLowerCase();
+      return n.endsWith('.dmg') && (n.includes('aarch64') || n.includes('arm64'));
+    }),
+  );
+
+  const macosX64 = toAsset(
+    assets.find((a) => {
+      const n = String(a.name || '').toLowerCase();
+      return n.endsWith('.dmg') && (n.includes('x64') || n.includes('x86_64') || n.includes('intel'));
+    }),
+  );
+
+  const windowsX64 = toAsset(
+    assets.find((a) => {
+      const n = String(a.name || '').toLowerCase();
+      return n.endsWith('.exe') && !n.endsWith('.sig');
+    }) ||
+      assets.find((a) => {
+        const n = String(a.name || '').toLowerCase();
+        return n.endsWith('.msi') && !n.endsWith('.sig');
+      }),
+  );
+
+  const rawTag = String(target.tag_name || 'desktop-v0.1.0');
+  const cleanVersion = rawTag.replace(/^desktop-v/i, '').replace(/^v/i, '');
+
+  return {
+    hasRelease: Boolean(macosArm64 || macosX64 || windowsX64),
+    version: cleanVersion,
+    tag: rawTag,
+    publishedAt: target.published_at || null,
+    releaseNotes: String(target.body || '').trim(),
+    releaseUrl: String(target.html_url || RELEASES_PAGE_URL),
+    releasesPageUrl: RELEASES_PAGE_URL,
+    downloads: {
+      macosArm64,
+      macosX64,
+      windowsX64,
+    },
+  };
 }
 
 export default function DownloadDesktopPage() {
@@ -65,34 +128,66 @@ export default function DownloadDesktopPage() {
     }
 
     let cancelled = false;
-    fetch('/api/desktop/app/version', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) {
-          setRelease(data);
+
+    const loadRelease = async () => {
+      let resolved: DesktopReleaseInfo | null = null;
+
+      // 1. Ưu tiên gọi Backend API (đã cache 10 phút)
+      try {
+        const res = await fetch('/api/desktop/app/version', { cache: 'no-store' });
+        if (res.ok) {
+          const data: DesktopReleaseInfo = await res.json();
+          if (data?.hasRelease) {
+            resolved = data;
+          }
         }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setRelease({
+      } catch {
+        // Fallback sang GitHub API trực tiếp từ trình duyệt người dùng
+      }
+
+      // 2. Fallback trực tiếp GitHub Public Releases API nếu backend đang cache cũ hoặc bị rate-limit IP dùng chung
+      if (!resolved) {
+        try {
+          const ghRes = await fetch(
+            `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=10`,
+            {
+              headers: { Accept: 'application/vnd.github+json' },
+              cache: 'no-store',
+            },
+          );
+          if (ghRes.ok) {
+            const ghData = await ghRes.json();
+            if (Array.isArray(ghData)) {
+              resolved = parseGitHubReleases(ghData);
+            }
+          }
+        } catch {
+          // Safe fallback below
+        }
+      }
+
+      if (!cancelled) {
+        setRelease(
+          resolved || {
             hasRelease: false,
             version: '0.1.0',
             tag: 'desktop-v0.1.0',
             publishedAt: null,
             releaseNotes: '',
-            releaseUrl: 'https://github.com/peggy2402/caythuelol/releases',
-            releasesPageUrl: 'https://github.com/peggy2402/caythuelol/releases',
+            releaseUrl: RELEASES_PAGE_URL,
+            releasesPageUrl: RELEASES_PAGE_URL,
             downloads: {
               macosArm64: null,
               macosX64: null,
               windowsX64: null,
             },
-          });
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+          },
+        );
+        setLoading(false);
+      }
+    };
+
+    void loadRelease();
 
     return () => {
       cancelled = true;
@@ -244,6 +339,7 @@ export default function DownloadDesktopPage() {
 
                     <a
                       href={downloadHref}
+                      download={isDirect ? card.asset?.name || true : undefined}
                       target={isDirect ? undefined : '_blank'}
                       rel={isDirect ? undefined : 'noreferrer'}
                       className={`h-11 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
@@ -255,8 +351,8 @@ export default function DownloadDesktopPage() {
                       <Download className="w-4 h-4 shrink-0" />
                       <span>
                         {isDirect
-                          ? `Tải xuống (${card.ext})`
-                          : 'Xem trên GitHub Releases'}
+                          ? `Download (${card.ext})`
+                          : 'Đang đóng gói bản cài đặt...'}
                       </span>
                     </a>
                   </div>
