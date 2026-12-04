@@ -1949,7 +1949,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="w-full text-white font-sans">
-      <div className="max-w-5xl mx-auto">
+      <div className="w-full">
         <div className="mb-4">
           <Link
             href={getOrdersDestination()}
@@ -2094,54 +2094,60 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {activeTab === 'INFO' ? (
-                <div className="space-y-6">
-                  <OrderGameProgressCard
-                    order={order}
-                    liveLeagueInfo={liveLeagueInfo}
-                    isBooster={isBooster}
-                    ingameName={ingameName}
-                    setIngameName={setIngameName}
-                    handleCheckAndSaveRank={handleCheckAndSaveRank}
-                    isCheckingRank={isCheckingRank}
-                    availableLeagues={availableLeagues}
-                    applySelectedLeague={applySelectedLeague}
-                  />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Cột trái: Hồ sơ Game & Lộ trình cày, Tài khoản Game, Dịch vụ & Tùy chọn */}
+                  <div className="lg:col-span-7 space-y-6 min-w-0">
+                    <OrderGameProgressCard
+                      order={order}
+                      liveLeagueInfo={liveLeagueInfo}
+                      isBooster={isBooster}
+                      ingameName={ingameName}
+                      setIngameName={setIngameName}
+                      handleCheckAndSaveRank={handleCheckAndSaveRank}
+                      isCheckingRank={isCheckingRank}
+                      availableLeagues={availableLeagues}
+                      applySelectedLeague={applySelectedLeague}
+                    />
 
-                  <OrderBoosterCard
-                    order={order}
-                    isBooster={isBooster}
-                    isCustomer={isCustomer}
-                    boosterProfile={boosterProfile}
-                    boosterGamesWithServices={boosterGamesWithServices}
-                    collapsedGames={collapsedGames}
-                    toggleGameCollapse={toggleGameCollapse}
-                  />
+                    <OrderAccountCard
+                      order={order}
+                      isCustomer={isCustomer}
+                      showPassword={showPassword}
+                      setShowPassword={setShowPassword}
+                      onOpenEditAccount={() => setIsEditAccountModalOpen(true)}
+                    />
 
-                  <OrderAccountCard
-                    order={order}
-                    isCustomer={isCustomer}
-                    showPassword={showPassword}
-                    setShowPassword={setShowPassword}
-                    onOpenEditAccount={() => setIsEditAccountModalOpen(true)}
-                  />
+                    <OrderServiceCard
+                      order={order}
+                      isBooster={isBooster}
+                      isCustomer={isCustomer}
+                      vodLink={vodLink}
+                      setVodLink={setVodLink}
+                      onUpdateVodLink={handleUpdateVodLink}
+                      isUpdatingVod={isUpdatingVod}
+                    />
+                  </div>
 
-                  <OrderServiceCard
-                    order={order}
-                    isBooster={isBooster}
-                    isCustomer={isCustomer}
-                    vodLink={vodLink}
-                    setVodLink={setVodLink}
-                    onUpdateVodLink={handleUpdateVodLink}
-                    isUpdatingVod={isUpdatingVod}
-                  />
+                  {/* Cột phải: Thông tin Booster & Chi tiết Tài chính / Ký quỹ Escrow */}
+                  <div className="lg:col-span-5 space-y-6 min-w-0 lg:sticky lg:top-24 lg:border-l lg:border-zinc-800/80 lg:pl-6">
+                    <OrderBoosterCard
+                      order={order}
+                      isBooster={isBooster}
+                      isCustomer={isCustomer}
+                      boosterProfile={boosterProfile}
+                      boosterGamesWithServices={boosterGamesWithServices}
+                      collapsedGames={collapsedGames}
+                      toggleGameCollapse={toggleGameCollapse}
+                    />
 
-                  <OrderPaymentCard
-                    order={order}
-                    isBooster={isBooster}
-                    transactions={transactions}
-                  />
+                    <OrderPaymentCard
+                      order={order}
+                      isBooster={isBooster}
+                      transactions={transactions}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-6">
