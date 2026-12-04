@@ -748,9 +748,16 @@ export class OrdersService {
       throw new BadRequestException('Đơn hàng này đã được chỉ định hoặc đã có Booster khác nhận');
     }
 
+    const boosterUser = await this.userModel.findById(boosterId).lean();
+    if (boosterUser?.debt_info?.is_in_debt || (boosterUser?.wallet_balance ?? 0) < 0) {
+      const debtDisplay = Math.abs(Math.min(0, boosterUser?.wallet_balance ?? 0)).toLocaleString('vi-VN');
+      throw new BadRequestException(
+        `Tài khoản Booster đang có khoản công nợ chưa thanh toán (${debtDisplay} đ). Vui lòng nạp tiền tất toán công nợ để tiếp tục nhận đơn mới.`,
+      );
+    }
+
     // Nếu nhận đơn công khai, kiểm tra Booster có đang bật dịch vụ này hay không
     if (!order.boosterId) {
-      const boosterUser = await this.userModel.findById(boosterId).lean();
       const serviceSettings = boosterUser?.booster_info?.service_settings || {};
       const customServices: any[] = Array.isArray(serviceSettings.customServices)
         ? serviceSettings.customServices
@@ -944,6 +951,8 @@ export class OrdersService {
       }
 
       let actualTotal = order.pricing.total_amount;
+      let escrowRefundAmount = 0;
+      let boosterPenaltyAmount = 0;
 
       // 1. Áp dụng Pricing Engine tính toán Settlement chính xác theo Snapshot
       if (order.snapshot) {
@@ -968,6 +977,11 @@ export class OrdersService {
         order.snapshot.actualPlatformFee = settlement.actualPlatformFee;
         order.snapshot.refundAmount = settlement.refundAmount;
         order.snapshot.additionalPayment = settlement.additionalPayment;
+        order.snapshot.boosterPenaltyAmount = settlement.boosterPenaltyAmount || 0;
+        order.markModified('snapshot');
+
+        escrowRefundAmount = settlement.refundAmount || 0;
+        boosterPenaltyAmount = settlement.boosterPenaltyAmount || 0;
 
         order.pricing.final_amount = settlement.actualAmount;
         order.pricing.remaining_amount = settlement.additionalPayment;
@@ -979,14 +993,23 @@ export class OrdersService {
         actualTotal = settlement.actualAmount;
       } else if (order.serviceType === 'NET_WINS' && order.details) {
         // Fallback tương thích ngược
-        const { start_lp, current_lp, unit_price_per_lp, calc_mode } = order.details;
+        const { start_lp, current_lp, target_lp, unit_price_per_lp, calc_mode } = order.details;
         let actualBasePrice = order.pricing.base_price;
 
         if (calc_mode === 'BY_LP' || calc_mode === 'BY_RR') {
           const start = parseInt(start_lp) || 0;
           const current = parseInt(current_lp) || 0;
-          const gained = Math.max(0, current - start);
-          actualBasePrice = gained * (unit_price_per_lp || 0);
+          const target = parseInt(target_lp) || start;
+          const delta = current - start;
+          const gained = Math.max(0, delta);
+          const unitPrice = Number(unit_price_per_lp) || 0;
+          actualBasePrice = gained * unitPrice;
+
+          if (delta < 0 && unitPrice > 0) {
+            const targetDelta = Math.max(1, target - start);
+            const maxPenaltyCap = Math.round(order.pricing.base_price || targetDelta * unitPrice);
+            boosterPenaltyAmount = Math.min(maxPenaltyCap, Math.round(Math.abs(delta) * unitPrice));
+          }
         }
 
         const originalBase = order.pricing.base_price;
@@ -1006,6 +1029,7 @@ export class OrdersService {
         } else if (diff < 0) {
           order.pricing.remaining_amount = 0;
           order.pricing.settlement_status = SettlementStatus.REFUND_NEEDED;
+          escrowRefundAmount = Math.min(paid, Math.abs(diff));
         } else {
           order.pricing.remaining_amount = 0;
           order.pricing.settlement_status = SettlementStatus.SETTLED;
@@ -1029,24 +1053,97 @@ export class OrdersService {
       }
       order.pricing.booster_earnings = boosterEarnings;
 
-      // Xử lý tự động hoàn tiền nếu cày tụt hoặc cày thiếu (Refund dư cọc)
-      const refundAmount = order.snapshot?.refundAmount || 0;
-      if (refundAmount > 0) {
-        const customer = await this.userModel.findById(order.customerId).session(session);
-        if (customer) {
-          customer.wallet_balance += refundAmount;
-          await customer.save({ session });
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      let boosterDebtTriggered = false;
+      let boosterBalanceAfterPenalty = 0;
+      let boosterBanDeadline: Date | undefined;
+
+      // Xử lý tự động hoàn tiền cọc Escrow và bồi thường tụt điểm từ Booster (Mô hình B)
+      const customerForSettlement =
+        escrowRefundAmount > 0 || boosterPenaltyAmount > 0
+          ? await this.userModel.findById(order.customerId).session(session)
+          : null;
+
+      if (escrowRefundAmount > 0 && customerForSettlement) {
+        customerForSettlement.wallet_balance += escrowRefundAmount;
+        await customerForSettlement.save({ session });
+
+        await this.transactionModel.create(
+          [
+            {
+              userId: customerForSettlement._id,
+              orderId: order._id,
+              type: TransactionType.REFUND,
+              amount: escrowRefundAmount,
+              balanceAfter: customerForSettlement.wallet_balance,
+              status: TransactionStatus.SUCCESS,
+              description: `Hoàn tiền cọc Escrow đơn cày thuê #${orderCodeDisplay}`,
+            },
+          ],
+          { session },
+        );
+      }
+
+      if (boosterPenaltyAmount > 0 && order.boosterId) {
+        const boosterDoc = await this.userModel.findById(order.boosterId).session(session);
+        if (boosterDoc) {
+          boosterDoc.wallet_balance -= boosterPenaltyAmount;
+          boosterBalanceAfterPenalty = boosterDoc.wallet_balance;
+
+          if (boosterDoc.wallet_balance < 0) {
+            boosterDebtTriggered = true;
+            boosterDoc.debt_info = boosterDoc.debt_info || { is_in_debt: false, reminder_count: 0 };
+            const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            if (!boosterDoc.debt_info.is_in_debt || !boosterDoc.debt_info.ban_deadline) {
+              boosterDoc.debt_info.reminder_count = 0;
+              boosterDoc.debt_info.ban_deadline = sevenDaysFromNow;
+            }
+            boosterDoc.debt_info.is_in_debt = true;
+            boosterBanDeadline = boosterDoc.debt_info.ban_deadline;
+            boosterDoc.markModified('debt_info');
+          }
+          await boosterDoc.save({ session });
 
           await this.transactionModel.create(
             [
               {
-                userId: customer._id,
+                userId: boosterDoc._id,
+                orderId: order._id,
+                type: TransactionType.DISPUTE_PENALTY,
+                amount: -boosterPenaltyAmount,
+                balanceAfter: boosterDoc.wallet_balance,
+                status: TransactionStatus.SUCCESS,
+                description: `Bồi thường cày tụt điểm đơn #${orderCodeDisplay}`,
+                metadata: {
+                  orderCode: orderCodeDisplay,
+                  boosterPenaltyAmount,
+                  isNegativeProgressPenalty: true,
+                },
+              },
+            ],
+            { session },
+          );
+        }
+
+        if (customerForSettlement) {
+          customerForSettlement.wallet_balance += boosterPenaltyAmount;
+          await customerForSettlement.save({ session });
+
+          await this.transactionModel.create(
+            [
+              {
+                userId: customerForSettlement._id,
                 orderId: order._id,
                 type: TransactionType.REFUND,
-                amount: refundAmount,
-                balanceAfter: customer.wallet_balance,
+                amount: boosterPenaltyAmount,
+                balanceAfter: customerForSettlement.wallet_balance,
                 status: TransactionStatus.SUCCESS,
-                description: `Hoàn tiền cọc đơn cày thuê #${order.orderCode || order._id.toString().slice(-6)}`,
+                description: `Nhận bồi thường cày tụt điểm từ Booster đơn #${orderCodeDisplay}`,
+                metadata: {
+                  orderCode: orderCodeDisplay,
+                  boosterPenaltyAmount,
+                  isNegativeProgressCompensation: true,
+                },
               },
             ],
             { session },
@@ -1102,19 +1199,24 @@ export class OrdersService {
           status: OrderStatus.COMPLETED,
           timestamp: new Date(),
           actor: new Types.ObjectId(boosterId),
-          note: `Booster báo cáo hoàn thành đơn hàng. Tiền công đang được tạm giữ 24h đối soát Escrow. Đã quyết toán: ${actualTotal.toLocaleString('vi-VN')} đ`,
+          note:
+            boosterPenaltyAmount > 0
+              ? `Đơn hàng quyết toán ở mức tụt điểm. Hoàn 100% cọc Escrow (${escrowRefundAmount.toLocaleString('vi-VN')} đ) và trích bồi thường từ Booster (${boosterPenaltyAmount.toLocaleString('vi-VN')} đ) về ví khách hàng.`
+              : `Booster báo cáo hoàn thành đơn hàng. Tiền công đang được tạm giữ 24h đối soát Escrow. Đã quyết toán: ${actualTotal.toLocaleString('vi-VN')} đ`,
         });
 
         await order.save({ session });
 
-        // Cộng điểm tích lũy cho Customer khi đơn hàng hoàn thành (1.000đ = 1 điểm)
-        await this.loyaltyService.awardOrderPoints(
-          order.customerId.toString(),
-          order._id as Types.ObjectId,
-          order.orderCode || order._id.toString().slice(-6),
-          actualTotal,
-          session,
-        );
+        // Cộng điểm tích lũy cho Customer khi đơn hàng hoàn thành có phát sinh giá trị thực tế (1.000đ = 1 điểm)
+        if (actualTotal > 0) {
+          await this.loyaltyService.awardOrderPoints(
+            order.customerId.toString(),
+            order._id as Types.ObjectId,
+            order.orderCode || order._id.toString().slice(-6),
+            actualTotal,
+            session,
+          );
+        }
       } else {
         // TRƯỜNG HỢP 2: Khách mới đặt cọc (ví dụ 40%), còn thiếu phần còn lại (60%)
         // Ký quỹ Escrow giữ an toàn, KHÔNG giải ngân trước từ tiền túi sàn!
@@ -1156,16 +1258,46 @@ export class OrdersService {
 
       // Thông báo cho Customer khi đơn hàng hoàn thành
       const completedCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
-      this.notificationsService
-        .notifyUser({
-          userId: order.customerId,
-          title: 'Đơn hàng của bạn đã hoàn thành!',
-          message: `Booster đã báo cáo hoàn thành đơn hàng #${completedCode}. Vui lòng kiểm tra kết quả và đánh giá Booster!`,
-          type: 'ORDER_UPDATE',
-          variant: 'success',
-          link: `/orders/${order._id}`,
-        })
-        .catch(() => {});
+      if (boosterPenaltyAmount > 0) {
+        const totalReturned = escrowRefundAmount + boosterPenaltyAmount;
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: `Hoàn cọc & bồi thường tụt điểm đơn #${completedCode}`,
+            message: `Đơn #${completedCode} kết thúc với tiến độ âm. Hệ thống đã tự động hoàn ${escrowRefundAmount.toLocaleString('vi-VN')} đ tiền cọc Escrow và cộng ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ bồi thường từ Booster (Tổng: ${totalReturned.toLocaleString('vi-VN')} đ) vào ví của bạn.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+
+        if (order.boosterId) {
+          const debtNotice = boosterDebtTriggered
+            ? ` Số dư ví hiện âm (${boosterBalanceAfterPenalty.toLocaleString('vi-VN')} đ) — chức năng rút tiền và nhận đơn mới tạm khóa. Vui lòng nạp bù trước ${boosterBanDeadline ? boosterBanDeadline.toLocaleDateString('vi-VN') : '7 ngày tới'} để tránh bị khóa tài khoản.`
+            : '';
+          this.notificationsService
+            .notifyUser({
+              userId: order.boosterId,
+              title: `Trích bồi thường tụt điểm đơn #${completedCode}`,
+              message: `Đơn #${completedCode} quyết toán với tiến độ âm. Hệ thống đã trừ ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ từ ví để bồi thường cho khách hàng.${debtNotice}`,
+              type: 'PAYMENT',
+              variant: boosterDebtTriggered ? 'error' : 'warning',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
+      } else {
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: 'Đơn hàng của bạn đã hoàn thành!',
+            message: `Booster đã báo cáo hoàn thành đơn hàng #${completedCode}. Vui lòng kiểm tra kết quả và đánh giá Booster!`,
+            type: 'ORDER_UPDATE',
+            variant: 'success',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
 
       // Đồng bộ số đơn hoàn thành cho Booster
       try {

@@ -812,7 +812,17 @@ export class AdminService {
     }
 
     const delta = isSubtract ? -numAmount : numAmount;
-    user.wallet_balance = Math.max(0, user.wallet_balance + delta);
+    user.wallet_balance = isSubtract
+      ? Math.max(0, user.wallet_balance + delta)
+      : user.wallet_balance + delta;
+
+    // Tự động xóa công nợ nếu Admin cộng tiền giúp số dư >= 0
+    if (!isSubtract && user.debt_info?.is_in_debt && user.wallet_balance >= 0) {
+      user.debt_info.is_in_debt = false;
+      user.debt_info.reminder_count = 0;
+      user.debt_info.ban_deadline = undefined;
+      user.markModified('debt_info');
+    }
     await user.save();
 
     const txType = isSubtract ? TransactionType.DISPUTE_PENALTY : TransactionType.DEPOSIT;

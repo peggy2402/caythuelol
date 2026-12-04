@@ -353,6 +353,25 @@ export class WebhooksService {
         throw new InternalServerErrorException('Failed to update user wallet balance');
       }
 
+      // Tự động xóa trạng thái nợ (debt_info) nếu số dư ví sau khi nạp đã >= 0
+      if (updatedUser.debt_info?.is_in_debt && updatedUser.wallet_balance >= 0) {
+        await this.userModel.updateOne(
+          { _id: updatedUser._id },
+          {
+            $set: {
+              'debt_info.is_in_debt': false,
+              'debt_info.reminder_count': 0,
+            },
+            $unset: {
+              'debt_info.ban_deadline': '',
+            },
+          },
+        );
+        this.logger.log(
+          `✅ [Webhook] Auto-cleared debt_info for ${matchedUser.username} (new balance: ${updatedUser.wallet_balance} VND)`,
+        );
+      }
+
       // 6. Cập nhật hoặc tạo mới bản ghi Transaction
       let finalTransaction: ITransaction;
 

@@ -77,6 +77,7 @@ export interface SettlementResult {
   depositAmount: number;
   additionalPayment: number;
   refundAmount: number;
+  boosterPenaltyAmount: number;
   settlementStatus: SettlementStatus;
   explanation: string;
 }
@@ -260,10 +261,19 @@ export class PricingEngineService {
       const deltaLP = actualLP - initialLP;
       const targetDelta = targetLP - initialLP;
 
-      // 8.4: Cày tụt điểm (Delta <= 0)
+      // 8.4: Cày tụt điểm (Delta <= 0) — Mô hình B (Hoàn 100% cọc Escrow + Bồi thường tụt điểm từ Booster)
       if (deltaLP <= 0) {
         actualBaseAmount = 0;
-        explanation = `Booster cày tụt điểm (${initialLP} ${unitLabel} -> ${actualLP} ${unitLabel}). Hoàn lại 100% tiền cọc cho khách hàng.`;
+        const lostUnits = Math.max(0, -deltaLP);
+        const maxPenaltyCap = Math.round(Math.max(1, targetDelta) * unitPrice);
+        const boosterPenaltyAmount =
+          lostUnits > 0 ? Math.min(maxPenaltyCap, Math.round(lostUnits * unitPrice)) : 0;
+
+        explanation =
+          lostUnits > 0
+            ? `Booster cày tụt ${lostUnits} ${unitLabel} (${initialLP} ${unitLabel} -> ${actualLP} ${unitLabel}). Hoàn 100% tiền cọc Escrow (${depositAmount.toLocaleString('vi-VN')} đ) và trích bồi thường tụt điểm từ Booster (${boosterPenaltyAmount.toLocaleString('vi-VN')} đ).`
+            : `Tiến độ chưa tăng điểm (${initialLP} ${unitLabel} -> ${actualLP} ${unitLabel}). Hoàn lại 100% tiền cọc Escrow (${depositAmount.toLocaleString('vi-VN')} đ) cho khách hàng.`;
+
         return {
           actualAmount: 0,
           actualBoosterEarnings: 0,
@@ -272,6 +282,7 @@ export class PricingEngineService {
           depositAmount,
           additionalPayment: 0,
           refundAmount: depositAmount,
+          boosterPenaltyAmount,
           settlementStatus: SettlementStatus.REFUND_NEEDED,
           explanation,
         };
@@ -364,6 +375,7 @@ export class PricingEngineService {
       depositAmount,
       additionalPayment,
       refundAmount,
+      boosterPenaltyAmount: 0,
       settlementStatus,
       explanation,
     };

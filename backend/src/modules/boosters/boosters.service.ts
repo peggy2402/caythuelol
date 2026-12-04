@@ -1296,10 +1296,17 @@ export class BoostersService {
       throw new BadRequestException('Đơn hàng này đã được chỉ định hoặc đã có Booster khác nhận');
     }
 
+    const boosterUser = await this.userModel.findById(boosterId).lean();
+    if (boosterUser?.debt_info?.is_in_debt || (boosterUser?.wallet_balance ?? 0) < 0) {
+      const debtDisplay = Math.abs(Math.min(0, boosterUser?.wallet_balance ?? 0)).toLocaleString('vi-VN');
+      throw new BadRequestException(
+        `Tài khoản Booster đang có khoản công nợ chưa thanh toán (${debtDisplay} đ). Vui lòng nạp tiền tất toán công nợ để tiếp tục nhận đơn mới.`,
+      );
+    }
+
     // Nếu đơn hàng là đơn công khai, kiểm tra Booster có đang bật dịch vụ này hay không
     if (!order.boosterId) {
-      const user = await this.userModel.findById(boosterId).lean();
-      const serviceSettings = user?.booster_info?.service_settings || {};
+      const serviceSettings = boosterUser?.booster_info?.service_settings || {};
       if (!this.isJobEligibleForBooster(order, serviceSettings)) {
         throw new BadRequestException(
           'Dịch vụ này đang bị tắt hoặc bạn chưa kích hoạt trong mục Quản lý Dịch vụ.',

@@ -71,6 +71,7 @@ export interface IOrderSnapshot {
   actualPlatformFee?: number;
   refundAmount?: number;
   additionalPayment?: number;
+  boosterPenaltyAmount?: number;
   overTargetPolicySnapshot?: {
     allowOverTarget: boolean;
     maxOverTargetUnits?: number;

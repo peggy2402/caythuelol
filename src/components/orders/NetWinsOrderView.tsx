@@ -197,23 +197,45 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
     // Phần tiền cọc tương ứng của Booster (không bao gồm phần cọc phí sàn Admin)
     const boosterPaidDeposit = Math.round(originalBoosterBase * depositRatio);
 
-    // 10. SỐ TIỀN CÒN LẠI / HOÀN LẠI (Remaining Settlement)
-    // - Khách cần bù thêm (> 0) hoặc được hoàn lại (< 0). Số hoàn lại tối đa = 100% tiền cọc đã nộp!
+    // 10. SỐ TIỀN CÒN LẠI / HOÀN LẠI & BỒI THƯỜNG TỤT ĐIỂM (Mô hình B)
+    // - Khách cần bù thêm (> 0) hoặc được hoàn lại (< 0). Số hoàn cọc Escrow tối đa = 100% tiền cọc đã nộp.
     const customerRemaining = customerActualTotal - customerPaidDeposit;
     const refundAmount = customerRemaining < 0
       ? Math.min(customerPaidDeposit, Math.abs(customerRemaining))
       : 0;
 
+    // - Bồi thường tụt điểm (trích từ Booster, không tính Add-ons & phí sàn, trần 100% giá base)
+    const effectiveUnitPrice =
+      unit_price_per_lp > 0
+        ? unit_price_per_lp
+        : originalBaseOnly > 0 && targetDiff > 0
+          ? originalBaseOnly / targetDiff
+          : 0;
+    const maxPenaltyCap = Math.round(
+      originalBaseOnly > 0 ? originalBaseOnly : targetDiff * effectiveUnitPrice,
+    );
+    const snapshotPenalty =
+      order.status === 'COMPLETED' && typeof order?.snapshot?.boosterPenaltyAmount === 'number'
+        ? Math.max(0, Number(order.snapshot.boosterPenaltyAmount))
+        : null;
+    const boosterPenaltyAmount =
+      snapshotPenalty !== null
+        ? snapshotPenalty
+        : rawGainedLp < 0 && effectiveUnitPrice > 0
+          ? Math.min(maxPenaltyCap, Math.round(Math.abs(rawGainedLp) * effectiveUnitPrice))
+          : 0;
+    const totalCustomerReturn = refundAmount + boosterPenaltyAmount;
+
     // - Booster sẽ nhận thêm về ví khi hoàn thành (phần còn lại so với cọc dịch vụ)
     const boosterRemaining = Math.max(0, boosterActualTotal - boosterPaidDeposit);
 
-    // Trạng thái quyết toán: OWE (Cần trả thêm) | REFUND (Hoàn tiền cọc thừa) | SETTLED (Đủ)
+    // Trạng thái quyết toán: OWE (Cần trả thêm) | REFUND (Hoàn tiền cọc thừa / bồi thường) | SETTLED (Đủ)
     const isAlreadySettled = Boolean(order.payment?.final_paid || order.pricing?.settlement_status === 'SETTLED');
     const status = isAlreadySettled
-        ? 'SETTLED'
+        ? (boosterPenaltyAmount > 0 ? 'REFUND' : 'SETTLED')
         : customerRemaining > 0 
             ? 'OWE' 
-            : refundAmount > 0 
+            : refundAmount > 0 || boosterPenaltyAmount > 0
                 ? 'REFUND' 
                 : 'SETTLED';
 
@@ -232,6 +254,9 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         depositPercent,
         customerRemaining,
         refundAmount,
+        boosterPenaltyAmount,
+        totalCustomerReturn,
+        effectiveUnitPrice,
         boosterRemaining,
         rawGainedLp,
         effectiveCurrentLp,
@@ -240,7 +265,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         status,
         isLowEarnings: boosterActualTotal <= 0,
     };
-  }, [details, pricing, match_history, calcMode, order.options, order.payment, boosterData]);
+  }, [details, pricing, match_history, calcMode, order.options, order.payment, order.status, order.snapshot, boosterData]);
 
   const isCompleted = order.status === 'COMPLETED';
 
@@ -485,19 +510,44 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                     </div>
                 )}
 
-                {/* 3. Cảnh báo thu nhập thấp / cày tụt điểm cho Booster */}
+                {/* 3. Cảnh báo thu nhập thấp / cày tụt điểm & bồi thường cho Booster */}
                 {isBooster && hasMatches && settlement.isLowEarnings && (
-                    <div className="flex gap-3 p-3 bg-orange-900/20 rounded-xl border border-orange-500/50">
-                        <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0" />
-                        <div className="text-sm">
-                            <span className="text-orange-200 font-bold block mb-1">
-                                {settlement.rawGainedLp < 0 ? 'Cảnh báo đang tụt điểm!' : 'Cảnh báo thu nhập bằng 0!'}
+                    <div className={`flex gap-3 p-3.5 rounded-xl border ${
+                      settlement.boosterPenaltyAmount > 0
+                        ? 'bg-rose-950/30 border-rose-500/40'
+                        : 'bg-orange-900/20 border-orange-500/50'
+                    }`}>
+                        <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${
+                          settlement.boosterPenaltyAmount > 0 ? 'text-rose-400' : 'text-orange-500'
+                        }`} />
+                        <div className="text-sm space-y-1.5">
+                            <span className={`font-bold block ${
+                              settlement.boosterPenaltyAmount > 0 ? 'text-rose-200' : 'text-orange-200'
+                            }`}>
+                                {settlement.boosterPenaltyAmount > 0
+                                  ? 'Cảnh báo tụt điểm — Dự kiến phát sinh bồi thường!'
+                                  : settlement.rawGainedLp < 0
+                                    ? 'Cảnh báo đang tụt điểm!'
+                                    : 'Cảnh báo thu nhập bằng 0!'}
                             </span>
-                            <span className="text-orange-300/85">
-                                {settlement.rawGainedLp < 0
-                                  ? `Tiến độ hiện tại đang là ${settlement.rawGainedLp} ${unit}. Theo chính sách quyết toán sàn (mục 8.4), khi tụt điểm thu nhập thực tế được tính là 0 đ (không tính tiền công âm) và toàn bộ tiền cọc Escrow (${settlement.customerPaidDeposit.toLocaleString('vi-VN')} đ) sẽ hoàn lại về ví khách hàng nếu dừng cày.`
-                                  : `Tiến độ chưa có điểm tăng dương nên thu nhập thực tế đang là 0 đ.`}
-                            </span>
+                            {settlement.boosterPenaltyAmount > 0 ? (
+                              <div className="text-xs text-rose-200/85 space-y-1 leading-relaxed">
+                                <p>
+                                  Tiến độ hiện tại đang là <b className="text-rose-300 font-mono">{settlement.rawGainedLp} {unit}</b>.
+                                  {!isCompleted && ' Trong khi đơn đang cày, bạn vẫn có thể đánh gỡ lại điểm để không bị phạt.'}
+                                </p>
+                                <p>
+                                  {isCompleted ? 'Do đơn chốt ở mức âm điểm:' : 'Nếu dừng cày / chốt đơn ở mức âm điểm:'} thu nhập thực tế = <b className="font-mono text-white">0 đ</b>, quỹ Escrow hoàn 100% cọc (<b className="font-mono text-amber-300">{settlement.customerPaidDeposit.toLocaleString('vi-VN')} đ</b>) cho khách, và hệ thống trích <b className="font-mono text-rose-300">{settlement.boosterPenaltyAmount.toLocaleString('vi-VN')} đ</b> từ ví Booster để bồi thường (<span className="font-mono">{Math.abs(settlement.rawGainedLp)} {unit} × {Math.round(settlement.effectiveUnitPrice).toLocaleString('vi-VN')} đ/{unit}</span>, trần 100% giá base, không tính Add-ons &amp; phí sàn).
+                                </p>
+                                <p className="text-zinc-400">
+                                  Nếu số dư ví không đủ, tài khoản sẽ ghi nhận công nợ (tạm khóa rút tiền &amp; nhận đơn mới trong 7 ngày để nạp bù). Nếu tụt điểm do khách tự vào đánh, hãy mở <b>Khiếu nại (Dispute)</b> kèm ảnh lịch sử đấu để Admin đối soát miễn phạt.
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="text-orange-300/85 text-xs leading-relaxed block">
+                                Tiến độ chưa có điểm tăng dương nên thu nhập thực tế đang là 0 đ.
+                              </span>
+                            )}
                         </div>
                     </div>
                 )}
@@ -595,14 +645,39 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                     </div>
                 )}
 
-                {/* 6. Kết quả quyết toán: HOÀN LẠI (REFUND) */}
+                {/* 6. Kết quả quyết toán: HOÀN LẠI (REFUND) & BỒI THƯỜNG TỤT ĐIỂM */}
                 {hasMatches && settlement.status === 'REFUND' && (
-                    <div className="p-3.5 sm:p-4 bg-green-900/10 rounded-xl border border-green-500/30 space-y-2">
+                    <div className="p-3.5 sm:p-4 bg-green-900/10 rounded-xl border border-green-500/30 space-y-2.5">
+                        {settlement.boosterPenaltyAmount > 0 && (
+                            <div className="space-y-1.5 pb-2.5 border-b border-green-500/20 text-xs">
+                                <div className="flex justify-between items-center gap-2">
+                                    <span className="text-zinc-300">Hoàn tiền cọc Escrow (100%):</span>
+                                    <span className="font-mono font-bold text-amber-300">
+                                        {settlement.refundAmount.toLocaleString('vi-VN')} đ
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center gap-2">
+                                    <span className="text-zinc-300">
+                                        Bồi thường tụt điểm (trích từ Booster • {Math.abs(settlement.rawGainedLp)} {unit}):
+                                    </span>
+                                    <span className={`font-mono font-bold ${isBooster ? 'text-rose-400' : 'text-emerald-400'}`}>
+                                        +{settlement.boosterPenaltyAmount.toLocaleString('vi-VN')} đ
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                             <div className="flex items-center gap-2 min-w-0">
                                 <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
-                                <span className="text-green-200 font-bold text-sm sm:text-base truncate">
-                                    {isCustomer 
+                                <span className="text-green-200 font-bold text-sm sm:text-base">
+                                    {settlement.boosterPenaltyAmount > 0
+                                      ? isCustomer
+                                        ? (isCompleted ? 'Tổng hoàn cọc & bồi thường về ví:' : 'Tổng dự kiến nhận lại nếu dừng cày:')
+                                        : isBooster
+                                          ? (isCompleted ? 'Tổng khách nhận lại (Escrow + Bồi thường):' : 'Tổng khách dự kiến nhận lại nếu dừng cày:')
+                                          : 'Tổng hoàn & bồi thường cho khách:'
+                                      : isCustomer 
                                         ? (isCompleted ? 'Được hoàn lại về ví:' : 'Dự kiến được hoàn lại:') 
                                         : (isBooster 
                                             ? (isCompleted ? 'Cần hoàn lại khách:' : 'Dự kiến hoàn khách nếu dừng cày:') 
@@ -611,7 +686,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                             </div>
                             
                             {isBooster ? (
-                                isCompleted ? (
+                                isCompleted && settlement.boosterPenaltyAmount === 0 && !order.payment?.final_paid ? (
                                     <button 
                                         onClick={handleRefund}
                                         className="w-full sm:w-auto py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-900/20 active:scale-[0.98] cursor-pointer"
@@ -623,17 +698,19 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                 ) : (
                                     <div className="flex items-center gap-2">
                                         <span className="text-green-400 font-black text-lg sm:text-xl whitespace-nowrap font-mono">
-                                            {settlement.refundAmount.toLocaleString('vi-VN')} đ
+                                            {settlement.totalCustomerReturn.toLocaleString('vi-VN')} đ
                                         </span>
-                                        <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap">
-                                            Tạm tính
-                                        </span>
+                                        {!isCompleted && (
+                                            <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap">
+                                                Tạm tính
+                                            </span>
+                                        )}
                                     </div>
                                 )
                             ) : (
                                 <div className="flex items-center gap-2">
                                     <span className="text-green-400 font-black text-lg sm:text-xl whitespace-nowrap font-mono">
-                                        {settlement.refundAmount.toLocaleString('vi-VN')} đ
+                                        {settlement.totalCustomerReturn.toLocaleString('vi-VN')} đ
                                     </span>
                                     {!isCompleted && (
                                         <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap">
@@ -648,9 +725,13 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                             <div className="pt-2 border-t border-green-500/20 text-xs text-zinc-400 flex items-start gap-1.5">
                                 <Info className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                                 <span>
-                                    {isBooster
-                                      ? 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại về ví khách hàng từ quỹ Escrow khi đơn hàng kết thúc (bạn không cần tự chuyển tay).'
-                                      : 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại vào ví của bạn khi đơn hàng kết thúc.'}
+                                    {settlement.boosterPenaltyAmount > 0
+                                      ? isBooster
+                                        ? `Tiền cọc (${settlement.refundAmount.toLocaleString('vi-VN')} đ) do quỹ Escrow hoàn lại; khoản bồi thường (${settlement.boosterPenaltyAmount.toLocaleString('vi-VN')} đ) chỉ bị trừ vào ví Booster nếu đơn chốt ở mức điểm âm.`
+                                        : `Bao gồm 100% tiền cọc từ quỹ Escrow (${settlement.refundAmount.toLocaleString('vi-VN')} đ) và bồi thường tụt điểm trích từ Booster (${settlement.boosterPenaltyAmount.toLocaleString('vi-VN')} đ). Khoản này chỉ chốt khi đơn kết thúc ở mức điểm âm.`
+                                      : isBooster
+                                        ? 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại về ví khách hàng từ quỹ Escrow khi đơn hàng kết thúc (bạn không cần tự chuyển tay).'
+                                        : 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại vào ví của bạn khi đơn hàng kết thúc.'}
                                 </span>
                             </div>
                         )}

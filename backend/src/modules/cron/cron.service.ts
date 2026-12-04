@@ -393,6 +393,12 @@ export class CronService {
           if (booster) {
             booster.pending_balance = Math.max(0, (booster.pending_balance || 0) - baseBoosterValue);
             booster.wallet_balance = (booster.wallet_balance || 0) + baseBoosterValue;
+            if (booster.debt_info?.is_in_debt && booster.wallet_balance >= 0) {
+              booster.debt_info.is_in_debt = false;
+              booster.debt_info.reminder_count = 0;
+              booster.debt_info.ban_deadline = undefined;
+              booster.markModified('debt_info');
+            }
             await booster.save();
 
             order.payment.booster_released = true;

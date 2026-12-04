@@ -190,6 +190,13 @@ export class WalletService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
+    if (user.debt_info?.is_in_debt || user.wallet_balance < 0) {
+      const debtDisplay = Math.abs(Math.min(0, user.wallet_balance)).toLocaleString('vi-VN');
+      throw new BadRequestException(
+        `Tài khoản đang có công nợ chưa thanh toán (${debtDisplay} đ). Vui lòng nạp bù để tất toán công nợ trước khi rút tiền.`,
+      );
+    }
+
     const bankInfo = clientBankInfo || user.profile?.bank_info;
     if (!bankInfo || !bankInfo.accountNumber || !bankInfo.bankName) {
       throw new BadRequestException('Vui lòng cập nhật thông tin tài khoản ngân hàng trước khi thực hiện rút tiền');

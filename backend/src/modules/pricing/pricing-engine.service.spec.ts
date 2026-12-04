@@ -199,8 +199,9 @@ describe('PricingEngineService', () => {
       expect(res.additionalPayment).toBe(23000);
     });
 
-    it('Case 8.4: Booster cày tụt điểm (42 -> 35 LP)', () => {
+    it('Case 8.4: Booster cày tụt điểm (42 -> 35 LP) — Mô hình B (Hoàn 100% cọc + Bồi thường 7 LP)', () => {
       // Delta LP = -7 <= 0 -> Actual = 0, hoàn 100% tiền cọc 23.000 VNĐ
+      // Bồi thường tụt điểm: |-7| * 1.000 = 7.000 VNĐ (trần 46 * 1.000 = 46.000 VNĐ)
       const res = service.calculateSettlement({
         snapshot: baseSnapshot,
         actualState: { lp: 35 },
@@ -208,7 +209,32 @@ describe('PricingEngineService', () => {
 
       expect(res.actualAmount).toBe(0);
       expect(res.refundAmount).toBe(23000);
+      expect(res.boosterPenaltyAmount).toBe(7000);
       expect(res.additionalPayment).toBe(0);
+      expect(res.settlementStatus).toBe(SettlementStatus.REFUND_NEEDED);
+    });
+
+    it('Case 8.4b: Booster hòa điểm (42 -> 42 LP) -> Hoàn 100% cọc, không phạt bồi thường', () => {
+      const res = service.calculateSettlement({
+        snapshot: baseSnapshot,
+        actualState: { lp: 42 },
+      });
+
+      expect(res.actualAmount).toBe(0);
+      expect(res.refundAmount).toBe(23000);
+      expect(res.boosterPenaltyAmount).toBe(0);
+      expect(res.settlementStatus).toBe(SettlementStatus.REFUND_NEEDED);
+    });
+
+    it('Case 8.4c: Booster tụt sâu vượt targetDelta (42 -> -20 LP, mất 62 LP > mục tiêu 46 LP) -> Chặn trần bồi thường 100% giá base (46.000 đ)', () => {
+      const res = service.calculateSettlement({
+        snapshot: baseSnapshot,
+        actualState: { lp: -20 },
+      });
+
+      expect(res.actualAmount).toBe(0);
+      expect(res.refundAmount).toBe(23000);
+      expect(res.boosterPenaltyAmount).toBe(46000);
       expect(res.settlementStatus).toBe(SettlementStatus.REFUND_NEEDED);
     });
   });
@@ -277,7 +303,7 @@ describe('PricingEngineService', () => {
       expect(res.additionalPayment).toBe(734400 - 244800);
     });
 
-    it('Case V4: Cày tụt điểm (40 -> 25 RR) -> Hoàn 100% cọc 244.8k, Phí sàn = 0', () => {
+    it('Case V4: Cày tụt điểm (40 -> 25 RR) -> Hoàn 100% cọc 244.8k, Phí sàn = 0, Bồi thường Booster 120k (15 RR * 8k)', () => {
       const res = service.calculateSettlement({
         snapshot: valSnapshot,
         actualState: { lp: 25 },
@@ -288,6 +314,7 @@ describe('PricingEngineService', () => {
       expect(res.actualBoosterEarnings).toBe(0);
       expect(res.actualPlatformFee).toBe(0);
       expect(res.refundAmount).toBe(244800);
+      expect(res.boosterPenaltyAmount).toBe(120000);
     });
   });
 });
