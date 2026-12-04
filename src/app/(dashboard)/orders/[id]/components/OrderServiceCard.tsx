@@ -22,8 +22,8 @@ interface OrderServiceCardProps {
   order: any;
   isBooster: boolean;
   isCustomer: boolean;
-  onPayRemaining?: () => void;
-  onRefund?: () => void;
+  onPayRemaining?: (amount: number) => void;
+  onRefund?: (amount: number) => void;
   vodLink?: string;
   setVodLink?: (val: string) => void;
   onUpdateVodLink?: () => void;

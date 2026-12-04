@@ -3,10 +3,7 @@
 import BarLoader from '@/components/ui/BarLoader';
 
 import { useState, useEffect, use, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
-import { useLanguage } from '@/lib/i18n';
 import { socket } from '@/lib/socket';
 import {
   Loader2,
@@ -54,10 +51,36 @@ import ReportRankMismatchModal from '@/components/orders/ReportRankMismatchModal
 import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
 
+function OrderStatusBadge({ status, hasBooster }: { status: string; hasBooster: boolean }) {
+  const statusInfo = getOrderStatusInfo(status, hasBooster);
+
+  if (status === 'PAID') {
+    return (
+      <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />
+        {statusInfo.label}
+      </span>
+    );
+  }
+
+  if (status === 'IN_PROGRESS' || status === 'IN_PROCESS') {
+    return (
+      <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
+        <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping shrink-0" />
+        {statusInfo.label}
+      </span>
+    );
+  }
+
+  return (
+    <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider ${statusInfo.style}`}>
+      {statusInfo.label}
+    </span>
+  );
+}
+
 export default function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { t } = useLanguage();
-  const router = useRouter();
 
   const [order, setOrder] = useState<any>(null);
   const [boosterProfile, setBoosterProfile] = useState<any>(null);
@@ -67,21 +90,31 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [depositMissingAmount, setDepositMissingAmount] = useState<number>(0);
 
-  // Countdown Timer cho thời hạn Khiếu nại 24h
-  const [currentTime, setCurrentTime] = useState<number>(Date.now());
+  // Countdown Timer cho thời hạn Khiếu nại 24h (chỉ chạy khi đơn đã COMPLETED và còn trong cửa sổ 24h)
+  const [currentTime, setCurrentTime] = useState<number>(() => Date.now());
+  const isOrderCompleted = order?.status === 'COMPLETED';
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    if (!isOrderCompleted) return;
+    const completedLog = Array.isArray(order?.timeline)
+      ? [...order.timeline].reverse().find((t: any) => t.status === 'COMPLETED')
+      : null;
+    const completedMs = new Date(
+      order?.completedAt || completedLog?.timestamp || order?.updatedAt || Date.now()
+    ).getTime();
+    const deadlineMs = completedMs + 24 * 60 * 60 * 1000;
+    const nowInit = Date.now();
+    setCurrentTime(nowInit);
+    if (nowInit >= deadlineMs) return;
 
-  const formatCountdown = (ms: number) => {
-    if (ms <= 0) return '00:00:00';
-    const totalSecs = Math.floor(ms / 1000);
-    const h = Math.floor(totalSecs / 3600);
-    const m = Math.floor((totalSecs % 3600) / 60);
-    const s = totalSecs % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setCurrentTime(now);
+      if (now >= deadlineMs) {
+        clearInterval(timer);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isOrderCompleted, order?.completedAt, order?.updatedAt, order?.timeline]);
 
   const formatDisputeCountdown = (ms: number) => {
     if (ms <= 0) return 'Đã hết hạn khiếu nại';
@@ -281,7 +314,6 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     note: '',
   });
   const [isSubmittingEditAccount, setIsSubmittingEditAccount] = useState(false);
-  const [isUpdatingIngame, setIsUpdatingIngame] = useState(false);
 
   // Settlement Modal State
   const [isSettlementModalOpen, setIsSettlementModalOpen] = useState(false);
@@ -391,8 +423,12 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   // Load User
   useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) setUser(JSON.parse(userStr));
+    try {
+      const userStr = localStorage.getItem('user');
+      if (userStr) setUser(JSON.parse(userStr));
+    } catch {
+      localStorage.removeItem('user');
+    }
   }, []);
 
   // Tải danh sách trận gần nhất theo đúng chế độ chơi của đơn hàng (Đơn/Đôi hoặc Linh Hoạt)
@@ -541,9 +577,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         // Cập nhật số dư ví trong localStorage nếu có
         const newBalance = data.balance;
         if (newBalance !== undefined) {
-          const currentStoredUser = JSON.parse(localStorage.getItem('user') || '{}');
-          currentStoredUser.wallet_balance = newBalance;
-          localStorage.setItem('user', JSON.stringify(currentStoredUser));
+          try {
+            const currentStoredUser = JSON.parse(localStorage.getItem('user') || '{}');
+            currentStoredUser.wallet_balance = newBalance;
+            localStorage.setItem('user', JSON.stringify(currentStoredUser));
+          } catch {
+            // Bỏ qua nếu localStorage lỗi JSON
+          }
           if (user) {
             setUser({ ...user, wallet_balance: newBalance });
           }
@@ -663,12 +703,42 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       });
 
       if (res.ok) {
-        toast.success(status === 'IN_PROGRESS' ? 'Đã bắt đầu cày đơn hàng!' : 'Đã báo cáo hoàn thành đơn hàng!');
-        setOrder((prev: any) => ({ ...prev, status }));
-        socket.emit('update_order', { room: order._id, data: { status } });
+        const data = await res.json().catch(() => ({}));
+        const updatedOrder = data?.order;
+        const nextStatus = updatedOrder?.status || status;
+
+        if (status === 'IN_PROGRESS') {
+          toast.success('Đã bắt đầu cày đơn hàng!');
+        } else if (nextStatus === 'IN_PROGRESS') {
+          toast.success('Đã báo cáo hoàn thành! Đang chờ khách hàng thanh toán phần còn lại.');
+        } else {
+          toast.success('Đã báo cáo hoàn thành đơn hàng!');
+        }
+
+        if (updatedOrder) {
+          setOrder((prev: any) => ({ ...prev, ...updatedOrder }));
+          socket.emit('update_order', {
+            room: order._id,
+            data: {
+              status: updatedOrder.status,
+              pricing: updatedOrder.pricing,
+              snapshot: updatedOrder.snapshot,
+              details: updatedOrder.details,
+              payment: updatedOrder.payment,
+            },
+          });
+        } else {
+          setOrder((prev: any) => ({ ...prev, status: nextStatus }));
+          socket.emit('update_order', { room: order._id, data: { status: nextStatus } });
+        }
+
+        if (status === 'COMPLETED') {
+          fetchOrder();
+          window.dispatchEvent(new Event('user-updated'));
+        }
         setStatusModal({ isOpen: false, targetStatus: '', loading: false });
       } else {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         toast.error(err.error || err.message || 'Lỗi cập nhật');
         setStatusModal((prev) => ({ ...prev, loading: false }));
       }
@@ -919,7 +989,11 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       });
       if (res.ok) {
         const data = await res.json();
-        setOrder((prev: any) => ({ ...prev, match_history: data.match_history }));
+        setOrder((prev: any) => ({
+          ...prev,
+          match_history: data.match_history,
+          details: data.details || prev.details,
+        }));
         setMatchForm({ mode: 'Rank Đơn/Đôi', champion: '', result: 'WIN', lp_change: '', reason: '' });
         setEditingMatchId(null);
         toast.success(editingMatchId ? 'Đã cập nhật trận đấu' : 'Đã thêm trận đấu mới');
@@ -1328,27 +1402,6 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     }
   };
 
-  const handleUpdateIngame = async () => {
-    setIsUpdatingIngame(true);
-    try {
-      const res = await fetch(`/api/orders/${order._id}/details`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ingame_name: ingameName })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        toast.success('Cập nhật Ingame thành công');
-        setOrder((prev: any) => ({ ...prev, details: data.details }));
-        // Real-time broadcast
-        socket.emit('update_order', { room: order._id, data: { details: data.details } });
-      } else {
-        toast.error('Lỗi cập nhật');
-      }
-    } catch (e) { toast.error('Lỗi kết nối'); }
-    finally { setIsUpdatingIngame(false); }
-  };
-
   // Áp dụng và lưu bậc Rank được chọn từ danh sách Leagues của Riot
   const applySelectedLeague = async (league: any, playerTag?: string) => {
     if (!order?._id) return;
@@ -1655,36 +1708,6 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   };
 
 
-  // --- UI COMPONENTS ---
-  const StatusBadge = ({ status }: { status: string }) => {
-    const hasBooster = !!order?.boosterId;
-    const statusInfo = getOrderStatusInfo(status, hasBooster);
-
-    if (status === 'PAID') {
-      return (
-        <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />
-          {statusInfo.label}
-        </span>
-      );
-    }
-
-    if (status === 'IN_PROGRESS' || status === 'IN_PROCESS') {
-      return (
-        <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping shrink-0" />
-          {statusInfo.label}
-        </span>
-      );
-    }
-
-    return (
-      <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider ${statusInfo.style}`}>
-        {statusInfo.label}
-      </span>
-    );
-  };
-
   // Xác định trạng thái đăng nhập của người dùng
   const isLoggedIn = Boolean(
     user ||
@@ -1870,40 +1893,6 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const isCustomer = isOrderCustomer || isAdmin;
   const partner = isCustomer ? order.boosterId : order.customerId;
 
-  // Lọc các tùy chọn đã được kích hoạt (true hoặc mảng có phần tử)
-  const activeOptions = order.options
-    ? Object.entries(order.options as Record<string, any>).filter(([_, val]) => {
-      if (Array.isArray(val)) return val.length > 0;
-      return !!val;
-    })
-    : [];
-
-  // Trích xuất danh sách Vị trí / Đường chỉ định
-  const extractedRoles: string[] = (() => {
-    const raw =
-      order.options?.roles ||
-      order.options?.selectedRoles ||
-      order.details?.roles ||
-      order.details?.selectedRoles ||
-      order.details?.addons?.roles ||
-      order.details?.addons?.selectedRoles ||
-      order.details?.service_data?.roles;
-    if (Array.isArray(raw) && raw.length > 0) return raw.map(String);
-    if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
-    return [];
-  })();
-
-  const hasSpecificRole = Boolean(
-    order.options?.specificRole ||
-    order.details?.addons?.specificRole ||
-    order.details?.specificRole ||
-    extractedRoles.length > 0
-  );
-
-  // Tách riêng các tùy chọn phức tạp (Mảng) và đơn giản (Boolean)
-  const scheduleOption = activeOptions.find(([k]) => k === 'schedule');
-  const rolesOption = activeOptions.find(([k]) => k === 'roles' || k === 'selectedRoles' || k === 'specificRole');
-
   // Kiểm tra giới hạn 7 ngày đánh giá & 24 giờ khiếu nại sau khi đơn hoàn thành
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -1924,28 +1913,6 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   const isRatingExpired = order.status === 'COMPLETED' && (new Date().getTime() - new Date(order.updatedAt).getTime() > SEVEN_DAYS_MS);
   const canRate = isCustomer && order.status === 'COMPLETED' && !order.rating?.stars && !isRatingExpired;
-
-  const simpleOptions = activeOptions.filter(([k, v]) => {
-    if (k === 'schedule' && Array.isArray(v)) return false; // Nếu là mảng lịch -> ẩn khỏi list đơn giản
-    if (k === 'roles' || k === 'selectedRoles' || k === 'specificRole' || k === 'rolesDisplay') return false; // Vị trí hiển thị hàng riêng biệt
-    return true;
-  });
-
-  const optionLabels: Record<string, string> = {
-    specificRole: 'Tùy chọn vị trí / đường',
-    roles: 'Tùy chọn vị trí / đường',
-    specificChamps: 'Tùy chọn tướng tủ',
-    champions: 'Tướng chỉ định',
-    schedule: 'Khung giờ chơi / cấm chơi',
-    livestream: 'Phát trực tiếp (Livestream)',
-    streaming: 'Phát trực tiếp (Livestream)',
-    flash: 'Vị trí Tốc Biến (Flash)',
-    flashPosition: 'Vị trí Tốc Biến (Flash)',
-    duo: 'Duo cùng Booster',
-    express: 'Cày siêu tốc (Ưu tiên)',
-    priority: 'Cày ưu tiên hoàn thành',
-    coaching: 'Kèm riêng 1-1',
-  };
 
   return (
     <div className="w-full text-white font-sans">
@@ -2013,7 +1980,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       )}
                     </p>
                   </div>
-                  <StatusBadge status={order.status} />
+                  <OrderStatusBadge status={order.status} hasBooster={Boolean(order?.boosterId)} />
                 </div>
               );
             })()}
@@ -2069,9 +2036,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           {/* TABS: Info vs Progress */}
           <div
             id="order-tabs-container"
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-lg scroll-mt-24"
+            className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-x-clip shadow-lg scroll-mt-24"
           >
-            <div className="flex border-b border-zinc-800">
+            <div className="flex border-b border-zinc-800 rounded-t-2xl overflow-hidden">
               <button
                 onClick={() => setActiveTab('INFO')}
                 className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 ${
@@ -2123,6 +2090,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       order={order}
                       isBooster={isBooster}
                       isCustomer={isCustomer}
+                      onPayRemaining={handleOpenPayModal}
+                      onRefund={handleOpenRefundModal}
                       vodLink={vodLink}
                       setVodLink={setVodLink}
                       onUpdateVodLink={handleUpdateVodLink}
