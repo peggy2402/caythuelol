@@ -4,7 +4,11 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 
-export default function Banner() {
+interface BannerProps {
+  className?: string;
+}
+
+export default function Banner({ className = '' }: BannerProps) {
   const [banner, setBanner] = useState<{ active: boolean; imageUrl: string; link?: string } | null>(null);
   const [isVisible, setIsVisible] = useState(true);
 
@@ -14,33 +18,60 @@ export default function Banner() {
         const res = await fetch('/api/public/system-config');
         if (res.ok) {
           const data = await res.json();
-          if (data.banner && data.banner.active) {
+          if (data.banner && data.banner.active && data.banner.imageUrl) {
             setBanner(data.banner);
           }
         }
-      } catch (error) {
-        console.error('Failed to load banner');
+      } catch {
+        // Non-blocking
       }
     };
 
     fetchConfig();
   }, []);
 
-  if (!banner || !banner.active || !isVisible) return null;
+  if (!banner || !banner.active || !banner.imageUrl || !isVisible) return null;
 
-  const Content = () => (
-    <div className="relative w-full h-auto min-h-[60px] md:min-h-[80px] bg-zinc-900 border-b border-zinc-800 overflow-hidden">
-      <img src={banner.imageUrl} alt="Announcement" className="w-full h-full object-cover" />
-      <button 
-        onClick={(e) => { e.preventDefault(); setIsVisible(false); }}
-        className="absolute top-2 right-2 p-1 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
+  const isExternal = Boolean(banner.link && /^https?:\/\//i.test(banner.link));
+
+  const bannerFrame = (
+    <div
+      className={`group relative w-full h-28 sm:h-36 md:h-44 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-cyan-500/40 overflow-hidden shadow-2xl shadow-black/40 transition-all ${className}`}
+    >
+      <img
+        src={banner.imageUrl}
+        alt="LeoRank Banner"
+        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.015]"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15" />
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setIsVisible(false);
+        }}
+        aria-label="Đóng banner"
+        className="absolute top-2.5 right-2.5 z-10 p-1.5 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/10 rounded-full text-zinc-200 hover:text-white transition-colors cursor-pointer"
       >
         <X className="w-4 h-4" />
       </button>
     </div>
   );
 
-  return banner.link ? (
-    <Link href={banner.link} className="block"><Content /></Link>
-  ) : <Content />;
+  if (!banner.link) return bannerFrame;
+
+  if (isExternal) {
+    return (
+      <a href={banner.link} target="_blank" rel="noopener noreferrer" className="block">
+        {bannerFrame}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={banner.link} className="block">
+      {bannerFrame}
+    </Link>
+  );
 }

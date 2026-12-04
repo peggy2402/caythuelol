@@ -7,6 +7,7 @@ import { GAMES_CATALOG, getStoredGamesCatalog, type GameDefinition } from '@/lib
 import ServicesHero, { CategoryKey } from '@/components/services/ServicesHero';
 import GameCard from '@/components/services/GameCard';
 import EscrowGuarantees from '@/components/services/EscrowGuarantees';
+import Banner from '@/components/home/Banner';
 
 const INITIAL_DISPLAY_COUNT = 8; // 2 hàng x 4 cards trên Desktop
 
@@ -91,6 +92,9 @@ export default function ServicesHubPage() {
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
+        {/* 0. Promotional Banner (Cấu hình từ Admin Settings -> banner_config) */}
+        <Banner className="mb-6 sm:mb-8" />
+
         {/* 1. Hero & Filters */}
         <ServicesHero
           searchTerm={searchTerm}
