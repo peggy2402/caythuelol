@@ -26,6 +26,7 @@ import {
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { getGameById } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
@@ -464,17 +465,7 @@ export default function JobMarketPage() {
       {/* Game Identification Bar */}
       <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/5">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          {gameImg ? (
-            <img
-              src={gameImg}
-              alt={gameName}
-              className="w-7 h-7 rounded-lg object-cover border border-white/10 shrink-0"
-            />
-          ) : (
-            <div className="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-[10px] font-black text-blue-400 shrink-0">
-              {gameMeta?.shortName || gameCode}
-            </div>
-          )}
+          <GameLogo game={gameCode} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="text-xs sm:text-sm font-bold text-white truncate">{gameName}</div>
             {job.details?.server && (

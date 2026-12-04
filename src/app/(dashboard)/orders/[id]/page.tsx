@@ -50,6 +50,7 @@ import RankMismatchCard from '@/components/orders/RankMismatchCard';
 import ReportRankMismatchModal from '@/components/orders/ReportRankMismatchModal';
 import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
+import GameLogo from '@/components/GameLogo';
 
 function OrderStatusBadge({ status, hasBooster }: { status: string; hasBooster: boolean }) {
   const statusInfo = getOrderStatusInfo(status, hasBooster);
@@ -1948,37 +1949,40 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
               return (
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 relative z-10">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                      <span
-                        className="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border shadow-sm"
-                        style={{
-                          backgroundColor: `${gameMeta.accentColor}15`,
-                          color: gameMeta.accentColor,
-                          borderColor: `${gameMeta.accentColor}40`,
-                        }}
-                      >
-                        {gameMeta.shortName}
-                      </span>
-                      <span className="text-zinc-500 text-xs font-mono">ORDER CODE</span>
-                      <span className="bg-zinc-800 text-cyan-300 text-xs px-2.5 py-0.5 rounded font-mono font-bold border border-zinc-700">
-                        #{order.orderCode || order._id.slice(-6).toUpperCase()}
-                      </span>
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <GameLogo game={gameCode} size="lg" className="mt-0.5 shadow-lg" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <span
+                          className="px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border shadow-sm"
+                          style={{
+                            backgroundColor: `${gameMeta.accentColor}15`,
+                            color: gameMeta.accentColor,
+                            borderColor: `${gameMeta.accentColor}40`,
+                          }}
+                        >
+                          {gameMeta.shortName}
+                        </span>
+                        <span className="text-zinc-500 text-xs font-mono">ORDER CODE</span>
+                        <span className="bg-zinc-800 text-cyan-300 text-xs px-2.5 py-0.5 rounded font-mono font-bold border border-zinc-700">
+                          #{order.orderCode || order._id.slice(-6).toUpperCase()}
+                        </span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+                        {serviceName}
+                      </h2>
+                      <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-1.5 flex-wrap">
+                        <Clock size={12} /> {new Date(order.createdAt).toLocaleString('vi-VN')}
+                        {order.details?.server && (
+                          <>
+                            <span className="w-1 h-1 rounded-full bg-zinc-600" />
+                            <span>
+                              Máy chủ: <strong className="text-zinc-300">{order.details.server}</strong>
+                            </span>
+                          </>
+                        )}
+                      </p>
                     </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
-                      {serviceName}
-                    </h2>
-                    <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-1.5 flex-wrap">
-                      <Clock size={12} /> {new Date(order.createdAt).toLocaleString('vi-VN')}
-                      {order.details?.server && (
-                        <>
-                          <span className="w-1 h-1 rounded-full bg-zinc-600" />
-                          <span>
-                            Máy chủ: <strong className="text-zinc-300">{order.details.server}</strong>
-                          </span>
-                        </>
-                      )}
-                    </p>
                   </div>
                   <OrderStatusBadge status={order.status} hasBooster={Boolean(order?.boosterId)} />
                 </div>

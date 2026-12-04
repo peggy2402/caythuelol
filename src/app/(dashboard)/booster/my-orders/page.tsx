@@ -32,6 +32,7 @@ import { getBoosterEarnings } from '@/lib/orderPricing';
 import { formatServiceNameVi } from '@/lib/orderStatus';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { getGameById } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 
 const MY_ORDERS_CACHE_KEY = 'leorank_booster_my_orders_cache_v1';
 const PAGE_SIZE = 20;
@@ -635,15 +636,15 @@ export default function BoosterOrdersPage() {
               >
 
                 <div className="flex flex-col gap-3 sm:gap-3.5">
-                  {/* HÀNG 1: HEADER CARD (ICON, TIÊU ĐỀ, MÃ ĐƠN, TÊN KHÁCH & STATUS BADGE GÓC PHẢI) */}
+                  {/* HÀNG 1: HEADER CARD (LOGO GAME, TIÊU ĐỀ, MÃ ĐƠN, TÊN KHÁCH & STATUS BADGE GÓC PHẢI) */}
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
-                      {/* Icon Squircle */}
-                      <div
-                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${theme.iconBox}`}
-                      >
-                        <theme.Icon className="w-5 h-5" />
-                      </div>
+                      {/* Logo tựa game */}
+                      <GameLogo
+                        game={gameCode}
+                        size="lg"
+                        className="w-10 h-10 sm:w-11 sm:h-11 transition-transform group-hover:scale-105 shadow-md"
+                      />
 
                       {/* Tiêu đề & metadata */}
                       <div className="min-w-0">

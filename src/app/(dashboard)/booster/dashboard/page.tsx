@@ -30,6 +30,7 @@ import { apiFetch } from '@/lib/api';
 import { socket } from '@/lib/socket';
 import BoosterRecentForm from '@/components/BoosterRecentForm';
 import UserBadge from '@/components/UserBadge';
+import GameLogo from '@/components/GameLogo';
 
 export default function BoosterDashboardPage() {
   const { t } = useLanguage();
@@ -428,9 +429,14 @@ export default function BoosterDashboardPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-zinc-500">Dịch vụ</span>
-                      <span className="font-semibold text-zinc-200">{formatServiceNameVi(order.serviceType)}</span>
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="text-zinc-500 shrink-0">Dịch vụ</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <GameLogo game={order.snapshot?.gameCode || order.details?.game || 'LOL'} size="xs" />
+                        <span className="font-semibold text-zinc-200 truncate">
+                          {formatServiceNameVi(order.serviceType, order.details)}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-between text-xs">
@@ -498,7 +504,10 @@ export default function BoosterDashboardPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 font-semibold text-zinc-300">
-                          {formatServiceNameVi(order.serviceType)}
+                          <div className="flex items-center gap-2.5">
+                            <GameLogo game={order.snapshot?.gameCode || order.details?.game || 'LOL'} size="sm" />
+                            <span>{formatServiceNameVi(order.serviceType, order.details)}</span>
+                          </div>
                         </td>
                         <td className="px-6 py-4 font-mono font-bold text-emerald-400 text-sm">
                           {getBoosterOrderValue(order.pricing).toLocaleString('vi-VN')} đ

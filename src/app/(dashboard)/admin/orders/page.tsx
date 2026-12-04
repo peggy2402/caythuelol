@@ -24,6 +24,7 @@ import {
 import Link from 'next/link';
 import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 
 const STATUS_OPTIONS = [
@@ -443,20 +444,25 @@ export default function AdminOrdersPage() {
                       </td>
 
                       {/* Cột 2: Tựa Game & Dịch vụ */}
-                      <td className="px-5 py-4 align-top max-w-[280px]">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          {/* Badge Game rõ ràng */}
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-black border uppercase tracking-wider ${gameBadge.badgeStyle}`}>
-                            {gameBadge.shortName}
-                          </span>
-                          {/* Tên dịch vụ tiếng Việt */}
-                          <span className="text-white font-bold text-sm tracking-tight">
-                            {serviceName}
-                          </span>
-                        </div>
-                        {/* Chi tiết mục tiêu / rank */}
-                        <div className="text-xs text-zinc-400 font-normal truncate" title={objective}>
-                          {objective}
+                      <td className="px-5 py-4 align-top max-w-[300px]">
+                        <div className="flex items-start gap-2.5">
+                          <GameLogo game={gameCode} size="sm" className="mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                              {/* Badge Game rõ ràng */}
+                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black border uppercase tracking-wider ${gameBadge.badgeStyle}`}>
+                                {gameBadge.shortName}
+                              </span>
+                              {/* Tên dịch vụ tiếng Việt */}
+                              <span className="text-white font-bold text-sm tracking-tight">
+                                {serviceName}
+                              </span>
+                            </div>
+                            {/* Chi tiết mục tiêu / rank */}
+                            <div className="text-xs text-zinc-400 font-normal truncate" title={objective}>
+                              {objective}
+                            </div>
+                          </div>
                         </div>
                       </td>
 
