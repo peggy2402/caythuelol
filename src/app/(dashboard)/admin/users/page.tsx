@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
+import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface User {
   _id: string;
@@ -106,27 +107,53 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [page, debouncedSearch]);
 
-  const handleAdjustBalance = async (type: 'ADD' | 'SUBTRACT') => {
+  const [adjustConfirm, setAdjustConfirm] = useState<{
+    isOpen: boolean;
+    type: 'ADD' | 'SUBTRACT';
+    submitting: boolean;
+  }>({ isOpen: false, type: 'ADD', submitting: false });
+
+  const handleAdjustBalance = (type: 'ADD' | 'SUBTRACT') => {
     if (!selectedUser || !adjustAmount) return;
-    if (!confirm(`Bạn có chắc muốn ${type === 'ADD' ? 'cộng' : 'trừ'} ${parseInt(adjustAmount).toLocaleString()}đ cho user này?`)) return;
+    const parsedAmount = parseInt(adjustAmount, 10);
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      toast.error('Vui lòng nhập số tiền hợp lệ lớn hơn 0 đ');
+      return;
+    }
+    setAdjustConfirm({ isOpen: true, type, submitting: false });
+  };
+
+  const executeAdjustBalance = async () => {
+    if (!selectedUser || !adjustAmount) return;
+    const type = adjustConfirm.type;
+    const parsedAmount = parseInt(adjustAmount, 10);
+    setAdjustConfirm((prev) => ({ ...prev, submitting: true }));
 
     try {
       const res = await fetch(`/api/admin/users/${selectedUser._id}/balance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: parseInt(adjustAmount), type, reason: adjustReason }),
+        body: JSON.stringify({ amount: parsedAmount, type, reason: adjustReason }),
       });
 
       if (res.ok) {
-        toast.success('Cập nhật số dư thành công');
+        toast.success(
+          `Đã ${type === 'ADD' ? 'cộng' : 'trừ'} ${parsedAmount.toLocaleString('vi-VN')} đ cho @${selectedUser.username}`,
+        );
         setAdjustAmount('');
         setAdjustReason('');
+        setAdjustConfirm({ isOpen: false, type: 'ADD', submitting: false });
         fetchUsers();
         setSelectedUser(null);
       } else {
-        toast.error('Lỗi cập nhật số dư');
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || err.error || 'Lỗi cập nhật số dư');
+        setAdjustConfirm((prev) => ({ ...prev, submitting: false }));
       }
-    } catch (e) { toast.error('Lỗi kết nối'); }
+    } catch {
+      toast.error('Lỗi kết nối');
+      setAdjustConfirm((prev) => ({ ...prev, submitting: false }));
+    }
   };
 
   // Mở modal khóa tài khoản
@@ -721,6 +748,60 @@ export default function AdminUsersPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Xác nhận Cộng / Trừ số dư ví */}
+      <ConfirmModal
+        isOpen={adjustConfirm.isOpen}
+        onClose={() => setAdjustConfirm((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={executeAdjustBalance}
+        isLoading={adjustConfirm.submitting}
+        variant={adjustConfirm.type === 'ADD' ? 'success' : 'danger'}
+        title={
+          adjustConfirm.type === 'ADD'
+            ? 'Xác nhận cộng số dư ví'
+            : 'Xác nhận trừ số dư ví'
+        }
+        description={
+          selectedUser ? (
+            <span>
+              Bạn có chắc chắn muốn{' '}
+              <strong className={adjustConfirm.type === 'ADD' ? 'text-emerald-400' : 'text-rose-400'}>
+                {adjustConfirm.type === 'ADD' ? 'cộng' : 'trừ'}{' '}
+                {Number(adjustAmount || 0).toLocaleString('vi-VN')} đ
+              </strong>{' '}
+              cho tài khoản <strong className="text-white">@{selectedUser.username}</strong>?
+            </span>
+          ) : undefined
+        }
+        confirmText={adjustConfirm.type === 'ADD' ? 'Xác nhận Cộng tiền' : 'Xác nhận Trừ tiền'}
+      >
+        {selectedUser && (
+          <div className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5 text-xs">
+            <div className="flex justify-between text-zinc-400">
+              <span>Số dư hiện tại:</span>
+              <span className="font-mono text-white font-semibold">
+                {Number(selectedUser.wallet_balance || 0).toLocaleString('vi-VN')} đ
+              </span>
+            </div>
+            <div className="flex justify-between text-zinc-400">
+              <span>Biến động:</span>
+              <span
+                className={`font-mono font-bold ${
+                  adjustConfirm.type === 'ADD' ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {adjustConfirm.type === 'ADD' ? '+' : '-'}
+                {Number(adjustAmount || 0).toLocaleString('vi-VN')} đ
+              </span>
+            </div>
+            {adjustReason && (
+              <div className="pt-1.5 border-t border-zinc-800 text-zinc-400">
+                Lý do: <span className="text-zinc-200">{adjustReason}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

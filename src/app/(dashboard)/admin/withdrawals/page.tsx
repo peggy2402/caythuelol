@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import { CheckCircle2, XCircle, Loader2, Settings, ChevronLeft, ChevronRight, Eye, Wallet, History, AlertTriangle, TrendingUp, ArrowDownLeft, X, FileText, Ban, Clock } from 'lucide-react';
 
 const REJECT_REASON_PRESETS = [
@@ -91,56 +92,85 @@ export default function AdminWithdrawalsPage() {
     fetchFee();
   }, [filter]);
 
-  const handleUpdateFee = async () => {
-    const newFee = prompt('Nhập phí rút tiền mới (VNĐ):', currentFee.toString());
-    if (newFee !== null && !isNaN(Number(newFee))) {
-      try {
-        const res = await fetch('/api/settings/withdraw-fee', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fee: Number(newFee) }),
-        });
-        if (res.ok) {
-          setCurrentFee(Number(newFee));
-          toast.success('Đã cập nhật phí rút tiền');
-        } else {
-          toast.error('Lỗi cập nhật');
-        }
-      } catch (e) {
-        toast.error('Lỗi kết nối');
+  const [feeModal, setFeeModal] = useState<{
+    isOpen: boolean;
+    value: string;
+    submitting: boolean;
+  }>({ isOpen: false, value: '', submitting: false });
+
+  const [approveModal, setApproveModal] = useState<{
+    isOpen: boolean;
+    withdrawal: Withdrawal | null;
+    submitting: boolean;
+  }>({ isOpen: false, withdrawal: null, submitting: false });
+
+  const handleUpdateFee = () => {
+    setFeeModal({ isOpen: true, value: currentFee.toString(), submitting: false });
+  };
+
+  const executeUpdateFee = async () => {
+    const parsedFee = Number(feeModal.value);
+    if (feeModal.value.trim() === '' || Number.isNaN(parsedFee) || parsedFee < 0) {
+      toast.error('Vui lòng nhập mức phí rút tiền hợp lệ (>= 0 đ)');
+      return;
+    }
+    setFeeModal((prev) => ({ ...prev, submitting: true }));
+    try {
+      const res = await fetch('/api/settings/withdraw-fee', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fee: parsedFee }),
+      });
+      if (res.ok) {
+        setCurrentFee(parsedFee);
+        setFeeModal({ isOpen: false, value: '', submitting: false });
+        toast.success('Đã cập nhật phí rút tiền');
+      } else {
+        toast.error('Lỗi cập nhật');
+        setFeeModal((prev) => ({ ...prev, submitting: false }));
       }
+    } catch {
+      toast.error('Lỗi kết nối');
+      setFeeModal((prev) => ({ ...prev, submitting: false }));
     }
   };
 
   const handleAction = async (id: string, action: 'APPROVE' | 'REJECT', reasonText?: string) => {
+    const targetW = withdrawals.find((w) => w._id === id) || null;
     if (action === 'REJECT') {
-      const targetW = withdrawals.find((w) => w._id === id);
       setRejectModal({
         isOpen: true,
-        withdrawal: targetW || null,
+        withdrawal: targetW,
         reason: reasonText || '',
         submitting: false,
       });
       return;
     }
 
-    if (!confirm('Xác nhận đã chuyển khoản thành công cho user này?')) return;
+    setApproveModal({ isOpen: true, withdrawal: targetW, submitting: false });
+  };
 
+  const executeApproveWithdrawal = async () => {
+    if (!approveModal.withdrawal) return;
+    setApproveModal((prev) => ({ ...prev, submitting: true }));
     try {
       const res = await fetch('/api/admin/withdrawals/action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ withdrawalId: id, action }),
+        body: JSON.stringify({ withdrawalId: approveModal.withdrawal._id, action: 'APPROVE' }),
       });
 
       if (res.ok) {
         toast.success('Đã duyệt yêu cầu rút tiền thành công');
+        setApproveModal({ isOpen: false, withdrawal: null, submitting: false });
         fetchWithdrawals(currentPage, limit);
       } else {
         toast.error('Thao tác thất bại');
+        setApproveModal((prev) => ({ ...prev, submitting: false }));
       }
-    } catch (e) {
+    } catch {
       toast.error('Lỗi kết nối');
+      setApproveModal((prev) => ({ ...prev, submitting: false }));
     }
   };
 
@@ -681,6 +711,64 @@ export default function AdminWithdrawalsPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Cập nhật Phí Rút Tiền */}
+      <ConfirmModal
+        isOpen={feeModal.isOpen}
+        onClose={() => setFeeModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={executeUpdateFee}
+        isLoading={feeModal.submitting}
+        variant="info"
+        title="Cập nhật phí rút tiền hệ thống"
+        description="Mức phí này sẽ được trừ tự động trên mỗi lệnh rút tiền thành công của người dùng."
+        confirmText="Lưu mức phí mới"
+      >
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1.5">Phí rút tiền mới (VNĐ)</label>
+          <input
+            type="number"
+            min="0"
+            step="1000"
+            value={feeModal.value}
+            onChange={(e) => setFeeModal((prev) => ({ ...prev, value: e.target.value }))}
+            placeholder="VD: 5000"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sm font-mono text-white focus:border-cyan-500 focus:outline-none"
+          />
+        </div>
+      </ConfirmModal>
+
+      {/* Modal Xác nhận Đã Chuyển Khoản */}
+      <ConfirmModal
+        isOpen={approveModal.isOpen}
+        onClose={() => setApproveModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={executeApproveWithdrawal}
+        isLoading={approveModal.submitting}
+        variant="success"
+        title="Xác nhận duyệt & đã chuyển khoản"
+        description="Chỉ bấm xác nhận sau khi bạn đã chuyển tiền thành công tới tài khoản ngân hàng của người dùng."
+        confirmText="Xác nhận đã chuyển khoản"
+      >
+        {approveModal.withdrawal && (
+          <div className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-1.5 text-xs">
+            <div className="flex justify-between text-zinc-400">
+              <span>Người nhận:</span>
+              <span className="font-bold text-white">@{approveModal.withdrawal.userId?.username}</span>
+            </div>
+            <div className="flex justify-between text-zinc-400">
+              <span>Ngân hàng:</span>
+              <span className="font-mono text-zinc-200">
+                {approveModal.withdrawal.bankInfo?.bankName} • {approveModal.withdrawal.bankInfo?.accountNumber}
+              </span>
+            </div>
+            <div className="flex justify-between text-zinc-400 pt-1.5 border-t border-zinc-800">
+              <span>Số tiền thực chuyển:</span>
+              <span className="font-mono font-bold text-emerald-400">
+                {Number(approveModal.withdrawal.netAmount || approveModal.withdrawal.amount || 0).toLocaleString('vi-VN')} đ
+              </span>
+            </div>
+          </div>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

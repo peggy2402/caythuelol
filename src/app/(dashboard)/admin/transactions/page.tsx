@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import { 
   Search, 
   Filter, 
@@ -130,27 +131,43 @@ export default function AdminTransactionsPage() {
     }
   };
 
-  const handleReject = async (txId: string) => {
-    const reason = prompt('Nhập lý do từ chối:');
-    if (reason === null) return; // Cancelled
+  const [rejectTxModal, setRejectTxModal] = useState<{
+    isOpen: boolean;
+    txId: string | null;
+    reason: string;
+    submitting: boolean;
+  }>({ isOpen: false, txId: null, reason: '', submitting: false });
 
+  const handleReject = (txId: string) => {
+    setRejectTxModal({ isOpen: true, txId, reason: '', submitting: false });
+  };
+
+  const executeRejectTransaction = async () => {
+    if (!rejectTxModal.txId) return;
+    setRejectTxModal((prev) => ({ ...prev, submitting: true }));
     try {
       const res = await fetch('/api/admin/transactions/reject', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactionId: txId, reason }),
+        body: JSON.stringify({
+          transactionId: rejectTxModal.txId,
+          reason: rejectTxModal.reason.trim(),
+        }),
       });
-      const data = await res.json();
-      
+      const data = await res.json().catch(() => ({}));
+
       if (res.ok) {
         toast.success('Đã từ chối giao dịch');
+        setRejectTxModal({ isOpen: false, txId: null, reason: '', submitting: false });
         fetchTransactions(currentPage, limit);
         setSelectedTx(null);
       } else {
-        toast.error(data.error);
+        toast.error(data.error || data.message || 'Không thể từ chối giao dịch');
+        setRejectTxModal((prev) => ({ ...prev, submitting: false }));
       }
-    } catch (error) {
+    } catch {
       toast.error('Lỗi hệ thống');
+      setRejectTxModal((prev) => ({ ...prev, submitting: false }));
     }
   };
 
@@ -456,6 +473,29 @@ export default function AdminTransactionsPage() {
           </div>
         </div>
       )}
+
+      {/* Modal Từ chối Giao dịch */}
+      <ConfirmModal
+        isOpen={rejectTxModal.isOpen}
+        onClose={() => setRejectTxModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={executeRejectTransaction}
+        isLoading={rejectTxModal.submitting}
+        variant="danger"
+        title="Từ chối giao dịch đang chờ"
+        description="Nhập lý do từ chối để lưu lịch sử đối soát và thông báo cho người dùng."
+        confirmText="Xác nhận từ chối"
+      >
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1.5">Lý do từ chối</label>
+          <textarea
+            rows={3}
+            value={rejectTxModal.reason}
+            onChange={(e) => setRejectTxModal((prev) => ({ ...prev, reason: e.target.value }))}
+            placeholder="VD: Chưa nhận được tiền chuyển khoản / Sai nội dung nạp..."
+            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white placeholder:text-zinc-500 focus:border-rose-500 focus:outline-none resize-none"
+          />
+        </div>
+      </ConfirmModal>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import BarLoader from '@/components/ui/BarLoader';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import {
   Gamepad2,
   Plus,
@@ -219,15 +220,21 @@ export default function AdminGamesManagementPage() {
     }
   };
 
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [deleteGameTarget, setDeleteGameTarget] = useState<string | null>(null);
+
   // Khôi phục mặc định
   const handleResetDefault = () => {
-    if (confirm('Bạn có chắc chắn muốn khôi phục danh mục Game về mặc định ban đầu không?')) {
-      resetStoredGamesCatalog();
-      const resetList = enrichGamesWithMetrics(GAMES_CATALOG);
-      setGames(resetList);
-      handleSaveAll(resetList);
-      toast.info('Đã khôi phục danh mục game về mặc định!');
-    }
+    setResetConfirmOpen(true);
+  };
+
+  const executeResetDefault = () => {
+    resetStoredGamesCatalog();
+    const resetList = enrichGamesWithMetrics(GAMES_CATALOG);
+    setGames(resetList);
+    handleSaveAll(resetList);
+    setResetConfirmOpen(false);
+    toast.info('Đã khôi phục danh mục game về mặc định!');
   };
 
   // Toggle trạng thái Active trực tiếp
@@ -332,12 +339,16 @@ export default function AdminGamesManagementPage() {
 
   // Xóa game khỏi danh mục
   const handleDeleteGame = (gameId: string) => {
-    if (confirm('Bạn có chắc chắn muốn xóa tựa game này khỏi danh mục?')) {
-      const updated = games.filter((g) => g.id !== gameId);
-      setGames(updated);
-      saveStoredGamesCatalog(updated);
-      toast.success('Đã xóa game thành công');
-    }
+    setDeleteGameTarget(gameId);
+  };
+
+  const executeDeleteGame = () => {
+    if (!deleteGameTarget) return;
+    const updated = games.filter((g) => g.id !== deleteGameTarget);
+    setGames(updated);
+    saveStoredGamesCatalog(updated);
+    setDeleteGameTarget(null);
+    toast.success('Đã xóa game thành công');
   };
 
   // Submit Modal Form
@@ -1253,6 +1264,26 @@ export default function AdminGamesManagementPage() {
                   </div>
               </div>
       )}
+
+      <ConfirmModal
+        isOpen={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={executeResetDefault}
+        variant="warning"
+        title="Khôi phục danh mục Game mặc định"
+        description="Bạn có chắc chắn muốn khôi phục toàn bộ danh mục Game về cấu hình mặc định ban đầu không? Các chỉnh sửa tùy biến chưa sao lưu sẽ bị ghi đè."
+        confirmText="Khôi phục mặc định"
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deleteGameTarget)}
+        onClose={() => setDeleteGameTarget(null)}
+        onConfirm={executeDeleteGame}
+        variant="danger"
+        title="Xóa tựa game khỏi danh mục"
+        description="Bạn có chắc chắn muốn xóa tựa game này khỏi danh mục hệ thống? Thao tác này sẽ ẩn game khỏi trang đặt đơn."
+        confirmText="Xác nhận xóa"
+      />
             </div>
             );
 }

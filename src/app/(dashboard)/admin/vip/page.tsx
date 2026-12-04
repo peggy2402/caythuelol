@@ -33,6 +33,7 @@ import {
 import { toast } from 'sonner';
 import { format, addDays, isPast } from 'date-fns';
 import { apiFetch } from '@/lib/api';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import UserSelectDropdown, { AdminUserItem } from '@/components/admin/UserSelectDropdown';
 
 export interface VipBenefit {
@@ -317,13 +318,19 @@ export default function AdminVipManagementPage() {
     toast.success(`Đã gia hạn thêm ${daysToAdd} ngày VIP!`);
   };
 
+  const [revokeVipMemberId, setRevokeVipMemberId] = useState<string | null>(null);
+
   // Hủy quyền VIP
   const handleRevokeVip = (memberId: string) => {
-    if (confirm('Bạn có chắc chắn muốn thu hồi quyền VIP của thành viên này?')) {
-      const updated = members.filter((m) => m.id !== memberId);
-      handleSaveMembers(updated);
-      toast.info('Đã thu hồi quyền VIP của người dùng');
-    }
+    setRevokeVipMemberId(memberId);
+  };
+
+  const executeRevokeVip = () => {
+    if (!revokeVipMemberId) return;
+    const updated = members.filter((m) => m.id !== revokeVipMemberId);
+    handleSaveMembers(updated);
+    setRevokeVipMemberId(null);
+    toast.info('Đã thu hồi quyền VIP của người dùng');
   };
 
   // Thống kê nhanh
@@ -811,6 +818,16 @@ export default function AdminVipManagementPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(revokeVipMemberId)}
+        onClose={() => setRevokeVipMemberId(null)}
+        onConfirm={executeRevokeVip}
+        variant="danger"
+        title="Thu hồi quyền hội viên VIP"
+        description="Bạn có chắc chắn muốn thu hồi quyền VIP của thành viên này? Toàn bộ đặc quyền giảm giá VIP Pass của tài khoản sẽ bị tắt ngay lập tức."
+        confirmText="Thu hồi VIP"
+      />
     </div>
   );
 }
