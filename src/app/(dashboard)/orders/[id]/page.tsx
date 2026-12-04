@@ -2332,7 +2332,11 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       {/* Match Detail Modal */}
       <MatchDetailModal
         selectedMatchDetail={selectedMatchDetail}
-        onClose={() => setSelectedMatchDetail(null)}
+        isLoading={Boolean(loadingDetailMatchId)}
+        onClose={() => {
+          setSelectedMatchDetail(null);
+          setLoadingDetailMatchId(null);
+        }}
         order={order}
         dDragonVersion={dDragonVersion}
       />

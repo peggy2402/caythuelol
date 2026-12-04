@@ -5,6 +5,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(testsDir, '..', 'src');
+const secureStoreMockUrl = pathToFileURL(
+  path.join(testsDir, 'mocks', 'expo-secure-store.mock.ts')
+).href;
 
 function resolveFileCandidate(basePath) {
   const candidates = [
@@ -24,6 +27,10 @@ function resolveFileCandidate(basePath) {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'expo-secure-store') {
+      return { url: secureStoreMockUrl, shortCircuit: true };
+    }
+
     if (specifier.startsWith('@/')) {
       const target = resolveFileCandidate(path.join(srcRoot, specifier.slice(2)));
       if (target) {

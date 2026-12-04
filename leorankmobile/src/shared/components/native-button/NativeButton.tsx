@@ -26,21 +26,14 @@ export function NativeButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant === 'danger'
-          ? styles.danger
-          : variant === 'ghost'
-            ? styles.ghost
-            : styles.primary,
+        variant === 'danger' ? styles.danger : variant === 'ghost' ? styles.ghost : styles.primary,
         isDisabled ? styles.disabled : null,
         pressed ? styles.pressed : null,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={variant === 'danger' ? Colors.rose : Colors.white}
-        />
+        <ActivityIndicator size="small" color={variant === 'danger' ? Colors.rose : Colors.white} />
       ) : (
         <>
           {leftIcon ?? null}

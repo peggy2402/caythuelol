@@ -52,7 +52,13 @@ describe('Feature DTO Mappers', () => {
 
   it('maps booster stats, chat messages, notifications, and wallet summaries', () => {
     const stats = mapBoosterStats({
-      stats: { totalOrders: 12, inProgressOrders: 2, completedOrders: 10, earnings: 5000000, rating: 4.9 },
+      stats: {
+        totalOrders: 12,
+        inProgressOrders: 2,
+        completedOrders: 10,
+        earnings: 5000000,
+        rating: 4.9,
+      },
     });
     assert.equal(stats.activeOrders, 2);
     assert.equal(stats.totalEarnings, 5000000);

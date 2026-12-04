@@ -15,12 +15,7 @@ export class AppError extends Error {
   readonly code: AppErrorCode;
   readonly details?: unknown;
 
-  constructor(
-    message: string,
-    status = 500,
-    code: AppErrorCode = 'API_ERROR',
-    details?: unknown
-  ) {
+  constructor(message: string, status = 500, code: AppErrorCode = 'API_ERROR', details?: unknown) {
     super(message);
     this.name = 'AppError';
     this.status = status;
@@ -37,7 +32,10 @@ export class AppError extends Error {
   }
 }
 
-export function toErrorMessage(err: unknown, fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.'): string {
+export function toErrorMessage(
+  err: unknown,
+  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.'
+): string {
   if (err instanceof AppError && err.message.trim()) {
     return err.message;
   }

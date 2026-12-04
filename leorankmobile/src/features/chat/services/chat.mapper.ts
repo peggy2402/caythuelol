@@ -1,9 +1,4 @@
-import {
-  asIsoDate,
-  asOptionalString,
-  asRecord,
-  asString,
-} from '@/core/api/types/api.types';
+import { asIsoDate, asOptionalString, asRecord, asString } from '@/core/api/types/api.types';
 import type { ChatMessageItem } from '../types/chat.types';
 
 /**
@@ -15,18 +10,15 @@ export function mapChatMessage(raw: unknown, fallbackOrderId: string): ChatMessa
   const senderObj = typeof rawSender === 'string' ? null : asRecord(rawSender);
 
   const senderId =
-    typeof rawSender === 'string'
-      ? rawSender
-      : asString(senderObj?._id ?? senderObj?.id);
+    typeof rawSender === 'string' ? rawSender : asString(senderObj?._id ?? senderObj?.id);
 
-  const senderName =
-    asOptionalString(senderObj?.username) ?? asString(data.senderName, 'LeoRank');
+  const senderName = asOptionalString(senderObj?.username) ?? asString(data.senderName, 'LeoRank');
 
-  const senderRole =
-    asOptionalString(senderObj?.role) ?? asString(data.senderRole, 'SYSTEM');
+  const senderRole = asOptionalString(senderObj?.role) ?? asString(data.senderRole, 'SYSTEM');
 
   const id =
-    asOptionalString(data._id ?? data.id) ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    asOptionalString(data._id ?? data.id) ??
+    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
   return {
     id,

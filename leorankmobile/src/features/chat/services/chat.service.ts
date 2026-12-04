@@ -5,9 +5,7 @@ import { mapChatMessage } from './chat.mapper';
 export const chatService = {
   async listMessages(orderId: string): Promise<ChatMessageItem[]> {
     const res = await apiClient.get(`/orders/${orderId}/messages`);
-    const list = Array.isArray(res)
-      ? res
-      : asArray(asRecord(res).messages ?? asRecord(res).data);
+    const list = Array.isArray(res) ? res : asArray(asRecord(res).messages ?? asRecord(res).data);
     return list.map((item) => mapChatMessage(item, orderId));
   },
 

@@ -41,10 +41,7 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={platformCapabilities.keyboardBehavior}
-      >
+      <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -120,10 +117,7 @@ export function LoginScreen() {
               </View>
             </View>
 
-            <Pressable
-              onPress={() => setRememberMe((prev) => !prev)}
-              style={styles.rememberRow}
-            >
+            <Pressable onPress={() => setRememberMe((prev) => !prev)} style={styles.rememberRow}>
               <View style={[styles.checkbox, rememberMe ? styles.checkboxChecked : null]}>
                 {rememberMe ? <Check size={12} color={Colors.black} strokeWidth={3} /> : null}
               </View>

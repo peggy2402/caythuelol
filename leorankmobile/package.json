@@ -16,12 +16,15 @@
     "build:android:prod": "eas build --platform android --profile production",
     "build:ios:prod": "eas build --platform ios --profile production",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./tests/register-alias.mjs --test tests/unit/*.test.ts",
-    "lint": "expo lint"
+    "test": "node --import ./tests/register-alias.mjs --test tests/unit/*.test.ts tests/integration/*.test.ts",
+    "lint": "expo lint",
+    "format": "prettier --write \"app/**/*.{ts,tsx}\" \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"app/**/*.{ts,tsx}\" \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "@shopify/flash-list": "~2.3.3",
+    "@tanstack/react-query": "^5.108.4",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -48,6 +51,9 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~19.3.3",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "prettier": "^3.10.1",
     "typescript": "~6.0.3"
   }
 }

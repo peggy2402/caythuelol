@@ -25,11 +25,7 @@ export function NativeButton({
     <View
       style={[
         styles.wrapper,
-        variant === 'danger'
-          ? styles.danger
-          : variant === 'ghost'
-            ? styles.ghost
-            : styles.primary,
+        variant === 'danger' ? styles.danger : variant === 'ghost' ? styles.ghost : styles.primary,
         isDisabled ? styles.disabled : null,
         style,
       ]}

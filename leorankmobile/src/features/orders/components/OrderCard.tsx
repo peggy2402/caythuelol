@@ -4,11 +4,7 @@ import { ArrowRight, ChevronRight, Gamepad2, User } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { Badge } from '@/shared/components/ui/Badge';
-import {
-  formatServiceLabel,
-  getGameMeta,
-  getOrderStatusMeta,
-} from '@/shared/constants/games';
+import { formatServiceLabel, getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { formatDateVi, formatVnd } from '@/shared/utils/formatters';
 import type { MobileOrder } from '../types/order.types';
 
@@ -28,9 +24,7 @@ export const OrderCard = memo(function OrderCard({
   const game = getGameMeta(order.gameCode);
   const statusMeta = getOrderStatusMeta(order.status);
   const displayPrice =
-    showBoosterPayout && order.boosterPayout > 0
-      ? order.boosterPayout
-      : order.totalPrice;
+    showBoosterPayout && order.boosterPayout > 0 ? order.boosterPayout : order.totalPrice;
 
   return (
     <Pressable
@@ -46,9 +40,7 @@ export const OrderCard = memo(function OrderCard({
           ]}
         >
           <Gamepad2 size={13} color={game.accentColor} />
-          <Text style={[styles.gameText, { color: game.accentColor }]}>
-            {game.shortName}
-          </Text>
+          <Text style={[styles.gameText, { color: game.accentColor }]}>{game.shortName}</Text>
         </View>
 
         <Badge label={statusMeta.label} tone={statusMeta.tone} />

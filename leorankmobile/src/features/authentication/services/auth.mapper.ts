@@ -7,9 +7,7 @@ export function mapMobileUser(raw: unknown): MobileUser {
   const profile = asRecord(data.profile);
   const roleRaw = asString(data.role, 'CUSTOMER').toUpperCase();
   const role: UserRole =
-    roleRaw === 'BOOSTER' || roleRaw === 'STAFF' || roleRaw === 'ADMIN'
-      ? roleRaw
-      : 'CUSTOMER';
+    roleRaw === 'BOOSTER' || roleRaw === 'STAFF' || roleRaw === 'ADMIN' ? roleRaw : 'CUSTOMER';
 
   return {
     id: asString(data._id ?? data.id),

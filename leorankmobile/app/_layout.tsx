@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { queryClient } from '@/core/query/query-client';
 import { Colors } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
@@ -34,26 +36,28 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <ErrorBoundary>
-          <StatusBar style="light" />
-          {!hydrated ? (
-            <View style={styles.splashLoader}>
-              <ActivityIndicator size="large" color={Colors.cyan} />
-            </View>
-          ) : (
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: Colors.bg },
-                animation: 'slide_from_right',
-              }}
-            >
-              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
-            </Stack>
-          )}
-        </ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <ErrorBoundary>
+            <StatusBar style="light" />
+            {!hydrated ? (
+              <View style={styles.splashLoader}>
+                <ActivityIndicator size="large" color={Colors.cyan} />
+              </View>
+            ) : (
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: Colors.bg },
+                  animation: 'slide_from_right',
+                }}
+              >
+                <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
+              </Stack>
+            )}
+          </ErrorBoundary>
+        </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

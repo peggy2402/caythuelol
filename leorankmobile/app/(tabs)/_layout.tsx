@@ -1,12 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import {
-  Bell,
-  ClipboardList,
-  LayoutDashboard,
-  Wallet,
-} from 'lucide-react-native';
+import { Bell, ClipboardList, LayoutDashboard, Wallet } from 'lucide-react-native';
 
 import { Colors } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
@@ -39,18 +34,14 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Tổng quan',
-          tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard size={size - 2} color={color} />
-          ),
+          tabBarIcon: ({ color, size }) => <LayoutDashboard size={size - 2} color={color} />,
         }}
       />
       <Tabs.Screen
         name="orders"
         options={{
           title: user?.role === 'BOOSTER' ? 'Đơn & Chợ' : 'Đơn hàng',
-          tabBarIcon: ({ color, size }) => (
-            <ClipboardList size={size - 2} color={color} />
-          ),
+          tabBarIcon: ({ color, size }) => <ClipboardList size={size - 2} color={color} />,
         }}
       />
       <Tabs.Screen

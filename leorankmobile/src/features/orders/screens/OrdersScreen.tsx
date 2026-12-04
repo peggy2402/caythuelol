@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,22 +33,45 @@ export function OrdersScreen() {
   const refreshMarketJobs = useOrdersStore((s) => s.refreshMarketJobs);
   const claimJob = useOrdersStore((s) => s.claimJob);
 
-  const [selectedGame, setSelectedGame] = useState<GameFilter>('ALL');
-  const [boosterMode, setBoosterMode] = useState<BoosterTabMode>('my-orders');
+  const paramGame: GameFilter | null =
+    params.game && SUPPORTED_GAMES.some((g) => g.code === params.game)
+      ? (params.game as GameCode)
+      : null;
+  const paramMode: BoosterTabMode | null = params.mode === 'market' && isBooster ? 'market' : null;
+
+  const [gameSelection, setGameSelection] = useState<{
+    source: string | undefined;
+    value: GameFilter;
+  } | null>(null);
+  const [modeSelection, setModeSelection] = useState<{
+    source: string | undefined;
+    value: BoosterTabMode;
+  } | null>(null);
+
+  const selectedGame: GameFilter =
+    gameSelection && gameSelection.source === params.game
+      ? gameSelection.value
+      : (paramGame ?? 'ALL');
+
+  const boosterMode: BoosterTabMode =
+    modeSelection && modeSelection.source === params.mode
+      ? modeSelection.value
+      : (paramMode ?? 'my-orders');
+
+  const setSelectedGame = useCallback(
+    (value: GameFilter) => setGameSelection({ source: params.game, value }),
+    [params.game]
+  );
+  const setBoosterMode = useCallback(
+    (value: BoosterTabMode) => setModeSelection({ source: params.mode, value }),
+    [params.mode]
+  );
+
   const [jobToClaim, setJobToClaim] = useState<MobileOrder | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     tone: 'success' | 'error';
     text: string;
   } | null>(null);
-
-  useEffect(() => {
-    if (params.game && SUPPORTED_GAMES.some((g) => g.code === params.game)) {
-      setSelectedGame(params.game as GameCode);
-    }
-    if (params.mode === 'market' && isBooster) {
-      setBoosterMode('market');
-    }
-  }, [params.game, params.mode, isBooster]);
 
   const handleRefresh = useCallback(async () => {
     if (isBooster && boosterMode === 'market') {
@@ -121,19 +137,14 @@ export function OrdersScreen() {
         <Text style={styles.title}>
           {isBooster ? 'Quản lý đơn & Chợ việc' : 'Đơn hàng của tôi'}
         </Text>
-        <Text style={styles.subtitle}>
-          Lọc theo tựa game và theo dõi tiến độ trực tiếp
-        </Text>
+        <Text style={styles.subtitle}>Lọc theo tựa game và theo dõi tiến độ trực tiếp</Text>
 
         {/* Booster Mode Switcher */}
         {isBooster ? (
           <View style={styles.segmentWrap}>
             <Pressable
               onPress={() => setBoosterMode('my-orders')}
-              style={[
-                styles.segmentBtn,
-                boosterMode === 'my-orders' ? styles.segmentActive : null,
-              ]}
+              style={[styles.segmentBtn, boosterMode === 'my-orders' ? styles.segmentActive : null]}
             >
               <ClipboardList
                 size={14}
@@ -151,10 +162,7 @@ export function OrdersScreen() {
 
             <Pressable
               onPress={() => setBoosterMode('market')}
-              style={[
-                styles.segmentBtn,
-                boosterMode === 'market' ? styles.segmentActive : null,
-              ]}
+              style={[styles.segmentBtn, boosterMode === 'market' ? styles.segmentActive : null]}
             >
               <Briefcase
                 size={14}
@@ -180,16 +188,10 @@ export function OrdersScreen() {
         >
           <Pressable
             onPress={() => setSelectedGame('ALL')}
-            style={[
-              styles.filterChip,
-              selectedGame === 'ALL' ? styles.filterChipActive : null,
-            ]}
+            style={[styles.filterChip, selectedGame === 'ALL' ? styles.filterChipActive : null]}
           >
             <Text
-              style={[
-                styles.filterText,
-                selectedGame === 'ALL' ? styles.filterTextActive : null,
-              ]}
+              style={[styles.filterText, selectedGame === 'ALL' ? styles.filterTextActive : null]}
             >
               Tất cả
             </Text>
@@ -201,17 +203,9 @@ export function OrdersScreen() {
               <Pressable
                 key={g.code}
                 onPress={() => setSelectedGame(g.code)}
-                style={[
-                  styles.filterChip,
-                  active ? styles.filterChipActive : null,
-                ]}
+                style={[styles.filterChip, active ? styles.filterChipActive : null]}
               >
-                <Text
-                  style={[
-                    styles.filterText,
-                    active ? styles.filterTextActive : null,
-                  ]}
-                >
+                <Text style={[styles.filterText, active ? styles.filterTextActive : null]}>
                   {g.shortName}
                 </Text>
               </Pressable>
@@ -224,9 +218,7 @@ export function OrdersScreen() {
             onPress={() => setFeedbackBanner(null)}
             style={[
               styles.banner,
-              feedbackBanner.tone === 'success'
-                ? styles.bannerSuccess
-                : styles.bannerError,
+              feedbackBanner.tone === 'success' ? styles.bannerSuccess : styles.bannerError,
             ]}
           >
             <Text

@@ -17,10 +17,7 @@ export function mapMobileOrder(raw: unknown): MobileOrder {
   const booster = asRecord(data.boosterId ?? data.booster);
 
   const id = asString(data._id ?? data.id);
-  const gameRaw = asString(
-    snapshot.gameCode ?? data.gameCode ?? data.game ?? details.game,
-    'LOL'
-  );
+  const gameRaw = asString(snapshot.gameCode ?? data.gameCode ?? data.game ?? details.game, 'LOL');
 
   return {
     id,
@@ -33,9 +30,7 @@ export function mapMobileOrder(raw: unknown): MobileOrder {
       pricing.booster_earnings ?? pricing.booster_payout ?? data.boosterPayout,
       0
     ),
-    currentRank: asOptionalString(
-      details.current_rank ?? details.currentRank ?? data.currentRank
-    ),
+    currentRank: asOptionalString(details.current_rank ?? details.currentRank ?? data.currentRank),
     targetRank: asOptionalString(
       details.desired_rank ?? details.target_rank ?? details.targetRank ?? data.targetRank
     ),

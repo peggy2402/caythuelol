@@ -1,10 +1,4 @@
-import {
-  asArray,
-  asIsoDate,
-  asNumber,
-  asRecord,
-  asString,
-} from '@/core/api/types/api.types';
+import { asArray, asIsoDate, asNumber, asRecord, asString } from '@/core/api/types/api.types';
 import type { WalletSummary, WalletTransactionItem } from '../types/wallet.types';
 
 export function mapWalletTransaction(raw: unknown): WalletTransactionItem {

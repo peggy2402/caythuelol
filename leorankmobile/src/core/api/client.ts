@@ -5,10 +5,7 @@ import {
   type TokenProvider,
   type UnauthorizedHandler,
 } from './interceptors/auth.interceptor';
-import {
-  normalizeHttpError,
-  normalizeTransportError,
-} from './interceptors/error.interceptor';
+import { normalizeHttpError, normalizeTransportError } from './interceptors/error.interceptor';
 import type { ApiRequestContext, ApiRequestOptions } from './types/api.types';
 
 export interface ApiClientConfig {
@@ -97,9 +94,13 @@ export class ApiClient {
       if (!response.ok) {
         const appError = normalizeHttpError(payload, response.status);
         if (appError.isAuthError && auth && this.onUnauthorized) {
-          logger.warn('API', 'Received 401 on authenticated request; invoking unauthorized handler', {
-            path,
-          });
+          logger.warn(
+            'API',
+            'Received 401 on authenticated request; invoking unauthorized handler',
+            {
+              path,
+            }
+          );
           void this.onUnauthorized();
         }
         throw appError;

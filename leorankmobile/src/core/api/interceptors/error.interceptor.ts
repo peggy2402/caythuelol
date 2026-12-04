@@ -46,11 +46,7 @@ export function normalizeTransportError(err: unknown): AppError {
     return err;
   }
   if (err instanceof Error && err.name === 'AbortError') {
-    return new AppError(
-      'Kết nối quá thời gian chờ. Vui lòng thử lại.',
-      408,
-      'TIMEOUT'
-    );
+    return new AppError('Kết nối quá thời gian chờ. Vui lòng thử lại.', 408, 'TIMEOUT');
   }
   return new AppError(
     'Không thể kết nối tới máy chủ LeoRank. Kiểm tra lại kết nối mạng.',

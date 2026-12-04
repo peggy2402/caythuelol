@@ -15,7 +15,11 @@ export const authService = {
     rememberMe = true
   ): Promise<LoginResult> {
     const res = asRecord(
-      await apiClient.post('/auth/login', { identifier: identifier.trim(), password, rememberMe }, { auth: false })
+      await apiClient.post(
+        '/auth/login',
+        { identifier: identifier.trim(), password, rememberMe },
+        { auth: false }
+      )
     );
 
     if (res.requireVerification) {

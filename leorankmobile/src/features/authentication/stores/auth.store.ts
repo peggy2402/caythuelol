@@ -27,11 +27,9 @@ function toBase64Url(base64: string): string {
 }
 
 async function computePkceChallenge(verifier: string): Promise<string> {
-  const b64 = await Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    verifier,
-    { encoding: Crypto.CryptoEncoding.BASE64 }
-  );
+  const b64 = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
+    encoding: Crypto.CryptoEncoding.BASE64,
+  });
   return toBase64Url(b64);
 }
 
@@ -45,7 +43,11 @@ interface AuthStoreState {
 
   hydrate: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  loginWithPassword: (identifier: string, password: string, rememberMe: boolean) => Promise<boolean>;
+  loginWithPassword: (
+    identifier: string,
+    password: string,
+    rememberMe: boolean
+  ) => Promise<boolean>;
   loginWithGoogle: (rememberMe: boolean) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;

@@ -81,7 +81,9 @@ const GAME_ALIAS_MAP: Record<string, GameCode> = {
 };
 
 export function normalizeGameCode(raw?: string | null): GameCode {
-  const key = String(raw || 'LOL').trim().toUpperCase();
+  const key = String(raw || 'LOL')
+    .trim()
+    .toUpperCase();
   return GAME_ALIAS_MAP[key] || 'LOL';
 }
 

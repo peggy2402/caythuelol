@@ -1,20 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  LogOut,
-  ShieldCheck,
-  Smartphone,
-  UserCircle2,
-  Wallet,
-} from 'lucide-react-native';
+import { LogOut, ShieldCheck, Smartphone, UserCircle2, Wallet } from 'lucide-react-native';
 
 import { env } from '@/core/config/env';
 import { platformCapabilities } from '@/core/platform';
@@ -71,11 +59,7 @@ export function AccountWalletScreen() {
         {/* User Profile Card */}
         <View style={styles.profileCard}>
           {user?.avatarUrl ? (
-            <Image
-              source={{ uri: user.avatarUrl }}
-              style={styles.avatarImg}
-              contentFit="cover"
-            />
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatarImg} contentFit="cover" />
           ) : (
             <View style={styles.avatarFallback}>
               <UserCircle2 size={30} color={Colors.cyan} />
@@ -117,13 +101,11 @@ export function AccountWalletScreen() {
           {!wallet || wallet.transactions.length === 0 ? (
             <Text style={styles.emptyTxText}>Chưa có giao dịch gần đây.</Text>
           ) : (
-            wallet.transactions.slice(0, 8).map((tx, idx) => (
-              <TransactionRow
-                key={tx.id || `${idx}`}
-                tx={tx}
-                showTopBorder={idx > 0}
-              />
-            ))
+            wallet.transactions
+              .slice(0, 8)
+              .map((tx, idx) => (
+                <TransactionRow key={tx.id || `${idx}`} tx={tx} showTopBorder={idx > 0} />
+              ))
           )}
         </View>
 
@@ -141,9 +123,7 @@ export function AccountWalletScreen() {
               <ShieldCheck size={15} color={Colors.emerald} />
               <Text style={styles.infoLabel}>Kho lưu trữ phiên</Text>
             </View>
-            <Text style={styles.infoValueSecure}>
-              {platformCapabilities.secureStorageLabel}
-            </Text>
+            <Text style={styles.infoValueSecure}>{platformCapabilities.secureStorageLabel}</Text>
           </View>
         </View>
 

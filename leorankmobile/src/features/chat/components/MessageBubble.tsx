@@ -10,10 +10,7 @@ interface MessageBubbleProps {
   isMine: boolean;
 }
 
-export const MessageBubble = memo(function MessageBubble({
-  item,
-  isMine,
-}: MessageBubbleProps) {
+export const MessageBubble = memo(function MessageBubble({ item, isMine }: MessageBubbleProps) {
   if (item.type === 'SYSTEM') {
     return (
       <View style={styles.systemBubble}>

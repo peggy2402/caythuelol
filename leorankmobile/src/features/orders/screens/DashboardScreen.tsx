@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -118,18 +111,13 @@ export function DashboardScreen() {
               <Wallet size={15} color={Colors.cyan} />
               <Text style={styles.heroLabel}>Số dư khả dụng</Text>
             </View>
-            <Pressable
-              onPress={() => router.push('/(tabs)/account')}
-              style={styles.heroLink}
-            >
+            <Pressable onPress={() => router.push('/(tabs)/account')} style={styles.heroLink}>
               <Text style={styles.heroLinkText}>Chi tiết ví</Text>
               <ChevronRight size={14} color={Colors.cyan} />
             </Pressable>
           </View>
 
-          <Text style={styles.balanceValue}>
-            {formatVnd(user?.walletBalance ?? 0)}
-          </Text>
+          <Text style={styles.balanceValue}>{formatVnd(user?.walletBalance ?? 0)}</Text>
 
           <View style={styles.heroStatsRow}>
             <View style={styles.heroStatItem}>
@@ -142,15 +130,13 @@ export function DashboardScreen() {
                 {isBooster ? 'Đã hoàn thành' : 'Tổng đơn hàng'}
               </Text>
               <Text style={styles.heroStatValue}>
-                {isBooster ? boosterStats?.completedOrders ?? orders.length : orders.length}
+                {isBooster ? (boosterStats?.completedOrders ?? orders.length) : orders.length}
               </Text>
             </View>
             <View style={styles.heroStatDivider} />
             <View style={styles.heroStatItem}>
               <Text style={styles.heroStatLabel}>Ký quỹ chờ</Text>
-              <Text style={styles.heroStatValueSmall}>
-                {formatVnd(user?.pendingBalance ?? 0)}
-              </Text>
+              <Text style={styles.heroStatValueSmall}>{formatVnd(user?.pendingBalance ?? 0)}</Text>
             </View>
           </View>
         </LinearGradient>
@@ -158,13 +144,8 @@ export function DashboardScreen() {
         {/* Booster Job Market Shortcut */}
         {isBooster ? (
           <Pressable
-            onPress={() =>
-              router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })
-            }
-            style={({ pressed }) => [
-              styles.marketBanner,
-              pressed ? styles.pressed : null,
-            ]}
+            onPress={() => router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })}
+            style={({ pressed }) => [styles.marketBanner, pressed ? styles.pressed : null]}
           >
             <View style={styles.marketIconBox}>
               <Briefcase size={18} color={Colors.amber} />
@@ -233,14 +214,16 @@ export function DashboardScreen() {
             }
           />
         ) : (
-          orders.slice(0, 5).map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              showBoosterPayout={isBooster}
-              onPress={handleOpenOrder}
-            />
-          ))
+          orders
+            .slice(0, 5)
+            .map((order) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                showBoosterPayout={isBooster}
+                onPress={handleOpenOrder}
+              />
+            ))
         )}
       </ScrollView>
     </SafeAreaView>

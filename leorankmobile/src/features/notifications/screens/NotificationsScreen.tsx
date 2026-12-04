@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -65,10 +59,7 @@ export function NotificationsScreen() {
         {unreadCount > 0 ? (
           <Pressable
             onPress={() => void markAllNotificationsRead()}
-            style={({ pressed }) => [
-              styles.markAllBtn,
-              pressed ? styles.pressed : null,
-            ]}
+            style={({ pressed }) => [styles.markAllBtn, pressed ? styles.pressed : null]}
           >
             <CheckCheck size={14} color={Colors.cyan} />
             <Text style={styles.markAllText}>Đọc tất cả</Text>

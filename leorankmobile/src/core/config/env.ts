@@ -88,7 +88,8 @@ function readExpoExtra(): { siteUrl?: string; version?: string } {
 }
 
 const expoMeta = readExpoExtra();
-const runtimeIsDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
+const runtimeIsDev =
+  typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
 
 export const env: AppEnvConfig = buildEnvConfig({
   appEnv: process.env.EXPO_PUBLIC_APP_ENV,

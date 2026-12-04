@@ -68,21 +68,29 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
     const target = target_lp;
     const targetDiff = Math.max(1, gained_target || (target - start));
 
-    // 1. GIÁ DỊCH VỤ GỐC (Dành cho Booster: không bao gồm phí sàn của Admin)
-    const originalBoosterBase = Number(pricing.base_price ?? pricing.original_price ?? 0) || (
+    // 1. GIÁ DỊCH VỤ GỐC (base LP/Games) & DOANH THU BOOSTER GỐC (bao gồm cả Add-ons, không gồm phí sàn Admin)
+    const originalBaseOnly = Number(pricing.base_price ?? pricing.original_price ?? 0) || (
         calcMode === 'BY_LP' 
             ? targetDiff * (unit_price_per_lp || 0)
             : (num_games || 0) * (unit_price_per_lp || 0) * (details?.lp_gain || 20)
     );
+    const platformFeeAmount = Number(pricing.service_fee ?? pricing.platform_fee ?? 0);
 
-    // 2. TỔNG GIÁ ĐƠN GỐC (Dành cho Customer: gồm cả phí dịch vụ sàn của Admin)
-    const originalCustomerTotal = Number(pricing.total_amount ?? pricing.final_price ?? originalBoosterBase);
+    // 2. TỔNG GIÁ ĐƠN GỐC (Dành cho Customer: gồm cả Add-ons + phí dịch vụ sàn của Admin)
+    const originalCustomerTotal = Number(pricing.total_amount ?? pricing.final_price ?? originalBaseOnly);
+
+    // Doanh thu đơn gốc thực sự của Booster (bao gồm base + options/addons, khớp thẻ Chi tiết tài chính)
+    const originalBoosterBase =
+      Number(pricing.booster_order_value ?? pricing.booster_earnings ?? 0) ||
+      (platformFeeAmount > 0 ? Math.max(0, originalCustomerTotal - platformFeeAmount) : 0) ||
+      Math.round(originalBaseOnly + Number(pricing.option_fee ?? 0));
 
     // 3. TỶ LỆ PHÍ SÀN (Platform Fee Rate - Khoản phí thuộc về Admin)
-    const platformFeeAmount = Number(pricing.service_fee ?? pricing.platform_fee ?? 0);
     let feeRate = 0;
     if (typeof pricing.platform_fee_percent === 'number' && pricing.platform_fee_percent > 0) {
         feeRate = pricing.platform_fee_percent / 100;
+    } else if (typeof order?.snapshot?.platformFeePercent === 'number' && order.snapshot.platformFeePercent > 0) {
+        feeRate = order.snapshot.platformFeePercent / 100;
     } else if (originalBoosterBase > 0 && platformFeeAmount > 0) {
         feeRate = platformFeeAmount / originalBoosterBase;
     } else if (originalCustomerTotal > originalBoosterBase && originalBoosterBase > 0) {
@@ -91,89 +99,121 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         feeRate = 0.02; // Mặc định 2% phí sàn
     }
 
-    // 4. TÍNH GIÁ GỐC THỰC TẾ (actualBasePrice) THEO TIẾN ĐỘ THỰC TẾ
-    if (calcMode === 'BY_LP') {
-        const totalLpChange = match_history?.reduce((sum: number, m: any) => sum + (m.lp_change || 0), 0);
-        const gained = typeof totalLpChange === 'number' && match_history.length > 0 ? totalLpChange : Math.max(0, current - start);
+    // 4. TÍNH GIÁ GỐC THỰC TẾ (actualBasePrice) THEO TIẾN ĐỘ THỰC TẾ — ĐỒNG BỘ 100% VỚI BACKEND PRICING ENGINE
+    let rawGainedLp = 0;
+    let effectiveCurrentLp = current;
+    let isNegativeOrZeroProgress = false;
 
-        actualBasePrice = gained * (unit_price_per_lp || 0);
-        progressText = `${gained} / ${targetDiff} ${unit}`;
-        progressPercent = Math.min(100, Math.round((gained / targetDiff) * 100));
+    if (calcMode === 'BY_LP') {
+        const totalLpChange = match_history?.reduce((sum: number, m: any) => sum + (Number(m.lp_change) || 0), 0) || 0;
+        const gained = match_history.length > 0 ? totalLpChange : (current - start);
+        rawGainedLp = gained;
+        effectiveCurrentLp = match_history.length > 0 ? start + totalLpChange : current;
+
+        // Quy tắc 8.4 (pricing-engine.service.ts): Cày tụt điểm (Delta <= 0) -> Actual = 0 đ (không tính tiền công âm)
+        if (gained <= 0) {
+            isNegativeOrZeroProgress = true;
+            actualBasePrice = 0;
+        } else {
+            const billableUnits = Math.min(gained, targetDiff);
+            actualBasePrice = billableUnits * (unit_price_per_lp || 0);
+        }
+        progressText = `${gained > 0 ? '+' : ''}${gained} / ${targetDiff} ${unit}`;
+        progressPercent = gained <= 0 ? 0 : Math.min(100, Math.round((gained / targetDiff) * 100));
     } else { // BY_GAMES
         const wins = match_history?.filter((m: any) => m.result === 'WIN').length || 0;
         const losses = match_history?.filter((m: any) => m.result === 'LOSS').length || 0;
         const netWins = wins - losses;
         const totalLpGained = match_history?.reduce((sum: number, m: any) => sum + (parseInt(m.lp_change) || 0), 0) || 0;
-        
-        actualBasePrice = Math.max(0, totalLpGained) * (unit_price_per_lp || 0);
+        rawGainedLp = totalLpGained;
+
+        if (totalLpGained <= 0) {
+            isNegativeOrZeroProgress = true;
+            actualBasePrice = 0;
+        } else {
+            actualBasePrice = totalLpGained * (unit_price_per_lp || 0);
+        }
         const safeGames = Math.max(1, num_games || 1);
         progressText = `${netWins}/${num_games || 0} Trận (Net) [${totalLpGained > 0 ? '+' : ''}${totalLpGained} ${unit}]`;
         progressPercent = Math.min(100, Math.round((Math.max(0, netWins) / safeGames) * 100));
     }
 
-    // 5. Elo Fee & Options Fee
-    const eloFeeValue = actualBasePrice * ((modifier_pct || 0) / 100);
+    // 5. Elo Fee & Options Fee (chỉ cộng khi có tiến độ dương > 0; theo mục 8.4 nếu Delta <= 0 thì toàn bộ actual = 0)
+    const eloFeeValue = isNegativeOrZeroProgress ? 0 : actualBasePrice * ((modifier_pct || 0) / 100);
     let actualOptionsFee = 0;
     const originalOptions = order.options || {};
-    
-    let boosterOptionsConfig = boosterData?.booster_info?.service_settings?.options;
-    if (!boosterOptionsConfig && boosterData?.games) {
-        const matchedGame =
-          boosterData.games.find((g: any) => (g.gameCode || '').toUpperCase() === gameCode) ||
-          boosterData.games.find((g: any) => g.gameCode === 'LOL');
-        boosterOptionsConfig = matchedGame?.metadata?.options || {};
-    }
-    boosterOptionsConfig = boosterOptionsConfig || {};
 
-    if (originalOptions.express && boosterOptionsConfig.express > 0) {
-        actualOptionsFee += actualBasePrice * (boosterOptionsConfig.express / 100);
-    }
-    if (originalOptions.duo && boosterOptionsConfig.duo > 0) {
-        actualOptionsFee += actualBasePrice * (boosterOptionsConfig.duo / 100);
-    }
-    if (originalOptions.specificChamps && boosterOptionsConfig.specificChamps > 0) {
-        actualOptionsFee += actualBasePrice * (boosterOptionsConfig.specificChamps / 100);
-    }
-    if (Array.isArray(originalOptions.schedule) && originalOptions.schedule.length > 0 && boosterOptionsConfig.schedule && boosterOptionsConfig.scheduleFee > 0) {
-        actualOptionsFee += actualBasePrice * (boosterOptionsConfig.scheduleFee / 100);
-    }
-    if (originalOptions.streaming && boosterOptionsConfig.streaming > 0) {
-        actualOptionsFee += boosterOptionsConfig.streaming;
+    if (!isNegativeOrZeroProgress && actualBasePrice > 0) {
+        let boosterOptionsConfig = boosterData?.booster_info?.service_settings?.options;
+        if (!boosterOptionsConfig && boosterData?.games) {
+            const matchedGame =
+              boosterData.games.find((g: any) => (g.gameCode || '').toUpperCase() === gameCode) ||
+              boosterData.games.find((g: any) => g.gameCode === 'LOL');
+            boosterOptionsConfig = matchedGame?.metadata?.options || {};
+        }
+        boosterOptionsConfig = boosterOptionsConfig || {};
+
+        if (originalOptions.express && boosterOptionsConfig.express > 0) {
+            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.express / 100);
+        }
+        if (originalOptions.duo && boosterOptionsConfig.duo > 0) {
+            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.duo / 100);
+        }
+        if (originalOptions.specificChamps && boosterOptionsConfig.specificChamps > 0) {
+            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.specificChamps / 100);
+        }
+        if (Array.isArray(originalOptions.schedule) && originalOptions.schedule.length > 0 && boosterOptionsConfig.schedule && boosterOptionsConfig.scheduleFee > 0) {
+            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.scheduleFee / 100);
+        }
+        if (originalOptions.streaming && boosterOptionsConfig.streaming > 0) {
+            actualOptionsFee += boosterOptionsConfig.streaming;
+        }
+
+        // Fallback theo snapshot addons nếu đơn hàng có option_fee đã chốt nhưng booster config chưa load
+        if (actualOptionsFee === 0 && Number(pricing.option_fee ?? 0) > 0 && originalBaseOnly > 0) {
+            const progressRatio = Math.min(1, actualBasePrice / originalBaseOnly);
+            actualOptionsFee = Math.round(Number(pricing.option_fee) * progressRatio);
+        }
     }
 
-    // 6. TỔNG THU NHẬP THỰC TẾ CỦA BOOSTER (Không tính phí sàn của Admin)
-    const boosterActualTotal = Math.round(actualBasePrice + eloFeeValue + actualOptionsFee);
+    // 6. TỔNG THU NHẬP THỰC TẾ CỦA BOOSTER (Không tính phí sàn của Admin, chặn sàn >= 0)
+    const boosterActualTotal = isNegativeOrZeroProgress
+      ? 0
+      : Math.max(0, Math.round(actualBasePrice + eloFeeValue + actualOptionsFee));
 
-    // 7. PHÍ SÀN ADMIN THỰC TẾ
-    const actualAdminFee = Math.round(boosterActualTotal * feeRate);
+    // 7. PHÍ SÀN ADMIN THỰC TẾ (chặn sàn >= 0)
+    const actualAdminFee = boosterActualTotal > 0 ? Math.round(boosterActualTotal * feeRate) : 0;
 
-    // 8. TỔNG GIÁ TRỊ THỰC TẾ CỦA CUSTOMER (Gồm cả phí sàn Admin)
-    const customerActualTotal = Math.round(boosterActualTotal + actualAdminFee);
+    // 8. TỔNG GIÁ TRỊ THỰC TẾ CỦA CUSTOMER (Gồm cả phí sàn Admin, chặn sàn >= 0)
+    const customerActualTotal = Math.max(0, Math.round(boosterActualTotal + actualAdminFee));
 
-    // 9. TIỀN CỌC ĐÃ THANH TOÁN (Paid Deposit)
-    const customerPaidDeposit = Number(pricing.deposit_amount || pricing.total_amount || 0);
+    // 9. TIỀN CỌC ĐÃ THANH TOÁN VÀO ESCROW (Luôn dùng đúng số tiền thực tế Escrow đang giữ)
+    const customerPaidDeposit = Number(pricing.deposit_amount ?? pricing.total_amount ?? 0);
     const depositPercent = pricing.deposit_amount && pricing.total_amount 
         ? Math.round((pricing.deposit_amount / pricing.total_amount) * 100) 
         : 100;
     const depositRatio = depositPercent / 100;
 
-    // Tiền cọc tương ứng phần thu nhập của Booster (không bao gồm cọc phí Admin)
+    // Phần tiền cọc tương ứng của Booster (không bao gồm phần cọc phí sàn Admin)
     const boosterPaidDeposit = Math.round(originalBoosterBase * depositRatio);
 
-    // 10. SỐ TIỀN CÒN LẠI (Remaining Settlement)
-    // - Khách cần bù thêm (hoặc được hoàn lại):
+    // 10. SỐ TIỀN CÒN LẠI / HOÀN LẠI (Remaining Settlement)
+    // - Khách cần bù thêm (> 0) hoặc được hoàn lại (< 0). Số hoàn lại tối đa = 100% tiền cọc đã nộp!
     const customerRemaining = customerActualTotal - customerPaidDeposit;
+    const refundAmount = customerRemaining < 0
+      ? Math.min(customerPaidDeposit, Math.abs(customerRemaining))
+      : 0;
 
-    // - Booster sẽ nhận thêm về ví (hoặc hoàn trả tạm ứng):
-    const boosterRemaining = boosterActualTotal - boosterPaidDeposit;
+    // - Booster sẽ nhận thêm về ví khi hoàn thành (phần còn lại so với cọc dịch vụ)
+    const boosterRemaining = Math.max(0, boosterActualTotal - boosterPaidDeposit);
 
-    // Trạng thái quyết toán: OWE (Cần trả thêm) | REFUND (Hoàn tiền) | SETTLED (Đủ)
+    // Trạng thái quyết toán: OWE (Cần trả thêm) | REFUND (Hoàn tiền cọc thừa) | SETTLED (Đủ)
     const isAlreadySettled = Boolean(order.payment?.final_paid || order.pricing?.settlement_status === 'SETTLED');
     const status = isAlreadySettled
         ? 'SETTLED'
         : customerRemaining > 0 
             ? 'OWE' 
-            : customerRemaining < 0 
+            : refundAmount > 0 
                 ? 'REFUND' 
                 : 'SETTLED';
 
@@ -191,7 +231,10 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         customerPaidDeposit,
         depositPercent,
         customerRemaining,
+        refundAmount,
         boosterRemaining,
+        rawGainedLp,
+        effectiveCurrentLp,
         progressText,
         progressPercent,
         status,
@@ -209,7 +252,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
 
   const handleRefund = () => {
       if (onRefund) {
-          onRefund(Math.abs(settlement.customerRemaining));
+          onRefund(settlement.refundAmount);
       }
   };
 
@@ -249,8 +292,15 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                 />
             </div>
             <div className="flex justify-between text-sm font-medium mb-6">
-                <span className="text-zinc-400">Đã đạt được: <span className="text-white font-bold">{settlement.progressText}</span></span>
-                <span className="text-blue-400 font-bold">{settlement.progressPercent}%</span>
+                <span className="text-zinc-400">
+                  Đã đạt được:{' '}
+                  <span className={`font-bold ${settlement.rawGainedLp < 0 ? 'text-rose-400' : 'text-white'}`}>
+                    {settlement.progressText}
+                  </span>
+                </span>
+                <span className={`font-bold ${settlement.rawGainedLp < 0 ? 'text-rose-400' : 'text-blue-400'}`}>
+                  {settlement.progressPercent}%
+                </span>
             </div>
 
             {/* Chi tiết thông số */}
@@ -266,7 +316,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                         Hiện tại
                         {/* Indicator for LP Gain (Mobile inline) */}
                         {(() => {
-                            const diff = current_lp - start_lp;
+                            const diff = settlement.effectiveCurrentLp - start_lp;
                             if (diff === 0) return null;
                             return (
                                 <span className={`sm:hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${
@@ -287,13 +337,13 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                 return wins - losses;
                             })()
                         ) : (
-                            current_lp
+                            settlement.effectiveCurrentLp
                         )}
                         {calcMode === 'BY_GAMES' ? '' : ` ${unit}`}
                     </div>
                     {/* Indicator for LP Gain (Desktop absolute) */}
                     {(() => {
-                        const diff = current_lp - start_lp;
+                        const diff = settlement.effectiveCurrentLp - start_lp;
                         if (diff === 0) return null;
                         return (
                             <div className={`hidden sm:block absolute -top-2 -right-2 text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shadow-sm ${
@@ -435,20 +485,24 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                     </div>
                 )}
 
-                {/* 3. Cảnh báo thu nhập thấp cho Booster */}
+                {/* 3. Cảnh báo thu nhập thấp / cày tụt điểm cho Booster */}
                 {isBooster && hasMatches && settlement.isLowEarnings && (
                     <div className="flex gap-3 p-3 bg-orange-900/20 rounded-xl border border-orange-500/50">
                         <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0" />
                         <div className="text-sm">
-                            <span className="text-orange-200 font-bold block mb-1">Cảnh báo thu nhập thấp!</span>
-                            <span className="text-orange-300/80">
-                                Do số trận thua (Loss) quá nhiều, thu nhập thực tế của bạn đang ở mức thấp ({settlement.boosterActualTotal.toLocaleString()} đ).
+                            <span className="text-orange-200 font-bold block mb-1">
+                                {settlement.rawGainedLp < 0 ? 'Cảnh báo đang tụt điểm!' : 'Cảnh báo thu nhập bằng 0!'}
+                            </span>
+                            <span className="text-orange-300/85">
+                                {settlement.rawGainedLp < 0
+                                  ? `Tiến độ hiện tại đang là ${settlement.rawGainedLp} ${unit}. Theo chính sách quyết toán sàn (mục 8.4), khi tụt điểm thu nhập thực tế được tính là 0 đ (không tính tiền công âm) và toàn bộ tiền cọc Escrow (${settlement.customerPaidDeposit.toLocaleString('vi-VN')} đ) sẽ hoàn lại về ví khách hàng nếu dừng cày.`
+                                  : `Tiến độ chưa có điểm tăng dương nên thu nhập thực tế đang là 0 đ.`}
                             </span>
                         </div>
                     </div>
                 )}
 
-                {/* 4. Tiền cọc ký quỹ Escrow */}
+                {/* 4. Tiền cọc ký quỹ Escrow (Luôn hiển thị chính xác số tiền Escrow đang giữ) */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-0 p-3 bg-zinc-950/50 rounded-xl border border-zinc-800">
                     <span className="text-zinc-400 flex items-center gap-1.5">
                         <span className="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -457,7 +511,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                             : `Tiền cọc ký quỹ (${settlement.depositPercent}% - Escrow giữ):`}
                     </span>
                     <span className="text-amber-400 font-bold font-mono">
-                        {(isBooster ? settlement.boosterPaidDeposit : settlement.customerPaidDeposit).toLocaleString()} đ
+                        {settlement.customerPaidDeposit.toLocaleString('vi-VN')} đ
                     </span>
                 </div>
 
@@ -564,12 +618,12 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                         title="Xác nhận hoàn tiền"
                                     >
                                         <RefreshCcw className="w-4 h-4 shrink-0" />
-                                        <span>Xác nhận hoàn {Math.abs(settlement.customerRemaining).toLocaleString()} đ</span>
+                                        <span>Xác nhận hoàn {settlement.refundAmount.toLocaleString('vi-VN')} đ</span>
                                     </button>
                                 ) : (
                                     <div className="flex items-center gap-2">
                                         <span className="text-green-400 font-black text-lg sm:text-xl whitespace-nowrap font-mono">
-                                            {Math.abs(settlement.customerRemaining).toLocaleString()} đ
+                                            {settlement.refundAmount.toLocaleString('vi-VN')} đ
                                         </span>
                                         <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap">
                                             Tạm tính
@@ -579,7 +633,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                             ) : (
                                 <div className="flex items-center gap-2">
                                     <span className="text-green-400 font-black text-lg sm:text-xl whitespace-nowrap font-mono">
-                                        {Math.abs(settlement.customerRemaining).toLocaleString()} đ
+                                        {settlement.refundAmount.toLocaleString('vi-VN')} đ
                                     </span>
                                     {!isCompleted && (
                                         <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium whitespace-nowrap">
@@ -594,7 +648,9 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                             <div className="pt-2 border-t border-green-500/20 text-xs text-zinc-400 flex items-start gap-1.5">
                                 <Info className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                                 <span>
-                                    Tiền cọc thừa sẽ được hệ thống tự động hoàn lại vào ví của bạn khi đơn hàng kết thúc.
+                                    {isBooster
+                                      ? 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại về ví khách hàng từ quỹ Escrow khi đơn hàng kết thúc (bạn không cần tự chuyển tay).'
+                                      : 'Tiền cọc thừa sẽ được hệ thống tự động hoàn lại vào ví của bạn khi đơn hàng kết thúc.'}
                                 </span>
                             </div>
                         )}

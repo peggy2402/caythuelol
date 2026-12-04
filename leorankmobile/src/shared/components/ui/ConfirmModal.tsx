@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
@@ -42,11 +35,7 @@ export function ConfirmModal({
         : { color: Colors.cyan, bg: Colors.cyanBg, border: Colors.cyanBorder };
 
   const confirmBg =
-    tone === 'danger'
-      ? Colors.rose
-      : tone === 'warning'
-        ? Colors.amber
-        : Colors.blue;
+    tone === 'danger' ? Colors.rose : tone === 'warning' ? Colors.amber : Colors.blue;
 
   return (
     <Modal

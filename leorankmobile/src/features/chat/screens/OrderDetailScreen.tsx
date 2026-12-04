@@ -11,23 +11,12 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Gamepad2,
-  Send,
-  Server,
-  User,
-} from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Gamepad2, Send, Server, User } from 'lucide-react-native';
 
 import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
-import {
-  formatServiceLabel,
-  getGameMeta,
-  getOrderStatusMeta,
-} from '@/shared/constants/games';
+import { formatServiceLabel, getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { formatVnd } from '@/shared/utils/formatters';
 import { MessageBubble } from '../components/MessageBubble';
 import { useOrderChat } from '../hooks/useOrderChat';
@@ -81,7 +70,11 @@ export function OrderDetailScreen() {
 
         <View style={styles.topTitleWrap}>
           <Text style={styles.topTitle} numberOfLines={1}>
-            Đơn #{order?.orderCode || String(id || '').slice(-6).toUpperCase()}
+            Đơn #
+            {order?.orderCode ||
+              String(id || '')
+                .slice(-6)
+                .toUpperCase()}
           </Text>
           <Text style={styles.topSubtitle} numberOfLines={1}>
             {game.shortName} · {statusMeta.label}
@@ -94,10 +87,7 @@ export function OrderDetailScreen() {
           <ActivityIndicator size="large" color={Colors.cyan} />
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={platformCapabilities.keyboardBehavior}
-        >
+        <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
           {/* Compact Order Info Header */}
           {order ? (
             <View style={styles.orderSummary}>
@@ -113,9 +103,7 @@ export function OrderDetailScreen() {
                     {game.shortName}
                   </Text>
                 </View>
-                <Text style={styles.serviceLabel}>
-                  {formatServiceLabel(order.serviceType)}
-                </Text>
+                <Text style={styles.serviceLabel}>{formatServiceLabel(order.serviceType)}</Text>
                 <Text style={styles.priceLabel}>
                   {formatVnd(
                     user?.role === 'BOOSTER' && order.boosterPayout > 0
@@ -130,9 +118,7 @@ export function OrderDetailScreen() {
                   <View style={styles.metaChip}>
                     <Text style={styles.metaText}>{order.currentRank}</Text>
                     <ArrowRight size={12} color={Colors.cyan} />
-                    <Text style={[styles.metaText, styles.metaAccent]}>
-                      {order.targetRank}
-                    </Text>
+                    <Text style={[styles.metaText, styles.metaAccent]}>{order.targetRank}</Text>
                   </View>
                 ) : null}
                 {order.ingameName ? (
@@ -158,9 +144,7 @@ export function OrderDetailScreen() {
             keyExtractor={(item) => item.id}
             renderItem={renderMessage}
             contentContainerStyle={styles.chatContent}
-            onContentSizeChange={() =>
-              listRef.current?.scrollToEnd({ animated: false })
-            }
+            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
             ListEmptyComponent={
               <View style={styles.emptyChat}>
                 <Text style={styles.emptyChatText}>

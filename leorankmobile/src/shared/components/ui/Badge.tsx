@@ -25,11 +25,7 @@ export function Badge({ label, tone = 'zinc', icon, style }: BadgeProps) {
   const palette = TONE_STYLES[tone];
   return (
     <View
-      style={[
-        styles.badge,
-        { backgroundColor: palette.bg, borderColor: palette.border },
-        style,
-      ]}
+      style={[styles.badge, { backgroundColor: palette.bg, borderColor: palette.border }, style]}
     >
       {icon ?? null}
       <Text style={[styles.text, { color: palette.text }]}>{label}</Text>

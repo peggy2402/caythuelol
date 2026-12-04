@@ -7,10 +7,7 @@ declare module 'node:assert/strict' {
   function ok(value: unknown, message?: string): asserts value;
   function equal<T>(actual: unknown, expected: T, message?: string): asserts actual is T;
   function match(actual: string, regexp: RegExp, message?: string): void;
-  function rejects(
-    block: () => Promise<unknown>,
-    error: (err: unknown) => boolean
-  ): Promise<void>;
+  function rejects(block: () => Promise<unknown>, error: (err: unknown) => boolean): Promise<void>;
 
   const assertStrict: {
     ok: typeof ok;

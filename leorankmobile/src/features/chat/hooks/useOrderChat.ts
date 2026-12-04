@@ -1,55 +1,53 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { toErrorMessage } from '@/core/errors';
 import { logger } from '@/core/logger/logger';
+import { queryKeys } from '@/core/query/query-keys';
 import { orderService, type MobileOrder } from '@/features/orders';
 import { connectLeoRankSocket } from '@/infrastructure/realtime/socket.client';
 import { mapChatMessage } from '../services/chat.mapper';
 import { chatService } from '../services/chat.service';
 import type { ChatMessageItem } from '../types/chat.types';
 
+interface OrderChatPayload {
+  order: MobileOrder;
+  messages: ChatMessageItem[];
+}
+
 export function useOrderChat(orderId: string | undefined, currentUserId: string | undefined) {
-  const [order, setOrder] = useState<MobileOrder | null>(null);
-  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const qc = useQueryClient();
   const [sending, setSending] = useState(false);
 
-  const loadOrderAndMessages = useCallback(async () => {
-    if (!orderId) return;
-    setLoading(true);
-    try {
-      const [orderData, msgList] = await Promise.all([
-        orderService.getOrderDetail(orderId),
-        chatService.listMessages(orderId),
-      ]);
-      setOrder(orderData);
-      setMessages(msgList);
-      void chatService.markMessagesRead(orderId).catch(() => undefined);
-    } catch (err) {
-      logger.warn('Chat', 'Failed to load order detail/messages', {
-        orderId,
-        message: toErrorMessage(err),
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [orderId]);
+  const queryKey = orderId ? [...queryKeys.orders.detail(orderId), 'chat'] : ['orders', 'empty'];
 
-  useEffect(() => {
-    void loadOrderAndMessages();
-  }, [loadOrderAndMessages]);
+  const { data, isLoading, refetch } = useQuery<OrderChatPayload>({
+    queryKey,
+    enabled: Boolean(orderId),
+    queryFn: async () => {
+      const targetId = orderId as string;
+      const [orderData, msgList] = await Promise.all([
+        orderService.getOrderDetail(targetId),
+        chatService.listMessages(targetId),
+      ]);
+      void chatService.markMessagesRead(targetId).catch(() => undefined);
+      return { order: orderData, messages: msgList };
+    },
+  });
 
   useEffect(() => {
     if (!orderId) return;
     let mounted = true;
     let activeSocket: Awaited<ReturnType<typeof connectLeoRankSocket>> = null;
+    const activeKey = [...queryKeys.orders.detail(orderId), 'chat'];
 
     const handleIncoming = (raw: unknown) => {
       if (!mounted) return;
       const nextMsg = mapChatMessage(raw, orderId);
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === nextMsg.id)) return prev;
-        return [...prev, nextMsg];
+      qc.setQueryData<OrderChatPayload>(activeKey, (prev) => {
+        if (!prev) return prev;
+        if (prev.messages.some((m) => m.id === nextMsg.id)) return prev;
+        return { ...prev, messages: [...prev.messages, nextMsg] };
       });
     };
 
@@ -69,19 +67,21 @@ export function useOrderChat(orderId: string | undefined, currentUserId: string 
         activeSocket.off('receive_message', handleIncoming);
       }
     };
-  }, [orderId, currentUserId]);
+  }, [orderId, currentUserId, qc]);
 
   const sendMessage = useCallback(
     async (text: string): Promise<boolean> => {
       const trimmed = text.trim();
       if (!orderId || !trimmed || sending) return false;
 
+      const activeKey = [...queryKeys.orders.detail(orderId), 'chat'];
       setSending(true);
       try {
         const sent = await chatService.sendMessage(orderId, trimmed);
-        setMessages((prev) => {
-          if (prev.some((m) => m.id === sent.id)) return prev;
-          return [...prev, sent];
+        qc.setQueryData<OrderChatPayload>(activeKey, (prev) => {
+          if (!prev) return prev;
+          if (prev.messages.some((m) => m.id === sent.id)) return prev;
+          return { ...prev, messages: [...prev.messages, sent] };
         });
         return true;
       } catch (err) {
@@ -94,15 +94,15 @@ export function useOrderChat(orderId: string | undefined, currentUserId: string 
         setSending(false);
       }
     },
-    [orderId, sending]
+    [orderId, sending, qc]
   );
 
   return {
-    order,
-    messages,
-    loading,
+    order: data?.order ?? null,
+    messages: data?.messages ?? [],
+    loading: isLoading,
     sending,
     sendMessage,
-    reload: loadOrderAndMessages,
+    reload: refetch,
   };
 }

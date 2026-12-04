@@ -40,9 +40,7 @@ export const useNotificationsStore = create<NotificationsStoreState>((set) => ({
 
   markNotificationRead: async (id) => {
     set((state) => ({
-      notifications: state.notifications.map((n) =>
-        n.id === id ? { ...n, isRead: true } : n
-      ),
+      notifications: state.notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
     }));
     try {
       await notificationService.markRead(id);
