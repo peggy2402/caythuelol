@@ -9,7 +9,12 @@ interface BannerProps {
 }
 
 export default function Banner({ className = '' }: BannerProps) {
-  const [banner, setBanner] = useState<{ active: boolean; imageUrl: string; link?: string } | null>(null);
+  const [banner, setBanner] = useState<{
+    active: boolean;
+    imageUrl: string;
+    mobileImageUrl?: string;
+    link?: string;
+  } | null>(null);
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
@@ -38,11 +43,16 @@ export default function Banner({ className = '' }: BannerProps) {
     <div
       className={`group relative w-full h-28 sm:h-36 md:h-44 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-cyan-500/40 overflow-hidden shadow-2xl shadow-black/40 transition-all ${className}`}
     >
-      <img
-        src={banner.imageUrl}
-        alt="LeoRank Banner"
-        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.015]"
-      />
+      <picture className="block w-full h-full">
+        {banner.mobileImageUrl && (
+          <source media="(max-width: 639px)" srcSet={banner.mobileImageUrl} />
+        )}
+        <img
+          src={banner.imageUrl}
+          alt="LeoRank Banner"
+          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.015]"
+        />
+      </picture>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/15" />
       <button
         type="button"

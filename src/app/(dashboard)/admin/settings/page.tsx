@@ -36,8 +36,13 @@ export default function AdminSettingsPage() {
   const [withdrawalLockHours, setWithdrawalLockHours] = useState<number>(24);
   // State cho Bảo trì
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
-  // State cho Banner
-  const [bannerConfig, setBannerConfig] = useState({ imageUrl: '', link: '', active: false });
+  // State cho Banner (hỗ trợ ảnh riêng cho Desktop & Mobile)
+  const [bannerConfig, setBannerConfig] = useState({
+    imageUrl: '',
+    mobileImageUrl: '',
+    link: '',
+    active: false,
+  });
   // State cho Riot API Key
   const [riotApiKey, setRiotApiKey] = useState('');
   // State cho Valorant HenrikDev API Key
@@ -109,7 +114,13 @@ export default function AdminSettingsPage() {
           // Tìm setting banner
           const bc = data.find((s: SystemSetting) => s.key === 'banner_config');
           if (bc) {
-            setBannerConfig(bc.value || { imageUrl: '', link: '', active: false });
+            const val = bc.value || {};
+            setBannerConfig({
+              imageUrl: val.imageUrl || '',
+              mobileImageUrl: val.mobileImageUrl || '',
+              link: val.link || '',
+              active: Boolean(val.active),
+            });
           }
 
           const abi = data.find((s: SystemSetting) => s.key === 'ADMIN_BANK_INFO');
@@ -565,13 +576,27 @@ export default function AdminSettingsPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-500 mb-1">Đường dẫn ảnh (URL)</label>
+                <label className="block text-xs text-zinc-500 mb-1">
+                  Ảnh Banner Desktop (Khuyên dùng: 1920 × 280 px hoặc 2464 × 352 px)
+                </label>
                 <input 
                   type="text" 
                   value={bannerConfig.imageUrl}
                   onChange={(e) => setBannerConfig({...bannerConfig, imageUrl: e.target.value})}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                  placeholder="https://example.com/banner.jpg"
+                  placeholder="https://example.com/banner-desktop.jpg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-500 mb-1">
+                  Ảnh Banner Mobile (Tùy chọn • Khuyên dùng: 800 × 260 px — bỏ trống sẽ tự dùng ảnh Desktop)
+                </label>
+                <input 
+                  type="text" 
+                  value={bannerConfig.mobileImageUrl}
+                  onChange={(e) => setBannerConfig({...bannerConfig, mobileImageUrl: e.target.value})}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
+                  placeholder="https://example.com/banner-mobile.jpg"
                 />
               </div>
               <div>
