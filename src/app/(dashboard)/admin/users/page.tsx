@@ -26,6 +26,11 @@ import {
 import Image from 'next/image';
 import { format } from 'date-fns';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import AdminTimeFilterBar, {
+  AdminTimePreset,
+  AdminDateRange,
+  computeAdminTimeRange,
+} from '@/components/admin/AdminTimeFilterBar';
 
 interface User {
   _id: string;
@@ -61,6 +66,16 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [timePreset, setTimePreset] = useState<AdminTimePreset>('all');
+  const [dateRange, setDateRange] = useState<AdminDateRange>({ from: '', to: '' });
+  const [summary, setSummary] = useState({
+    totalAllUsers: 0,
+    totalCustomers: 0,
+    totalBoosters: 0,
+    filteredTotal: 0,
+    filteredCustomers: 0,
+    bannedCount: 0,
+  });
 
   // Modal Detail & Wallet
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -88,11 +103,22 @@ export default function AdminUsersPage() {
         limit: '10',
         search: debouncedSearch,
       });
+      if (dateRange.from) params.set('startDate', dateRange.from);
+      if (dateRange.to) params.set('endDate', dateRange.to);
+
       const res = await fetch(`/api/admin/users?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
-        setUsers(data.users);
-        setTotalPages(data.pagination.totalPages);
+        setUsers(data.users || []);
+        setTotalPages(data.pagination?.totalPages || 1);
+        if (data.summary) {
+          setSummary(data.summary);
+        } else {
+          setSummary((prev) => ({
+            ...prev,
+            filteredTotal: data.pagination?.totalUsers ?? data.total ?? 0,
+          }));
+        }
       } else {
         toast.error('Lỗi tải danh sách người dùng');
       }
@@ -104,8 +130,12 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, dateRange.from, dateRange.to]);
+
+  useEffect(() => {
     fetchUsers();
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, dateRange.from, dateRange.to]);
 
   const [adjustConfirm, setAdjustConfirm] = useState<{
     isOpen: boolean;
@@ -258,14 +288,74 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
             <Users className="text-blue-500" /> Quản lý Khách hàng
           </h1>
           <p className="text-zinc-400 text-sm">Danh sách người dùng, ví tiền và cơ chế xử lý kỷ luật.</p>
         </div>
+
+        {/* Tổng số lượng Khách hàng & Thống kê nhanh */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="px-3.5 py-2 rounded-xl bg-zinc-900 border border-blue-500/30 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span className="text-xs text-zinc-400">Tổng khách hàng:</span>
+            <span className="text-sm font-bold text-blue-400 font-mono">
+              {summary.totalCustomers.toLocaleString('vi-VN')}
+            </span>
+          </div>
+          <div className="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+            <span className="text-xs text-zinc-400">Boosters:</span>
+            <span className="text-sm font-bold text-purple-400 font-mono">
+              {summary.totalBoosters.toLocaleString('vi-VN')}
+            </span>
+          </div>
+          <div className="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span className="text-xs text-zinc-400">
+              {timePreset === 'all' && !debouncedSearch ? 'Tổng tài khoản:' : 'Khớp bộ lọc:'}
+            </span>
+            <span className="text-sm font-bold text-emerald-400 font-mono">
+              {(timePreset === 'all' && !debouncedSearch
+                ? summary.totalAllUsers
+                : summary.filteredTotal
+              ).toLocaleString('vi-VN')}
+            </span>
+          </div>
+          {summary.bannedCount > 0 && (
+            <div className="px-3.5 py-2 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+              <span className="text-xs text-rose-300">Đang khóa:</span>
+              <span className="text-sm font-bold text-rose-400 font-mono">
+                {summary.bannedCount}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Bộ lọc thời gian đăng ký */}
+      <AdminTimeFilterBar
+        label="Ngày tham gia"
+        preset={timePreset}
+        dateRange={dateRange}
+        onSelectPreset={(nextPreset) => {
+          setTimePreset(nextPreset);
+          if (nextPreset === 'custom') {
+            if (!dateRange.from && !dateRange.to) {
+              setDateRange(computeAdminTimeRange('this_month'));
+            }
+          } else {
+            setDateRange(computeAdminTimeRange(nextPreset));
+          }
+        }}
+        onChangeCustomRange={(nextRange) => {
+          setTimePreset('custom');
+          setDateRange(nextRange);
+        }}
+      />
 
       {/* Search */}
       <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-800">

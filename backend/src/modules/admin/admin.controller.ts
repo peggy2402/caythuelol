@@ -105,13 +105,21 @@ export class AdminController {
 
   // 1. Quản lý Người dùng & Booster
   @Get('users')
-  @ApiOperation({ summary: 'List all users with pagination' })
+  @ApiOperation({ summary: 'List all users with pagination and optional date filter' })
   async listUsers(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('search') search?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ): Promise<any> {
-    return this.adminService.listUsers(Number(page || 1), Number(limit || 20), search);
+    return this.adminService.listUsers(
+      Number(page || 1),
+      Number(limit || 20),
+      search,
+      startDate,
+      endDate,
+    );
   }
 
   @Get('users/:id')

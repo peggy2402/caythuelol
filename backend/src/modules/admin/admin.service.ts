@@ -1173,17 +1173,44 @@ export class AdminService {
     };
   }
 
-  async listUsers(page = 1, limit = 20, search?: string): Promise<any> {
+  async listUsers(
+    page = 1,
+    limit = 20,
+    search?: string,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<any> {
     const skip = (page - 1) * limit;
     const filter: any = {};
-    if (search) {
+    if (search && search.trim()) {
+      const q = search.trim();
       filter.$or = [
-        { username: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { username: { $regex: q, $options: 'i' } },
+        { email: { $regex: q, $options: 'i' } },
       ];
     }
 
-    const [users, totalUsers] = await Promise.all([
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) {
+        filter.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = end;
+      }
+    }
+
+    const [
+      users,
+      totalUsers,
+      totalAllUsers,
+      totalCustomers,
+      totalBoosters,
+      filteredCustomers,
+      bannedCount,
+    ] = await Promise.all([
       this.userModel
         .find(filter)
         .select('-password_hash')
@@ -1192,6 +1219,11 @@ export class AdminService {
         .limit(limit)
         .lean(),
       this.userModel.countDocuments(filter),
+      this.userModel.countDocuments({}),
+      this.userModel.countDocuments({ role: UserRole.CUSTOMER }),
+      this.userModel.countDocuments({ role: UserRole.BOOSTER }),
+      this.userModel.countDocuments({ ...filter, role: UserRole.CUSTOMER }),
+      this.userModel.countDocuments({ ...filter, isBanned: true }),
     ]);
 
     const usersWithStats = await Promise.all(
@@ -1209,7 +1241,12 @@ export class AdminService {
                 status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
               },
             },
-            { $group: { _id: null, total: { $sum: '$pricing.total_amount' } } },
+            {
+              $group: {
+                _id: null,
+                total: { $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] } },
+              },
+            },
           ]),
         ]);
 
@@ -1230,12 +1267,20 @@ export class AdminService {
       }),
     );
 
-    const totalPages = Math.ceil(totalUsers / limit);
+    const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
 
     return {
       success: true,
       users: usersWithStats,
       pagination: { page, totalPages, totalUsers },
+      summary: {
+        totalAllUsers,
+        totalCustomers,
+        totalBoosters,
+        filteredTotal: totalUsers,
+        filteredCustomers,
+        bannedCount,
+      },
       total: totalUsers,
       totalPages,
       currentPage: page,

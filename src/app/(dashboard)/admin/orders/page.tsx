@@ -26,6 +26,11 @@ import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
 import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
+import AdminTimeFilterBar, {
+  AdminTimePreset,
+  AdminDateRange,
+  computeAdminTimeRange,
+} from '@/components/admin/AdminTimeFilterBar';
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'Tất cả trạng thái' },
@@ -144,7 +149,8 @@ export default function AdminOrdersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [gameFilter, setGameFilter] = useState('ALL');
-  const [timeFilter, setTimeFilter] = useState('ALL');
+  const [timePreset, setTimePreset] = useState<AdminTimePreset>('all');
+  const [dateRange, setDateRange] = useState<AdminDateRange>({ from: '', to: '' });
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 400);
@@ -154,7 +160,7 @@ export default function AdminOrdersPage() {
   // Reset page về 1 khi đổi bộ lọc
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter, gameFilter, timeFilter, limit]);
+  }, [debouncedSearch, statusFilter, gameFilter, timePreset, dateRange.from, dateRange.to, limit]);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -165,9 +171,12 @@ export default function AdminOrdersPage() {
           limit: limit.toString(),
           status: statusFilter,
           game: gameFilter,
-          timeRange: timeFilter,
+          timeRange: 'ALL',
           search: debouncedSearch,
         });
+        if (dateRange.from) params.set('startDate', dateRange.from);
+        if (dateRange.to) params.set('endDate', dateRange.to);
+
         const res = await fetch(`/api/admin/orders?${params.toString()}`);
         const data = await res.json();
         if (res.ok) {
@@ -187,19 +196,25 @@ export default function AdminOrdersPage() {
       }
     };
     fetchOrders();
-  }, [page, limit, debouncedSearch, statusFilter, gameFilter, timeFilter]);
+  }, [page, limit, debouncedSearch, statusFilter, gameFilter, dateRange.from, dateRange.to]);
 
   const resetAllFilters = () => {
     setSearch('');
     setStatusFilter('ALL');
     setGameFilter('ALL');
-    setTimeFilter('ALL');
+    setTimePreset('all');
+    setDateRange({ from: '', to: '' });
     setPage(1);
   };
 
   const isFiltered = useMemo(() => {
-    return search.trim() !== '' || statusFilter !== 'ALL' || gameFilter !== 'ALL' || timeFilter !== 'ALL';
-  }, [search, statusFilter, gameFilter, timeFilter]);
+    return (
+      search.trim() !== '' ||
+      statusFilter !== 'ALL' ||
+      gameFilter !== 'ALL' ||
+      timePreset !== 'all'
+    );
+  }, [search, statusFilter, gameFilter, timePreset]);
 
   return (
     <div className="space-y-6">
@@ -241,11 +256,32 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* 2. Filters Bar: Search, Game, Status, Time */}
+      {/* 2. Bộ lọc thời gian rõ ràng (dd/MM/yyyy + Preset nhanh + Tùy chỉnh) */}
+      <AdminTimeFilterBar
+        label="Thời gian tạo đơn"
+        preset={timePreset}
+        dateRange={dateRange}
+        onSelectPreset={(nextPreset) => {
+          setTimePreset(nextPreset);
+          if (nextPreset === 'custom') {
+            if (!dateRange.from && !dateRange.to) {
+              setDateRange(computeAdminTimeRange('this_month'));
+            }
+          } else {
+            setDateRange(computeAdminTimeRange(nextPreset));
+          }
+        }}
+        onChangeCustomRange={(nextRange) => {
+          setTimePreset('custom');
+          setDateRange(nextRange);
+        }}
+      />
+
+      {/* 2b. Filters Bar: Search, Game, Status */}
       <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl p-4 shadow-xl backdrop-blur-sm space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           {/* Search box */}
-          <div className="lg:col-span-4 relative">
+          <div className="lg:col-span-6 relative">
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
             <input 
               type="text" 
@@ -273,7 +309,7 @@ export default function AdminOrdersPage() {
               value={gameFilter}
               onChange={(e) => setGameFilter(e.target.value)}
             >
-              <option value="ALL">🎮 Tất cả tựa game</option>
+              <option value="ALL">Tất cả tựa game</option>
               {GAMES_CATALOG.map((g) => (
                 <option key={g.id} value={g.id.toUpperCase()}>
                   {g.shortName} - {g.name}
@@ -293,22 +329,6 @@ export default function AdminOrdersPage() {
               {STATUS_OPTIONS.map(s => (
                 <option key={s.value} value={s.value}>
                   {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Filter Thời gian */}
-          <div className="lg:col-span-2 relative">
-            <Calendar className="absolute left-3.5 top-3 w-4 h-4 text-amber-500 pointer-events-none" />
-            <select 
-              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 transition-all cursor-pointer font-medium appearance-none"
-              value={timeFilter}
-              onChange={(e) => setTimeFilter(e.target.value)}
-            >
-              {TIME_OPTIONS.map(t => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
                 </option>
               ))}
             </select>
