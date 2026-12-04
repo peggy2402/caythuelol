@@ -15,6 +15,11 @@ import { IBlog } from '../../database/schemas/Blog';
 import { IWithdrawal } from '../../database/schemas/Withdrawal';
 import { IAuditLog } from '../../database/schemas/AuditLog';
 import { IBoosterProfile } from '../../database/schemas/BoosterProfile';
+import {
+  IOperatingExpense,
+  ExpenseCategory,
+  ExpenseCycle,
+} from '../../database/schemas/OperatingExpense';
 import { getClientIp } from '../../common/utils/ip.util';
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 import { LoyaltyService } from '../loyalty/loyalty.service';
@@ -36,6 +41,7 @@ export class AdminService {
     @InjectModel('Blog') private blogModel: Model<IBlog>,
     @InjectModel('Withdrawal') private withdrawalModel: Model<IWithdrawal>,
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
+    @InjectModel('OperatingExpense') private expenseModel: Model<IOperatingExpense>,
     @InjectConnection() private readonly connection: Connection,
     private loyaltyService: LoyaltyService,
     private notificationsService: NotificationsService,
@@ -54,27 +60,27 @@ export class AdminService {
     }
     const hasDateFilter = Object.keys(dateFilter).length > 0;
 
-    // 1. TÁCH RÕ CÁC NHÓM SỐ DƯ & CÔNG NỢ NGƯỜI DÙNG (Point-in-time Balance Sheet Snapshot)
-    const userWalletAgg = await this.userModel.aggregate([
+    // 1. TÁCH RÕ CÁC NHÓM SỐ DƯ & CÔNG NỢ THEO ĐỐI TƯỢNG (Nhà cung cấp Booster vs Khách hàng)
+    const userWalletByRoleAgg = await this.userModel.aggregate([
       {
         $group: {
-          _id: null,
-          totalAvailableUserWallet: {
+          _id: '$role',
+          availableWallet: {
             $sum: {
               $cond: [{ $gt: ['$wallet_balance', 0] }, '$wallet_balance', 0],
             },
           },
-          totalPendingBoosterBalance: {
+          pendingBalance: {
             $sum: {
               $cond: [{ $gt: ['$pending_balance', 0] }, '$pending_balance', 0],
             },
           },
-          totalBoosterDebt: {
+          negativeDebt: {
             $sum: {
               $cond: [{ $lt: ['$wallet_balance', 0] }, { $abs: '$wallet_balance' }, 0],
             },
           },
-          boostersInDebtCount: {
+          inDebtCount: {
             $sum: {
               $cond: [
                 {
@@ -92,10 +98,27 @@ export class AdminService {
       },
     ]);
 
-    const totalAvailableUserWallet = userWalletAgg[0]?.totalAvailableUserWallet || 0;
-    const totalPendingBoosterBalance = userWalletAgg[0]?.totalPendingBoosterBalance || 0;
-    const totalBoosterDebt = userWalletAgg[0]?.totalBoosterDebt || 0;
-    const boostersInDebtCount = userWalletAgg[0]?.boostersInDebtCount || 0;
+    const boosterWalletRow = userWalletByRoleAgg.find((r) => r._id === UserRole.BOOSTER);
+    const customerWalletRow = userWalletByRoleAgg.find((r) => r._id === UserRole.CUSTOMER);
+
+    const boosterAvailableWallet = boosterWalletRow?.availableWallet || 0;
+    const customerAvailableWallet = customerWalletRow?.availableWallet || 0;
+    const totalAvailableUserWallet = userWalletByRoleAgg.reduce(
+      (sum, r) => sum + (r.availableWallet || 0),
+      0,
+    );
+    const totalPendingBoosterBalance = userWalletByRoleAgg.reduce(
+      (sum, r) => sum + (r.pendingBalance || 0),
+      0,
+    );
+    const totalBoosterDebt = userWalletByRoleAgg.reduce(
+      (sum, r) => sum + (r.negativeDebt || 0),
+      0,
+    );
+    const boostersInDebtCount = userWalletByRoleAgg.reduce(
+      (sum, r) => sum + (r.inDebtCount || 0),
+      0,
+    );
     // Tổng nghĩa vụ ví User (không bị số âm công nợ làm giảm ảo nghĩa vụ trả các user khác)
     const totalUserBalance = totalAvailableUserWallet + totalPendingBoosterBalance;
 
@@ -153,6 +176,9 @@ export class AdminService {
       allTimeTxAgg.find(
         (t) => t._id.type === TransactionType.DEPOSIT && !t._id.isAdminAdjusted,
       )?.totalAbsAmount || 0;
+    const allTimeBoosterRegFees = allTimeTxAgg
+      .filter((t) => t._id.type === TransactionType.BOOSTER_REGISTRATION_FEE)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
     const adminManualAdds =
       allTimeTxAgg.find(
         (t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted,
@@ -176,9 +202,37 @@ export class AdminService {
     // Tiền thật chuyển ra khỏi tài khoản ngân hàng Admin = Tổng rút trừ ví - Phí rút giữ lại
     const realBankWithdrawals = Math.max(0, totalWithdrawalsGross - totalWithdrawalFeesAllTime);
 
-    const realBankNetCash = realBankDeposits - realBankWithdrawals;
+    // Chi phí vận hành (OPEX) All-time & trong kỳ
+    const [allTimeOpexAgg, periodOpexByCategory] = await Promise.all([
+      this.expenseModel.aggregate([
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      this.expenseModel.aggregate([
+        ...(hasDateFilter ? [{ $match: { expenseDate: dateFilter } }] : []),
+        {
+          $group: {
+            _id: '$category',
+            total: { $sum: '$amount' },
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { total: -1 } },
+      ]),
+    ]);
+    const allTimeOperatingExpenses = allTimeOpexAgg[0]?.total || 0;
+    const periodOperatingExpenses = periodOpexByCategory.reduce(
+      (sum, c) => sum + (c.total || 0),
+      0,
+    );
+
+    const realBankInflows = realBankDeposits + allTimeBoosterRegFees;
+    const realBankOutflows = realBankWithdrawals + allTimeOperatingExpenses;
+    const realBankNetCash = realBankInflows - realBankOutflows;
     const adminManualNet = adminManualAdds - adminManualSubtracts;
     const totalLiabilities = totalAvailableUserWallet + totalPendingBoosterBalance + totalEscrow;
+    const suppliersPayable = boosterAvailableWallet + totalPendingBoosterBalance;
+    const suppliersReceivable = totalBoosterDebt;
+    const customersPayable = customerAvailableWallet + totalEscrow;
     const bankSolvency = realBankNetCash - totalLiabilities;
     const ledgerSolvency = realBankNetCash + totalBoosterDebt - totalLiabilities;
 
@@ -260,22 +314,57 @@ export class AdminService {
     const completedOrdersCount = completedOrdersAgg[0]?.completedCount || 0;
     const totalGmv = completedOrdersAgg[0]?.totalGmv || 0;
 
-    // Doanh thu từ Gói Hội viên VIP trong kỳ
+    // Doanh thu từ Gói Hội viên VIP & Phí kích hoạt Booster trong kỳ
     const vipMatch: any = {
       type: TransactionType.VIP_PURCHASE,
       status: TransactionStatus.SUCCESS,
     };
+    const boosterRegMatch: any = {
+      type: TransactionType.BOOSTER_REGISTRATION_FEE,
+      status: TransactionStatus.SUCCESS,
+    };
     if (hasDateFilter) {
       vipMatch.createdAt = dateFilter;
+      boosterRegMatch.createdAt = dateFilter;
     }
-    const vipRevenueAgg = await this.transactionModel.aggregate([
-      { $match: vipMatch },
-      { $group: { _id: null, total: { $sum: { $abs: '$amount' } } } },
+    const [vipRevenueAgg, boosterRegAgg, taxConfigDoc] = await Promise.all([
+      this.transactionModel.aggregate([
+        { $match: vipMatch },
+        { $group: { _id: null, total: { $sum: { $abs: '$amount' } }, count: { $sum: 1 } } },
+      ]),
+      this.transactionModel.aggregate([
+        { $match: boosterRegMatch },
+        { $group: { _id: null, total: { $sum: { $abs: '$amount' } }, count: { $sum: 1 } } },
+      ]),
+      this.settingModel.findOne({ key: 'ADMIN_TAX_CONFIG' }).lean(),
     ]);
     const totalVipRevenue = vipRevenueAgg[0]?.total || 0;
+    const vipPurchaseCount = vipRevenueAgg[0]?.count || 0;
+    const totalBoosterRegFees = boosterRegAgg[0]?.total || 0;
+    const boosterRegCount = boosterRegAgg[0]?.count || 0;
 
-    const grossAdminRevenue = totalPlatformFees + totalWithdrawalFees + totalVipRevenue;
+    const grossAdminRevenue =
+      totalPlatformFees + totalWithdrawalFees + totalVipRevenue + totalBoosterRegFees;
     const netAdminRevenue = grossAdminRevenue - totalPlatformSubsidy;
+    const operatingProfitBeforeTax = netAdminRevenue - periodOperatingExpenses;
+
+    // Cấu hình thuế (mặc định: 7% trên doanh thu hoặc 20% trên lợi nhuận)
+    const rawTaxConfig = (taxConfigDoc?.value || {}) as any;
+    const taxConfig = {
+      mode:
+        rawTaxConfig.mode === 'PROFIT_PERCENT'
+          ? ('PROFIT_PERCENT' as const)
+          : ('REVENUE_PERCENT' as const),
+      revenueTaxRate:
+        typeof rawTaxConfig.revenueTaxRate === 'number' ? rawTaxConfig.revenueTaxRate : 7,
+      profitTaxRate:
+        typeof rawTaxConfig.profitTaxRate === 'number' ? rawTaxConfig.profitTaxRate : 20,
+    };
+    const estimatedTax =
+      taxConfig.mode === 'REVENUE_PERCENT'
+        ? Math.round(Math.max(0, netAdminRevenue) * (taxConfig.revenueTaxRate / 100))
+        : Math.round(Math.max(0, operatingProfitBeforeTax) * (taxConfig.profitTaxRate / 100));
+    const netProfitAfterTax = operatingProfitBeforeTax - estimatedTax;
     const adminRevenue = netAdminRevenue;
 
     // 5. Doanh thu theo tháng (Monthly Revenue - Platform Fee ròng sau voucher sàn tài trợ)
@@ -491,23 +580,57 @@ export class AdminService {
       },
     ]);
 
-    // 10. Counts & Operational Alerts
-    const [activeOrders, pendingDisputes, pendingWithdrawals, totalUsers, totalBoosters] =
-      await Promise.all([
-        this.orderModel.countDocuments({
-          status: {
-            $in: [
-              OrderStatus.PAID,
-              OrderStatus.APPROVED,
-              OrderStatus.IN_PROGRESS,
-            ],
-          },
-        }),
-        this.orderModel.countDocuments({ status: OrderStatus.DISPUTED }),
-        this.withdrawalModel.countDocuments({ status: 'PENDING' }),
-        this.userModel.countDocuments({ role: UserRole.CUSTOMER }),
-        this.userModel.countDocuments({ role: UserRole.BOOSTER }),
-      ]);
+    // 10. Counts, Operational Alerts & Debt Detail Snapshots
+    const [
+      activeOrders,
+      pendingDisputes,
+      pendingWithdrawals,
+      totalUsers,
+      totalBoosters,
+      debtorsList,
+      topSupplierPayables,
+      topCustomerPayables,
+    ] = await Promise.all([
+      this.orderModel.countDocuments({
+        status: {
+          $in: [
+            OrderStatus.PAID,
+            OrderStatus.APPROVED,
+            OrderStatus.IN_PROGRESS,
+          ],
+        },
+      }),
+      this.orderModel.countDocuments({ status: OrderStatus.DISPUTED }),
+      this.withdrawalModel.countDocuments({ status: 'PENDING' }),
+      this.userModel.countDocuments({ role: UserRole.CUSTOMER }),
+      this.userModel.countDocuments({ role: UserRole.BOOSTER }),
+      this.userModel
+        .find({
+          $or: [{ wallet_balance: { $lt: 0 } }, { 'debt_info.is_in_debt': true }],
+        })
+        .select('username email role wallet_balance pending_balance debt_info profile.avatar')
+        .sort({ wallet_balance: 1 })
+        .limit(20)
+        .lean(),
+      this.userModel
+        .find({
+          role: UserRole.BOOSTER,
+          $or: [{ wallet_balance: { $gt: 0 } }, { pending_balance: { $gt: 0 } }],
+        })
+        .select('username email wallet_balance pending_balance profile.avatar')
+        .sort({ wallet_balance: -1, pending_balance: -1 })
+        .limit(15)
+        .lean(),
+      this.userModel
+        .find({
+          role: UserRole.CUSTOMER,
+          wallet_balance: { $gt: 0 },
+        })
+        .select('username email wallet_balance profile.avatar')
+        .sort({ wallet_balance: -1 })
+        .limit(15)
+        .lean(),
+    ]);
 
     return {
       success: true,
@@ -515,14 +638,23 @@ export class AdminService {
         // Balance Sheet Snapshot (Point-in-time)
         totalUserBalance,
         totalAvailableUserWallet,
+        boosterAvailableWallet,
+        customerAvailableWallet,
         totalPendingBoosterBalance,
         totalBoosterDebt,
         boostersInDebtCount,
         totalEscrow,
         activeEscrowOrderCount,
         totalLiabilities,
+        suppliersPayable,
+        suppliersReceivable,
+        customersPayable,
         realBankDeposits,
+        allTimeBoosterRegFees,
+        realBankInflows,
         realBankWithdrawals,
+        allTimeOperatingExpenses,
+        realBankOutflows,
         realBankNetCash,
         adminManualAdds,
         adminManualSubtracts,
@@ -532,26 +664,38 @@ export class AdminService {
         // Backwards-compatible aliases
         totalDeposits: realBankDeposits,
         totalWithdrawals: realBankWithdrawals,
-        // Period Cash Flow & P&L (theo dateRange)
+        // Period Cash Flow, OPEX & Tax P&L (theo dateRange)
         periodBankDeposits,
         periodBankWithdrawals,
         periodAdminManualAdds,
         periodAdminManualSubtracts,
+        periodOperatingExpenses,
+        expensesByCategory: periodOpexByCategory || [],
         adminRevenue,
         grossAdminRevenue,
         netAdminRevenue,
+        operatingProfitBeforeTax,
+        taxConfig,
+        estimatedTax,
+        netProfitAfterTax,
         totalPlatformFees,
         totalWithdrawalFees,
         totalVipRevenue,
+        vipPurchaseCount,
+        totalBoosterRegFees,
+        boosterRegCount,
         totalPlatformSubsidy,
         totalGmv,
         completedOrdersCount,
-        // Operational Counters
+        // Operational Counters & Debt Snapshots
         activeOrders,
         pendingDisputes,
         pendingWithdrawals,
         totalUsers,
         totalBoosters,
+        debtorsList: debtorsList || [],
+        topSupplierPayables: topSupplierPayables || [],
+        topCustomerPayables: topCustomerPayables || [],
         // Charts & Leaderboards
         monthlyRevenue: monthlyRevenue || [],
         ordersByService: ordersByService || [],
@@ -560,6 +704,270 @@ export class AdminService {
         topSpenders: topSpenders || [],
       },
     };
+  }
+
+  // ==========================================================
+  // CHI PHÍ VẬN HÀNH (OPEX) & CẤU HÌNH THUẾ & TOP 100 RANKINGS
+  // ==========================================================
+  async listOperatingExpenses(startDate?: string, endDate?: string, category?: string) {
+    const filter: any = {};
+    if (startDate || endDate) {
+      filter.expenseDate = {};
+      if (startDate) filter.expenseDate.$gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setDate(end.getDate() + 1);
+        filter.expenseDate.$lt = end;
+      }
+    }
+    if (category && category !== 'ALL') {
+      filter.category = category;
+    }
+
+    const expenses = await this.expenseModel
+      .find(filter)
+      .sort({ expenseDate: -1, createdAt: -1 })
+      .limit(200)
+      .lean();
+    const totalAmount = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    return { success: true, expenses, totalAmount };
+  }
+
+  async createOperatingExpense(
+    dto: {
+      title: string;
+      category?: ExpenseCategory;
+      amount: number;
+      cycle?: ExpenseCycle;
+      expenseDate?: string;
+      note?: string;
+    },
+    adminId?: string,
+  ) {
+    const title = (dto.title || '').trim();
+    const amount = Number(dto.amount);
+    if (!title) throw new BadRequestException('Vui lòng nhập tên khoản chi phí');
+    if (Number.isNaN(amount) || amount <= 0) {
+      throw new BadRequestException('Số tiền chi phí phải lớn hơn 0 đ');
+    }
+
+    const expense = await this.expenseModel.create({
+      title,
+      category: dto.category || 'OTHER',
+      amount: Math.round(amount),
+      cycle: dto.cycle || 'ONE_TIME',
+      expenseDate: dto.expenseDate ? new Date(dto.expenseDate) : new Date(),
+      note: (dto.note || '').trim(),
+      createdBy: adminId ? new Types.ObjectId(adminId) : undefined,
+    });
+
+    return { success: true, expense };
+  }
+
+  async deleteOperatingExpense(id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID khoản chi không hợp lệ');
+    }
+    const deleted = await this.expenseModel.findByIdAndDelete(id);
+    if (!deleted) throw new NotFoundException('Không tìm thấy khoản chi phí');
+    return { success: true, message: 'Đã xóa khoản chi phí vận hành' };
+  }
+
+  async updateTaxConfig(dto: {
+    mode?: 'REVENUE_PERCENT' | 'PROFIT_PERCENT';
+    revenueTaxRate?: number;
+    profitTaxRate?: number;
+  }) {
+    const mode = dto.mode === 'PROFIT_PERCENT' ? 'PROFIT_PERCENT' : 'REVENUE_PERCENT';
+    const revenueTaxRate = Math.min(100, Math.max(0, Number(dto.revenueTaxRate ?? 7)));
+    const profitTaxRate = Math.min(100, Math.max(0, Number(dto.profitTaxRate ?? 20)));
+
+    const value = { mode, revenueTaxRate, profitTaxRate };
+    await this.settingModel.findOneAndUpdate(
+      { key: 'ADMIN_TAX_CONFIG' },
+      {
+        key: 'ADMIN_TAX_CONFIG',
+        value,
+        description: 'Cấu hình phương pháp tính thuế dự kiến trên Admin Dashboard',
+      },
+      { upsert: true, new: true },
+    );
+    return { success: true, taxConfig: value };
+  }
+
+  async getTop100Rankings(
+    type: 'customers' | 'boosters',
+    sortBy: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
+    const dateFilter: any = {};
+    if (startDate) dateFilter.$gte = new Date(startDate);
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setDate(end.getDate() + 1);
+      dateFilter.$lt = end;
+    }
+    const hasDateFilter = Object.keys(dateFilter).length > 0;
+
+    if (type === 'customers') {
+      if (sortBy === 'deposits') {
+        const match: any = {
+          type: TransactionType.DEPOSIT,
+          status: TransactionStatus.SUCCESS,
+          'metadata.adjustedBy': { $exists: false },
+        };
+        if (hasDateFilter) match.createdAt = dateFilter;
+
+        const items = await this.transactionModel.aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: '$userId',
+              totalDeposited: { $sum: { $abs: '$amount' } },
+              depositCount: { $sum: 1 },
+            },
+          },
+          { $sort: { totalDeposited: -1 } },
+          { $limit: 100 },
+          {
+            $lookup: {
+              from: 'users',
+              localField: '_id',
+              foreignField: '_id',
+              as: 'userInfo',
+            },
+          },
+          { $unwind: '$userInfo' },
+          {
+            $project: {
+              _id: 1,
+              username: '$userInfo.username',
+              email: '$userInfo.email',
+              avatar: '$userInfo.profile.avatar',
+              totalDeposited: 1,
+              depositCount: 1,
+            },
+          },
+        ]);
+        return { success: true, type, sortBy, items };
+      }
+
+      // spent | orders
+      const match: any = { status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] } };
+      if (hasDateFilter) match.createdAt = dateFilter;
+
+      const sortStage: Record<string, 1 | -1> =
+        sortBy === 'orders'
+          ? { orderCount: -1, totalSpent: -1 }
+          : { totalSpent: -1, orderCount: -1 };
+
+      const items = await this.orderModel.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: '$customerId',
+            totalSpent: {
+              $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] },
+            },
+            orderCount: { $sum: 1 },
+          },
+        },
+        { $sort: sortStage },
+        { $limit: 100 },
+        {
+          $lookup: {
+            from: 'users',
+            localField: '_id',
+            foreignField: '_id',
+            as: 'userInfo',
+          },
+        },
+        { $unwind: '$userInfo' },
+        {
+          $project: {
+            _id: 1,
+            username: '$userInfo.username',
+            email: '$userInfo.email',
+            avatar: '$userInfo.profile.avatar',
+            totalSpent: 1,
+            orderCount: 1,
+          },
+        },
+      ]);
+      return { success: true, type, sortBy, items };
+    }
+
+    // type === 'boosters': rating | orders | earnings
+    const match: any = {
+      status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
+      boosterId: { $exists: true, $ne: null },
+    };
+    if (hasDateFilter) match.createdAt = dateFilter;
+
+    const sortStage: Record<string, 1 | -1> =
+      sortBy === 'rating'
+        ? { avgRating: -1, ratingCount: -1, orderCount: -1 }
+        : sortBy === 'orders'
+          ? { orderCount: -1, totalEarnings: -1 }
+          : { totalEarnings: -1, orderCount: -1 };
+
+    const items = await this.orderModel.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: '$boosterId',
+          totalEarnings: { $sum: { $ifNull: ['$pricing.booster_earnings', 0] } },
+          orderCount: { $sum: 1 },
+          ratingSum: {
+            $sum: {
+              $cond: [{ $gt: ['$rating.stars', 0] }, '$rating.stars', 0],
+            },
+          },
+          ratingCount: {
+            $sum: {
+              $cond: [{ $gt: ['$rating.stars', 0] }, 1, 0],
+            },
+          },
+        },
+      },
+      {
+        $addFields: {
+          avgRating: {
+            $cond: [
+              { $gt: ['$ratingCount', 0] },
+              { $round: [{ $divide: ['$ratingSum', '$ratingCount'] }, 2] },
+              0,
+            ],
+          },
+        },
+      },
+      { $sort: sortStage },
+      { $limit: 100 },
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'boosterInfo',
+        },
+      },
+      { $unwind: '$boosterInfo' },
+      {
+        $project: {
+          _id: 1,
+          username: '$boosterInfo.username',
+          email: '$boosterInfo.email',
+          avatar: '$boosterInfo.profile.avatar',
+          totalEarnings: 1,
+          orderCount: 1,
+          avgRating: 1,
+          ratingCount: 1,
+        },
+      },
+    ]);
+
+    return { success: true, type, sortBy, items };
   }
 
   private readonly FINANCIAL_RESET_PURGE_COLLECTIONS: Array<{ name: string; label: string }> = [

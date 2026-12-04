@@ -28,6 +28,7 @@ import UnmatchedDeposit from './schemas/UnmatchedDeposit';
 import DesktopDevice from './schemas/DesktopDevice';
 import DesktopAuthSession from './schemas/DesktopAuthSession';
 import SpectatorSession from './schemas/SpectatorSession';
+import OperatingExpense from './schemas/OperatingExpense';
 
 const models = [
   { name: 'User', schema: User.schema },
@@ -57,6 +58,7 @@ const models = [
   { name: 'DesktopDevice', schema: DesktopDevice.schema },
   { name: 'DesktopAuthSession', schema: DesktopAuthSession.schema },
   { name: 'SpectatorSession', schema: SpectatorSession.schema },
+  { name: 'OperatingExpense', schema: OperatingExpense.schema },
 ];
 
 @Global()

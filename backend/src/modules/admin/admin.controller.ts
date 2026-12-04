@@ -56,6 +56,53 @@ export class AdminController {
     return this.adminService.executeFinancialReset(confirmPhrase, admin?.userId, req);
   }
 
+  @Roles(UserRole.ADMIN)
+  @Get('rankings/top100')
+  @ApiOperation({ summary: 'Get Top 100 customers or boosters rankings' })
+  async getTop100Rankings(
+    @Query('type') type: 'customers' | 'boosters' = 'customers',
+    @Query('sortBy') sortBy = 'spent',
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+  ): Promise<any> {
+    return this.adminService.getTop100Rankings(type, sortBy, startDate, endDate);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Get('expenses')
+  @ApiOperation({ summary: 'List operating expenses (OPEX)' })
+  async listOperatingExpenses(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('category') category?: string,
+  ): Promise<any> {
+    return this.adminService.listOperatingExpenses(startDate, endDate, category);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('expenses')
+  @ApiOperation({ summary: 'Create an operating expense entry' })
+  async createOperatingExpense(
+    @Body() body: any,
+    @ReqUser() admin?: any,
+  ): Promise<any> {
+    return this.adminService.createOperatingExpense(body, admin?.userId);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Delete('expenses/:id')
+  @ApiOperation({ summary: 'Delete an operating expense entry' })
+  async deleteOperatingExpense(@Param('id') id: string): Promise<any> {
+    return this.adminService.deleteOperatingExpense(id);
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Patch('tax-config')
+  @ApiOperation({ summary: 'Update tax estimation config for admin dashboard' })
+  async updateTaxConfig(@Body() body: any): Promise<any> {
+    return this.adminService.updateTaxConfig(body);
+  }
+
   // 1. Quản lý Người dùng & Booster
   @Get('users')
   @ApiOperation({ summary: 'List all users with pagination' })
