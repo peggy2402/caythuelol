@@ -5,8 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useAuthStore } from '@/stores/useAuthStore';
-import { Colors } from '@/theme/tokens';
+import { Colors } from '@/design-system';
+import { useAuthStore } from '@/features/authentication';
+import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
 
 export default function RootLayout() {
   const hydrated = useAuthStore((s) => s.hydrated);
@@ -33,29 +34,26 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        {!hydrated ? (
-          <View style={styles.splashLoader}>
-            <ActivityIndicator size="large" color={Colors.cyan} />
-          </View>
-        ) : (
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: Colors.bg },
-              animation: 'slide_from_right',
-            }}
-          >
-            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-            <Stack.Screen
-              name="order/[id]"
-              options={{
+        <ErrorBoundary>
+          <StatusBar style="light" />
+          {!hydrated ? (
+            <View style={styles.splashLoader}>
+              <ActivityIndicator size="large" color={Colors.cyan} />
+            </View>
+          ) : (
+            <Stack
+              screenOptions={{
                 headerShown: false,
+                contentStyle: { backgroundColor: Colors.bg },
+                animation: 'slide_from_right',
               }}
-            />
-          </Stack>
-        )}
+            >
+              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
+            </Stack>
+          )}
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

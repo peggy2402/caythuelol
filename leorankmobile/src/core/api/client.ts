@@ -1,0 +1,150 @@
+import { env } from '../config/env';
+import { logger } from '../logger/logger';
+import {
+  createAuthInterceptor,
+  type TokenProvider,
+  type UnauthorizedHandler,
+} from './interceptors/auth.interceptor';
+import {
+  normalizeHttpError,
+  normalizeTransportError,
+} from './interceptors/error.interceptor';
+import type { ApiRequestContext, ApiRequestOptions } from './types/api.types';
+
+export interface ApiClientConfig {
+  baseUrl: string;
+  timeoutMs: number;
+  getToken: TokenProvider;
+  fetchImpl?: typeof fetch;
+}
+
+function normalizeApiPath(path: string): string {
+  if (path.startsWith('/api/')) return path;
+  if (path.startsWith('/')) return `/api${path}`;
+  return `/api/${path}`;
+}
+
+function safeJsonParse(raw: string): unknown {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export class ApiClient {
+  private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+  private readonly attachAuth: (ctx: ApiRequestContext) => Promise<ApiRequestContext>;
+  private onUnauthorized: UnauthorizedHandler | null = null;
+
+  constructor(config: ApiClientConfig) {
+    this.baseUrl = config.baseUrl.replace(/\/+$/, '');
+    this.timeoutMs = config.timeoutMs;
+    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.attachAuth = createAuthInterceptor(config.getToken);
+  }
+
+  setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+    this.onUnauthorized = handler;
+  }
+
+  async request<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+    const method = options.method ?? 'GET';
+    const auth = options.auth ?? true;
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    const url = `${this.baseUrl}${normalizeApiPath(path)}`;
+
+    let context: ApiRequestContext = {
+      url,
+      method,
+      auth,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(options.headers ?? {}),
+      },
+    };
+
+    context = await this.attachAuth(context);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const externalSignal = options.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
+    try {
+      const response = await this.fetchImpl(context.url, {
+        method: context.method,
+        headers: context.headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        signal: controller.signal,
+      });
+
+      const rawText = await response.text();
+      const payload = safeJsonParse(rawText);
+
+      if (!response.ok) {
+        const appError = normalizeHttpError(payload, response.status);
+        if (appError.isAuthError && auth && this.onUnauthorized) {
+          logger.warn('API', 'Received 401 on authenticated request; invoking unauthorized handler', {
+            path,
+          });
+          void this.onUnauthorized();
+        }
+        throw appError;
+      }
+
+      return payload as T;
+    } catch (err) {
+      throw normalizeTransportError(err);
+    } finally {
+      clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+  }
+
+  get<T = unknown>(path: string, options: Omit<ApiRequestOptions, 'method' | 'body'> = {}) {
+    return this.request<T>(path, { ...options, method: 'GET' });
+  }
+
+  post<T = unknown>(
+    path: string,
+    body?: Record<string, unknown>,
+    options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
+  ) {
+    return this.request<T>(path, { ...options, method: 'POST', body });
+  }
+
+  patch<T = unknown>(
+    path: string,
+    body?: Record<string, unknown>,
+    options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
+  ) {
+    return this.request<T>(path, { ...options, method: 'PATCH', body });
+  }
+
+  delete<T = unknown>(path: string, options: Omit<ApiRequestOptions, 'method'> = {}) {
+    return this.request<T>(path, { ...options, method: 'DELETE' });
+  }
+}
+
+export function createDefaultApiClient(getToken: TokenProvider): ApiClient {
+  return new ApiClient({
+    baseUrl: env.siteUrl,
+    timeoutMs: env.apiTimeoutMs,
+    getToken,
+  });
+}

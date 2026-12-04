@@ -1,71 +1,43 @@
-# LeoRank Mobile (React Native + Expo + TypeScript)
+# LeoRank Mobile (React Native + Expo SDK 58 + TypeScript)
 
-Ứng dụng di động đa nền tảng (**iOS & Android**) cho **Khách hàng & Booster LeoRank**, đồng bộ 100% API, xác thực và kiến trúc đa tựa game All-to-All với hệ thống `leorank.site`.
-
----
-
-## 1. Cấu trúc thư mục
-
-```text
-leorankmobile/
-├── app/                      # Expo Router (File-based Native Navigation)
-│   ├── _layout.tsx           # Root Stack + Auth Guard
-│   ├── (auth)/login.tsx      # Đăng nhập Mật khẩu & Google PKCE S256
-│   ├── (tabs)/
-│   │   ├── index.tsx         # Tổng quan (Customer & Booster)
-│   │   ├── orders.tsx        # Đơn hàng đa tựa game + Chợ nhận đơn (Booster)
-│   │   ├── notifications.tsx # Trung tâm thông báo
-│   │   └── account.tsx       # Ví LeoRank, lịch sử giao dịch & Tài khoản
-│   └── order/[id].tsx        # Chi tiết đơn hàng & Chat Realtime (Socket.IO)
-├── src/
-│   ├── components/ui/        # ConfirmModal, OrderCard (Dark Gaming UI)
-│   ├── constants/games.ts    # Cấu hình Multi-Game All-to-All (LoL, VAL, TFT, WR, AoV)
-│   ├── services/             # API client, SecureStore (Keychain/Keystore), Socket.IO
-│   ├── stores/               # Zustand stores (Auth & App Data)
-│   ├── theme/tokens.ts       # Bảng màu Dark Gaming & formatters
-│   └── types/models.ts       # Kiểu dữ liệu chuẩn TypeScript
-├── app.json                  # Cấu hình Expo, scheme leorank://, iOS/Android
-└── eas.json                  # Cấu hình build APK/AAB/IPA bằng EAS Cloud
-```
+Ứng dụng di động đa nền tảng (**iOS & Android**) cho **Khách hàng & Booster LeoRank**, xây dựng theo kiến trúc **Feature-Based Modular Architecture**, đồng bộ 100% API, xác thực (Password + Google PKCE S256), Socket.IO chat realtime và mô hình đa tựa game All-to-All (`LOL`, `VALORANT`, `TFT`, `WILDRIFT`, `AOV`).
 
 ---
 
-## 2. Hướng dẫn chạy cho team (1 người Windows + 1 người MacBook)
+## Tài liệu kiến trúc
 
-### Yêu cầu chung (Windows & macOS)
-- Node.js 20+ và `pnpm` (hoặc `npm`).
-- Cài ứng dụng **Expo Go** trên điện thoại Android hoặc iPhone (App Store / Google Play).
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Kiến trúc tổng thể, ranh giới layer, dependency rules và state management.
+- [docs/PROJECT_STRUCTURE.md](./docs/PROJECT_STRUCTURE.md) — Cây thư mục và hướng dẫn mở rộng module mới.
+- [docs/CODING_STANDARDS.md](./docs/CODING_STANDARDS.md) — Quy chuẩn TypeScript, đặt tên, import, hiệu năng React Native và xử lý lỗi.
+- [docs/API_INTEGRATION.md](./docs/API_INTEGRATION.md) — Cấu hình biến môi trường, HTTP interceptors, danh sách endpoint NestJS và Socket.IO.
+- [docs/PLATFORM_GUIDELINES.md](./docs/PLATFORM_GUIDELINES.md) — Phân tách iOS/Android (`.ios.tsx` / `.android.tsx`), Expo Prebuild (CNG) và EAS Build.
 
-### Chạy dự án
+---
+
+## Chạy nhanh (macOS & Windows)
+
 ```bash
 pnpm --dir leorankmobile install
 pnpm --dir leorankmobile start
 ```
 
-- **Bạn dùng Windows:**
-  - Nhấn `a` để mở trên **Android Emulator**, HOẶC dùng điện thoại **Android / iPhone** quét mã QR trên terminal bằng app **Expo Go** để test trực tiếp ngay mà không cần MacBook.
-  - Nếu 2 máy khác mạng Wi-Fi, chạy `pnpm --dir leorankmobile start -- --tunnel`.
-- **Bạn dùng MacBook (Apple Silicon M1+):**
-  - Nhấn `i` để chạy trên **iOS Simulator**, nhấn `a` cho **Android Emulator**, hoặc quét QR bằng iPhone thật.
-
-### Kiểm tra lỗi TypeScript trước khi commit
-```bash
-pnpm --dir leorankmobile typecheck
-```
+- **iOS Simulator (macOS / Xcode 27+ Device Hub):** nhấn `i` hoặc `Shift + i`.
+- **Android Emulator (macOS / Windows):** nhấn `a`.
+- **Thiết bị thật (Expo Go SDK 58):** đăng nhập cùng tài khoản Expo bằng `pnpm --dir leorankmobile exec expo login` rồi quét mã QR.
 
 ---
 
-## 3. Đóng gói lên Google Play & App Store (EAS Build)
-
-Cả Windows lẫn macOS đều có thể build `.aab` (Android) và `.ipa` (iOS) trên cloud qua **EAS**:
+## Kiểm tra chất lượng & Build
 
 ```bash
-npm install -g eas-cli
-eas login
-# Build file APK test nội bộ trên Android:
-eas build --platform android --profile preview
-# Build production cho cả iOS & Android:
-eas build --platform all --profile production
-```
+# TypeScript strict check
+pnpm --dir leorankmobile typecheck
 
-> **Lưu ý khi phát hành Store:** Đảm bảo cập nhật `ios.bundleIdentifier` và `android.package` trong `app.json` khớp với định danh ứng dụng đã đăng ký trên App Store Connect / Google Play Console (Android yêu cầu mỗi phân đoạn tên gói bắt đầu bằng chữ cái, ví dụ `site.leorank.mobile`).
+# Unit tests (config, API client interceptors, formatters, mappers)
+pnpm --dir leorankmobile test
+
+# Build Android Preview APK / Production AAB / iOS IPA (EAS Cloud)
+pnpm --dir leorankmobile build:android:preview
+pnpm --dir leorankmobile build:android:prod
+pnpm --dir leorankmobile build:ios:prod
+```

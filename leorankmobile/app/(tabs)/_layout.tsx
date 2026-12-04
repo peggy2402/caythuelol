@@ -8,14 +8,14 @@ import {
   Wallet,
 } from 'lucide-react-native';
 
-import { useAppDataStore } from '@/stores/useAppDataStore';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { Colors } from '@/theme/tokens';
+import { Colors } from '@/design-system';
+import { useAuthStore } from '@/features/authentication';
+import { useNotificationsStore } from '@/features/notifications';
 
 export default function TabsLayout() {
   const user = useAuthStore((s) => s.user);
-  const notifications = useAppDataStore((s) => s.notifications);
-  const refreshNotifications = useAppDataStore((s) => s.refreshNotifications);
+  const notifications = useNotificationsStore((s) => s.notifications);
+  const refreshNotifications = useNotificationsStore((s) => s.refreshNotifications);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -84,7 +84,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#0C0D12',
+    backgroundColor: Colors.tabBarBg,
     borderTopColor: Colors.border,
     borderTopWidth: 1,
     height: 64,
@@ -110,6 +110,6 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: Colors.white,
   },
 });

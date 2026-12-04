@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  formatServiceLabel,
+  getGameMeta,
+  getOrderStatusMeta,
+  normalizeGameCode,
+} from '@/shared/constants/games';
+import { formatDateVi, formatVnd } from '@/shared/utils/formatters';
+
+describe('shared/constants/games — Multi-Game All-to-All catalog', () => {
+  it('normalizes aliases accurately across all supported games', () => {
+    assert.equal(normalizeGameCode('lmht'), 'LOL');
+    assert.equal(normalizeGameCode('val'), 'VALORANT');
+    assert.equal(normalizeGameCode('dtcl'), 'TFT');
+    assert.equal(normalizeGameCode('wr'), 'WILDRIFT');
+    assert.equal(normalizeGameCode('lq'), 'AOV');
+    assert.equal(normalizeGameCode(null), 'LOL');
+  });
+
+  it('returns game-specific terminology without hardcoding LoL terms', () => {
+    const val = getGameMeta('VALORANT');
+    assert.equal(val.pointUnit, 'RR');
+    assert.equal(val.characterTerm, 'Đặc vụ');
+
+    const aov = getGameMeta('AOV');
+    assert.equal(aov.shortName, 'Liên Quân');
+    assert.equal(aov.pointUnit, 'Sao');
+  });
+
+  it('formats Vietnamese service and order status labels cleanly', () => {
+    assert.equal(formatServiceLabel('RANK_BOOST'), 'Cày Rank / Leo Hạng');
+    assert.equal(formatServiceLabel('MATCHES'), 'Cày Trận / Đấu Thường');
+    assert.equal(getOrderStatusMeta('IN_PROGRESS').tone, 'cyan');
+    assert.equal(getOrderStatusMeta('COMPLETED').label, 'Hoàn thành');
+    assert.equal(getOrderStatusMeta('DISPUTED').tone, 'rose');
+  });
+});
+
+describe('shared/utils/formatters', () => {
+  it('formats VND amounts and handles invalid numbers safely', () => {
+    assert.match(formatVnd(390000), /390[.,]000 đ/);
+    assert.equal(formatVnd(Number.NaN), '0 đ');
+  });
+
+  it('handles missing or malformed dates gracefully', () => {
+    assert.equal(formatDateVi(null), '—');
+    assert.equal(formatDateVi('invalid-date'), '—');
+    assert.match(formatDateVi('2026-12-04T01:30:00.000Z'), /\d{2}\/\d{2}\/2026/);
+  });
+});
