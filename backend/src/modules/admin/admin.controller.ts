@@ -38,6 +38,24 @@ export class AdminController {
     return this.adminService.getStats(startDate, endDate);
   }
 
+  @Roles(UserRole.ADMIN)
+  @Get('financial-reset/preview')
+  @ApiOperation({ summary: 'Dry-run preview for full financial & test data reset' })
+  async previewFinancialReset(): Promise<any> {
+    return this.adminService.previewFinancialReset();
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('financial-reset/execute')
+  @ApiOperation({ summary: 'Execute full financial reset to 0 VND (ADMIN only)' })
+  async executeFinancialReset(
+    @Body('confirmPhrase') confirmPhrase: string,
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    return this.adminService.executeFinancialReset(confirmPhrase, admin?.userId, req);
+  }
+
   // 1. Quản lý Người dùng & Booster
   @Get('users')
   @ApiOperation({ summary: 'List all users with pagination' })

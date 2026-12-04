@@ -54,20 +54,52 @@ export class AdminService {
     }
     const hasDateFilter = Object.keys(dateFilter).length > 0;
 
-    // 1. Tổng Nợ Người Dùng (Liabilities - User Wallets)
-    const users = await this.userModel.aggregate([
+    // 1. TÁCH RÕ CÁC NHÓM SỐ DƯ & CÔNG NỢ NGƯỜI DÙNG (Point-in-time Balance Sheet Snapshot)
+    const userWalletAgg = await this.userModel.aggregate([
       {
         $group: {
           _id: null,
-          totalWallet: { $sum: '$wallet_balance' },
-          totalPending: { $sum: '$pending_balance' },
+          totalAvailableUserWallet: {
+            $sum: {
+              $cond: [{ $gt: ['$wallet_balance', 0] }, '$wallet_balance', 0],
+            },
+          },
+          totalPendingBoosterBalance: {
+            $sum: {
+              $cond: [{ $gt: ['$pending_balance', 0] }, '$pending_balance', 0],
+            },
+          },
+          totalBoosterDebt: {
+            $sum: {
+              $cond: [{ $lt: ['$wallet_balance', 0] }, { $abs: '$wallet_balance' }, 0],
+            },
+          },
+          boostersInDebtCount: {
+            $sum: {
+              $cond: [
+                {
+                  $or: [
+                    { $lt: ['$wallet_balance', 0] },
+                    { $eq: ['$debt_info.is_in_debt', true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
         },
       },
     ]);
-    const totalUserBalance =
-      (users[0]?.totalWallet || 0) + (users[0]?.totalPending || 0);
 
-    // 2. Tổng Tiền Cọc (Liabilities - Escrow) - CHỈ TÍNH CÁC ĐƠN ĐANG KÝ QUỸ (Active Escrow)
+    const totalAvailableUserWallet = userWalletAgg[0]?.totalAvailableUserWallet || 0;
+    const totalPendingBoosterBalance = userWalletAgg[0]?.totalPendingBoosterBalance || 0;
+    const totalBoosterDebt = userWalletAgg[0]?.totalBoosterDebt || 0;
+    const boostersInDebtCount = userWalletAgg[0]?.boostersInDebtCount || 0;
+    // Tổng nghĩa vụ ví User (không bị số âm công nợ làm giảm ảo nghĩa vụ trả các user khác)
+    const totalUserBalance = totalAvailableUserWallet + totalPendingBoosterBalance;
+
+    // 2. TIỀN CỌC ĐANG KÝ QUỸ (Active Escrow - Các đơn đang chạy & tranh chấp)
     const activeEscrowStatuses = [
       OrderStatus.PAID,
       OrderStatus.APPROVED,
@@ -75,7 +107,7 @@ export class AdminService {
       OrderStatus.RANK_MISMATCH,
       OrderStatus.DISPUTED,
     ];
-    const escrow = await this.orderModel.aggregate([
+    const escrowAgg = await this.orderModel.aggregate([
       { $match: { status: { $in: activeEscrowStatuses } } },
       {
         $group: {
@@ -83,29 +115,123 @@ export class AdminService {
           total: {
             $sum: { $ifNull: ['$pricing.deposit_amount', '$pricing.total_amount'] },
           },
+          count: { $sum: 1 },
         },
       },
     ]);
-    const totalEscrow = escrow[0]?.total || 0;
+    const totalEscrow = escrowAgg[0]?.total || 0;
+    const activeEscrowOrderCount = escrowAgg[0]?.count || 0;
 
-    // 3. Dòng tiền thực tế (Cash Flow)
-    const transactions = await this.transactionModel.aggregate([
+    // 3. DÒNG TIỀN NGÂN HÀNG THẬT VS ADMIN CỘNG/TRỪ TAY (ALL-TIME cho Bảng cân đối thanh khoản)
+    const allTimeTxAgg = await this.transactionModel.aggregate([
       { $match: { status: TransactionStatus.SUCCESS } },
       {
+        $project: {
+          type: 1,
+          amount: 1,
+          isAdminAdjusted: {
+            $and: [
+              { $ne: [{ $ifNull: ['$metadata.adjustedBy', null] }, null] },
+              { $ne: ['$metadata.adjustedBy', ''] },
+            ],
+          },
+          withdrawFee: { $ifNull: ['$metadata.fee', 0] },
+        },
+      },
+      {
         $group: {
-          _id: '$type',
-          total: { $sum: '$amount' },
+          _id: { type: '$type', isAdminAdjusted: '$isAdminAdjusted' },
+          totalAmount: { $sum: '$amount' },
+          totalAbsAmount: { $sum: { $abs: '$amount' } },
+          totalWithdrawFee: { $sum: '$withdrawFee' },
+          count: { $sum: 1 },
         },
       },
     ]);
 
-    const depositTx = transactions.find((t) => t._id === TransactionType.DEPOSIT);
-    const totalDeposits = depositTx ? depositTx.total : 0;
+    const realBankDeposits =
+      allTimeTxAgg.find(
+        (t) => t._id.type === TransactionType.DEPOSIT && !t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
+    const adminManualAdds =
+      allTimeTxAgg.find(
+        (t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
+    const adminManualSubtracts =
+      allTimeTxAgg.find(
+        (t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
 
-    const withdrawTx = transactions.find((t) => t._id === TransactionType.WITHDRAWAL);
-    const totalWithdrawals = withdrawTx ? Math.abs(withdrawTx.total) : 0;
+    const withdrawAllTime = allTimeTxAgg.filter(
+      (t) => t._id.type === TransactionType.WITHDRAWAL,
+    );
+    const totalWithdrawalsGross = withdrawAllTime.reduce(
+      (sum, t) => sum + (t.totalAbsAmount || 0),
+      0,
+    );
+    const totalWithdrawalFeesAllTime = withdrawAllTime.reduce(
+      (sum, t) => sum + (t.totalWithdrawFee || 0),
+      0,
+    );
+    // Tiền thật chuyển ra khỏi tài khoản ngân hàng Admin = Tổng rút trừ ví - Phí rút giữ lại
+    const realBankWithdrawals = Math.max(0, totalWithdrawalsGross - totalWithdrawalFeesAllTime);
 
-    // 4. Doanh thu Admin (Revenue)
+    const realBankNetCash = realBankDeposits - realBankWithdrawals;
+    const adminManualNet = adminManualAdds - adminManualSubtracts;
+    const totalLiabilities = totalAvailableUserWallet + totalPendingBoosterBalance + totalEscrow;
+    const bankSolvency = realBankNetCash - totalLiabilities;
+    const ledgerSolvency = realBankNetCash + totalBoosterDebt - totalLiabilities;
+
+    // 3b. DÒNG TIỀN TRONG KỲ LỌC (Period Cash Flow theo dateRange)
+    const periodTxMatch: any = { status: TransactionStatus.SUCCESS };
+    if (hasDateFilter) {
+      periodTxMatch.createdAt = dateFilter;
+    }
+    const periodTxAgg = await this.transactionModel.aggregate([
+      { $match: periodTxMatch },
+      {
+        $project: {
+          type: 1,
+          amount: 1,
+          isAdminAdjusted: {
+            $and: [
+              { $ne: [{ $ifNull: ['$metadata.adjustedBy', null] }, null] },
+              { $ne: ['$metadata.adjustedBy', ''] },
+            ],
+          },
+          withdrawFee: { $ifNull: ['$metadata.fee', 0] },
+        },
+      },
+      {
+        $group: {
+          _id: { type: '$type', isAdminAdjusted: '$isAdminAdjusted' },
+          totalAbsAmount: { $sum: { $abs: '$amount' } },
+          totalWithdrawFee: { $sum: '$withdrawFee' },
+        },
+      },
+    ]);
+
+    const periodBankDeposits =
+      periodTxAgg.find(
+        (t) => t._id.type === TransactionType.DEPOSIT && !t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
+    const periodAdminManualAdds =
+      periodTxAgg.find(
+        (t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
+    const periodAdminManualSubtracts =
+      periodTxAgg.find(
+        (t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted,
+      )?.totalAbsAmount || 0;
+    const periodWithdrawalsGross = periodTxAgg
+      .filter((t) => t._id.type === TransactionType.WITHDRAWAL)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const totalWithdrawalFees = periodTxAgg
+      .filter((t) => t._id.type === TransactionType.WITHDRAWAL)
+      .reduce((sum, t) => sum + (t.totalWithdrawFee || 0), 0);
+    const periodBankWithdrawals = Math.max(0, periodWithdrawalsGross - totalWithdrawalFees);
+
+    // 4. DOANH THU & LỢI NHUẬN RÒNG ADMIN TRONG KỲ (Period P&L)
     const completedOrdersMatch: any = {
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
@@ -113,26 +239,28 @@ export class AdminService {
       completedOrdersMatch.createdAt = dateFilter;
     }
 
-    const completedOrders = await this.orderModel.aggregate([
+    const completedOrdersAgg = await this.orderModel.aggregate([
       { $match: completedOrdersMatch },
-      { $group: { _id: null, totalFee: { $sum: '$pricing.platform_fee' } } },
+      {
+        $group: {
+          _id: null,
+          totalFee: {
+            $sum: { $ifNull: ['$pricing.platform_fee', { $ifNull: ['$pricing.service_fee', 0] }] },
+          },
+          totalSubsidy: { $sum: { $ifNull: ['$pricing.platform_subsidy', 0] } },
+          completedCount: { $sum: 1 },
+          totalGmv: {
+            $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] },
+          },
+        },
+      },
     ]);
-    const totalPlatformFees = completedOrders[0]?.totalFee || 0;
+    const totalPlatformFees = completedOrdersAgg[0]?.totalFee || 0;
+    const totalPlatformSubsidy = completedOrdersAgg[0]?.totalSubsidy || 0;
+    const completedOrdersCount = completedOrdersAgg[0]?.completedCount || 0;
+    const totalGmv = completedOrdersAgg[0]?.totalGmv || 0;
 
-    const withdrawalFeesMatch: any = {
-      type: TransactionType.WITHDRAWAL,
-      status: TransactionStatus.SUCCESS,
-    };
-    if (hasDateFilter) {
-      withdrawalFeesMatch.createdAt = dateFilter;
-    }
-    const withdrawalFees = await this.transactionModel.aggregate([
-      { $match: withdrawalFeesMatch },
-      { $group: { _id: null, total: { $sum: '$metadata.fee' } } },
-    ]);
-    const totalWithdrawalFees = withdrawalFees[0]?.total || 0;
-
-    // Doanh thu từ Gói Hội viên VIP
+    // Doanh thu từ Gói Hội viên VIP trong kỳ
     const vipMatch: any = {
       type: TransactionType.VIP_PURCHASE,
       status: TransactionStatus.SUCCESS,
@@ -142,13 +270,15 @@ export class AdminService {
     }
     const vipRevenueAgg = await this.transactionModel.aggregate([
       { $match: vipMatch },
-      { $group: { _id: null, total: { $sum: '$amount' } } },
+      { $group: { _id: null, total: { $sum: { $abs: '$amount' } } } },
     ]);
-    const totalVipRevenue = Math.abs(vipRevenueAgg[0]?.total || 0);
+    const totalVipRevenue = vipRevenueAgg[0]?.total || 0;
 
-    const adminRevenue = totalPlatformFees + totalWithdrawalFees + totalVipRevenue;
+    const grossAdminRevenue = totalPlatformFees + totalWithdrawalFees + totalVipRevenue;
+    const netAdminRevenue = grossAdminRevenue - totalPlatformSubsidy;
+    const adminRevenue = netAdminRevenue;
 
-    // 5. Doanh thu theo tháng (Monthly Revenue - Platform Fee + VIP)
+    // 5. Doanh thu theo tháng (Monthly Revenue - Platform Fee ròng sau voucher sàn tài trợ)
     const monthlyRevenueMatch: any = {
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
@@ -161,13 +291,23 @@ export class AdminService {
       {
         $group: {
           _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } },
-          total: { $sum: '$pricing.platform_fee' },
+          total: {
+            $sum: {
+              $subtract: [
+                { $ifNull: ['$pricing.platform_fee', { $ifNull: ['$pricing.service_fee', 0] }] },
+                { $ifNull: ['$pricing.platform_subsidy', 0] },
+              ],
+            },
+          },
+          gmv: {
+            $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] },
+          },
         },
       },
       { $sort: { '_id.year': 1, '_id.month': 1 } },
     ]);
 
-    // 6. Thống kê theo loại dịch vụ & Tựa game
+    // 6. Thống kê theo loại dịch vụ & Tựa game (Chuẩn Multi-Game All-to-All)
     const ordersByServiceMatch: any = {};
     if (hasDateFilter) {
       ordersByServiceMatch.createdAt = dateFilter;
@@ -185,7 +325,9 @@ export class AdminService {
             service: '$serviceType',
           },
           count: { $sum: 1 },
-          totalAmount: { $sum: '$pricing.total_amount' },
+          totalAmount: {
+            $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] },
+          },
         },
       },
       { $sort: { count: -1 } },
@@ -195,24 +337,32 @@ export class AdminService {
       const rawGame = (item._id?.game || 'LOL').toUpperCase();
       const rawService = (item._id?.service || 'RANK_BOOST').toUpperCase();
 
-      let gameLabel = 'LMHT';
-      if (rawGame.includes('LIENQUAN') || rawGame.includes('AOV') || rawService.includes('LIENQUAN')) {
+      let gameLabel = rawGame;
+      if (rawGame === 'LOL' || rawGame === 'LMHT' || rawGame.includes('LEAGUE')) {
+        gameLabel = 'LMHT';
+      } else if (rawGame.includes('LIENQUAN') || rawGame.includes('AOV') || rawGame === 'LQM' || rawService.includes('LIENQUAN')) {
         gameLabel = 'Liên Quân';
-      } else if (rawGame.includes('TOCCHIEN') || rawGame.includes('WR') || rawService.includes('TOCCHIEN')) {
+      } else if (rawGame.includes('TOCCHIEN') || rawGame.includes('WILDRIFT') || rawGame === 'WR' || rawService.includes('TOCCHIEN')) {
         gameLabel = 'Tốc Chiến';
       } else if (rawGame.includes('VALORANT') || rawGame.includes('VAL')) {
         gameLabel = 'Valorant';
+      } else if (rawGame === 'TFT' || rawGame.includes('TEAMFIGHT') || rawGame.includes('DTCL')) {
+        gameLabel = 'TFT / ĐTCL';
       }
 
       let serviceLabel = 'Cày Rank';
       if (rawService.includes('STAR') || rawService.includes('SAO')) {
         serviceLabel = 'Cày Sao';
       } else if (rawService.includes('NET') || rawService.includes('WIN')) {
-        serviceLabel = 'Thắng Trận (Net Wins)';
+        serviceLabel = 'Cày Điểm / Net Wins';
       } else if (rawService.includes('PLACE') || rawService.includes('PHAN_HANG')) {
         serviceLabel = 'Đấu Phân Hạng';
       } else if (rawService.includes('MASTERY') || rawService.includes('THONG_THAO')) {
         serviceLabel = 'Cày Thông Thạo';
+      } else if (rawService.includes('MATCH')) {
+        serviceLabel = 'Cày Số Trận';
+      } else if (rawService.includes('COACH')) {
+        serviceLabel = 'Coaching 1-1';
       }
 
       return {
@@ -240,10 +390,11 @@ export class AdminService {
       {
         $group: {
           _id: '$boosterId',
-          totalEarnings: { $sum: '$pricing.booster_earnings' },
+          totalEarnings: { $sum: { $ifNull: ['$pricing.booster_earnings', 0] } },
           orderCount: { $sum: 1 },
         },
       },
+      { $match: { totalEarnings: { $gt: 0 } } },
       { $sort: { totalEarnings: -1 } },
       { $limit: 5 },
       {
@@ -266,17 +417,18 @@ export class AdminService {
       },
     ]);
 
-    // 8. Top Users by Deposit
+    // 8. Top Users by Real Bank Deposit (không tính tiền Admin cộng tay)
     const topDepositorsMatch: any = {
       type: TransactionType.DEPOSIT,
       status: TransactionStatus.SUCCESS,
+      'metadata.adjustedBy': { $exists: false },
     };
     if (hasDateFilter) {
       topDepositorsMatch.createdAt = dateFilter;
     }
     const topDepositors = await this.transactionModel.aggregate([
       { $match: topDepositorsMatch },
-      { $group: { _id: '$userId', totalDeposited: { $sum: '$amount' } } },
+      { $group: { _id: '$userId', totalDeposited: { $sum: { $abs: '$amount' } } } },
       { $sort: { totalDeposited: -1 } },
       { $limit: 5 },
       {
@@ -298,7 +450,7 @@ export class AdminService {
       },
     ]);
 
-    // 9. Top Users by Spending
+    // 9. Top Users by Actual Spending (dùng final_amount thực chi, loại đơn tụt điểm hoàn 100%)
     const topSpendersMatch: any = {
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
@@ -310,10 +462,13 @@ export class AdminService {
       {
         $group: {
           _id: '$customerId',
-          totalSpent: { $sum: '$pricing.total_amount' },
+          totalSpent: {
+            $sum: { $ifNull: ['$pricing.final_amount', '$pricing.total_amount'] },
+          },
           orderCount: { $sum: 1 },
         },
       },
+      { $match: { totalSpent: { $gt: 0 } } },
       { $sort: { totalSpent: -1 } },
       { $limit: 5 },
       {
@@ -336,39 +491,277 @@ export class AdminService {
       },
     ]);
 
-    // 10. Counts
-    const activeOrders = await this.orderModel.countDocuments({
-      status: {
-        $in: [
-          OrderStatus.PAID,
-          OrderStatus.APPROVED,
-          OrderStatus.IN_PROGRESS,
-        ],
-      },
-    });
-    const totalUsers = await this.userModel.countDocuments({ role: UserRole.CUSTOMER });
-    const totalBoosters = await this.userModel.countDocuments({ role: UserRole.BOOSTER });
+    // 10. Counts & Operational Alerts
+    const [activeOrders, pendingDisputes, pendingWithdrawals, totalUsers, totalBoosters] =
+      await Promise.all([
+        this.orderModel.countDocuments({
+          status: {
+            $in: [
+              OrderStatus.PAID,
+              OrderStatus.APPROVED,
+              OrderStatus.IN_PROGRESS,
+            ],
+          },
+        }),
+        this.orderModel.countDocuments({ status: OrderStatus.DISPUTED }),
+        this.withdrawalModel.countDocuments({ status: 'PENDING' }),
+        this.userModel.countDocuments({ role: UserRole.CUSTOMER }),
+        this.userModel.countDocuments({ role: UserRole.BOOSTER }),
+      ]);
 
     return {
       success: true,
       stats: {
+        // Balance Sheet Snapshot (Point-in-time)
         totalUserBalance,
+        totalAvailableUserWallet,
+        totalPendingBoosterBalance,
+        totalBoosterDebt,
+        boostersInDebtCount,
         totalEscrow,
-        totalDeposits,
-        totalWithdrawals,
+        activeEscrowOrderCount,
+        totalLiabilities,
+        realBankDeposits,
+        realBankWithdrawals,
+        realBankNetCash,
+        adminManualAdds,
+        adminManualSubtracts,
+        adminManualNet,
+        bankSolvency,
+        ledgerSolvency,
+        // Backwards-compatible aliases
+        totalDeposits: realBankDeposits,
+        totalWithdrawals: realBankWithdrawals,
+        // Period Cash Flow & P&L (theo dateRange)
+        periodBankDeposits,
+        periodBankWithdrawals,
+        periodAdminManualAdds,
+        periodAdminManualSubtracts,
         adminRevenue,
+        grossAdminRevenue,
+        netAdminRevenue,
         totalPlatformFees,
         totalWithdrawalFees,
         totalVipRevenue,
+        totalPlatformSubsidy,
+        totalGmv,
+        completedOrdersCount,
+        // Operational Counters
         activeOrders,
+        pendingDisputes,
+        pendingWithdrawals,
         totalUsers,
         totalBoosters,
+        // Charts & Leaderboards
         monthlyRevenue: monthlyRevenue || [],
         ordersByService: ordersByService || [],
         topBoosters: topBoosters || [],
         topDepositors: topDepositors || [],
         topSpenders: topSpenders || [],
       },
+    };
+  }
+
+  private readonly FINANCIAL_RESET_PURGE_COLLECTIONS: Array<{ name: string; label: string }> = [
+    { name: 'orders', label: 'Đơn hàng cày thuê' },
+    { name: 'transactions', label: 'Lịch sử giao dịch ví & cọc' },
+    { name: 'withdrawals', label: 'Yêu cầu rút tiền' },
+    { name: 'pointtransactions', label: 'Giao dịch điểm tích lũy' },
+    { name: 'unmatcheddeposits', label: 'Tiền nạp chờ khớp thủ công' },
+    { name: 'webhooklogs', label: 'Nhật ký Webhook SePay' },
+    { name: 'notifications', label: 'Thông báo hệ thống' },
+    { name: 'messages', label: 'Tin nhắn chat trong đơn' },
+    { name: 'rankhistories', label: 'Lịch sử biến động Rank' },
+    { name: 'boosterrankinghistories', label: 'Lịch sử BXH Booster' },
+  ];
+
+  private readonly FINANCIAL_RESET_PROTECTED_COLLECTIONS: Array<{ name: string; label: string }> = [
+    { name: 'users', label: 'Tài khoản Admin, Booster & Khách hàng' },
+    { name: 'boosterprofiles', label: 'Hồ sơ Booster, Game & Bảng giá cá nhân' },
+    { name: 'games', label: 'Danh mục Tựa Game' },
+    { name: 'gameservicetemplates', label: 'Bảng giá & Mẫu dịch vụ chuẩn' },
+    { name: 'systemsettings', label: 'Cấu hình hệ thống, phí sàn & ngân hàng' },
+    { name: 'vouchers', label: 'Mã giảm giá / Khuyến mãi' },
+    { name: 'blogs', label: 'Bài viết tin tức & hướng dẫn' },
+    { name: 'rankingconfigs', label: 'Cấu hình VIP & Thưởng' },
+  ];
+
+  async previewFinancialReset(): Promise<any> {
+    const db = this.connection.db;
+    if (!db) {
+      throw new BadRequestException('Không thể kết nối cơ sở dữ liệu để xem trước');
+    }
+
+    const purgeCollections = await Promise.all(
+      this.FINANCIAL_RESET_PURGE_COLLECTIONS.map(async (item) => {
+        try {
+          const count = await db.collection(item.name).countDocuments();
+          return { ...item, count };
+        } catch {
+          return { ...item, count: 0 };
+        }
+      }),
+    );
+
+    const protectedCollections = await Promise.all(
+      this.FINANCIAL_RESET_PROTECTED_COLLECTIONS.map(async (item) => {
+        try {
+          const count = await db.collection(item.name).countDocuments();
+          return { ...item, count };
+        } catch {
+          return { ...item, count: 0 };
+        }
+      }),
+    );
+
+    const walletSummaryAgg = await this.userModel.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalUsers: { $sum: 1 },
+          usersWithNonZeroBalance: {
+            $sum: {
+              $cond: [
+                {
+                  $or: [
+                    { $ne: ['$wallet_balance', 0] },
+                    { $ne: ['$pending_balance', 0] },
+                    { $eq: ['$debt_info.is_in_debt', true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          totalAvailableWallet: {
+            $sum: { $cond: [{ $gt: ['$wallet_balance', 0] }, '$wallet_balance', 0] },
+          },
+          totalPendingBalance: {
+            $sum: { $cond: [{ $gt: ['$pending_balance', 0] }, '$pending_balance', 0] },
+          },
+          totalBoosterDebt: {
+            $sum: { $cond: [{ $lt: ['$wallet_balance', 0] }, { $abs: '$wallet_balance' }, 0] },
+          },
+        },
+      },
+    ]);
+
+    const totalPurgeDocs = purgeCollections.reduce((sum, c) => sum + c.count, 0);
+
+    return {
+      success: true,
+      preview: {
+        confirmPhrase: 'RESET LEORANK',
+        totalPurgeDocs,
+        purgeCollections,
+        protectedCollections,
+        wallets: {
+          totalUsers: walletSummaryAgg[0]?.totalUsers || 0,
+          usersWithNonZeroBalance: walletSummaryAgg[0]?.usersWithNonZeroBalance || 0,
+          totalAvailableWallet: walletSummaryAgg[0]?.totalAvailableWallet || 0,
+          totalPendingBalance: walletSummaryAgg[0]?.totalPendingBalance || 0,
+          totalBoosterDebt: walletSummaryAgg[0]?.totalBoosterDebt || 0,
+        },
+      },
+    };
+  }
+
+  async executeFinancialReset(
+    confirmPhrase: string,
+    adminId?: string,
+    req?: any,
+  ): Promise<any> {
+    if ((confirmPhrase || '').trim().toUpperCase() !== 'RESET LEORANK') {
+      throw new BadRequestException(
+        'Cụm từ xác nhận không chính xác. Vui lòng nhập đúng: RESET LEORANK',
+      );
+    }
+
+    const db = this.connection.db;
+    if (!db) {
+      throw new BadRequestException('Không thể kết nối cơ sở dữ liệu');
+    }
+
+    // Chụp snapshot số liệu trước khi xóa để lưu AuditLog
+    const beforePreview = await this.previewFinancialReset();
+
+    const deletedCounts: Record<string, number> = {};
+    let totalDeleted = 0;
+
+    for (const item of this.FINANCIAL_RESET_PURGE_COLLECTIONS) {
+      try {
+        const res = await db.collection(item.name).deleteMany({});
+        const deleted = res.deletedCount || 0;
+        deletedCounts[item.name] = deleted;
+        totalDeleted += deleted;
+      } catch (err: any) {
+        this.logger.warn(`Failed to purge collection ${item.name}: ${err.message}`);
+        deletedCounts[item.name] = 0;
+      }
+    }
+
+    // Đặt lại toàn bộ số dư ví, công nợ và thống kê đơn test của User về 0 (giữ nguyên tài khoản, mật khẩu, role, cấu hình Booster)
+    const userResetRes = await db.collection('users').updateMany(
+      {},
+      {
+        $set: {
+          wallet_balance: 0,
+          pending_balance: 0,
+          held_balance: 0,
+          deposit_spent: 0,
+          loyalty_points: 0,
+          orders_completed: 0,
+          orders_cancelled: 0,
+          'debt_info.is_in_debt': false,
+          'debt_info.reminder_count': 0,
+          'booster_info.completed_orders': 0,
+        },
+        $unset: {
+          'debt_info.ban_deadline': '',
+          'debt_info.last_reminded_at': '',
+        },
+      },
+    );
+
+    // Đặt lại bộ đếm đơn hoàn thành trên BoosterProfile về 0 (giữ nguyên bảng giá, game, dịch vụ)
+    try {
+      await db.collection('boosterprofiles').updateMany(
+        {},
+        { $set: { completedOrders: 0 } },
+      );
+    } catch {
+      // Non-blocking
+    }
+
+    const resetAt = new Date();
+    if (adminId) {
+      await this.createAuditLog({
+        actorId: adminId,
+        action: 'FINANCIAL_RESET',
+        description: `Admin đã reset toàn bộ số liệu tài chính & đơn hàng test về 0 đ (đã xóa ${totalDeleted} bản ghi, đặt lại ví của ${userResetRes.modifiedCount} tài khoản).`,
+        metadata: {
+          totalDeleted,
+          deletedCounts,
+          usersModified: userResetRes.modifiedCount,
+          beforeWallets: beforePreview.preview.wallets,
+          resetAt,
+        },
+        ipAddress: req ? getClientIp(req) : '127.0.0.1',
+      });
+    }
+
+    this.logger.warn(
+      `🧹 [FINANCIAL_RESET] Admin ${adminId || 'unknown'} purged ${totalDeleted} docs and reset ${userResetRes.modifiedCount} user wallets to 0 VND.`,
+    );
+
+    return {
+      success: true,
+      message: `Đã reset sạch toàn bộ số liệu tài chính về 0 đ (${totalDeleted} bản ghi giao dịch/đơn test đã xóa).`,
+      totalDeleted,
+      deletedCounts,
+      usersReset: userResetRes.modifiedCount,
+      resetAt,
     };
   }
 
