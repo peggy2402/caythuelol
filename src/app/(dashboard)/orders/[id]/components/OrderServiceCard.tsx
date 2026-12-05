@@ -391,12 +391,13 @@ export default function OrderServiceCard({
           {/* Lịch Cày Cam Kết (Scheduled Boosting - SLA) */}
           {hasSchedule && (
             <div className="pt-2.5 border-t border-zinc-800">
-              <div className="bg-blue-500/10 rounded-xl p-3.5 border border-blue-500/30 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-blue-400 text-xs flex items-center gap-1.5 font-bold">
-                    <Clock size={14} /> Lịch Cày Đặt Trước (SLA Cam Kết)
+              <div className="bg-blue-500/10 rounded-xl p-3 sm:p-3.5 border border-blue-500/30 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-blue-400 text-xs flex items-center gap-1.5 font-bold min-w-0">
+                    <Clock size={14} className="shrink-0" />
+                    <span className="truncate">Lịch Cày Đặt Trước (SLA)</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-500/30">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
                     {scheduleDetails?.timezone || 'GMT+7'}
                   </span>
                 </div>
@@ -427,10 +428,10 @@ export default function OrderServiceCard({
                   </div>
                 )}
 
-                <div className="text-[10px] text-zinc-400 pt-1 flex items-center gap-1 border-t border-blue-500/20">
-                  <span className="text-emerald-400 font-bold">✓ Cam kết:</span>
-                  <span>Booster đăng nhập đúng giờ • Khách không vào game trong khung giờ này.</span>
-                </div>
+                <p className="text-[11px] text-zinc-400 pt-1.5 border-t border-blue-500/20 leading-relaxed">
+                  <span className="text-emerald-400 font-bold">Cam kết: </span>
+                  Booster đăng nhập đúng giờ • Khách không vào game trong khung giờ này.
+                </p>
               </div>
             </div>
           )}

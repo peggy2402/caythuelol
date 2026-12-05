@@ -45,22 +45,23 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   const serviceName = formatServiceName(order.serviceType || order.snapshot?.serviceSlug);
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl animate-in fade-in duration-300 space-y-4">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-yellow-500" />
-          <h3 className="text-sm font-bold text-zinc-300 uppercase">
+    <div className="bg-zinc-900 border border-zinc-800 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+          <Trophy className="w-4 h-4 text-yellow-500 shrink-0" />
+          <h3 className="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide leading-snug">
             Hồ sơ Game &amp; Lộ trình Cày Rank
           </h3>
           <span
-            className="px-2 py-0.5 rounded text-[11px] font-bold uppercase border"
+            className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold uppercase border whitespace-nowrap shrink-0"
             style={{
               backgroundColor: `${gameMeta.accentColor}15`,
               color: gameMeta.accentColor,
               borderColor: `${gameMeta.accentColor}30`,
             }}
           >
-            {gameMeta.name}
+            <span className="sm:hidden">{gameMeta.shortName || gameCode}</span>
+            <span className="hidden sm:inline">{gameMeta.name}</span>
           </span>
         </div>
 
@@ -68,7 +69,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           <button
             onClick={handleCheckAndSaveRank}
             disabled={isCheckingRank}
-            className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-400 hover:text-white transition-colors disabled:opacity-50"
+            className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-400 hover:text-white transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
             title="Làm mới Rank từ Riot"
           >
             {isCheckingRank ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}

@@ -1935,7 +1935,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         {/* Left Column: Order Info */}
         <div className="space-y-6">
           {/* Status Card */}
-          <div className="bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+          <div className="bg-zinc-900/80 backdrop-blur-md border border-zinc-800 rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
             {/* Background Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
@@ -2065,7 +2065,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               </button>
             </div>
 
-            <div className="p-4 sm:p-6">
+            <div className="p-3 sm:p-6">
               {activeTab === 'INFO' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                   {/* Cột trái: Hồ sơ Game & Lộ trình cày, Tài khoản Game, Dịch vụ & Tùy chọn */}

@@ -141,21 +141,22 @@ export default function OrderPaymentCard({
             </div>
 
             {/* 5. Còn phải thanh toán / Quyết toán */}
-            <div className="flex justify-between items-center pt-1 border-t border-zinc-800/40">
-              <span className="text-zinc-400">
+            <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-zinc-800/40">
+              <span className="text-zinc-400 min-w-0">
                 {isFullyPaid
-                  ? 'Trạng thái quyết toán:'
+                  ? 'Quyết toán:'
                   : isBooster
-                  ? 'Khách còn phải trả khi hoàn thành:'
+                  ? 'Khách còn phải trả:'
                   : 'Còn phải thanh toán:'}
               </span>
               {isFullyPaid ? (
-                <span className="font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 size={13} /> Đã thanh toán 100%
+                <span className="font-bold text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                  <CheckCircle2 size={13} className="shrink-0" />
+                  <span>Đã thanh toán 100%</span>
                 </span>
               ) : (
-                <span className="font-mono font-bold text-rose-400">
-                  {remainingAmount.toLocaleString()} đ
+                <span className="font-mono font-bold text-rose-400 whitespace-nowrap shrink-0">
+                  {remainingAmount.toLocaleString('vi-VN')} đ
                 </span>
               )}
             </div>
@@ -227,11 +228,11 @@ export default function OrderPaymentCard({
                 return (
                   <div
                     key={tx._id}
-                    className="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-zinc-900/60 transition-colors"
+                    className="px-3 py-2.5 sm:px-3.5 sm:py-3 flex items-center justify-between gap-2.5 hover:bg-zinc-900/60 transition-colors"
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                           isPositive
                             ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                             : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
@@ -245,12 +246,12 @@ export default function OrderPaymentCard({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div
-                          className="text-[13px] font-semibold text-zinc-100 leading-snug truncate"
+                          className="text-xs sm:text-[13px] font-semibold text-zinc-100 leading-snug truncate"
                           title={txTitle}
                         >
                           {txTitle}
                         </div>
-                        <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                        <div className="text-[10px] sm:text-[11px] text-zinc-500 font-mono mt-0.5 whitespace-nowrap">
                           {dateLabel}
                         </div>
                       </div>
@@ -258,7 +259,7 @@ export default function OrderPaymentCard({
 
                     <div className="shrink-0 text-right pl-1">
                       <div
-                        className={`font-mono font-bold text-sm whitespace-nowrap tabular-nums ${
+                        className={`font-mono font-bold text-xs sm:text-sm whitespace-nowrap tabular-nums ${
                           isPositive ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
