@@ -181,67 +181,96 @@ export default function OrderPaymentCard({
 
       {/* Transaction History */}
       <div>
-        <h3 className="text-sm font-bold text-zinc-400 uppercase mb-3 flex items-center gap-2">
-          <History className="w-4 h-4" /> Lịch sử giao dịch
-        </h3>
-        <div className="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between mb-2.5">
+          <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+            <History className="w-4 h-4 text-zinc-400" />
+            <span>Lịch sử giao dịch</span>
+          </h3>
+          {transactions.length > 0 && (
+            <span className="text-[11px] font-mono font-semibold text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-full">
+              {transactions.length} GD
+            </span>
+          )}
+        </div>
+        <div className="bg-zinc-950/90 border border-zinc-800/90 rounded-2xl overflow-hidden shadow-inner">
           {transactions.length > 0 ? (
-            <div className="divide-y divide-zinc-800">
+            <div className="divide-y divide-zinc-800/80">
               {transactions.map((tx: any) => {
                 const isPositive = tx.amount > 0;
-                const amountDisplay = isPositive
-                  ? `+${tx.amount.toLocaleString()} đ`
-                  : `${tx.amount.toLocaleString()} đ`;
+                const formattedAmount = `${isPositive ? '+' : '-'}${Math.abs(Number(tx.amount || 0)).toLocaleString('vi-VN')} đ`;
+                const txDate = new Date(tx.createdAt);
+                const dateLabel = `${txDate.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })} • ${txDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+
+                const txTitle =
+                  tx.type === 'PAYMENT_HOLD'
+                    ? order.pricing?.deposit_percent && order.pricing.deposit_percent < 100
+                      ? `Đặt cọc đơn (${order.pricing.deposit_percent}%)`
+                      : 'Thanh toán đơn (Escrow)'
+                    : tx.type === 'PAYMENT_RELEASE'
+                      ? 'Giải ngân / Thanh toán'
+                      : tx.type === 'REFUND'
+                        ? tx.metadata?.isNegativeProgressCompensation
+                          ? 'Bồi thường tụt điểm'
+                          : 'Hoàn tiền về ví'
+                        : tx.type === 'DISPUTE_PENALTY'
+                          ? 'Trích bồi thường tụt điểm'
+                          : tx.type === 'TIP_SENT'
+                            ? 'Gửi tiền Tip cho Booster'
+                            : tx.type === 'TIP_RECEIVED'
+                              ? 'Nhận tiền Tip từ khách'
+                              : tx.description && !tx.description.startsWith('BankAPINotify')
+                                ? tx.description
+                                : tx.type === 'DEPOSIT'
+                                  ? 'Nạp tiền vào tài khoản'
+                                  : tx.type;
 
                 return (
                   <div
                     key={tx._id}
-                    className="p-4 flex items-center justify-between hover:bg-zinc-900/50 transition-colors"
+                    className="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-zinc-900/60 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${isPositive ? 'bg-green-500/10' : 'bg-red-500/10'}`}>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                          isPositive
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                        }`}
+                      >
                         {isPositive ? (
-                          <ArrowDownLeft className="w-4 h-4 text-green-500" />
+                          <ArrowDownLeft className="w-4 h-4" />
                         ) : (
-                          <ArrowUpRight className="w-4 h-4 text-red-500" />
+                          <ArrowUpRight className="w-4 h-4" />
                         )}
                       </div>
-                      <div>
-                        <div className="text-sm font-bold text-white">
-                          {tx.type === 'PAYMENT_HOLD'
-                            ? order.pricing?.deposit_percent && order.pricing.deposit_percent < 100
-                              ? `Thanh toán cọc (${order.pricing.deposit_percent}%)`
-                              : 'Thanh toán đơn hàng (100% Escrow)'
-                            : tx.type === 'PAYMENT_RELEASE'
-                            ? 'Thanh toán bổ sung'
-                            : tx.type === 'REFUND'
-                            ? 'Hoàn tiền vào ví'
-                            : tx.type === 'TIP_SENT'
-                            ? 'Gửi tiền Tip cho Booster'
-                            : tx.type === 'TIP_RECEIVED'
-                            ? 'Nhận tiền Tip từ khách hàng'
-                            : tx.description && !tx.description.startsWith('BankAPINotify')
-                            ? tx.description
-                            : tx.type === 'DEPOSIT'
-                            ? 'Nạp tiền vào tài khoản'
-                            : tx.type}
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className="text-[13px] font-semibold text-zinc-100 leading-snug truncate"
+                          title={txTitle}
+                        >
+                          {txTitle}
                         </div>
-                        <div className="text-xs text-zinc-500">
-                          {new Date(tx.createdAt).toLocaleString('vi-VN')}
+                        <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                          {dateLabel}
                         </div>
                       </div>
                     </div>
-                    <div
-                      className={`font-mono font-bold ${isPositive ? 'text-green-400' : 'text-red-400'}`}
-                    >
-                      {amountDisplay}
+
+                    <div className="shrink-0 text-right pl-1">
+                      <div
+                        className={`font-mono font-bold text-sm whitespace-nowrap tabular-nums ${
+                          isPositive ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {formattedAmount}
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="p-6 text-center text-zinc-500 text-sm">
+            <div className="p-6 text-center text-zinc-500 text-xs">
               Chưa có giao dịch nào được ghi nhận.
             </div>
           )}
