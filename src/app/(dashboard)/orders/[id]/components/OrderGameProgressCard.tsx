@@ -3,6 +3,7 @@
 import React from 'react';
 import { Trophy, RefreshCw, Loader2, ExternalLink, Lock, Gamepad2, Zap } from 'lucide-react';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
+import { calculateAovStarDifferencePricing } from '@/lib/aov';
 import {
   getGameMeta,
   formatServiceName,
@@ -147,6 +148,22 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   ? (['MASTER', 'GRANDMASTER', 'CHALLENGER', 'RADIANT'].includes(liveLeagueInfo.tier?.toUpperCase())
                     ? `${formatRankDisplayVi(liveLeagueInfo.tier, gameCode)} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`
                     : `${formatRankDisplayVi(liveLeagueInfo.tier, gameCode)} ${liveLeagueInfo.rank || ''} (${liveLeagueInfo.leaguePoints ?? 0} ${gameCode.includes('VAL') ? 'RR' : 'LP'})`)
+                  : order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank
+                    ? (() => {
+                        const calc = calculateAovStarDifferencePricing(
+                          order.details.current_rank,
+                          order.details.desired_rank,
+                        );
+                        const targetStars = calc.totalStars > 0
+                          ? calc.totalStars
+                          : Number(order.details?.gained_points || 0);
+                        const matchHistory = Array.isArray(order.match_history) ? order.match_history : [];
+                        const gained = matchHistory.reduce(
+                          (sum: number, m: any) => sum + (Number(m?.lp_change) || 0),
+                          0,
+                        );
+                        return `Đã cày thêm ${gained > 0 ? '+' : ''}${gained} / ${targetStars} Sao`;
+                      })()
                   : order.details?.is_point_boost
                     ? `${order.details?.current_points ?? 0} / ${order.details?.desired_points ?? order.details?.target_points ?? 0} ${order.details?.unit || 'LP'} (+${order.details?.gained_points ?? 0} ${order.details?.unit || 'LP'})`
                     : (order.details?.current_rank

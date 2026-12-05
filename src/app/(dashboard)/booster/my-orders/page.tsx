@@ -714,7 +714,13 @@ export default function BoosterOrdersPage() {
                     <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-zinc-400 font-medium text-xs">Mục tiêu:</span>
-                        {order.details?.is_point_boost ? (
+                        {order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank ? (
+                          <span className="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700/80 font-bold text-white shadow-sm flex items-center gap-1.5 flex-wrap">
+                            <span>{order.details.current_rank}</span>
+                            <span className="text-cyan-400 font-bold">➔</span>
+                            <span className="text-cyan-300">{order.details.desired_rank}</span>
+                          </span>
+                        ) : order.details?.is_point_boost ? (
                           <span className="px-3 py-1 rounded-xl bg-zinc-900 border border-zinc-700/80 font-mono font-bold text-white shadow-sm">
                             {order.details.start_lp ?? order.details.current_points ?? 0}{' '}
                             {order.details.unit || (gameCode.includes('VAL') ? 'RR' : 'LP')}{' '}

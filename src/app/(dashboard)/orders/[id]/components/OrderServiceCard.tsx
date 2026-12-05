@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Trophy, Clock, Pencil, Sparkles, Shuffle } from 'lucide-react';
 import { getLaneMeta } from '@/lib/lanes';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
+import { calculateAovStarDifferencePricing } from '@/lib/aov';
 import { formatServiceName, getOrderGameCode } from './orderHelpers';
 import EditOptionsModal from './EditOptionsModal';
 import NetWinsOrderView from '@/components/orders/NetWinsOrderView';
@@ -235,7 +236,14 @@ export default function OrderServiceCard({
                       'Khởi điểm';
 
                     if (order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank) {
-                      return `${order.details.current_rank} ➜ ${order.details.desired_rank} (+${order.details.gained_points || 0} Sao)`;
+                      const calc = calculateAovStarDifferencePricing(
+                        order.details.current_rank,
+                        order.details.desired_rank,
+                      );
+                      const displayStars = calc.totalStars > 0
+                        ? calc.totalStars
+                        : Number(order.details.gained_points || 0);
+                      return `${order.details.current_rank} ➜ ${order.details.desired_rank} (+${displayStars} Sao)`;
                     }
 
                     if (isPointBoost) {

@@ -123,6 +123,15 @@ export default function StatusConfirmModal({
                     return `${count} trận phân hạng`;
                   }
                   if (order.serviceType === 'NET_WINS') {
+                    if (order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank) {
+                      return `${order.details.current_rank} ➜ ${order.details.desired_rank}`;
+                    }
+                    if (order.details?.is_point_boost || order.details?.calc_mode === 'BY_LP' || order.details?.segment) {
+                      const unit = order.details?.unit || 'LP';
+                      const start = order.details?.start_lp ?? order.details?.current_points ?? 0;
+                      const target = order.details?.target_lp ?? order.details?.desired_points ?? 0;
+                      return `${start} ${unit} ➜ ${target} ${unit}`;
+                    }
                     return order.details?.num_games
                       ? `+${order.details.num_games} Trận thắng`
                       : `${order.details?.target_lp || 0} LP`;

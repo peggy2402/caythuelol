@@ -158,6 +158,21 @@ export interface IOrder {
     recalculatedPrice?: number;
     extraAmountNeeded?: number;
     newClimbingStars?: number;
+    starBreakdown?: Array<{
+      tierId?: string;
+      label: string;
+      image?: string;
+      stars: number;
+      rate?: number;
+      ratePerStar?: number;
+      subtotal: number;
+      fromStar?: number;
+      toStar?: number;
+    }>;
+    startStars?: number;
+    targetStars?: number;
+    effectiveUnitPrice?: number;
+    isProgressive?: boolean;
     newServiceAmount?: number;
     platformFee?: number;
     newOrderTotal?: number;

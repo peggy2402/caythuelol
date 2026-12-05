@@ -271,6 +271,25 @@ export default function JobMarketPage() {
     }
     
     if (serviceType === 'NET_WINS') {
+        if (details?.is_odd_star && details?.current_rank && details?.desired_rank) {
+            return (
+                <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg border border-white/5 gap-2">
+                    <span className="text-zinc-400 text-xs font-medium shrink-0">Mục tiêu</span>
+                    <div className="text-right">
+                        <div className="font-bold text-white text-sm flex items-center justify-end gap-1.5 flex-wrap">
+                            <span>{details.current_rank}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                            <span className="text-cyan-300 font-bold">{details.desired_rank}</span>
+                        </div>
+                        {Number(details?.gained_points) > 0 && (
+                            <div className="text-xs text-emerald-400 font-semibold mt-0.5">
+                                (+{details.gained_points} Sao cần cày)
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
         const isPointBoost = Boolean(details?.is_point_boost || details?.calc_mode === 'BY_LP' || details?.segment);
         if (isPointBoost) {
             const unit = details?.unit || 'LP';
@@ -766,6 +785,9 @@ export default function JobMarketPage() {
               if (job.serviceType === 'PLACEMENTS' || d.is_placements) {
                 const matches = d.placement_matches || d.matches || d.num_games || 5;
                 return `${matches} trận phân hạng`;
+              }
+              if (d.is_odd_star && d.current_rank && d.desired_rank) {
+                return `${d.current_rank} → ${d.desired_rank}`;
               }
               if (d.is_point_boost || d.calc_mode === 'BY_LP' || d.segment) {
                 const unit = d.unit || (isValorant ? 'RR' : 'LP');

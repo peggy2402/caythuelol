@@ -111,8 +111,8 @@ function getOrderServiceName(order: any): string {
 
 // Helper lấy mô tả mục tiêu/bậc xếp hạng
 function getOrderObjective(order: any): string {
-  const current = order.snapshot?.initialState?.rankLabel || order.details?.current_rank;
-  const desired = order.snapshot?.targetState?.rankLabel || order.details?.desired_rank;
+  const current = order.details?.current_rank || order.snapshot?.initialState?.rankLabel;
+  const desired = order.details?.desired_rank || order.snapshot?.targetState?.rankLabel;
 
   if (current && desired) {
     return `${formatRankDisplayVi(current)} → ${formatRankDisplayVi(desired)}`;

@@ -1708,7 +1708,11 @@ export class OrdersService {
 
     if (prevStatus && [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS, OrderStatus.COMPLETED, OrderStatus.RANK_MISMATCH].includes(prevStatus)) {
       order.status = prevStatus;
-    } else if (order.mismatch_info) {
+    } else if (
+      order.mismatch_info &&
+      !order.mismatch_info.resolvedAt &&
+      order.mismatch_info.status === 'WAITING_CUSTOMER_CONFIRMATION'
+    ) {
       order.status = OrderStatus.RANK_MISMATCH;
     } else if (hadCompleted) {
       order.status = OrderStatus.COMPLETED;
@@ -2711,6 +2715,18 @@ export class OrdersService {
       game.includes('LIÊN QUÂN') ||
       (order.serviceType || '').toLowerCase().includes('lienquan');
 
+    // Trích xuất đơn giá theo bậc của Booster từ star_breakdown hiện có (nếu đơn có tùy chỉnh giá)
+    const existingAovTierRates: Record<string, number> = {};
+    if (Array.isArray(order.details?.star_breakdown)) {
+      for (const seg of order.details.star_breakdown) {
+        if (seg?.tierId && Number(seg?.ratePerStar || seg?.rate) > 0) {
+          existingAovTierRates[seg.tierId] = Number(seg.ratePerStar || seg.rate);
+        }
+      }
+    }
+    const tierRatesArg = Object.keys(existingAovTierRates).length > 0 ? existingAovTierRates : undefined;
+    let aovStarDiff: ReturnType<typeof calculateAovStarDifferencePricing> | null = null;
+
     // 1. Nếu Booster/Admin truyền proposedPrice hợp lệ (> 0)
     // Lưu ý: proposedPrice là GIÁ DỊCH VỤ CÀY THỰC TẾ của Booster (chưa bao gồm 2% phí sàn Admin)
     if (payload.proposedPrice && payload.proposedPrice > 0) {
@@ -2721,8 +2737,8 @@ export class OrdersService {
 
       // Bổ sung tính toán số sao khoảng cách mới cho Liên Quân (AOV) để hiển thị badge minh bạch
       if (isAov && targetRank && payload.verifiedRank) {
-        const starDiff = calculateAovStarDifferencePricing(payload.verifiedRank, targetRank);
-        newClimbingStars = starDiff.totalStars;
+        aovStarDiff = calculateAovStarDifferencePricing(payload.verifiedRank, targetRank, tierRatesArg);
+        newClimbingStars = aovStarDiff.totalStars;
       }
     } else {
       // 2. Tự động tính nếu là Liên Quân (AOV)
@@ -2745,12 +2761,13 @@ export class OrdersService {
 
           if (isNetWins) {
             // AOV Net Wins / Cày theo sao: Tính chuẩn xác theo số sao lũy tiến
-            const starDiff = calculateAovStarDifferencePricing(
+            aovStarDiff = calculateAovStarDifferencePricing(
               payload.verifiedRank,
               targetRank,
+              tierRatesArg,
             );
-            newClimbingStars = starDiff.totalStars;
-            newServiceAmount = starDiff.totalPrice;
+            newClimbingStars = aovStarDiff.totalStars;
+            newServiceAmount = aovStarDiff.totalPrice;
             platformFee = Math.round(newServiceAmount * 0.02);
             const optionFees = order.pricing?.option_fees || 0;
             newOrderTotal = newServiceAmount + platformFee + optionFees;
@@ -2800,6 +2817,11 @@ export class OrdersService {
       targetRank,
       isTargetExceeded,
       newClimbingStars,
+      starBreakdown: aovStarDiff?.breakdown,
+      startStars: aovStarDiff?.startStars,
+      targetStars: aovStarDiff?.targetStars,
+      effectiveUnitPrice: aovStarDiff?.effectiveUnitPrice,
+      isProgressive: aovStarDiff?.isProgressive,
       newServiceAmount,
       platformFee,
       newOrderTotal,
@@ -2816,6 +2838,7 @@ export class OrdersService {
       reportedAt: new Date(),
       status: 'WAITING_CUSTOMER_CONFIRMATION',
     };
+    order.markModified('mismatch_info');
 
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
@@ -2951,20 +2974,133 @@ export class OrdersService {
       order.pricing.deposit_amount = mismatch.requiredDeposit;
       order.pricing.remaining_amount = mismatch.remainingPayment;
       order.pricing.booster_earnings = mismatch.newServiceAmount;
+      order.pricing.booster_order_value = mismatch.newServiceAmount;
       order.pricing.base_price = mismatch.newServiceAmount;
+      order.markModified('pricing');
     } else {
       order.pricing.total_amount = (order.pricing.total_amount || 0) + extraAmount;
       order.pricing.deposit_amount = (order.pricing.deposit_amount || 0) + extraAmount;
       order.pricing.base_price = (order.pricing.base_price || 0) + extraAmount;
-      order.pricing.booster_earnings =
-        (order.pricing.booster_earnings || 0) + Math.round(extraAmount * 0.85);
+      const addedEarnings = Math.round(extraAmount * 0.85);
+      order.pricing.booster_earnings = (order.pricing.booster_earnings || 0) + addedEarnings;
+      order.pricing.booster_order_value =
+        (order.pricing.booster_order_value || order.pricing.base_price || 0) + addedEarnings;
+      order.markModified('pricing');
     }
 
-    // Cập nhật Rank thực tế & thông tin tài khoản game (nếu khách gửi lại) vào order.details
+    // Cập nhật Rank thực tế & đồng bộ toàn bộ thông số sao/điểm/lộ trình vào order.details
     if (!order.details) order.details = {};
     if (!mismatch?.isTargetExceeded && order.mismatch_info?.verifiedRank) {
-      order.details.current_rank = order.mismatch_info.verifiedRank;
-      order.details.currentRank = order.mismatch_info.verifiedRank;
+      const verifiedRankStr = order.mismatch_info.verifiedRank;
+      const targetRankStr =
+        order.mismatch_info.targetRank ||
+        order.details.desired_rank ||
+        order.details.desiredRank ||
+        '';
+
+      order.details.current_rank = verifiedRankStr;
+      order.details.currentRank = verifiedRankStr;
+
+      if (order.snapshot?.initialState) {
+        order.snapshot.initialState.rankLabel = verifiedRankStr;
+        order.snapshot.initialState.rankId = verifiedRankStr;
+        order.snapshot.estimatedAmount = order.pricing.total_amount;
+        order.snapshot.depositAmount = order.pricing.deposit_amount;
+        order.markModified('snapshot');
+      }
+
+      // Đồng bộ toàn bộ thông số số sao / bảng đơn giá lũy tiến cho đơn Liên Quân (AOV)
+      const orderGame = String(
+        order.details?.game ||
+          order.snapshot?.gameCode ||
+          order.details?.gameCode ||
+          order.game ||
+          order.serviceType ||
+          '',
+      ).toUpperCase();
+      const isAovOrder =
+        orderGame === 'AOV' ||
+        orderGame === 'LIENQUAN' ||
+        orderGame.includes('LIÊN QUÂN') ||
+        (order.serviceType || '').toLowerCase().includes('lienquan');
+      const isStarOrPointOrder = Boolean(
+        order.serviceType === 'NET_WINS' ||
+          order.details?.is_point_boost ||
+          order.details?.is_odd_star ||
+          order.details?.calc_mode === 'BY_LP' ||
+          order.details?.calc_mode === 'BY_STAR' ||
+          order.details?.segment ||
+          order.snapshot?.pricingModel === 'UNIT_BASED',
+      );
+
+      if (isAovOrder && isStarOrPointOrder && targetRankStr) {
+        const existingRates: Record<string, number> = {};
+        if (Array.isArray(order.details?.star_breakdown)) {
+          for (const seg of order.details.star_breakdown) {
+            if (seg?.tierId && Number(seg?.ratePerStar || seg?.rate) > 0) {
+              existingRates[seg.tierId] = Number(seg.ratePerStar || seg.rate);
+            }
+          }
+        }
+        const starDiff = calculateAovStarDifferencePricing(
+          verifiedRankStr,
+          targetRankStr,
+          Object.keys(existingRates).length > 0 ? existingRates : undefined,
+        );
+
+        if (starDiff.totalStars > 0) {
+          const fromIdx = matchAovLadderIndex(verifiedRankStr);
+          const fromStep = fromIdx >= 0 ? AOV_RANK_LADDER[fromIdx] : null;
+          const isOddStar = Boolean(fromStep && !fromStep.isHighRank);
+
+          order.details.start_lp = starDiff.startStars;
+          order.details.current_lp = starDiff.startStars;
+          order.details.current_points = starDiff.startStars;
+          order.details.target_lp = starDiff.targetStars;
+          order.details.desired_points = starDiff.targetStars;
+          order.details.target_points = starDiff.totalStars;
+          order.details.gained_points = starDiff.totalStars;
+          order.details.num_games = starDiff.totalStars;
+          order.details.star_breakdown = starDiff.breakdown;
+          order.details.is_progressive_star = starDiff.isProgressive;
+          order.details.is_odd_star = isOddStar;
+
+          // Nếu Booster tự đề xuất giá thủ công, lấy đơn giá bình quân theo giá mới
+          const finalServiceAmount = Number(mismatch?.newServiceAmount || starDiff.totalPrice);
+          const effectiveUnit =
+            finalServiceAmount > 0
+              ? Math.round(finalServiceAmount / starDiff.totalStars)
+              : starDiff.effectiveUnitPrice;
+          order.details.unit_price_per_lp = effectiveUnit;
+          order.details.unitPrice = effectiveUnit;
+          order.details.rate = effectiveUnit;
+
+          if (order.snapshot) {
+            if (order.snapshot.initialState) {
+              order.snapshot.initialState.lp = starDiff.startStars;
+            }
+            if (order.snapshot.targetState) {
+              order.snapshot.targetState.lp = starDiff.targetStars;
+            }
+            order.snapshot.unitPrice = effectiveUnit;
+            order.snapshot.estimatedAmount = order.pricing.total_amount;
+            order.snapshot.depositAmount = order.pricing.deposit_amount;
+            order.markModified('snapshot');
+          }
+
+          if (isOddStar && fromStep) {
+            order.details.odd_star_details = {
+              ...(order.details.odd_star_details || {}),
+              startStepId: fromStep.id,
+              startStepLabel: fromStep.label,
+              currentStarsInDiv: starDiff.startStars,
+              starsToAdd: starDiff.totalStars,
+              targetStepLabel: targetRankStr,
+              summaryText: `Từ ${verifiedRankStr} ➔ ${targetRankStr}`,
+            };
+          }
+        }
+      }
     }
 
     let accountUpdated = false;
@@ -3012,6 +3148,8 @@ export class OrdersService {
     if (order.mismatch_info) {
       order.mismatch_info.resolvedAt = new Date();
       order.mismatch_info.resolutionAction = 'CONFIRMED';
+      order.mismatch_info.status = 'CONFIRMED';
+      order.markModified('mismatch_info');
     }
 
     if (!order.timeline) order.timeline = [];
@@ -3101,10 +3239,12 @@ export class OrdersService {
     if (order.mismatch_info) {
       order.mismatch_info.resolvedAt = new Date();
       order.mismatch_info.resolutionAction = 'CANCELLED';
+      order.mismatch_info.status = 'CANCELLED';
       if (reason) {
         order.mismatch_info.note =
           (order.mismatch_info.note ? order.mismatch_info.note + ' | ' : '') + `Lý do hủy: ${reason}`;
       }
+      order.markModified('mismatch_info');
     }
 
     if (!order.timeline) order.timeline = [];

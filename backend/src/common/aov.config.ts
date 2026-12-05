@@ -456,13 +456,34 @@ export function isAovRankExceeded(verifiedRankStr: string, targetRankStr: string
   const fromIdx = matchAovLadderIndex(verifiedRankStr);
   const toIdx = matchAovLadderIndex(targetRankStr);
   if (fromIdx === -1 || toIdx === -1) return false;
+  const fromStep = AOV_RANK_LADDER[fromIdx];
+  const toStep = AOV_RANK_LADDER[toIdx];
+  if (fromStep?.isHighRank && toStep?.isHighRank) {
+    const defaultFrom = fromStep.id === 'LEGEND' ? 75 : fromStep.id === 'CONQUEROR' ? 50 : fromStep.id === 'GRANDMASTER' ? 20 : 0;
+    const defaultTo = toStep.id === 'LEGEND' ? 75 : toStep.id === 'CONQUEROR' ? 50 : toStep.id === 'GRANDMASTER' ? 20 : 0;
+    const fromStars = extractAovStars(verifiedRankStr, defaultFrom);
+    const toStars = extractAovStars(targetRankStr, defaultTo);
+    return fromStars >= toStars;
+  }
   if (fromIdx > toIdx) return true;
   if (fromIdx === toIdx) {
     const fromStars = extractAovStars(verifiedRankStr, 0);
-    const toStars = extractAovStars(targetRankStr, 5);
+    const toStars = extractAovStars(targetRankStr, toStep?.starsPerDivision || 5);
     return fromStars >= toStars;
   }
   return false;
+}
+
+export interface AovStarDifferenceBreakdownItem {
+  tierId: string;
+  label: string;
+  image: string;
+  stars: number;
+  rate: number;
+  ratePerStar: number;
+  subtotal: number;
+  fromStar?: number;
+  toStar?: number;
 }
 
 export function calculateAovStarDifferencePricing(
@@ -472,101 +493,250 @@ export function calculateAovStarDifferencePricing(
 ): {
   totalStars: number;
   totalPrice: number;
-  breakdown: Array<{ label: string; stars: number; rate: number; subtotal: number }>;
+  effectiveUnitPrice: number;
+  isProgressive: boolean;
+  startStars: number;
+  targetStars: number;
+  breakdown: AovStarDifferenceBreakdownItem[];
 } {
   const fromIdx = matchAovLadderIndex(fromRankStr);
   const toIdx = matchAovLadderIndex(toRankStr);
-  const fromStars = extractAovStars(fromRankStr, 1);
-  const toStars = extractAovStars(toRankStr, 5);
 
-  if (fromIdx === -1 || toIdx === -1 || toIdx < fromIdx) {
-    return { totalStars: 0, totalPrice: 0, breakdown: [] };
+  if (fromIdx === -1 || toIdx === -1) {
+    return {
+      totalStars: 0,
+      totalPrice: 0,
+      effectiveUnitPrice: 0,
+      isProgressive: false,
+      startStars: 0,
+      targetStars: 0,
+      breakdown: [],
+    };
   }
 
-  const getTierRate = (tier: string) => {
-    if (['BRONZE', 'SILVER', 'GOLD', 'PLATINUM'].includes(tier)) {
-      return resolveAovStarRate('bronze_diamond', tierRates);
-    }
-    if (tier === 'DIAMOND') {
-      return resolveAovStarRate('diamond_veteran', tierRates);
-    }
-    if (tier === 'VETERAN') {
-      return resolveAovStarRate('veteran_master', tierRates);
-    }
-    if (tier === 'MASTER') {
-      return resolveAovStarRate('master_0_19', tierRates);
-    }
-    if (tier === 'GRANDMASTER') {
-      return resolveAovStarRate('gm_20_49', tierRates);
-    }
-    if (tier === 'CONQUEROR') {
-      return resolveAovStarRate('conqueror_50_99', tierRates);
-    }
-    if (tier === 'LEGEND') {
-      return resolveAovStarRate('legend_100_plus', tierRates);
-    }
-    return 6000;
+  const fromStep = AOV_RANK_LADDER[fromIdx];
+  const toStep = AOV_RANK_LADDER[toIdx];
+
+  const tierMetaMap: Record<string, { label: string; image: string }> = {
+    bronze_diamond: { label: 'Đồng – Bạch Kim', image: AOV_RANK_IMAGES.PLATINUM },
+    diamond_veteran: { label: 'Kim Cương', image: AOV_RANK_IMAGES.DIAMOND },
+    veteran_master: { label: 'Tinh Anh', image: AOV_RANK_IMAGES.VETERAN },
+    master_0_19: { label: 'Cao Thủ', image: AOV_RANK_IMAGES.MASTER },
+    gm_20_49: { label: 'Đại Cao Thủ', image: AOV_RANK_IMAGES.GRANDMASTER_I },
+    conqueror_50_99: { label: 'Chiến Tướng', image: AOV_RANK_IMAGES.CONQUEROR },
+    legend_100_plus: { label: 'Chiến Thần', image: AOV_RANK_IMAGES.LEGEND },
   };
 
-  const breakdown: Array<{ label: string; stars: number; rate: number; subtotal: number }> = [];
-  let totalStars = 0;
-  let totalPrice = 0;
-
-  // Case 1: Same division
-  if (fromIdx === toIdx) {
-    const stars = Math.max(0, toStars - fromStars);
-    if (stars > 0) {
-      const step = AOV_RANK_LADDER[fromIdx];
-      const rate = getTierRate(step.tier);
-      const subtotal = stars * rate;
-      totalStars = stars;
-      totalPrice = subtotal;
-      breakdown.push({ label: step.label, stars, rate, subtotal });
+  // Trường hợp 1: Cả 2 mốc đều từ Cao Thủ trở lên (so sánh trực tiếp số sao Cao Thủ+)
+  if (fromStep.isHighRank && toStep.isHighRank) {
+    const defaultFrom = fromStep.id === 'LEGEND' ? 75 : fromStep.id === 'CONQUEROR' ? 50 : fromStep.id === 'GRANDMASTER' ? 20 : 0;
+    const defaultTo = toStep.id === 'LEGEND' ? 75 : toStep.id === 'CONQUEROR' ? 50 : toStep.id === 'GRANDMASTER' ? 20 : 0;
+    const startStars = Math.max(0, extractAovStars(fromRankStr, defaultFrom));
+    const endStars = Math.max(0, extractAovStars(toRankStr, defaultTo));
+    const totalStars = Math.max(0, endStars - startStars);
+    if (totalStars <= 0) {
+      return {
+        totalStars: 0,
+        totalPrice: 0,
+        effectiveUnitPrice: 0,
+        isProgressive: false,
+        startStars,
+        targetStars: endStars,
+        breakdown: [],
+      };
     }
-    return { totalStars, totalPrice, breakdown };
+
+    const counts: Record<string, number> = {};
+    for (let s = startStars; s < endStars; s++) {
+      const targetStar = s + 1;
+      const tid =
+        targetStar <= 19
+          ? 'master_0_19'
+          : targetStar <= 49
+            ? 'gm_20_49'
+            : targetStar <= 74
+              ? 'conqueror_50_99'
+              : 'legend_100_plus';
+      counts[tid] = (counts[tid] || 0) + 1;
+    }
+
+    const breakdown: AovStarDifferenceBreakdownItem[] = [];
+    let totalPrice = 0;
+    const rangeBounds: Record<string, [number, number]> = {
+      master_0_19: [0, 19],
+      gm_20_49: [19, 49],
+      conqueror_50_99: [49, 74],
+      legend_100_plus: [74, endStars],
+    };
+
+    for (const tid of ['master_0_19', 'gm_20_49', 'conqueror_50_99', 'legend_100_plus']) {
+      const stars = counts[tid] || 0;
+      if (stars > 0) {
+        const rate = resolveAovStarRate(tid, tierRates);
+        const subtotal = stars * rate;
+        totalPrice += subtotal;
+        const meta = tierMetaMap[tid];
+        const [minB, maxB] = rangeBounds[tid];
+        breakdown.push({
+          tierId: tid,
+          label: meta.label,
+          image: meta.image,
+          stars,
+          rate,
+          ratePerStar: rate,
+          subtotal,
+          fromStar: Math.max(minB, startStars),
+          toStar: Math.min(maxB, endStars),
+        });
+      }
+    }
+
+    return {
+      totalStars,
+      totalPrice,
+      effectiveUnitPrice: Math.round(totalPrice / totalStars),
+      isProgressive: breakdown.length > 1,
+      startStars,
+      targetStars: endStars,
+      breakdown,
+    };
   }
 
-  // Case 2: fromIdx < toIdx
-  // 1. Bậc/đoàn xuất phát
-  const startStep = AOV_RANK_LADDER[fromIdx];
-  const startCap = startStep.starsPerDivision || 5;
-  const startRemaining = Math.max(0, startCap - fromStars);
-  if (startRemaining > 0) {
-    const rate = getTierRate(startStep.tier);
-    const subtotal = startRemaining * rate;
-    totalStars += startRemaining;
-    totalPrice += subtotal;
-    breakdown.push({
-      label: `${startStep.label} (${fromStars}★ ➔ ${startCap}★)`,
-      stars: startRemaining,
-      rate,
-      subtotal,
-    });
+  // Nếu Rank thực tế cao hơn mục tiêu
+  if (fromIdx > toIdx) {
+    return {
+      totalStars: 0,
+      totalPrice: 0,
+      effectiveUnitPrice: 0,
+      isProgressive: false,
+      startStars: 0,
+      targetStars: 0,
+      breakdown: [],
+    };
   }
 
-  // 2. Các bậc/đoàn trung gian
-  for (let i = fromIdx + 1; i < toIdx; i++) {
-    const step = AOV_RANK_LADDER[i];
-    const cap = step.starsPerDivision || 5;
-    const rate = getTierRate(step.tier);
-    const subtotal = cap * rate;
-    totalStars += cap;
-    totalPrice += subtotal;
-    breakdown.push({ label: `${step.label} (${cap}★)`, stars: cap, rate, subtotal });
+  // Trường hợp 2: Xuất phát dưới Cao Thủ (đồng bộ 100% quy tắc nhảy đoàn Liên Quân Mobile:
+  // đầy `capacity` sao vẫn ở đoàn hiện tại, vượt `capacity` lên đoàn kế tiếp ở mức 1 sao)
+  const fromStars = Math.max(0, extractAovStars(fromRankStr, 0));
+  let totalStars = 0;
+
+  if (fromIdx === toIdx) {
+    const toStars = Math.max(0, extractAovStars(toRankStr, toStep.starsPerDivision || 5));
+    totalStars = Math.max(0, toStars - fromStars);
+  } else if (toStep.isHighRank) {
+    // Xuất phát dưới Cao Thủ -> Đích là Cao Thủ / Đại Cao Thủ / Chiến Tướng / Chiến Thần
+    const defaultTo = toStep.id === 'LEGEND' ? 75 : toStep.id === 'CONQUEROR' ? 50 : toStep.id === 'GRANDMASTER' ? 20 : 1;
+    const toStars = Math.max(1, extractAovStars(toRankStr, defaultTo));
+    const startCap = fromStep.starsPerDivision || 5;
+    totalStars += Math.max(0, startCap - fromStars);
+    for (let i = fromIdx + 1; i < AOV_RANK_LADDER.length; i++) {
+      if (AOV_RANK_LADDER[i].isHighRank) break;
+      totalStars += AOV_RANK_LADDER[i].starsPerDivision || 5;
+    }
+    totalStars += toStars;
+  } else {
+    // Cả 2 mốc đều dưới Cao Thủ và khác đoàn
+    const endCap = toStep.starsPerDivision || 5;
+    const toStars = Math.min(endCap, Math.max(1, extractAovStars(toRankStr, endCap)));
+    const startCap = fromStep.starsPerDivision || 5;
+    totalStars += Math.max(0, startCap - fromStars);
+    for (let i = fromIdx + 1; i < toIdx; i++) {
+      totalStars += AOV_RANK_LADDER[i].starsPerDivision || 5;
+    }
+    totalStars += toStars;
   }
 
-  // 3. Bậc/đoàn đích đến
-  const endStep = AOV_RANK_LADDER[toIdx];
-  const endCap = endStep.starsPerDivision || 5;
-  const targetStars = Math.min(endCap, Math.max(1, toStars));
-  if (targetStars > 0) {
-    const rate = getTierRate(endStep.tier);
-    const subtotal = targetStars * rate;
-    totalStars += targetStars;
-    totalPrice += subtotal;
-    breakdown.push({ label: `${endStep.label} (đến ${targetStars}★)`, stars: targetStars, rate, subtotal });
+  if (totalStars <= 0) {
+    return {
+      totalStars: 0,
+      totalPrice: 0,
+      effectiveUnitPrice: 0,
+      isProgressive: false,
+      startStars: fromStars,
+      targetStars: fromStars,
+      breakdown: [],
+    };
   }
 
-  return { totalStars, totalPrice, breakdown };
+  // Chạy mô phỏng từng ngôi sao giống hệt calculateAovOddStarBoost để tính đơn giá lũy tiến chính xác
+  let curStepIdx = fromIdx;
+  let curStars = fromStars;
+  const starCountsByTier: Record<string, number> = {};
+
+  for (let i = 0; i < totalStars; i++) {
+    curStars += 1;
+    let tierId = 'bronze_diamond';
+
+    if (curStepIdx < AOV_RANK_LADDER.length && !AOV_RANK_LADDER[curStepIdx].isHighRank) {
+      const step = AOV_RANK_LADDER[curStepIdx];
+      const capacity = step.starsPerDivision || 5;
+
+      if (['BRONZE', 'SILVER', 'GOLD', 'PLATINUM'].includes(step.tier)) {
+        tierId = 'bronze_diamond';
+      } else if (step.tier === 'DIAMOND') {
+        tierId = 'diamond_veteran';
+      } else if (step.tier === 'VETERAN') {
+        tierId = 'veteran_master';
+      }
+
+      if (curStars > capacity) {
+        curStars = 1;
+        curStepIdx += 1;
+      }
+    } else {
+      if (curStars <= 19) {
+        tierId = 'master_0_19';
+      } else if (curStars <= 49) {
+        tierId = 'gm_20_49';
+      } else if (curStars <= 74) {
+        tierId = 'conqueror_50_99';
+      } else {
+        tierId = 'legend_100_plus';
+      }
+    }
+
+    starCountsByTier[tierId] = (starCountsByTier[tierId] || 0) + 1;
+  }
+
+  const breakdown: AovStarDifferenceBreakdownItem[] = [];
+  let totalPrice = 0;
+  const tierOrder = [
+    'bronze_diamond',
+    'diamond_veteran',
+    'veteran_master',
+    'master_0_19',
+    'gm_20_49',
+    'conqueror_50_99',
+    'legend_100_plus',
+  ];
+
+  for (const tid of tierOrder) {
+    const stars = starCountsByTier[tid];
+    if (stars && stars > 0) {
+      const meta = tierMetaMap[tid] || { label: tid, image: AOV_RANK_IMAGES.MASTER };
+      const rate = resolveAovStarRate(tid, tierRates);
+      const subtotal = stars * rate;
+      totalPrice += subtotal;
+      breakdown.push({
+        tierId: tid,
+        label: meta.label,
+        image: meta.image,
+        stars,
+        rate,
+        ratePerStar: rate,
+        subtotal,
+      });
+    }
+  }
+
+  return {
+    totalStars,
+    totalPrice,
+    effectiveUnitPrice: Math.round(totalPrice / totalStars),
+    isProgressive: breakdown.length > 1,
+    startStars: fromStars,
+    targetStars: fromStars + totalStars,
+    breakdown,
+  };
 }
 

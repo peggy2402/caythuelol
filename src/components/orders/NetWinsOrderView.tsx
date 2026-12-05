@@ -4,6 +4,12 @@ import { useState, useMemo, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, TrendingUp, DollarSign, Info, AlertTriangle, Wallet, RefreshCcw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SparklineChart from '@/components/SparklineChart';
+import {
+  AOV_RANK_LADDER,
+  calculateAovOddStarTargetRank,
+  calculateAovStarDifferencePricing,
+  matchAovLadderIndex,
+} from '@/lib/aov';
 
 interface NetWinsOrderViewProps {
   order: any;
@@ -28,12 +34,69 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
   const calcMode = isPointBoost ? 'BY_LP' : (details?.calc_mode || 'BY_GAMES');
   const unit = details?.unit || (isAov ? 'Sao' : 'LP');
 
-  const start_lp = parseInt(details?.start_lp ?? details?.current_points ?? 0);
-  const target_lp = parseInt(details?.target_lp ?? details?.desired_points ?? details?.target_points ?? (start_lp + (details?.gained_points || 0)));
-  const current_lp = parseInt(details?.current_lp ?? details?.current_points ?? start_lp);
-  const gained_target = parseInt(details?.gained_points ?? Math.max(1, target_lp - start_lp));
-  const num_games = parseInt(details?.num_games ?? (isPointBoost ? gained_target : 1));
-  const unit_price_per_lp = parseFloat(details?.unit_price_per_lp ?? details?.rate ?? 0);
+  // Tự đồng bộ dữ liệu sao cho đơn Liên Quân (đặc biệt với các đơn đã qua RANK_MISMATCH trước khi backend sync đủ field)
+  const aovSyncedMeta = useMemo(() => {
+    if (!isAov || !details?.current_rank || !details?.desired_rank) return null;
+    const fromIdx = matchAovLadderIndex(details.current_rank);
+    const fromStep = fromIdx >= 0 ? AOV_RANK_LADDER[fromIdx] : null;
+    const isOddStar = Boolean(details?.is_odd_star || (fromStep && !fromStep.isHighRank));
+
+    const existingRates: Record<string, number> = {};
+    if (Array.isArray(details?.star_breakdown)) {
+      for (const seg of details.star_breakdown) {
+        if (seg?.tierId && Number(seg?.ratePerStar || seg?.rate) > 0) {
+          existingRates[seg.tierId] = Number(seg.ratePerStar || seg.rate);
+        }
+      }
+    }
+
+    const confirmedMismatch = Boolean(
+      order?.mismatch_info &&
+        !order.mismatch_info.isTargetExceeded &&
+        order.status !== 'RANK_MISMATCH' &&
+        order.mismatch_info.resolutionAction !== 'CANCELLED',
+    );
+
+    const rawGained = parseInt(details?.gained_points ?? 0);
+    const diff = calculateAovStarDifferencePricing(
+      details.current_rank,
+      details.desired_rank,
+      Object.keys(existingRates).length > 0 ? existingRates : undefined,
+    );
+
+    // Tự sửa dữ liệu bị lệch (VD: đơn cũ đã xác nhận sai lệch Rank trước khi backend đồng bộ đủ field)
+    const needsSelfHeal = diff.totalStars > 0 && diff.totalStars !== rawGained;
+
+    return {
+      isOddStar,
+      fromStep,
+      diff,
+      needsSelfHeal,
+      confirmedMismatch,
+    };
+  }, [isAov, details?.current_rank, details?.desired_rank, details?.is_odd_star, details?.gained_points, details?.star_breakdown, order?.mismatch_info, order?.status]);
+
+  const start_lp = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.startStars
+    : parseInt(details?.start_lp ?? details?.current_points ?? 0);
+  const target_lp = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.targetStars
+    : parseInt(details?.target_lp ?? details?.desired_points ?? details?.target_points ?? (start_lp + (details?.gained_points || 0)));
+  const current_lp = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.startStars
+    : parseInt(details?.current_lp ?? details?.current_points ?? start_lp);
+  const gained_target = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.totalStars
+    : parseInt(details?.gained_points ?? Math.max(1, target_lp - start_lp));
+  const num_games = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.totalStars
+    : parseInt(details?.num_games ?? (isPointBoost ? gained_target : 1));
+  const unit_price_per_lp = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.effectiveUnitPrice
+    : parseFloat(details?.unit_price_per_lp ?? details?.rate ?? 0);
+  const effectiveStarBreakdown = aovSyncedMeta?.needsSelfHeal
+    ? aovSyncedMeta.diff.breakdown
+    : details?.star_breakdown;
   const modifier_pct = parseFloat(details?.modifier_pct ?? 0);
   
   // State để lưu thông tin Booster đầy đủ (bao gồm config)
@@ -81,6 +144,9 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
 
     // Doanh thu đơn gốc thực sự của Booster (bao gồm base + options/addons, khớp thẻ Chi tiết tài chính)
     const originalBoosterBase =
+      (aovSyncedMeta?.confirmedMismatch && Number(pricing.service_amount) > 0
+        ? Number(pricing.service_amount)
+        : 0) ||
       Number(pricing.booster_order_value ?? pricing.booster_earnings ?? 0) ||
       (platformFeeAmount > 0 ? Math.max(0, originalCustomerTotal - platformFeeAmount) : 0) ||
       Math.round(originalBaseOnly + Number(pricing.option_fee ?? 0));
@@ -318,7 +384,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
             </div>
             <div className="flex justify-between text-sm font-medium mb-6">
                 <span className="text-zinc-400">
-                  Đã đạt được:{' '}
+                  {isAov && calcMode === 'BY_LP' ? 'Đã cày thêm:' : 'Đã đạt được:'}{' '}
                   <span className={`font-bold ${settlement.rawGainedLp < 0 ? 'text-rose-400' : 'text-white'}`}>
                     {settlement.progressText}
                   </span>
@@ -332,8 +398,12 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center min-w-0">
                     <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Bắt đầu</div>
-                    <div className="text-base sm:text-lg font-bold text-white sm:mt-1 truncate">
-                        {calcMode === 'BY_GAMES' ? '0' : `${start_lp} ${unit}`}
+                    <div className="text-base sm:text-lg font-bold text-white sm:mt-1 truncate" title={aovSyncedMeta?.isOddStar && details?.current_rank ? details.current_rank : undefined}>
+                        {calcMode === 'BY_GAMES'
+                          ? '0'
+                          : aovSyncedMeta?.isOddStar && details?.current_rank
+                            ? details.current_rank
+                            : `${start_lp} ${unit}`}
                     </div>
                 </div>
                 <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center relative min-w-0">
@@ -361,10 +431,21 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                 const losses = match_history?.filter((m: any) => m.result === 'LOSS').length || 0;
                                 return wins - losses;
                             })()
+                        ) : aovSyncedMeta?.isOddStar && details?.current_rank ? (
+                            (() => {
+                                const gained = settlement.effectiveCurrentLp - start_lp;
+                                if (gained > 0 && aovSyncedMeta.fromStep) {
+                                    return calculateAovOddStarTargetRank(
+                                        aovSyncedMeta.fromStep.id,
+                                        start_lp,
+                                        gained,
+                                    ).targetStepLabel;
+                                }
+                                return details.current_rank;
+                            })()
                         ) : (
-                            settlement.effectiveCurrentLp
+                            `${settlement.effectiveCurrentLp} ${unit}`
                         )}
-                        {calcMode === 'BY_GAMES' ? '' : ` ${unit}`}
                     </div>
                     {/* Indicator for LP Gain (Desktop absolute) */}
                     {(() => {
@@ -383,20 +464,24 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                 </div>
                 <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center min-w-0">
                     <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Mục tiêu</div>
-                    <div className="text-base sm:text-lg font-bold text-yellow-400 sm:mt-1 truncate">
-                        {calcMode === 'BY_LP' ? `${target_lp} ${unit}` : `${num_games} Trận`}
+                    <div className="text-base sm:text-lg font-bold text-yellow-400 sm:mt-1 truncate" title={aovSyncedMeta?.isOddStar && details?.desired_rank ? details.desired_rank : undefined}>
+                        {calcMode === 'BY_LP'
+                          ? aovSyncedMeta?.isOddStar && details?.desired_rank
+                            ? details.desired_rank
+                            : `${target_lp} ${unit}`
+                          : `${num_games} Trận`}
                     </div>
                 </div>
             </div>
 
             {/* Chi tiết lũy tiến theo mốc sao Liên Quân nếu có */}
-            {isAov && Array.isArray(details?.star_breakdown) && details.star_breakdown.length > 0 && (
+            {isAov && Array.isArray(effectiveStarBreakdown) && effectiveStarBreakdown.length > 0 && (
                 <div className="mt-4 p-3.5 rounded-xl bg-zinc-950/60 border border-amber-500/20 space-y-2">
                     <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
                         Chi tiết đơn giá theo mốc Sao Liên Quân
                     </div>
                     <div className="space-y-1.5">
-                        {details.star_breakdown.map((seg: any, idx: number) => (
+                        {effectiveStarBreakdown.map((seg: any, idx: number) => (
                             <div key={seg.tierId || idx} className="flex items-center justify-between text-xs gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                     {seg.image && (
@@ -410,7 +495,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                     </span>
                                 </div>
                                 <span className="font-mono text-cyan-400 font-bold whitespace-nowrap">
-                                    {seg.stars} sao × {Number(seg.ratePerStar || 0).toLocaleString('vi-VN')}đ = {Number(seg.subtotal || 0).toLocaleString('vi-VN')}đ
+                                    {seg.stars} sao × {Number(seg.ratePerStar || seg.rate || 0).toLocaleString('vi-VN')}đ = {Number(seg.subtotal || 0).toLocaleString('vi-VN')}đ
                                 </span>
                             </div>
                         ))}

@@ -125,7 +125,24 @@ export function formatServiceNameVi(serviceType?: string, details?: any): string
   if (details?.is_placements) {
     return 'Phân Hạng Đầu Mùa';
   }
-  if (details?.is_point_boost || details?.calc_mode === 'BY_LP' || details?.segment) {
+  if (details?.is_point_boost || details?.calc_mode === 'BY_LP' || details?.calc_mode === 'BY_STAR' || details?.segment) {
+    const unit = String(details?.unit || '').toUpperCase();
+    const game = String(details?.game || details?.gameCode || '').toUpperCase();
+    const isAov =
+      unit === 'SAO' ||
+      Boolean(details?.is_odd_star) ||
+      ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(game);
+    const isValorant =
+      unit === 'RR' ||
+      ['VALORANT', 'VAL'].includes(game);
+    if (isAov) {
+      return details?.is_odd_star
+        ? 'Cày Theo Số Sao (Liên Quân)'
+        : 'Cày Sao Cao Thủ / Chiến Tướng';
+    }
+    if (isValorant) {
+      return 'Cày Điểm RR (Immortal / Radiant)';
+    }
     return 'Cày Điểm LP Cao Thủ / Thách Đấu';
   }
   if (!serviceType) return 'Dịch vụ Cày Thuê';
