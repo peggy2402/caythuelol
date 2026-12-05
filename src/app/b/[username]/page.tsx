@@ -387,77 +387,101 @@ export default async function ShortProfilePage({ params }: Props) {
         </div>
 
         {/* Hero Card Banner */}
-        <div className="relative p-6 sm:p-7 bg-[#0d1017]/85 border border-white/10 rounded-3xl shadow-2xl mb-8 backdrop-blur-xl overflow-hidden">
-          {/* Subtle Ambient Behind Avatar */}
-          <div className="absolute -top-10 -left-10 w-60 h-60 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative p-5 sm:p-7 bg-[#0c1018]/90 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl mb-8 backdrop-blur-xl overflow-hidden">
+          {/* Subtle Ambient Glows */}
+          <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-500/12 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6 relative z-10">
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left flex-1 min-w-0">
-              {/* Avatar Y Hệt Ảnh Mẫu với viền phát sáng gradient */}
-              <div className="relative shrink-0">
-                <div className="relative p-[2px] rounded-2xl bg-gradient-to-tr from-cyan-400 via-blue-500 to-rose-500 shadow-[0_0_20px_rgba(59,130,246,0.35)]">
-                  <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-zinc-950">
-                    <BoosterAvatar
-                      src={boosterData?.profile?.avatar || '/default-avatar.png'}
-                      alt={boosterName}
+          <div className="relative z-10 space-y-5">
+            {/* Top Row: Avatar + Identity (Left) & Primary CTAs (Right) */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-5 text-center sm:text-left min-w-0 flex-1">
+                {/* Avatar */}
+                <div className="relative shrink-0">
+                  <div className="relative p-[2px] rounded-2xl bg-gradient-to-tr from-blue-500/80 via-cyan-400/70 to-indigo-500/80 shadow-[0_0_24px_rgba(59,130,246,0.28)]">
+                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[14px] overflow-hidden bg-zinc-950">
+                      <BoosterAvatar
+                        src={boosterData?.profile?.avatar || '/default-avatar.png'}
+                        alt={boosterName}
+                      />
+                    </div>
+                  </div>
+                  <div
+                    className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border shadow-lg flex items-center gap-1.5 whitespace-nowrap ${
+                      isReady
+                        ? 'bg-[#090d14] text-emerald-400 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-700'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
+                      }`}
                     />
+                    {isReady ? 'ONLINE' : 'BUSY'}
                   </div>
                 </div>
-                <div
-                  className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border shadow-lg flex items-center gap-1.5 whitespace-nowrap ${
-                    isReady
-                      ? 'bg-[#090b10] text-emerald-400 border-emerald-500/60 shadow-[0_0_10px_rgba(16,185,129,0.3)]'
-                      : 'bg-zinc-800 text-zinc-300 border-zinc-600'
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-400'}`} />
-                  {isReady ? 'ONLINE' : 'BUSY'}
+
+                {/* Identity & Schedule Metadata */}
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+                      {boosterName}
+                    </h1>
+                    <UserBadge role="BOOSTER" size="lg" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold whitespace-nowrap">
+                      <CheckCircle2 size={11} className="shrink-0" />
+                      Đã xác thực
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-400">
+                    <span className="font-mono font-medium text-zinc-400">@{boosterUsername}</span>
+                    {(() => {
+                      const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
+                      if (!scheduleText || scheduleText === 'Chưa cập nhật' || scheduleText === 'N/A')
+                        return null;
+                      const cleanSchedule = scheduleText.replace(/\s*->\s*/g, ' – ');
+                      return (
+                        <>
+                          <span className="hidden sm:inline text-zinc-700">•</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-cyan-300/90 font-medium">
+                            <Clock size={13} className="text-cyan-400 shrink-0" />
+                            <span>{cleanSchedule}</span>
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
 
-              {/* Identity & Header Interactive Actions */}
-              <div className="space-y-3 flex-1 min-w-0">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                    {boosterName}
-                  </h1>
-                  <UserBadge role="BOOSTER" size="lg" />
-                </div>
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <p className="text-zinc-400 text-xs sm:text-sm font-medium font-mono">@{boosterUsername}</p>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
-                    <CheckCircle2 size={12} className="text-emerald-400" />
-                    Đã xác thực
-                  </span>
-                </div>
-
-                {/* Khung Lịch làm việc - Thiết kế thoáng đãng, tự co giãn, không bị ép thành hình tròn trên mobile */}
-                {(() => {
-                  const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
-                  if (!scheduleText || scheduleText === 'Chưa cập nhật' || scheduleText === 'N/A') return null;
-                  return (
-                    <div className="flex items-center justify-center sm:justify-start">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-medium max-w-full shadow-sm">
-                        <Clock size={13} className="text-cyan-400 shrink-0" />
-                        <span className="leading-snug">{scheduleText}</span>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Header Interactive: Metric Chips + Nút Thuê ngay + Nút Tim + Nút Share */}
-                <BoosterProfileHeaderActions
-                  boosterId={user._id.toString()}
-                  boosterUsername={boosterUsername}
-                  boosterName={boosterName}
-                  initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
-                  rating={boosterData?.rating || 0}
-                  reviewsCount={reviews?.length || 0}
-                  completedOrders={boosterData?.completed_orders || 0}
-                  highestRank={boosterData?.highestRank || 'N/A'}
-                />
-              </div>
+              {/* Right CTA Cluster */}
+              <BoosterProfileHeaderActions
+                mode="actions"
+                boosterId={user._id.toString()}
+                boosterUsername={boosterUsername}
+                boosterName={boosterName}
+                initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
+                rating={boosterData?.rating || 0}
+                reviewsCount={reviews?.length || 0}
+                completedOrders={boosterData?.completed_orders || 0}
+                highestRank={boosterData?.highestRank || 'N/A'}
+              />
             </div>
+
+            {/* Bottom Row: Unified Glassmorphic KPI Stat Bar */}
+            <BoosterProfileHeaderActions
+              mode="stats"
+              boosterId={user._id.toString()}
+              boosterUsername={boosterUsername}
+              boosterName={boosterName}
+              initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
+              rating={boosterData?.rating || 0}
+              reviewsCount={reviews?.length || 0}
+              completedOrders={boosterData?.completed_orders || 0}
+              highestRank={boosterData?.highestRank || 'N/A'}
+            />
           </div>
         </div>
 
