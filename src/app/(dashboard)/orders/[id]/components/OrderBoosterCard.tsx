@@ -110,166 +110,232 @@ export default function OrderBoosterCard({
         <Award className="w-4 h-4 text-blue-400" /> Thông tin Booster
       </h3>
       {order.boosterId ? (
-        <div className="bg-zinc-950 p-5 rounded-xl border border-zinc-800 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-full bg-zinc-800 overflow-hidden shrink-0 border border-zinc-700 flex items-center justify-center">
-                {order.boosterId.profile?.avatar ? (
-                  <img
-                    src={order.boosterId.profile.avatar}
-                    alt={order.boosterId.username}
-                    className="w-full h-full object-cover"
+        <div className="bg-zinc-950/95 p-4 sm:p-5 rounded-2xl border border-zinc-800/90 space-y-4 shadow-inner">
+          {/* Header Booster: Avatar + Identity + Icon mở hồ sơ gọn góc phải */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <Link
+                href={`/b/${order.boosterId.username}`}
+                target="_blank"
+                className="relative shrink-0 group"
+                title="Xem trang cá nhân Booster"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-zinc-800 overflow-hidden border border-zinc-700/80 group-hover:border-blue-500/60 flex items-center justify-center transition-colors">
+                  {order.boosterId.profile?.avatar ? (
+                    <img
+                      src={order.boosterId.profile.avatar}
+                      alt={order.boosterId.username}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-6 h-6 text-zinc-500" />
+                  )}
+                </div>
+                {order.boosterId.booster_info?.isReady !== undefined && (
+                  <span
+                    title={order.boosterId.booster_info.isReady ? 'Đang sẵn sàng' : 'Tạm nghỉ'}
+                    className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ring-2 ring-zinc-950 ${
+                      order.boosterId.booster_info.isReady ? 'bg-emerald-400' : 'bg-zinc-500'
+                    }`}
                   />
-                ) : (
-                  <User className="w-6 h-6 text-zinc-500" />
                 )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-bold text-white text-base truncate">
+              </Link>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Link
+                    href={`/b/${order.boosterId.username}`}
+                    target="_blank"
+                    className="font-extrabold text-white hover:text-blue-400 text-[15px] leading-tight truncate transition-colors"
+                  >
                     {boosterProfile?.displayName || order.boosterId.username}
-                  </span>
-                  <span className="text-xs text-zinc-500 font-mono">
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <span className="text-xs text-zinc-500 font-mono truncate">
                     @{order.boosterId.username}
                   </span>
                   {order.boosterId.booster_info?.isReady !== undefined && (
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border leading-none ${
                         order.boosterId.booster_info.isReady
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
                           : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                       }`}
                     >
-                      {order.boosterId.booster_info.isReady ? 'Đang sẵn sàng' : 'Tạm nghỉ'}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1 flex-wrap">
-                  <span className="inline-flex items-center gap-1 text-amber-400 font-semibold">
-                    <Star className="w-3.5 h-3.5 fill-amber-400" />
-                    {Number(boosterProfile?.rating ?? order.boosterId.booster_info?.rating ?? 5).toFixed(1)}
-                  </span>
-                  <span>
-                    {boosterProfile?.completedOrders ?? order.boosterId.booster_info?.completed_orders ?? 0} đơn
-                    hoàn thành
-                  </span>
-                  {order.boosterId.booster_info?.ingame_name && (
-                    <span className="text-zinc-300">
-                      In-game:{' '}
-                      <strong className="font-mono text-white">
-                        {order.boosterId.booster_info.ingame_name}
-                      </strong>
+                      {order.boosterId.booster_info.isReady ? 'Sẵn sàng' : 'Tạm nghỉ'}
                     </span>
                   )}
                 </div>
               </div>
             </div>
 
+            {/* Nút icon mở trang hồ sơ Booster gọn đẹp */}
             <Link
               href={`/b/${order.boosterId.username}`}
               target="_blank"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 border border-blue-500/30 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+              title="Xem hồ sơ Booster"
+              aria-label="Xem hồ sơ Booster"
+              className="w-9 h-9 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 border border-blue-500/25 flex items-center justify-center shrink-0 transition-all active:scale-95 cursor-pointer"
             >
-              <span>Xem hồ sơ</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-4 h-4" />
             </Link>
           </div>
 
+          {/* Quick Stats Strip: Đánh giá • Đơn hoàn thành • In-game */}
+          <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 px-3 py-2 rounded-xl bg-zinc-900/75 border border-zinc-800/80 text-xs">
+            <span className="inline-flex items-center gap-1 text-amber-400 font-bold">
+              <Star className="w-3.5 h-3.5 fill-amber-400 shrink-0" />
+              {Number(boosterProfile?.rating ?? order.boosterId.booster_info?.rating ?? 5).toFixed(1)}
+            </span>
+            <span className="text-zinc-700">•</span>
+            <span className="text-zinc-300 font-medium">
+              <strong className="text-white font-mono">
+                {boosterProfile?.completedOrders ?? order.boosterId.booster_info?.completed_orders ?? 0}
+              </strong>{' '}
+              đơn xong
+            </span>
+            {order.boosterId.booster_info?.ingame_name && (
+              <>
+                <span className="text-zinc-700">•</span>
+                <span className="text-zinc-400 truncate max-w-full">
+                  IGN:{' '}
+                  <strong className="font-mono text-cyan-300">
+                    {order.boosterId.booster_info.ingame_name}
+                  </strong>
+                </span>
+              </>
+            )}
+          </div>
+
           {(boosterProfile?.bio || order.boosterId.booster_info?.bio) && (
-            <p className="text-xs text-zinc-300 leading-relaxed bg-zinc-900/70 p-3 rounded-lg border border-white/5">
+            <p className="text-xs text-zinc-300 leading-relaxed bg-zinc-900/60 p-3 rounded-xl border border-white/5">
               {boosterProfile?.bio || order.boosterId.booster_info?.bio}
             </p>
           )}
 
-          {/* Chi tiết liên hệ & thông tin game của Booster */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs pt-3 border-t border-zinc-800/80">
-            {order.boosterId.email && (
-              <div className="space-y-1">
-                <span className="text-zinc-500 text-[11px] font-medium block">Email liên hệ</span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-zinc-200 font-medium font-mono text-xs">{order.boosterId.email}</span>
+          {/* Thông tin liên hệ — Danh sách 1 cột gọn gàng, nút Copy luôn thẳng hàng không rớt dòng */}
+          {(order.boosterId.email ||
+            order.boosterId.profile?.discord_id ||
+            order.boosterId.phoneNumber ||
+            order.boosterId.profile?.facebook_url) && (
+            <div className="space-y-2 pt-3 border-t border-zinc-800/80 text-xs">
+              {order.boosterId.email && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold block leading-none mb-1">
+                      Email liên hệ
+                    </span>
+                    <span
+                      className="text-zinc-200 font-mono text-xs block truncate"
+                      title={order.boosterId.email}
+                    >
+                      {order.boosterId.email}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleCopy(order.boosterId.email, 'Email', 'email')}
-                    className="p-1 rounded-md text-zinc-400 hover:text-cyan-400 hover:bg-zinc-800/80 transition-colors cursor-pointer"
+                    className="p-2 rounded-lg bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-cyan-400 transition-colors shrink-0 cursor-pointer"
                     title="Sao chép Email"
                   >
-                    {copiedField === 'email' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    {copiedField === 'email' ? (
+                      <Check size={13} className="text-emerald-400" />
+                    ) : (
+                      <Copy size={13} />
+                    )}
                   </button>
                 </div>
-              </div>
-            )}
+              )}
 
-            {order.boosterId.profile?.discord_id && (
-              <div className="space-y-1">
-                <span className="text-zinc-500 text-[11px] font-medium block">Discord ID</span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-zinc-200 font-mono text-xs font-semibold">{order.boosterId.profile.discord_id}</span>
+              {order.boosterId.profile?.discord_id && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold block leading-none mb-1">
+                      Discord ID
+                    </span>
+                    <span
+                      className="text-zinc-200 font-mono text-xs font-semibold block truncate"
+                      title={order.boosterId.profile.discord_id}
+                    >
+                      {order.boosterId.profile.discord_id}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => handleCopy(order.boosterId.profile.discord_id, 'Discord ID', 'discord')}
-                    className="p-1 rounded-md text-zinc-400 hover:text-cyan-400 hover:bg-zinc-800/80 transition-colors cursor-pointer"
+                    className="p-2 rounded-lg bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-cyan-400 transition-colors shrink-0 cursor-pointer"
                     title="Sao chép Discord ID"
                   >
-                    {copiedField === 'discord' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                    {copiedField === 'discord' ? (
+                      <Check size={13} className="text-emerald-400" />
+                    ) : (
+                      <Copy size={13} />
+                    )}
                   </button>
                 </div>
-              </div>
-            )}
+              )}
 
-            {order.boosterId.phoneNumber &&
-              (() => {
-                const phone = String(order.boosterId.phoneNumber);
-                const cleanPhone = phone.replace(/[^\d+]/g, '');
-                return (
-                  <div className="space-y-1">
-                    <span className="text-zinc-500 text-[11px] font-medium block">Số điện thoại</span>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-emerald-400 font-mono font-bold text-xs">{phone}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(phone, 'Số điện thoại', 'phone')}
-                        className="p-1 rounded-md text-zinc-400 hover:text-emerald-400 hover:bg-zinc-800/80 transition-colors cursor-pointer"
-                        title="Sao chép số điện thoại"
-                      >
-                        {copiedField === 'phone' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                      </button>
-                      <a
-                        href={`tel:${cleanPhone}`}
-                        target="_top"
-                        title="Gọi điện cho Booster"
-                        className="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/35 text-emerald-400 text-[10px] font-bold gap-1 transition-all shadow-sm shadow-emerald-500/10 cursor-pointer"
-                      >
-                        <Phone size={11} />
-                        <span>Gọi</span>
-                      </a>
+              {order.boosterId.phoneNumber &&
+                (() => {
+                  const phone = String(order.boosterId.phoneNumber);
+                  const cleanPhone = phone.replace(/[^\d+]/g, '');
+                  return (
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/60 border border-zinc-800/80">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold block leading-none mb-1">
+                          Số điện thoại
+                        </span>
+                        <span className="text-emerald-400 font-mono font-bold text-xs block truncate">
+                          {phone}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(phone, 'Số điện thoại', 'phone')}
+                          className="p-2 rounded-lg bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                          title="Sao chép số điện thoại"
+                        >
+                          {copiedField === 'phone' ? (
+                            <Check size={13} className="text-emerald-400" />
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                        </button>
+                        <a
+                          href={`tel:${cleanPhone}`}
+                          target="_top"
+                          title="Gọi điện cho Booster"
+                          className="inline-flex items-center justify-center px-2.5 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 border border-emerald-500/35 text-emerald-400 text-[11px] font-bold gap-1 transition-all cursor-pointer"
+                        >
+                          <Phone size={12} />
+                          <span>Gọi</span>
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
 
-            {order.boosterId.profile?.facebook_url &&
-              (() => {
-                const boosterName = boosterProfile?.displayName || order.boosterId.username || 'Booster';
-                return (
-                  <div className="space-y-1">
-                    <span className="text-zinc-500 text-[11px] font-medium block">Facebook cá nhân</span>
-                    <div>
-                      <a
-                        href={order.boosterId.profile.facebook_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 text-blue-400 hover:text-blue-300 text-xs font-semibold transition-all group/fb max-w-full cursor-pointer"
-                        title={`Mở trang Facebook của ${boosterName}`}
-                      >
-                        <span className="truncate">{boosterName} (Facebook)</span>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0 group-hover/fb:translate-x-0.5 transition-transform" />
-                      </a>
-                    </div>
-                  </div>
-                );
-              })()}
-          </div>
+              {order.boosterId.profile?.facebook_url &&
+                (() => {
+                  const boosterName = boosterProfile?.displayName || order.boosterId.username || 'Booster';
+                  return (
+                    <a
+                      href={order.boosterId.profile.facebook_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/15 border border-blue-500/25 text-blue-400 hover:text-blue-300 text-xs font-semibold transition-all group/fb cursor-pointer"
+                      title={`Mở trang Facebook của ${boosterName}`}
+                    >
+                      <span className="truncate">Facebook: {boosterName}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0 group-hover/fb:translate-x-0.5 transition-transform" />
+                    </a>
+                  );
+                })()}
+            </div>
+          )}
 
           {/* Hồ sơ Game & Dịch vụ cung cấp (Full-width Carousel + GameLogo chính thức) */}
           {boosterGamesWithServices.length > 0 && currentGame && (() => {
