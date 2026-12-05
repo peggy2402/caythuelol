@@ -55,10 +55,13 @@ export default function OrderMatchHistoryList({
   const isLimitReached = maxAllowed !== null && currentProgress >= maxAllowed;
 
   const isValorant = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || '').toUpperCase().includes('VAL');
+  const totalMatches = order.match_history?.length || 0;
+  const totalWins = (order.match_history || []).filter((m: any) => m.result === 'WIN').length;
+  const totalLosses = totalMatches - totalWins;
 
   return (
-    <div className="space-y-6">
-      {/* Tracker.gg live check banner */}
+    <div className="space-y-4">
+      {/* Tracker.gg / OP.GG live check banner */}
       {order.details?.ingame_name && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-zinc-950/90 rounded-2xl border border-zinc-800 gap-3 shadow-inner">
           <div className="flex items-center gap-2 flex-wrap">
@@ -95,6 +98,60 @@ export default function OrderMatchHistoryList({
               <ExternalLink size={12} />
             </a>
           )}
+        </div>
+      )}
+
+      {/* Top Action Bar (Booster Only) — Luôn nằm trên cùng để thêm trận không phải cuộn xuống cuối */}
+      {isBooster && order.status === 'IN_PROGRESS' && (
+        <>
+          {isLimitReached ? (
+            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-3 shadow-lg shadow-emerald-500/5">
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+              <div className="text-xs">
+                <p className="font-bold text-emerald-400 text-sm">
+                  {isMatchesCheck
+                    ? `Đã đạt đủ ${currentProgress}/${maxAllowed} trận thắng theo cam kết đơn hàng!`
+                    : `Đã cập nhật đủ ${currentProgress}/${maxAllowed} trận theo yêu cầu đơn hàng!`}
+                </p>
+                <p className="text-zinc-400 mt-0.5">
+                  Tiến độ trận đấu đã đủ số lượng. Bạn có thể chỉnh sửa các trận đã lưu hoặc nhấn &quot;Báo cáo
+                  hoàn thành&quot;.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={onOpenBatchModal}
+                className="w-full py-3 bg-gradient-to-r from-blue-600/25 via-blue-600/15 to-indigo-600/25 border border-blue-500/40 hover:border-blue-400 rounded-xl text-blue-300 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm shadow-lg shadow-blue-500/10 cursor-pointer active:scale-[0.99]"
+              >
+                <Zap className="w-4 h-4 text-blue-400 shrink-0" />
+                <span>Nhập nhanh danh sách (Paste)</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAddMatchModal}
+                className="w-full py-3 border border-dashed border-zinc-700 hover:border-zinc-500 bg-zinc-950/60 hover:bg-zinc-900 rounded-xl text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm cursor-pointer active:scale-[0.99]"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>Thêm thủ công 1 trận</span>
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Match Count Header */}
+      {totalMatches > 0 && (
+        <div className="flex items-center justify-between text-xs text-zinc-400 px-1 pt-1">
+          <span className="font-semibold uppercase tracking-wider text-zinc-500">
+            Lịch sử trận đấu ({totalMatches} trận)
+          </span>
+          <div className="flex items-center gap-3 font-mono font-bold">
+            <span className="text-emerald-400">{totalWins} Thắng</span>
+            <span className="text-rose-400">{totalLosses} Thua</span>
+          </div>
         </div>
       )}
 
@@ -207,45 +264,6 @@ export default function OrderMatchHistoryList({
           )}
         </AnimatePresence>
       </div>
-
-      {/* Add Match Form (Booster Only) */}
-      {isBooster && order.status === 'IN_PROGRESS' && (
-        <>
-          {isLimitReached ? (
-            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-3 mt-2 shadow-lg shadow-emerald-500/5">
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-              <div className="text-xs">
-                <p className="font-bold text-emerald-400 text-sm">
-                  {isMatchesCheck
-                    ? `Đã đạt đủ ${currentProgress}/${maxAllowed} trận thắng theo cam kết đơn hàng!`
-                    : `Đã cập nhật đủ ${currentProgress}/${maxAllowed} trận theo yêu cầu đơn hàng!`}
-                </p>
-                <p className="text-zinc-400 mt-0.5">
-                  Tiến độ trận đấu đã đủ số lượng. Bạn có thể chỉnh sửa các trận đã lưu hoặc nhấn &quot;Báo cáo
-                  hoàn thành&quot;.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onOpenBatchModal}
-                className="w-full py-3 bg-gradient-to-r from-blue-600/25 via-blue-600/15 to-indigo-600/25 border border-blue-500/40 hover:border-blue-400 rounded-xl text-blue-300 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm shadow-lg shadow-blue-500/10 cursor-pointer"
-              >
-                <Zap className="w-4 h-4 text-blue-400" /> Nhập nhanh danh sách (Paste)
-              </button>
-              <button
-                type="button"
-                onClick={onOpenAddMatchModal}
-                className="w-full py-3 border-2 border-dashed border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/60 rounded-xl text-zinc-400 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4" /> Thêm thủ công 1 trận
-              </button>
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
