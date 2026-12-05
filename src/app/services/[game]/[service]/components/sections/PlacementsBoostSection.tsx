@@ -47,27 +47,27 @@ export function PlacementsBoostSection({
     placementTiers.find((t) => t.id === previousSeasonRank) || placementTiers[0];
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-zinc-900/80 border border-white/10 shadow-2xl backdrop-blur-md space-y-6">
+    <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-zinc-900/80 border border-white/10 shadow-2xl backdrop-blur-md space-y-5 sm:space-y-6">
       {/* Header Cấu hình Phân Hạng Đầu Mùa */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-white/5">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
             <Medal className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="font-extrabold text-white text-base flex items-center gap-2">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h3 className="font-extrabold text-white text-[15px] sm:text-base leading-snug flex items-center gap-1.5 flex-wrap">
               <span>{isValorant ? 'Cấu Hình Phân Hạng Valorant' : 'Cấu Hình Phân Hạng Đầu Mùa'}</span>
               <span className="text-red-500">*</span>
             </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-400 leading-relaxed">
               Chọn mức Rank mùa trước (hoặc Acc mới chưa từng có Rank) và số trận phân hạng cần cày (1 đến 5 trận)
             </p>
           </div>
         </div>
 
-        <div className="self-start sm:self-auto flex items-center gap-2 bg-gradient-to-r from-amber-600/20 to-yellow-600/20 border border-amber-500/30 px-3.5 py-1.5 rounded-2xl shadow-sm">
-          <span className="text-xs text-zinc-400 font-medium">Đã chọn:</span>
-          <span className="text-sm font-black text-amber-400 font-mono">
+        <div className="self-start sm:self-center inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500/15 to-yellow-500/10 border border-amber-500/30 px-3 sm:px-3.5 py-1.5 rounded-xl shadow-[0_0_15px_rgba(245,158,11,0.1)] whitespace-nowrap shrink-0">
+          <span className="text-[11px] sm:text-xs text-zinc-400 font-medium whitespace-nowrap">Đã chọn:</span>
+          <span className="text-xs sm:text-sm font-black text-amber-400 font-mono whitespace-nowrap">
             {placementMatches} trận
           </span>
         </div>
@@ -75,69 +75,100 @@ export function PlacementsBoostSection({
 
       {/* 1. Chọn Rank Mùa Trước (Hỗ trợ cả Acc mới Unrated/Unranked & đúng hệ thống Rank theo tựa game) */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
-            <Crown size={14} className="text-amber-400" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
+          <label className="text-xs font-bold text-zinc-200 flex items-center gap-2">
+            <Crown size={14} className="text-amber-400 shrink-0" />
             <span>Mức Rank Mùa Trước Của Bạn</span>
             <span className="text-red-500">*</span>
           </label>
-          <span className="text-[11px] text-zinc-400">
+          <span className="text-[11px] text-zinc-500">
             {isValorant ? 'Unrated (Acc mới Lv.20) đến Immortal' : 'Chưa có Rank (Acc mới Lv.30) đến Cao Thủ'}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {placementTiers.map((tier) => {
             const tierMeta = activeTierMetaMap[tier.id];
             const isSelected = previousSeasonRank === tier.id;
             const matchPriceForTier = getPlacementTierPrice(tier.id);
             const isUnrankedTier = tier.id === 'UNRANKED';
+            const parenIdx = tier.name.indexOf('(');
+            const primaryLabel = parenIdx > 0 ? tier.name.slice(0, parenIdx).trim() : tier.name;
+            const subLabel =
+              parenIdx > 0 ? tier.name.slice(parenIdx + 1).replace(/\)$/, '').trim() : null;
 
             return (
               <button
                 key={tier.id}
                 type="button"
                 onClick={() => setPreviousSeasonRank(tier.id)}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer relative flex flex-col justify-between gap-2.5 group ${
+                className={`relative p-3 sm:p-4 rounded-2xl border text-center transition-all duration-200 cursor-pointer flex flex-col items-center justify-center gap-2 group overflow-hidden ${
                   isSelected
                     ? isUnrankedTier
-                      ? 'bg-gradient-to-br from-cyan-950/50 via-zinc-900 to-zinc-950 border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]'
-                      : `bg-gradient-to-br ${tierMeta?.bgGradient || 'from-amber-950/40 to-zinc-950'} ${tierMeta?.activeBorder || 'border-amber-400'} ${tierMeta?.glowClass || ''}`
-                    : 'bg-zinc-950/70 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/60'
+                      ? 'bg-gradient-to-b from-cyan-950/60 via-zinc-900/95 to-zinc-950 border-cyan-400/90 shadow-[0_0_24px_rgba(6,182,212,0.22)] ring-1 ring-cyan-400/30'
+                      : `bg-gradient-to-b ${tierMeta?.bgGradient || 'from-amber-950/50 to-zinc-950'} ${tierMeta?.activeBorder || 'border-amber-400'} ${tierMeta?.glowClass || 'shadow-[0_0_24px_rgba(245,158,11,0.18)]'}`
+                    : 'bg-zinc-950/75 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/70 hover:-translate-y-0.5'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1 w-full">
-                  <div className="w-10 h-10 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center p-1 shadow-inner shrink-0 group-hover:scale-105 transition-transform">
-                    {tier.icon ? (
-                      <img
-                        src={tier.icon}
-                        alt={tier.name}
-                        className="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
-                      />
-                    ) : (
-                      <Shield className="w-5 h-5 text-cyan-400" />
-                    )}
+                {/* Micro-tag cho Acc mới (Unranked/Unrated) */}
+                {subLabel && (
+                  <span className="absolute top-2 left-2 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 leading-none">
+                    {subLabel}
+                  </span>
+                )}
+
+                {/* Dấu tick xác nhận góc trên phải */}
+                {isSelected && (
+                  <div
+                    className={`absolute top-2.5 right-2.5 w-5 h-5 rounded-full flex items-center justify-center shadow-md ${
+                      isUnrankedTier
+                        ? 'bg-cyan-400 text-zinc-950'
+                        : 'bg-amber-400 text-zinc-950'
+                    }`}
+                  >
+                    <Check size={11} strokeWidth={3} />
                   </div>
-                  {isSelected && (
-                    <div className="w-5 h-5 rounded-full bg-amber-500 text-zinc-950 flex items-center justify-center shadow-md">
-                      <Check size={12} strokeWidth={3} />
-                    </div>
+                )}
+
+                {/* Khung huy hiệu Rank căn giữa */}
+                <div
+                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center p-1.5 transition-all duration-200 group-hover:scale-105 ${
+                    isSelected
+                      ? 'bg-black/45 border border-white/15 shadow-inner'
+                      : 'bg-black/35 border border-white/5 shadow-inner'
+                  }`}
+                >
+                  {tier.icon ? (
+                    <img
+                      src={tier.icon}
+                      alt={tier.name}
+                      className="w-full h-full object-contain filter drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]"
+                    />
+                  ) : (
+                    <Shield className="w-6 h-6 sm:w-7 sm:h-7 text-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.4)]" />
                   )}
                 </div>
 
-                <div className="space-y-0.5">
+                {/* Tên bậc Rank + Giá mỗi trận */}
+                <div className="space-y-1.5 w-full flex flex-col items-center">
                   <div
-                    className={`text-xs sm:text-sm font-black leading-snug ${
+                    className={`text-xs sm:text-[13px] font-extrabold leading-tight tracking-tight truncate max-w-full ${
                       isSelected
                         ? isUnrankedTier
                           ? 'text-cyan-300'
                           : tierMeta?.textColor || 'text-white'
-                        : 'text-zinc-200'
+                        : 'text-zinc-200 group-hover:text-white'
                     }`}
                   >
-                    {tier.name}
+                    {primaryLabel}
                   </div>
-                  <div className="text-[11px] font-mono text-zinc-400">
+                  <div
+                    className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-mono font-semibold whitespace-nowrap border transition-colors ${
+                      isSelected
+                        ? 'bg-black/45 border-white/15 text-zinc-100'
+                        : 'bg-zinc-900/80 border-white/5 text-zinc-400 group-hover:text-zinc-300'
+                    }`}
+                  >
                     {matchPriceForTier.toLocaleString('vi-VN')} đ/trận
                   </div>
                 </div>
@@ -149,24 +180,28 @@ export function PlacementsBoostSection({
 
       {/* 2. Chọn Số Trận Phân Hạng (1 đến 5 Trận) */}
       <div className="space-y-3">
-        <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
-          <Gamepad2 size={14} className="text-blue-400" />
+        <label className="text-xs font-bold text-zinc-200 flex items-center gap-2">
+          <Gamepad2 size={14} className="text-blue-400 shrink-0" />
           <span>Số Trận Phân Hạng Cần Cày (1 đến 5 Trận)</span>
           <span className="text-red-500">*</span>
         </label>
 
-        <div className="p-5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-zinc-400">1 trận (Tối thiểu)</span>
-            <div className="text-center">
-              <span className="text-2xl font-black text-white tracking-tight">
-                {placementMatches} <span className="text-sm font-bold text-amber-400">TRẬN</span>
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-4 sm:space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] sm:text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">
+              1 trận <span className="hidden sm:inline font-medium text-zinc-500">(Tối thiểu)</span>
+            </span>
+            <div className="text-center min-w-0 flex-1">
+              <span className="text-xl sm:text-2xl font-black text-white tracking-tight whitespace-nowrap">
+                {placementMatches} <span className="text-xs sm:text-sm font-bold text-amber-400">TRẬN</span>
               </span>
-              <div className="text-[11px] text-zinc-400 mt-0.5 font-mono">
-                {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận ({selectedPlacementTier?.name || previousSeasonRank})
+              <div className="text-[11px] text-zinc-400 mt-0.5 font-mono truncate">
+                {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ/trận · {selectedPlacementTier?.name || previousSeasonRank}
               </div>
             </div>
-            <span className="text-xs font-bold text-zinc-400">5 trận (Tối đa)</span>
+            <span className="text-[11px] sm:text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">
+              5 trận <span className="hidden sm:inline font-medium text-zinc-500">(Tối đa)</span>
+            </span>
           </div>
 
           {/* Range Input Slider (1 -> 5) */}
@@ -186,7 +221,7 @@ export function PlacementsBoostSection({
           </div>
 
           {/* 5 Nút Chọn Nhanh 1..5 */}
-          <div className="grid grid-cols-5 gap-2 pt-1">
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1">
             {[1, 2, 3, 4, 5].map((num) => {
               const isSelected = placementMatches === num;
               return (
@@ -196,12 +231,12 @@ export function PlacementsBoostSection({
                   onClick={() => setPlacementMatches(num)}
                   className={`py-2.5 rounded-xl text-xs font-bold transition-all flex flex-col items-center justify-center cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/30 scale-105 border border-amber-400'
+                      ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/30 scale-[1.03] border border-amber-400'
                       : 'bg-zinc-900/90 text-zinc-400 hover:text-white hover:bg-zinc-800 border border-white/5'
                   }`}
                 >
                   <span>{num}</span>
-                  <span className="text-[9px] opacity-75">{num === 5 ? 'Đầy đủ' : 'trận'}</span>
+                  <span className="text-[9px] opacity-75 whitespace-nowrap">{num === 5 ? 'Đầy đủ' : 'trận'}</span>
                 </button>
               );
             })}
@@ -306,7 +341,7 @@ export function PlacementsBoostSection({
             <div className="flex items-center gap-2.5 min-w-0">
               <ServerFlag code={currentServerObj.code} size="sm" />
               <span className="font-bold truncate text-white">{currentServerObj.name}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono whitespace-nowrap shrink-0">
                 {currentServerObj.code} · {currentServerObj.platformId}
               </span>
             </div>
