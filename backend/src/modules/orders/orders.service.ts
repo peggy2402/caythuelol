@@ -1349,7 +1349,7 @@ export class OrdersService {
     // Recalculate booster rating
     if (order.boosterId) {
       const allRatings = await this.orderModel.aggregate([
-        { $match: { boosterId: order.boosterId, 'rating.stars': { $exists: true } } },
+        { $match: { boosterId: order.boosterId, 'rating.stars': { $gt: 0 } } },
         { $group: { _id: null, avgStars: { $avg: '$rating.stars' }, count: { $sum: 1 } } },
       ]);
 

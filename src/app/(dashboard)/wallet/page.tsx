@@ -13,6 +13,7 @@ import ConfirmModal from '@/components/ui/confirm-modal';
 
 interface Transaction {
   _id: string;
+  orderId?: string;
   type: string;
   amount: number;
   status: string;
@@ -21,6 +22,8 @@ interface Transaction {
   metadata?: {
     fee?: number;
     netAmount?: number;
+    orderCode?: string;
+    isPendingHold?: boolean;
     [key: string]: any;
   };
 }
@@ -524,6 +527,14 @@ export default function WalletPage() {
         };
       case 'PAYMENT_HOLD':
       case 'HOLD':
+        if (description?.includes('Tạm giữ tiền công') || description?.includes('Escrow 24h')) {
+          return {
+            label: 'Tạm giữ Escrow (24h)',
+            color: 'text-amber-400',
+            bg: 'bg-amber-500/10 border-amber-500/20',
+            icon: Lock,
+          };
+        }
         return {
           label: 'Tạm giữ cọc đơn',
           color: 'text-purple-400',
@@ -870,9 +881,52 @@ export default function WalletPage() {
               </div>
             ))
           ) : transactions.length > 0 ? (
-            transactions.map((tx) => {
-              const typeMeta = getTransactionTypeMeta(tx.type, tx.description);
-              const statusMeta = getTransactionStatusMeta(tx.status, tx.type);
+            (() => {
+              // Xác định các đơn đã được giải ngân tiền công để phân biệt trạng thái dòng tạm giữ Escrow
+              const releasedOrderKeys = new Set<string>();
+              transactions.forEach((t) => {
+                if ((t.type === 'PAYMENT_RELEASE' || t.type === 'RELEASE') && t.status === 'SUCCESS') {
+                  if (t.orderId) releasedOrderKeys.add(String(t.orderId));
+                  if (t.metadata?.orderCode) releasedOrderKeys.add(String(t.metadata.orderCode));
+                }
+              });
+
+              return transactions.map((tx) => {
+              const isBoosterEscrowHold =
+                (tx.type === 'PAYMENT_HOLD' || tx.type === 'HOLD') &&
+                (Boolean(tx.metadata?.isPendingHold) || tx.amount > 0);
+              const isHoldAlreadyReleased =
+                isBoosterEscrowHold &&
+                Boolean(
+                  (tx.orderId && releasedOrderKeys.has(String(tx.orderId))) ||
+                    (tx.metadata?.orderCode && releasedOrderKeys.has(String(tx.metadata.orderCode)))
+                );
+              const isBoosterRelease =
+                (tx.type === 'PAYMENT_RELEASE' || tx.type === 'RELEASE') && tx.amount > 0;
+
+              const typeMeta = isBoosterEscrowHold
+                ? {
+                    label: 'Tạm giữ Escrow (24h)',
+                    color: isHoldAlreadyReleased ? 'text-zinc-400' : 'text-amber-400',
+                    bg: isHoldAlreadyReleased
+                      ? 'bg-zinc-800/70 border-zinc-700/70'
+                      : 'bg-amber-500/10 border-amber-500/20',
+                    icon: Lock,
+                  }
+                : getTransactionTypeMeta(tx.type, tx.description);
+              const statusMeta = isBoosterEscrowHold
+                ? isHoldAlreadyReleased
+                  ? {
+                      label: 'Đã giải ngân',
+                      style: 'bg-zinc-800/90 text-zinc-400 border border-zinc-700',
+                      dotColor: 'bg-zinc-400',
+                    }
+                  : {
+                      label: 'Đang tạm giữ 24h',
+                      style: 'bg-amber-500/10 text-amber-400 border border-amber-500/30',
+                      dotColor: 'bg-amber-400 animate-pulse',
+                    }
+                : getTransactionStatusMeta(tx.status, tx.type);
               const isPendingDeposit = tx.status === 'PENDING' && tx.type === 'DEPOSIT';
               const Icon = typeMeta.icon;
 
@@ -898,7 +952,9 @@ export default function WalletPage() {
                   className={`group relative p-4 rounded-2xl border transition-all ${
                     isPendingDeposit
                       ? 'bg-amber-500/[0.03] hover:bg-amber-500/[0.07] border-amber-500/30 cursor-pointer shadow-sm hover:shadow-amber-500/10'
-                      : 'bg-zinc-950/60 hover:bg-zinc-950/90 border-zinc-800/80 hover:border-zinc-700/80 shadow-sm'
+                      : isHoldAlreadyReleased
+                        ? 'bg-zinc-950/40 hover:bg-zinc-950/70 border-zinc-800/60 opacity-85'
+                        : 'bg-zinc-950/60 hover:bg-zinc-950/90 border-zinc-800/80 hover:border-zinc-700/80 shadow-sm'
                   }`}
                 >
                   {/* Top: Icon + Title + Metadata */}
@@ -962,16 +1018,46 @@ export default function WalletPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                      <span className={`text-base sm:text-lg font-bold font-mono tracking-tight ${tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tx.amount > 0 ? '+' : ''}{formatCurrency(tx.amount)}
-                      </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="text-right">
+                        {isBoosterEscrowHold ? (
+                          <>
+                            <span
+                              className={`block text-base sm:text-lg font-bold font-mono tracking-tight whitespace-nowrap ${
+                                isHoldAlreadyReleased ? 'text-zinc-400' : 'text-amber-400'
+                              }`}
+                            >
+                              {formatCurrency(Math.abs(tx.amount))}
+                            </span>
+                            <span className="block text-[10px] font-medium text-zinc-500 whitespace-nowrap">
+                              {isHoldAlreadyReleased ? 'Đã chuyển ví chính' : 'Vào ví tạm giữ'}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span
+                              className={`block text-base sm:text-lg font-bold font-mono tracking-tight whitespace-nowrap ${
+                                tx.amount > 0 ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              {tx.amount > 0 ? '+' : ''}
+                              {formatCurrency(tx.amount)}
+                            </span>
+                            {isBoosterRelease && (
+                              <span className="block text-[10px] font-medium text-emerald-400/80 whitespace-nowrap">
+                                Vào số dư khả dụng
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
                       <ChevronRight className="w-4 h-4 text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-0.5 transition-all" />
                     </div>
                   </div>
                 </div>
               );
-            })
+            });
+            })()
           ) : (
             <div className="py-12 text-center text-zinc-500 space-y-2">
               <History className="w-10 h-10 mx-auto text-zinc-600 stroke-1" />

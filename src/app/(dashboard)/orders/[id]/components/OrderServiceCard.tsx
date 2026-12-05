@@ -40,10 +40,9 @@ const optionLabels: Record<string, string> = {
   schedule: 'Khung giờ chơi / cấm chơi',
   livestream: 'Phát trực tiếp (Livestream)',
   streaming: 'Phát trực tiếp (Livestream)',
-  flash: 'Vị trí Tốc Biến (Flash)',
-  flashPosition: 'Vị trí Tốc Biến (Flash)',
+  flash: 'Cày siêu tốc',
   duo: 'Duo cùng Booster',
-  express: 'Cày siêu tốc (Ưu tiên)',
+  express: 'Cày siêu tốc',
   priority: 'Cày ưu tiên hoàn thành',
   coaching: 'Kèm riêng 1-1',
 };

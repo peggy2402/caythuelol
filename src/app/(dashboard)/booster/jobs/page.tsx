@@ -30,6 +30,7 @@ import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
+import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 
 const formatServiceTypeVi = (serviceType?: string, details?: any, gameCode?: string): string => {
   const g = (gameCode || details?.game || '').toUpperCase();
@@ -831,10 +832,14 @@ export default function JobMarketPage() {
               job.details?.addons?.scheduleDetails ||
               null;
 
-            const hasExpress = Boolean(job.options?.express || job.details?.addons?.express);
+            const hasExpress = Boolean(
+              job.options?.express ||
+                job.options?.flash ||
+                job.details?.addons?.express ||
+                job.details?.addons?.flash
+            );
             const hasDuo = Boolean(job.options?.duo || job.details?.addons?.duo);
             const hasStream = Boolean(job.options?.livestream || job.options?.streaming || job.details?.addons?.livestream);
-            const hasFlash = Boolean(job.options?.flash || job.options?.flashPosition || job.details?.addons?.flash);
             const hasOffline = Boolean(job.options?.offline || job.options?.offlineMode || job.options?.appearOffline);
 
             const addonItems: Array<{
@@ -880,12 +885,12 @@ export default function JobMarketPage() {
                 content: (
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                     {jobChamps.map((c: string) => (
-                      <span
+                      <ChampionOrAgentBadge
                         key={c}
-                        className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-200 font-bold text-[11px]"
-                      >
-                        {c}
-                      </span>
+                        name={c}
+                        gameCode={jobGame}
+                        size="sm"
+                      />
                     ))}
                   </div>
                 ),
@@ -928,10 +933,10 @@ export default function JobMarketPage() {
             if (hasExpress) {
               addonItems.push({
                 key: 'express',
-                title: 'Cày siêu tốc (Express)',
+                title: 'Cày siêu tốc',
                 content: (
                   <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Ưu tiên đẩy nhanh tiến độ hoàn thành sớm nhất có thể.
+                    Ưu tiên cày liên tục cho đến khi hoàn thành đơn sớm nhất có thể.
                   </p>
                 ),
               });
@@ -957,19 +962,6 @@ export default function JobMarketPage() {
                   <p className="text-[11px] text-zinc-400 mt-0.5">
                     Khách hàng yêu cầu phát trực tiếp quá trình thi đấu.
                   </p>
-                ),
-              });
-            }
-
-            if (hasFlash) {
-              const flashPos = typeof job.options?.flashPosition === 'string' && job.options.flashPosition.trim()
-                ? `Phím ${job.options.flashPosition.trim().toUpperCase()}`
-                : 'Cài đặt theo phím khách chỉ định';
-              addonItems.push({
-                key: 'flash',
-                title: 'Đổi vị trí phím Tốc Biến (Flash)',
-                content: (
-                  <p className="text-[11px] text-zinc-400 mt-0.5">{flashPos}</p>
                 ),
               });
             }

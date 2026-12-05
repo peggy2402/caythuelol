@@ -1558,7 +1558,7 @@ export class BoostersService {
   async getStats(userId: string) {
     const objId = new Types.ObjectId(userId);
 
-    const [earningsResult, ordersStats] = await Promise.all([
+    const [earningsResult, ordersStats, activeOrdersList, userDoc] = await Promise.all([
       this.transactionModel.aggregate([
         {
           $match: {
@@ -1578,6 +1578,16 @@ export class BoostersService {
           },
         },
       ]),
+      this.orderModel
+        .find({
+          boosterId: objId,
+          status: { $in: [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS] },
+        })
+        .populate('customerId', 'username avatar profile.avatar')
+        .sort({ updatedAt: -1 })
+        .limit(10)
+        .lean(),
+      this.userModel.findById(objId).select('booster_info'),
     ]);
 
     const totalEarnings = earningsResult[0]?.total || 0;
@@ -1586,18 +1596,23 @@ export class BoostersService {
       stats[s._id] = s.count;
     });
 
-    const userDoc = await this.userModel.findById(objId).select('booster_info');
+    const inProgressOrders = stats[OrderStatus.IN_PROGRESS] || 0;
+    const approvedOrders = stats[OrderStatus.APPROVED] || 0;
+    const activeOrders = inProgressOrders + approvedOrders;
     const rating = userDoc?.booster_info?.rating || 0;
 
     return {
       success: true,
       stats: {
         totalEarnings,
+        totalIncome: totalEarnings,
+        activeOrders,
         completedOrders: stats[OrderStatus.COMPLETED] || 0,
-        inProgressOrders: stats[OrderStatus.IN_PROGRESS] || 0,
-        approvedOrders: stats[OrderStatus.APPROVED] || 0,
+        inProgressOrders,
+        approvedOrders,
         rating,
       },
+      activeOrdersList,
     };
   }
 

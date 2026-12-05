@@ -2204,6 +2204,11 @@ function ServiceBookingContent() {
       }
     }
 
+    if (addons.flash && addons.schedule) {
+      toast.error('Không thể chọn đồng thời "Cày siêu tốc" (cày liên tục) và "Đặt lịch cày". Vui lòng chỉ chọn 1 trong 2!');
+      return;
+    }
+
     if (addons.schedule) {
       if (!addons.scheduleDetails?.startDate) {
         toast.error('Vui lòng chọn ngày bắt đầu cày mong muốn');

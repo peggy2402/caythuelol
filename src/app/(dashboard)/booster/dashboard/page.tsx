@@ -146,6 +146,10 @@ export default function BoosterDashboardPage() {
   }
 
   const { stats, activeOrdersList = [] } = data;
+  const totalIncome = Number(stats.totalIncome ?? stats.totalEarnings ?? 0);
+  const activeOrdersCount = Number(
+    stats.activeOrders ?? ((stats.inProgressOrders || 0) + (stats.approvedOrders || 0))
+  );
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in pb-12">
@@ -211,7 +215,7 @@ export default function BoosterDashboardPage() {
                 </button>
                 <span className="text-zinc-600 hidden sm:inline">•</span>
                 <span className="text-zinc-400">
-                  Đang nhận <b className="text-white font-mono">{stats.activeOrders}</b> đơn cày
+                  Đang nhận <b className="text-white font-mono">{activeOrdersCount}</b> đơn cày
                 </span>
                 {pendingJobsCount > 0 && (
                   <>
@@ -271,7 +275,7 @@ export default function BoosterDashboardPage() {
               </div>
             </div>
             <div className="text-lg sm:text-2xl lg:text-3xl font-black text-emerald-400 font-mono tracking-tight mb-2 truncate">
-              {(stats.totalIncome || 0).toLocaleString('vi-VN')} đ
+              {totalIncome.toLocaleString('vi-VN')} đ
             </div>
           </div>
           <Link
@@ -295,7 +299,7 @@ export default function BoosterDashboardPage() {
               </div>
             </div>
             <div className="text-xl sm:text-3xl font-black text-cyan-400 font-mono tracking-tight mb-2">
-              {stats.activeOrders}
+              {activeOrdersCount}
             </div>
           </div>
           <Link

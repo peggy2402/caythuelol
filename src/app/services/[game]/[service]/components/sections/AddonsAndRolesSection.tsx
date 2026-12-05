@@ -99,6 +99,12 @@ export function AddonsAndRolesSection({
   const hasRandom = mobaLanes.some((l) => l.id === 'random');
   const defaultFirstRole = hasRandom ? 'random' : (mobaLanes[0]?.id || 'jungle');
 
+  // Ràng buộc loại trừ lẫn nhau: Cày siêu tốc (cày liên tục) không thể dùng cùng Đặt lịch cày (giới hạn khung giờ)
+  const isScheduleBlockedByFlash = Boolean(addons.flash && flashCfg.enabled);
+  const isFlashBlockedBySchedule = Boolean(addons.schedule && scheduleCfg.enabled);
+  const canToggleSchedule = scheduleCfg.enabled && !isScheduleBlockedByFlash;
+  const canToggleFlash = flashCfg.enabled && !isFlashBlockedBySchedule;
+
   return (
     <div className="pt-2 border-t border-zinc-800/80">
       <span className="text-xs font-bold text-zinc-300 block mb-3 uppercase tracking-wider">
@@ -107,21 +113,27 @@ export function AddonsAndRolesSection({
 
       <div className="space-y-2.5">
         <label
+          title={
+            isScheduleBlockedByFlash
+              ? 'Không thể chọn Đặt lịch cày khi đang bật Cày siêu tốc (cày liên tục).'
+              : 'Chọn khung giờ Booster vào cày. Không dùng đồng thời với Cày siêu tốc.'
+          }
           className={`flex items-center gap-3 p-2.5 rounded-xl border select-none transition-colors ${
-            scheduleCfg.enabled
+            canToggleSchedule
               ? 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 cursor-pointer'
               : 'bg-zinc-950/20 border-zinc-900 opacity-50 cursor-not-allowed'
           }`}
         >
           <input
             type="checkbox"
-            disabled={!scheduleCfg.enabled}
-            checked={addons.schedule && scheduleCfg.enabled}
+            disabled={!canToggleSchedule}
+            checked={addons.schedule && canToggleSchedule}
             onChange={(e) => {
               const checked = e.target.checked;
               setAddons({
                 ...addons,
                 schedule: checked,
+                flash: checked ? false : addons.flash,
                 scheduleDetails: checked
                   ? addons.scheduleDetails || {
                       mode: 'TIME_WINDOW',
@@ -137,16 +149,20 @@ export function AddonsAndRolesSection({
             }}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>Đặt lịch cày</span>
-            {scheduleCfg.enabled ? (
+            {!scheduleCfg.enabled ? (
+              <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
+            ) : isScheduleBlockedByFlash ? (
+              <span className="text-amber-400/90 text-[11px] font-semibold">
+                (Không dùng cùng Cày siêu tốc)
+              </span>
+            ) : (
               <span className="text-blue-400 font-bold">
                 +{Math.round(scheduleCfg.percent)}%
               </span>
-            ) : (
-              <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
 
@@ -590,29 +606,45 @@ export function AddonsAndRolesSection({
         </label>
 
         <label
+          title={
+            isFlashBlockedBySchedule
+              ? 'Không thể chọn Cày siêu tốc khi đang bật Đặt lịch cày.'
+              : 'Ưu tiên cày liên tục cho đến khi hoàn thành. Không dùng đồng thời với Đặt lịch cày.'
+          }
           className={`flex items-center gap-3 p-2.5 rounded-xl border select-none transition-colors ${
-            flashCfg.enabled
+            canToggleFlash
               ? 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 cursor-pointer'
               : 'bg-zinc-950/20 border-zinc-900 opacity-50 cursor-not-allowed'
           }`}
         >
           <input
             type="checkbox"
-            disabled={!flashCfg.enabled}
-            checked={addons.flash && flashCfg.enabled}
-            onChange={(e) => setAddons({ ...addons, flash: e.target.checked })}
+            disabled={!canToggleFlash}
+            checked={addons.flash && canToggleFlash}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setAddons({
+                ...addons,
+                flash: checked,
+                schedule: checked ? false : addons.schedule,
+              });
+            }}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>Cày siêu tốc</span>
-            {flashCfg.enabled ? (
+            {!flashCfg.enabled ? (
+              <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
+            ) : isFlashBlockedBySchedule ? (
+              <span className="text-amber-400/90 text-[11px] font-semibold">
+                (Không dùng cùng Đặt lịch cày)
+              </span>
+            ) : (
               <span className="text-emerald-400 font-bold">
                 +{Math.round(flashCfg.percent)}%
               </span>
-            ) : (
-              <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
 
