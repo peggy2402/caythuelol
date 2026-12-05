@@ -189,68 +189,83 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
         <div className="pt-3 border-t border-zinc-800">
           {isRiotGame ? (
             <>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold text-zinc-400 uppercase block">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                   Cập nhật &amp; Đồng bộ tiến độ Rank
                 </label>
                 {order.details?.ingame_name && (
-                  <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
-                    <Lock size={12} className="shrink-0 text-emerald-400" />
+                  <span className="text-[11px] text-emerald-400 font-semibold inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+                    <Lock size={11} className="shrink-0 text-emerald-400" />
                     <span>Đã khóa Ingame của khách</span>
                   </span>
                 )}
               </div>
 
               {order.details?.ingame_name ? (
-                <div className="space-y-2.5">
-                  <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-inner">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs text-zinc-500">Tài khoản:</span>
-                      <span className="font-mono font-bold text-white text-xs sm:text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 shadow-inner flex items-center gap-1.5">
-                        <Gamepad2 size={14} className="text-zinc-400 shrink-0" />
-                        {order.details.ingame_name}
-                      </span>
+                <div className="p-3.5 bg-zinc-950/90 rounded-xl border border-zinc-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-inner">
+                  {/* Left: Account Identity */}
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0">
+                      <Gamepad2 size={17} />
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        onClick={handleCheckAndSaveRank}
-                        disabled={isCheckingRank}
-                        className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-md shadow-blue-600/20 whitespace-nowrap cursor-pointer flex-1 sm:flex-none"
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 leading-none mb-1">
+                        Tài khoản Ingame
+                      </div>
+                      <div
+                        className="font-mono font-bold text-white text-sm truncate"
+                        title={order.details.ingame_name}
                       >
-                        {isCheckingRank ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                        <span>Đồng bộ tiến độ Rank</span>
-                      </button>
-
-                      {isRiotGame && (
-                        (gameCode.includes('VAL')) ? (
-                          <a
-                            href={getValorantTrackerUrl(order.details.ingame_name)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
-                            title="Xem lịch sử đấu thời gian thực trên Tracker.gg"
-                          >
-                            <ExternalLink size={12} />
-                            <span>Tracker.gg ↗</span>
-                          </a>
-                        ) : (
-                          <a
-                            href={getLolOpggUrl(
-                              order.details?.ingame_name,
-                              order.details?.queueType || order.details?.queue_type || order.serviceType || order.details?.service_name,
-                              order.details?.server
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
-                            title="Xem hồ sơ & lịch sử đấu trên OP.GG"
-                          >
-                            <ExternalLink size={12} />
-                            <span>OP.GG ↗</span>
-                          </a>
-                        )
-                      )}
+                        {order.details.ingame_name}
+                      </div>
                     </div>
+                  </div>
+
+                  {/* Right: Clean Single-Row Action Buttons */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isRiotGame && (
+                      gameCode.includes('VAL') ? (
+                        <a
+                          href={getValorantTrackerUrl(order.details.ingame_name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-zinc-900 hover:bg-rose-500/15 text-rose-400 border border-zinc-700/80 hover:border-rose-500/40 rounded-lg text-xs font-bold transition-all active:scale-95 whitespace-nowrap"
+                          title="Xem lịch sử đấu thời gian thực trên Tracker.gg"
+                        >
+                          <ExternalLink size={13} className="shrink-0" />
+                          <span>Tracker.gg</span>
+                        </a>
+                      ) : (
+                        <a
+                          href={getLolOpggUrl(
+                            order.details?.ingame_name,
+                            order.details?.queueType || order.details?.queue_type || order.serviceType || order.details?.service_name,
+                            order.details?.server
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-zinc-900 hover:bg-blue-500/15 text-blue-400 border border-zinc-700/80 hover:border-blue-500/40 rounded-lg text-xs font-bold transition-all active:scale-95 whitespace-nowrap"
+                          title="Xem hồ sơ & lịch sử đấu trên OP.GG"
+                        >
+                          <ExternalLink size={13} className="shrink-0" />
+                          <span>OP.GG</span>
+                        </a>
+                      )
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleCheckAndSaveRank}
+                      disabled={isCheckingRank}
+                      className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-500 active:scale-95 text-white px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 transition-all shadow-md shadow-blue-600/20 whitespace-nowrap cursor-pointer"
+                    >
+                      {isCheckingRank ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>Đồng bộ Rank</span>
+                    </button>
                   </div>
                 </div>
               ) : (
