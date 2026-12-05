@@ -74,8 +74,8 @@ export default function NotificationDropdownPanel({
   onMarkOneRead,
   onMarkAllRead,
   isMarkingAll = false,
-  positionClassName = 'absolute right-0 top-full mt-3 w-[calc(100vw-2rem)] sm:w-[440px] md:w-[480px] z-50',
-  maxHeightClassName = 'max-h-[70vh] sm:max-h-[500px]',
+  positionClassName = 'absolute right-0 top-full mt-2.5 w-[min(440px,calc(100vw-1.5rem))] z-50',
+  maxHeightClassName = 'max-h-[min(600px,calc(100dvh-6.25rem))]',
 }: NotificationDropdownPanelProps) {
   const { t } = useLanguage();
   const [internalFilterTab, setInternalFilterTab] = useState<'all' | 'unread'>('all');
@@ -149,13 +149,22 @@ export default function NotificationDropdownPanel({
     }
   }, [onLoadMore, hasMore, isLoadingMore, isLoadingInitial]);
 
+  // Đóng dropdown khi bấm phím ESC
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   return (
     <motion.div
       {...DROPDOWN_MOTION}
-      className={`${positionClassName} bg-zinc-900/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.88)] overflow-hidden origin-top-right`}
+      className={`${positionClassName} ${maxHeightClassName} flex flex-col bg-[#0e1016]/98 backdrop-blur-2xl border border-zinc-800/95 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.92)] overflow-hidden origin-top-right`}
     >
-      {/* Header */}
-      <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-2">
+      {/* Header (cố định trên cùng, không bị cắt) */}
+      <div className="shrink-0 px-4 sm:px-5 py-3 border-b border-zinc-800/90 bg-zinc-900/60 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
             <Bell className="w-4 h-4" />
@@ -199,8 +208,8 @@ export default function NotificationDropdownPanel({
         </div>
       </div>
 
-      {/* Filter Tabs: Tất cả / Chưa đọc */}
-      <div className="px-4 sm:px-5 py-2 border-b border-white/[0.06] bg-zinc-950/40 flex items-center gap-2">
+      {/* Filter Tabs: Tất cả / Chưa đọc (cố định, không cuộn) */}
+      <div className="shrink-0 px-4 sm:px-5 py-2 border-b border-zinc-800/80 bg-zinc-950/70 flex items-center gap-2">
         <button
           type="button"
           onClick={() => handleTabClick('all')}
@@ -234,11 +243,11 @@ export default function NotificationDropdownPanel({
         </button>
       </div>
 
-      {/* Notification List (Infinite Scroll) */}
+      {/* Notification List (Tự co giãn theo chiều cao màn hình, luôn chừa chỗ cho Footer) */}
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className={`${maxHeightClassName} overflow-y-auto custom-dark-scrollbar divide-y divide-white/[0.06]`}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar divide-y divide-white/[0.06]"
       >
         {isLoadingInitial ? (
           <NotificationSkeletonRows count={3} />
@@ -341,8 +350,8 @@ export default function NotificationDropdownPanel({
         )}
       </div>
 
-      {/* Footer dẫn tới trang Thông báo toàn màn hình */}
-      <div className="border-t border-white/10 bg-zinc-950/90 px-4 py-2.5 text-center">
+      {/* Footer dẫn tới trang Thông báo toàn màn hình (luôn ghim chắc chắn bên trong viewport) */}
+      <div className="shrink-0 border-t border-zinc-800/90 bg-zinc-950 px-4 py-2.5 text-center">
         <Link
           href="/notifications"
           onClick={onClose}

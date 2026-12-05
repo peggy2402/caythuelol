@@ -801,8 +801,8 @@ export default function Navbar() {
                         onMarkOneRead={handleMarkOneRead}
                         onMarkAllRead={handleMarkAllRead}
                         isMarkingAll={isMarkingAllRead}
-                        positionClassName="fixed left-auto right-6 top-[4.5rem] w-[440px] z-[60]"
-                        maxHeightClassName="max-h-[70vh]"
+                        positionClassName="fixed left-auto right-4 sm:right-6 top-[4.5rem] w-[min(440px,calc(100vw-1.5rem))] z-[60]"
+                        maxHeightClassName="max-h-[min(600px,calc(100dvh-5.75rem))]"
                       />
                     )}
                   </AnimatePresence>
