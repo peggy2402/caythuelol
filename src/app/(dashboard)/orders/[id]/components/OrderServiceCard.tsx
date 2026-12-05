@@ -18,6 +18,7 @@ import MasteryOrderView from '@/components/orders/MasteryOrderView';
 import LevelingOrderView from '@/components/orders/LevelingOrderView';
 import OnBetOrderView from '@/components/orders/OnBetOrderView';
 import CoachingOrderView from '@/components/orders/CoachingOrderView';
+import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 
 interface OrderServiceCardProps {
   order: any;
@@ -342,22 +343,21 @@ export default function OrderServiceCard({
             </div>
           )}
 
-          {/* Tướng / Đặc vụ chỉ định */}
+          {/* Tướng / Đặc vụ chỉ định (kèm ảnh chân dung LOL / Valorant) */}
           {hasSpecificChamps && (
-            <div className="flex justify-between items-start pt-3 border-t border-zinc-800 gap-3">
+            <div className="flex justify-between items-center pt-3 border-t border-zinc-800 gap-3">
               <span className="text-zinc-500 shrink-0">
                 {isValorant ? 'Đặc vụ chỉ định:' : 'Tướng chỉ định:'}
               </span>
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {extractedChampions.length > 0 ? (
                   extractedChampions.map((champ: string) => (
-                    <span
+                    <ChampionOrAgentBadge
                       key={champ}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 font-bold text-xs shadow-sm"
-                    >
-                      <Sparkles className="w-3 h-3 text-amber-400" />
-                      <span>{champ}</span>
-                    </span>
+                      name={champ}
+                      gameCode={gameCode}
+                      size="md"
+                    />
                   ))
                 ) : (
                   <span className="text-xs text-zinc-400">Booster tự chọn</span>

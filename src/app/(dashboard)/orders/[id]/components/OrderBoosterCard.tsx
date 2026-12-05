@@ -16,7 +16,9 @@ import {
   Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getBoosterGameBadgeStyle } from './orderHelpers';
+import { getBoosterGameBadgeStyle, getGameMeta } from './orderHelpers';
+import GameLogo from '@/components/GameLogo';
+import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 
 interface OrderBoosterCardProps {
   order: any;
@@ -269,179 +271,177 @@ export default function OrderBoosterCard({
               })()}
           </div>
 
-          {/* 🎮 Hồ sơ Game & Dịch vụ cung cấp (Carousel Slider - Tự động scroll ngang) */}
-          {boosterGamesWithServices.length > 0 && currentGame && (
-            <div
-              className="pt-3 border-t border-zinc-800/80 space-y-2.5 sm:space-y-3"
-              onMouseEnter={() => setIsPaused(true)}
-              onMouseLeave={() => setIsPaused(false)}
-            >
-              {/* Header: Tiêu đề + Indicator + 2 nút điều hướng trên Mobile */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs text-zinc-400 font-bold flex items-center gap-1.5 uppercase tracking-wide min-w-0">
-                  <Gamepad2 className="w-4 h-4 text-blue-400 shrink-0" />
-                  <span className="truncate">Hồ sơ Game &amp; Dịch vụ cung cấp</span>
-                </div>
+          {/* Hồ sơ Game & Dịch vụ cung cấp (Full-width Carousel + GameLogo chính thức) */}
+          {boosterGamesWithServices.length > 0 && currentGame && (() => {
+            const gameMeta = getGameMeta(currentGame.gameCode);
+            const isValCard = (currentGame.gameCode || '').toUpperCase().includes('VAL');
+            return (
+              <div
+                className="pt-3.5 border-t border-zinc-800/80 space-y-3"
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
+              >
+                {/* Header: Tiêu đề + Bộ đếm + Nút chuyển gọn ở góc phải (không ép hẹp card ở giữa) */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs text-zinc-400 font-bold flex items-center gap-1.5 uppercase tracking-wide min-w-0">
+                    <Gamepad2 className="w-4 h-4 text-blue-400 shrink-0" />
+                    <span className="truncate">Hồ sơ Game &amp; Dịch vụ cung cấp</span>
+                  </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] text-zinc-500 font-medium">
-                    {activeGameIndex + 1}/{totalGames} game
-                  </span>
-
-                  {/* Nút điều hướng nhỏ gọn trên Mobile (thay vì kẹp 2 bên sườn) */}
-                  <div className="flex items-center gap-1 sm:hidden">
-                    <button
-                      type="button"
-                      onClick={handlePrevGame}
-                      className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white active:scale-95 cursor-pointer"
-                      aria-label="Game trước"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextGame}
-                      className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white active:scale-95 cursor-pointer"
-                      aria-label="Game sau"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[11px] text-zinc-500 font-mono font-semibold mr-0.5">
+                      {activeGameIndex + 1}/{totalGames}
+                    </span>
+                    {totalGames > 1 && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={handlePrevGame}
+                          className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white active:scale-95 transition-all cursor-pointer"
+                          aria-label="Game trước"
+                          title="Tựa game trước đó"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextGame}
+                          className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white active:scale-95 transition-all cursor-pointer"
+                          aria-label="Game sau"
+                          title="Tựa game kế tiếp"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
 
-              {/* KHUNG CAROUSEL:
-                  - Trên Mobile: Card game chiếm trọn 100% full-width, hỗ trợ vuốt chạm cảm ứng swipe cực mượt!
-                  - Trên Desktop (sm:): Nút Prev / Next 2 bên cạnh thoáng đãng
-              */}
-              <div className="relative flex items-center gap-2 sm:gap-3">
-                {/* Nút Prev bên sườn (chỉ hiện trên Desktop sm:) */}
-                <button
-                  type="button"
-                  onClick={handlePrevGame}
-                  className="hidden sm:flex p-2.5 sm:p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 hover:border-blue-500/50 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-all shrink-0 active:scale-95 shadow-lg group cursor-pointer"
-                  title="Tựa game trước đó"
-                >
-                  <ChevronLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
-                </button>
-
-                {/* Card Game Trung Tâm - Hỗ trợ Touch Swipe mượt mà trên mobile */}
+                {/* Full-Width Game Card */}
                 <div
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
-                  className="flex-1 w-full min-w-0 rounded-2xl bg-gradient-to-b from-zinc-900/90 via-zinc-900/60 to-zinc-950 border border-zinc-800 p-3.5 sm:p-5 shadow-xl transition-all select-none"
+                  className="w-full rounded-2xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-zinc-800/90 p-4 shadow-xl transition-all select-none space-y-3"
                 >
-                  {/* Top Bar của Game: Game Badge + Server + Badge số dịch vụ */}
-                  <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-zinc-800/80">
-                    <div className="flex items-center gap-2 flex-wrap min-w-0">
-                      <span
-                        className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-lg sm:rounded-xl text-xs font-black tracking-wide border shadow-sm ${getBoosterGameBadgeStyle(
-                          currentGame.gameCode
-                        )}`}
-                      >
-                        {currentGame.gameCode}
-                      </span>
-
-                      <span className="text-[11px] sm:text-xs text-zinc-400 font-mono flex items-center gap-1">
-                        <span className="text-zinc-500 font-medium">Server:</span>
-                        <strong className="text-zinc-200 font-semibold bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800">
-                          {currentGame.servers.join(', ')}
-                        </strong>
-                      </span>
+                  {/* Top Bar: GameLogo + Tên Game + Server + Số dịch vụ */}
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <GameLogo game={currentGame.gameCode} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-extrabold text-white text-sm truncate">
+                            {gameMeta.name || currentGame.gameCode}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-black tracking-wide border ${getBoosterGameBadgeStyle(
+                              currentGame.gameCode
+                            )}`}
+                          >
+                            {currentGame.gameCode}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                          <span className="text-zinc-500">Server:</span>
+                          <span className="font-mono font-semibold text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800 leading-none">
+                            {currentGame.servers.join(', ')}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <span className="text-[11px] sm:text-xs font-semibold text-blue-400 bg-blue-500/10 px-2 sm:px-2.5 py-0.5 rounded-lg border border-blue-500/20 shrink-0 whitespace-nowrap">
+                    <span className="text-[11px] font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20 shrink-0 whitespace-nowrap">
                       {currentGame.services.length} dịch vụ
                     </span>
                   </div>
 
                   {/* Rank nhận cày nếu có */}
                   {Array.isArray(currentGame.ranks) && currentGame.ranks.length > 0 && (
-                    <div className="mt-2 text-[11px] sm:text-xs text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                    <div className="text-xs text-zinc-400 flex items-center gap-1.5 flex-wrap">
                       <span className="text-zinc-500 font-medium">Rank nhận cày:</span>
-                      <strong className="text-zinc-200 font-medium bg-zinc-950/80 px-2 py-0.5 rounded border border-zinc-800">
+                      <strong className="text-zinc-200 font-semibold bg-zinc-950/80 px-2 py-0.5 rounded-md border border-zinc-800">
                         {currentGame.ranks.join(', ')}
                       </strong>
                     </div>
                   )}
 
                   {/* Danh sách dịch vụ cụ thể của game */}
-                  <div className="mt-2.5 sm:mt-3 space-y-1.5 sm:space-y-2">
-                    <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-zinc-500 block">
-                      Các dịch vụ cung cấp:
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 block">
+                      Các dịch vụ cung cấp
                     </span>
-                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {currentGame.services.map((svc) => (
                         <span
                           key={svc.slug}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-zinc-950/90 border border-zinc-800 text-zinc-200 hover:text-white hover:border-zinc-700 text-[11px] sm:text-xs font-semibold shadow-sm transition-all"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800 text-zinc-200 hover:text-white hover:border-blue-500/40 text-xs font-semibold shadow-sm transition-all"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
-                          <span className="whitespace-normal leading-tight">{svc.name}</span>
+                          <span className="leading-snug">{svc.name}</span>
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  {/* Vị trí / Tướng tủ nếu có */}
+                  {/* Vị trí / Tướng tủ (hoặc Đặc vụ tủ) kèm ảnh */}
                   {Boolean(
                     (currentGame.roles && currentGame.roles.length > 0) ||
                       (currentGame.champions && currentGame.champions.length > 0)
                   ) && (
-                    <div className="mt-2.5 pt-2 border-t border-zinc-800/60 text-[11px] sm:text-xs text-zinc-400 flex flex-wrap gap-x-3 gap-y-1">
+                    <div className="pt-2.5 border-t border-zinc-800/70 space-y-2 text-xs">
                       {currentGame.roles && currentGame.roles.length > 0 && (
-                        <span>
-                          Vị trí:{' '}
-                          <strong className="text-zinc-200 font-medium">
+                        <div className="flex items-center gap-1.5 flex-wrap text-zinc-400">
+                          <span className="text-zinc-500">{isValCard ? 'Vai trò:' : 'Vị trí:'}</span>
+                          <strong className="text-zinc-200 font-semibold">
                             {currentGame.roles.join(', ')}
                           </strong>
-                        </span>
+                        </div>
                       )}
                       {currentGame.champions && currentGame.champions.length > 0 && (
-                        <span>
-                          Tướng tủ:{' '}
-                          <strong className="text-zinc-200 font-medium">
-                            {currentGame.champions.slice(0, 6).join(', ')}
-                          </strong>
-                        </span>
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-zinc-500 block">
+                            {isValCard ? 'Đặc vụ sở trường:' : 'Tướng tủ:'}
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {currentGame.champions.slice(0, 6).map((champ) => (
+                              <ChampionOrAgentBadge
+                                key={champ}
+                                name={champ}
+                                gameCode={currentGame.gameCode}
+                                size="sm"
+                              />
+                            ))}
+                          </div>
+                        </div>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Nút Next bên sườn (chỉ hiện trên Desktop sm:) */}
-                <button
-                  type="button"
-                  onClick={handleNextGame}
-                  className="hidden sm:flex p-2.5 sm:p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 hover:border-blue-500/50 hover:bg-zinc-800 text-zinc-300 hover:text-white transition-all shrink-0 active:scale-95 shadow-lg group cursor-pointer"
-                  title="Tựa game kế tiếp"
-                >
-                  <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
-                </button>
+                {/* Pagination Dots */}
+                {totalGames > 1 && (
+                  <div className="flex items-center justify-center gap-1.5 pt-0.5 flex-wrap">
+                    {boosterGamesWithServices.map((g, idx) => (
+                      <button
+                        key={g.gameCode}
+                        type="button"
+                        onClick={() => {
+                          setActiveGameIndex(idx);
+                          setIsPaused(true);
+                          setTimeout(() => setIsPaused(false), 4000);
+                        }}
+                        className={`transition-all rounded-full cursor-pointer ${
+                          idx === activeGameIndex
+                            ? 'w-6 h-1.5 bg-blue-500 shadow-sm shadow-blue-500/50'
+                            : 'w-1.5 h-1.5 bg-zinc-700 hover:bg-zinc-500'
+                        }`}
+                        title={`Chuyển sang ${g.gameCode}`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-
-              {/* Pagination Dots */}
-              <div className="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
-                {boosterGamesWithServices.map((g, idx) => (
-                  <button
-                    key={g.gameCode}
-                    type="button"
-                    onClick={() => {
-                      setActiveGameIndex(idx);
-                      setIsPaused(true);
-                      setTimeout(() => setIsPaused(false), 4000);
-                    }}
-                    className={`transition-all rounded-full cursor-pointer ${
-                      idx === activeGameIndex
-                        ? 'w-5 sm:w-6 h-1.5 sm:h-2 bg-blue-500 shadow-sm shadow-blue-500/50'
-                        : 'w-1.5 h-1.5 bg-zinc-700 hover:bg-zinc-500'
-                    }`}
-                    title={`Chuyển sang ${g.gameCode}`}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       ) : (
         <div className="bg-zinc-950 p-4 rounded-xl border border-amber-500/20 text-xs text-amber-300 flex items-center gap-2.5">
