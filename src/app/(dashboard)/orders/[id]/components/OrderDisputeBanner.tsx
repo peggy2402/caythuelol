@@ -71,6 +71,10 @@ export default function OrderDisputeBanner({
   const hasRated = Boolean(
     order?.rating?.stars && typeof order.rating.stars === 'number' && order.rating.stars > 0
   );
+  const isDisputeFinalizedByAdmin =
+    order.status === 'COMPLETED' &&
+    ['REJECTED', 'RESOLVED'].includes(String(order.dispute?.status || '').toUpperCase());
+  const isBoosterAlreadyReleased = Boolean(order.payment?.booster_released);
 
   // Đóng modal xác nhận rút khiếu nại bằng phím ESC
   useEffect(() => {
@@ -289,6 +293,44 @@ export default function OrderDisputeBanner({
               Bạn đã hoàn tất nghiệm thu và đánh giá Booster. Tiền công đã được quyết toán hoàn toàn vào ví của Booster và thời hạn khiếu nại đã chính thức đóng.
             </p>
           </div>
+        ) : isDisputeFinalizedByAdmin ? (
+          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-950/35 via-zinc-950/90 to-cyan-950/20 border border-emerald-500/35 shadow-md space-y-2.5 relative z-10">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm sm:text-base">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>
+                  {isBooster
+                    ? 'Tranh chấp đã được giải quyết — Đã giải ngân tiền công'
+                    : 'Khiếu nại đã được Ban Quản Trị giải quyết'}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap">
+                <Lock size={12} className="shrink-0" />
+                {isBooster ? 'Đã giải ngân ví chính' : 'Quyết định cuối cùng'}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              {isBooster
+                ? 'Ban Quản Trị đã hoàn tất đối soát tranh chấp và phê duyệt thanh toán cho đơn hàng này. Tiền công đã được chuyển trực tiếp vào số dư khả dụng của bạn.'
+                : 'Ban Quản Trị đã đối soát bằng chứng và hoàn tất quyết toán đơn hàng theo quyết định cuối cùng. Cổng khiếu nại và đánh giá cho đơn hàng này đã chính thức đóng.'}
+            </p>
+          </div>
+        ) : isBooster && isBoosterAlreadyReleased ? (
+          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 shadow-md space-y-2 relative z-10">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm sm:text-base">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>Tiền công đã được giải ngân vào số dư khả dụng</span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap">
+                <CheckCircle2 size={12} />
+                Đã quyết toán
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Đơn hàng đã kết thúc đối soát Escrow và tiền công đã được cộng trực tiếp vào số dư khả dụng trong ví của bạn.
+            </p>
+          </div>
         ) : disputeDeadline ? (
           <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 shadow-md space-y-3 relative z-10">
             {/* Title */}
@@ -408,7 +450,7 @@ export default function OrderDisputeBanner({
         {(
           (isCustomer && ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(order.status)) ||
           (isBooster && ['APPROVED', 'IN_PROGRESS'].includes(order.status))
-        ) && (
+        ) && !isDisputeFinalizedByAdmin && (
           hasRated ? (
             <div className="w-full py-3 px-4 bg-emerald-950/20 text-emerald-400 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 border border-emerald-500/25 text-center">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -431,7 +473,7 @@ export default function OrderDisputeBanner({
         )}
 
         {/* Nút Đánh giá Booster */}
-        {canRate && (
+        {canRate && !isDisputeFinalizedByAdmin && (
           <button
             onClick={onOpenRatingModal}
             className="w-full py-3 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-yellow-600/20 cursor-pointer"
@@ -441,7 +483,7 @@ export default function OrderDisputeBanner({
         )}
 
         {/* Thông báo quá hạn đánh giá */}
-        {isCustomer && order.status === 'COMPLETED' && !order.rating?.stars && isRatingExpired && (
+        {isCustomer && order.status === 'COMPLETED' && !order.rating?.stars && isRatingExpired && !isDisputeFinalizedByAdmin && (
           <div className="w-full py-3 bg-zinc-900/50 text-zinc-500 font-medium rounded-xl flex items-center justify-center gap-2 border border-zinc-800">
             <Clock className="w-4 h-4" /> Đã hết hạn đánh giá (Quá 7 ngày)
           </div>

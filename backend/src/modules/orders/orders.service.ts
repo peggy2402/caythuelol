@@ -1344,6 +1344,14 @@ export class OrdersService {
 
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng của bạn');
 
+    // Khóa đánh giá nếu đơn đã được Admin phán quyết tranh chấp cuối cùng (tránh đánh giá 1 sao trả thù)
+    const disputeStatus = String((order.dispute as any)?.status || '').toUpperCase();
+    if (['REJECTED', 'RESOLVED'].includes(disputeStatus)) {
+      throw new BadRequestException(
+        'Đơn hàng đã được Ban Quản Trị phân xử tranh chấp dứt điểm nên không áp dụng đánh giá.',
+      );
+    }
+
     const stars = Number(rating.stars ?? rating.rating ?? (rating as any).score) || 5;
 
     (order as any).rating = {
@@ -1462,7 +1470,18 @@ export class OrdersService {
 
     const previousStatus = order.status;
 
-    // Cơ chế 24h & Nghiệm thu: Customer không được khiếu nại nếu đã đánh giá nghiệm thu hoặc quá 24 giờ
+    // Cơ chế 24h & Nghiệm thu: Customer không được khiếu nại nếu đã có phán quyết cuối cùng từ Admin, đã đánh giá nghiệm thu hoặc quá 24 giờ
+    const existingDisputeStatus = String((order.dispute as any)?.status || '').toUpperCase();
+    if (
+      !isAdmin &&
+      order.status === OrderStatus.COMPLETED &&
+      ['REJECTED', 'RESOLVED'].includes(existingDisputeStatus)
+    ) {
+      throw new BadRequestException(
+        'Tranh chấp của đơn hàng này đã được Ban Quản Trị phân xử cuối cùng. Cổng khiếu nại đã chính thức đóng.',
+      );
+    }
+
     const isCompletedBeforeDispute = order.status === OrderStatus.COMPLETED;
     if (isCompletedBeforeDispute && userRole !== UserRole.ADMIN && userRole !== UserRole.STAFF) {
       if (typeof (order as any).rating?.stars === 'number' && (order as any).rating.stars > 0) {

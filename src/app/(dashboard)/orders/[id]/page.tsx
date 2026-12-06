@@ -1912,8 +1912,16 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     completedTimeMs !== null &&
     disputeRemainingMs <= 0;
 
+  const isDisputeFinalizedByAdmin =
+    order.status === 'COMPLETED' &&
+    ['REJECTED', 'RESOLVED'].includes(String(order.dispute?.status || '').toUpperCase());
   const isRatingExpired = order.status === 'COMPLETED' && (new Date().getTime() - new Date(order.updatedAt).getTime() > SEVEN_DAYS_MS);
-  const canRate = isCustomer && order.status === 'COMPLETED' && !order.rating?.stars && !isRatingExpired;
+  const canRate =
+    isCustomer &&
+    order.status === 'COMPLETED' &&
+    !order.rating?.stars &&
+    !isRatingExpired &&
+    !isDisputeFinalizedByAdmin;
 
   return (
     <div className="w-full text-white font-sans">

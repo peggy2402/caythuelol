@@ -2011,6 +2011,10 @@ export class AdminService {
           }
         }
         order.status = OrderStatus.COMPLETED;
+        order.payment = order.payment || ({} as any);
+        order.payment.booster_received_pending = true;
+        order.payment.booster_released = true;
+        (order.payment as any).hold_until = undefined;
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'REJECTED',
