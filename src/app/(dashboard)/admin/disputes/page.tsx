@@ -83,6 +83,8 @@ interface Dispute {
     addons_cost?: number;
     booster_earnings?: number;
     platform_fee?: number;
+    platform_fee_percent?: number;
+    service_amount?: number;
     [key: string]: any;
   };
   payment?: {
@@ -93,6 +95,7 @@ interface Dispute {
     gameCode?: string;
     gameName?: string;
     serviceName?: string;
+    platformFeePercent?: number;
     [key: string]: any;
   };
   details: {
@@ -474,10 +477,34 @@ export default function AdminDisputesPage() {
                   const amountPaid = isFullPay
                     ? d.pricing?.total_amount || d.pricing?.deposit_amount || 0
                     : d.pricing?.deposit_amount || d.pricing?.total_amount || 0;
+                  const explicitFeePct =
+                    typeof d.pricing?.platform_fee_percent === 'number'
+                      ? d.pricing.platform_fee_percent
+                      : typeof d.snapshot?.platformFeePercent === 'number'
+                      ? d.snapshot.platformFeePercent
+                      : null;
+                  const explicitFeeAmt =
+                    d.pricing?.platform_fee !== undefined && d.pricing?.platform_fee !== null
+                      ? Number(d.pricing.platform_fee)
+                      : d.pricing?.service_fee !== undefined && d.pricing?.service_fee !== null
+                      ? Number(d.pricing.service_fee)
+                      : null;
+                  const feeBase = Number(d.pricing?.service_amount || d.pricing?.base_price || amountPaid || 0);
                   const platformFee =
-                    d.pricing?.service_fee ||
-                    d.pricing?.platform_fee ||
-                    Math.round((d.pricing?.base_price || amountPaid) * 0.02);
+                    explicitFeeAmt !== null
+                      ? Math.max(0, explicitFeeAmt)
+                      : explicitFeePct !== null
+                      ? Math.round(feeBase * (explicitFeePct / 100))
+                      : 0;
+                  const platformFeePercent =
+                    explicitFeePct !== null
+                      ? explicitFeePct
+                      : feeBase > 0 && platformFee > 0
+                      ? Math.round((platformFee / feeBase) * 1000) / 10
+                      : 0;
+                  const platformFeePercentLabel = Number.isInteger(platformFeePercent)
+                    ? `${platformFeePercent}%`
+                    : `${platformFeePercent.toFixed(1)}%`;
 
                   return (
                     <tr key={d._id} className="hover:bg-zinc-800/35 transition-colors">
@@ -682,7 +709,7 @@ export default function AdminDisputesPage() {
                           )}
 
                           <div className="flex items-center justify-between gap-3 text-zinc-400 text-[11px] pt-1.5 border-t border-zinc-800/80 whitespace-nowrap">
-                            <span className="font-sans text-zinc-500">Phí sàn (2%):</span>
+                            <span className="font-sans text-zinc-500">Phí sàn ({platformFeePercentLabel}):</span>
                             <span className="text-amber-400/90 font-semibold whitespace-nowrap">
                               {platformFee.toLocaleString('vi-VN')} đ
                             </span>
@@ -781,10 +808,36 @@ export default function AdminDisputesPage() {
         const amountPaid = isFullPay
           ? selectedDispute.pricing?.total_amount || selectedDispute.pricing?.deposit_amount || 0
           : selectedDispute.pricing?.deposit_amount || selectedDispute.pricing?.total_amount || 0;
+        const explicitFeePct =
+          typeof selectedDispute.pricing?.platform_fee_percent === 'number'
+            ? selectedDispute.pricing.platform_fee_percent
+            : typeof selectedDispute.snapshot?.platformFeePercent === 'number'
+            ? selectedDispute.snapshot.platformFeePercent
+            : null;
+        const explicitFeeAmt =
+          selectedDispute.pricing?.platform_fee !== undefined && selectedDispute.pricing?.platform_fee !== null
+            ? Number(selectedDispute.pricing.platform_fee)
+            : selectedDispute.pricing?.service_fee !== undefined && selectedDispute.pricing?.service_fee !== null
+            ? Number(selectedDispute.pricing.service_fee)
+            : null;
+        const feeBase = Number(
+          selectedDispute.pricing?.service_amount || selectedDispute.pricing?.base_price || amountPaid || 0
+        );
         const platformFee =
-          selectedDispute.pricing?.service_fee ||
-          selectedDispute.pricing?.platform_fee ||
-          Math.round((selectedDispute.pricing?.base_price || amountPaid) * 0.02);
+          explicitFeeAmt !== null
+            ? Math.max(0, explicitFeeAmt)
+            : explicitFeePct !== null
+            ? Math.round(feeBase * (explicitFeePct / 100))
+            : 0;
+        const platformFeePercent =
+          explicitFeePct !== null
+            ? explicitFeePct
+            : feeBase > 0 && platformFee > 0
+            ? Math.round((platformFee / feeBase) * 1000) / 10
+            : 0;
+        const platformFeePercentLabel = Number.isInteger(platformFeePercent)
+          ? `${platformFeePercent}%`
+          : `${platformFeePercent.toFixed(1)}%`;
         const safeBoosterPayout = Math.min(
           selectedDispute.pricing?.booster_earnings || amountPaid - platformFee,
           Math.max(0, amountPaid - platformFee)
@@ -1054,7 +1107,7 @@ export default function AdminDisputesPage() {
                     </div>
 
                     <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                      <span className="text-zinc-500 block mb-0.5">Phí nền tảng Admin (2%):</span>
+                      <span className="text-zinc-500 block mb-0.5">Phí nền tảng Admin ({platformFeePercentLabel}):</span>
                       <span className="font-mono text-base font-extrabold text-amber-400">
                         {platformFee.toLocaleString('vi-VN')} đ
                       </span>
@@ -1229,10 +1282,25 @@ export default function AdminDisputesPage() {
               const amountPaid = isFullPay
                 ? d.pricing?.total_amount || d.pricing?.deposit_amount || 0
                 : d.pricing?.deposit_amount || d.pricing?.total_amount || 0;
+              const explicitFeePct =
+                typeof d.pricing?.platform_fee_percent === 'number'
+                  ? d.pricing.platform_fee_percent
+                  : typeof d.snapshot?.platformFeePercent === 'number'
+                  ? d.snapshot.platformFeePercent
+                  : null;
+              const explicitFeeAmt =
+                d.pricing?.platform_fee !== undefined && d.pricing?.platform_fee !== null
+                  ? Number(d.pricing.platform_fee)
+                  : d.pricing?.service_fee !== undefined && d.pricing?.service_fee !== null
+                  ? Number(d.pricing.service_fee)
+                  : null;
+              const feeBase = Number(d.pricing?.service_amount || d.pricing?.base_price || amountPaid || 0);
               const platformFee =
-                d.pricing?.service_fee ||
-                d.pricing?.platform_fee ||
-                Math.round((d.pricing?.base_price || amountPaid) * 0.02);
+                explicitFeeAmt !== null
+                  ? Math.max(0, explicitFeeAmt)
+                  : explicitFeePct !== null
+                  ? Math.round(feeBase * (explicitFeePct / 100))
+                  : 0;
               const safeBoosterPayout = Math.min(
                 d.pricing?.booster_earnings || amountPaid - platformFee,
                 Math.max(0, amountPaid - platformFee)

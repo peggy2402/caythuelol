@@ -24,21 +24,43 @@ export default function OrderPaymentCard({
 }: OrderPaymentCardProps) {
   const totalAmount = Number(order.pricing?.total_amount || 0);
   const depositAmount = Number(order.pricing?.deposit_amount || 0);
+  const explicitFeePercent =
+    typeof order.pricing?.platform_fee_percent === 'number'
+      ? order.pricing.platform_fee_percent
+      : typeof order.snapshot?.platformFeePercent === 'number'
+      ? order.snapshot.platformFeePercent
+      : null;
+  const explicitPlatformFee =
+    order.pricing?.platform_fee !== undefined && order.pricing?.platform_fee !== null
+      ? Number(order.pricing.platform_fee)
+      : order.pricing?.service_fee !== undefined && order.pricing?.service_fee !== null
+      ? Number(order.pricing.service_fee)
+      : null;
   const serviceAmount = Number(
     order.pricing?.service_amount ||
       (Number(order.pricing?.base_price || 0) +
         Number(order.pricing?.option_fees || order.pricing?.addons_cost || 0)) ||
       (isBooster
         ? getBoosterOrderValue(order.pricing)
-        : totalAmount > 0
-        ? Math.round(totalAmount / 1.02)
+        : explicitPlatformFee !== null
+        ? Math.max(0, totalAmount - explicitPlatformFee)
+        : explicitFeePercent !== null && totalAmount > 0
+        ? Math.round(totalAmount / (1 + explicitFeePercent / 100))
         : totalAmount)
   );
-  const platformFee = Number(
-    order.pricing?.platform_fee ||
-      order.pricing?.service_fee ||
-      Math.max(0, totalAmount - serviceAmount)
-  );
+  const platformFee =
+    explicitPlatformFee !== null
+      ? Math.max(0, explicitPlatformFee)
+      : Math.max(0, totalAmount - serviceAmount);
+  const platformFeePercent =
+    explicitFeePercent !== null
+      ? explicitFeePercent
+      : serviceAmount > 0 && platformFee > 0
+      ? Math.round((platformFee / serviceAmount) * 1000) / 10
+      : 0;
+  const platformFeePercentLabel = Number.isInteger(platformFeePercent)
+    ? `${platformFeePercent}%`
+    : `${platformFeePercent.toFixed(1)}%`;
   const remainingAmount = Number(
     order.pricing?.remaining_amount ?? Math.max(0, totalAmount - depositAmount)
   );
@@ -113,7 +135,7 @@ export default function OrderPaymentCard({
 
             {/* 2. Phí nền tảng Admin */}
             <div className="flex justify-between text-zinc-400">
-              <span>Phí nền tảng Admin (2%):</span>
+              <span>Phí nền tảng Admin ({platformFeePercentLabel}):</span>
               <span className="font-mono text-zinc-300">
                 {platformFee.toLocaleString()} đ
               </span>
