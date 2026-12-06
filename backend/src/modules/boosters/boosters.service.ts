@@ -1558,7 +1558,7 @@ export class BoostersService {
   async getStats(userId: string) {
     const objId = new Types.ObjectId(userId);
 
-    const [earningsResult, ordersStats, activeOrdersList, userDoc] = await Promise.all([
+    const [earningsResult, ordersStats, ratingAgg, activeOrdersList, userDoc] = await Promise.all([
       this.transactionModel.aggregate([
         {
           $match: {
@@ -1577,6 +1577,16 @@ export class BoostersService {
             count: { $sum: 1 },
           },
         },
+      ]),
+      this.orderModel.aggregate([
+        {
+          $match: {
+            boosterId: objId,
+            status: OrderStatus.COMPLETED,
+            'rating.stars': { $gt: 0 },
+          },
+        },
+        { $group: { _id: null, avgStars: { $avg: '$rating.stars' }, count: { $sum: 1 } } },
       ]),
       this.orderModel
         .find({
@@ -1599,7 +1609,25 @@ export class BoostersService {
     const inProgressOrders = stats[OrderStatus.IN_PROGRESS] || 0;
     const approvedOrders = stats[OrderStatus.APPROVED] || 0;
     const activeOrders = inProgressOrders + approvedOrders;
-    const rating = userDoc?.booster_info?.rating || 0;
+    const completedOrders = stats[OrderStatus.COMPLETED] || 0;
+
+    // Tính rating thực tế từ các đơn COMPLETED đã có đánh giá (> 0 sao) và tự đồng bộ lại DB nếu bị lệch
+    const ratingCount = ratingAgg[0]?.count || 0;
+    const rating = ratingCount > 0 ? Math.round(ratingAgg[0].avgStars * 10) / 10 : 0;
+
+    const storedRating = userDoc?.booster_info?.rating ?? 0;
+    if (storedRating !== rating) {
+      Promise.all([
+        this.userModel.collection.updateOne(
+          { _id: objId },
+          { $set: { 'booster_info.rating': rating, 'booster_info.completed_orders': completedOrders } },
+        ),
+        this.boosterProfileModel.updateOne(
+          { userId: objId },
+          { $set: { rating, completedOrders } },
+        ),
+      ]).catch(() => {});
+    }
 
     return {
       success: true,
@@ -1607,10 +1635,11 @@ export class BoostersService {
         totalEarnings,
         totalIncome: totalEarnings,
         activeOrders,
-        completedOrders: stats[OrderStatus.COMPLETED] || 0,
+        completedOrders,
         inProgressOrders,
         approvedOrders,
         rating,
+        ratingCount,
       },
       activeOrdersList,
     };

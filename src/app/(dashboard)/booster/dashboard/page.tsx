@@ -343,7 +343,7 @@ export default function BoosterDashboardPage() {
               </div>
             </div>
             <div className="text-base sm:text-xl font-black text-purple-300 font-mono tracking-tight mb-2">
-              {stats.rating > 0 ? `${stats.rating.toFixed(1)} / 5.0 ★` : '0/0 ★'}
+              {stats.rating > 0 ? `${stats.rating.toFixed(1)} / 5.0 ★` : 'Chưa có đánh giá'}
             </div>
           </div>
           <div className="text-[10px] sm:text-xs text-zinc-400 flex items-center justify-between mt-auto pt-1">
