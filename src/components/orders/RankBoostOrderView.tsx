@@ -44,7 +44,13 @@ const getRankImage = (rankName: string, gameCode: string = 'LOL') => {
 
 export default function RankBoostOrderView({ order }: RankBoostOrderViewProps) {
     const { details, match_history } = order;
-    const { current_rank, desired_rank, current_lp } = details || {};
+    const { current_rank, desired_rank, current_lp, start_lp } = details || {};
+    const resolvedLp =
+        current_lp !== undefined && current_lp !== null
+            ? Number(current_lp)
+            : start_lp !== undefined && start_lp !== null
+              ? Number(start_lp)
+              : null;
     const rawGameCode = (
         order?.game ||
         order?.gameCode ||
@@ -121,10 +127,22 @@ export default function RankBoostOrderView({ order }: RankBoostOrderViewProps) {
                         <div className="text-center">
                             <div className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider">Hiện tại</div>
                             <div className="font-bold text-white text-sm sm:text-base">{formatRankDisplayVi(current_rank, gameCode)}</div>
-                            <div className="text-xs text-blue-400 font-bold">
-                                {isAov
-                                    ? (typeof current_lp === 'number' && current_lp > 0 ? `${current_lp} Sao` : 'Liên Quân Mobile')
-                                    : `${current_lp || 0} ${isValorant ? 'RR' : 'LP'}`}
+                            <div className="text-xs font-bold">
+                                {isAov ? (
+                                    <span className="text-blue-400">
+                                        {typeof resolvedLp === 'number' && resolvedLp > 0
+                                            ? `${resolvedLp} Sao`
+                                            : 'Liên Quân Mobile'}
+                                    </span>
+                                ) : typeof resolvedLp === 'number' && Number.isFinite(resolvedLp) ? (
+                                    <span className="text-blue-400">
+                                        {resolvedLp} {isValorant ? 'RR' : 'LP'}
+                                    </span>
+                                ) : (
+                                    <span className="text-zinc-500 font-medium">
+                                        Chưa đồng bộ {isValorant ? 'RR' : 'LP'}
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>

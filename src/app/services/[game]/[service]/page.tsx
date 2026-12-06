@@ -2403,6 +2403,8 @@ function ServiceBookingContent() {
               desired_rank: desiredRankObj?.label,
               current_rank_id: isCurrentRankLocked && syncedRiotRankStep ? syncedRiotRankStep.id : currentRankId,
               desired_rank_id: desiredRankId,
+              current_lp: !isAov && typeof checkedAccount?.lp === 'number' ? checkedAccount.lp : undefined,
+              start_lp: !isAov && typeof checkedAccount?.lp === 'number' ? checkedAccount.lp : undefined,
               lp_gain: isAov ? null : lpGain,
               gain_analysis: isAov ? null : (checkedAccount?.gainAnalysis || null),
               queue_type: queueType,
