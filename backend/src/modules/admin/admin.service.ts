@@ -1900,8 +1900,11 @@ export class AdminService {
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'RESOLVED',
+          resolution: 'ADMIN_REFUND_CUSTOMER',
+          resolvedByRole: 'ADMIN',
+          resolvedAt: new Date(),
           fundsDeducted: Boolean(wasBoosterPaid),
-        };
+        } as any;
 
         // Tự động thu hồi điểm tích lũy đã cộng từ đơn này khi hoàn tiền khiếu nại cho Customer
         await this.loyaltyService.revokeOrderPoints(
@@ -2018,8 +2021,11 @@ export class AdminService {
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'REJECTED',
+          resolution: 'ADMIN_PAY_BOOSTER',
+          resolvedByRole: 'ADMIN',
+          resolvedAt: new Date(),
           fundsDeducted: false,
-        };
+        } as any;
         const paidTotal = order.pricing?.final_amount || order.pricing?.total_amount || 0;
         if (paidTotal > 0) {
           await this.loyaltyService.awardOrderPoints(
@@ -2046,10 +2052,13 @@ export class AdminService {
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'RESOLVED',
+          resolution: 'ADMIN_RESUMED',
+          resolvedByRole: 'ADMIN',
+          resolvedAt: new Date(),
           adminNote:
             (order.dispute?.adminNote ? order.dispute.adminNote + ' | ' : '') +
             'Admin phân xử: Mở lại đơn tiếp tục thực hiện',
-        };
+        } as any;
       } else if (decision === 'REJECT_DISPUTE_REQUIRE_ACTION') {
         // Bác khiếu nại của khách, yêu cầu khách tiếp tục xử lý sai lệch rank
         if (order.mismatch_info) {
@@ -2060,8 +2069,11 @@ export class AdminService {
         order.dispute = {
           ...(order.dispute || { reason: '' }),
           status: 'REJECTED',
+          resolution: 'ADMIN_REJECTED_MISMATCH',
+          resolvedByRole: 'ADMIN',
+          resolvedAt: new Date(),
           adminNote: (order.dispute?.adminNote ? order.dispute.adminNote + ' | ' : '') + 'Admin đối soát xác nhận Booster đúng. Bác khiếu nại, chuyển về để Khách xử lý tiếp.',
-        };
+        } as any;
       }
 
       const isFullPaymentOrder =
@@ -2088,19 +2100,88 @@ export class AdminService {
       await order.save({ session });
       await session.commitTransaction();
 
-      // Thông báo cho khách hàng nếu Admin bác khiếu nại
+      // Gửi thông báo minh bạch cho cả Khách hàng & Booster về quyết định của Ban Quản Trị
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
       if (decision === 'REJECT_DISPUTE_REQUIRE_ACTION') {
-        const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
         this.notificationsService
           .notifyUser({
             userId: order.customerId,
-            title: `⚖️ Phán quyết khiếu nại - Đơn #${orderCodeDisplay}`,
-            message: `Admin đã đối soát bằng chứng từ Booster và xác nhận báo cáo sai lệch Rank là chính xác. Khiếu nại đã đóng. Vui lòng vào đơn hàng để gửi lại tài khoản hoặc xác nhận bù cọc.`,
+            title: `Phán quyết khiếu nại - Đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã đối soát bằng chứng từ Booster và xác nhận báo cáo sai lệch Rank là chính xác. Khiếu nại đã đóng. Vui lòng vào đơn hàng để gửi lại tài khoản hoặc xác nhận bù cọc.`,
             type: 'ORDER_UPDATE',
             variant: 'warning',
             link: `/orders/${order._id}`,
           })
           .catch(() => {});
+      } else if (decision === 'RESUME') {
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: `Ban Quản Trị đã mở lại đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã xem xét khiếu nại và mở lại đơn #${orderCodeDisplay} để Booster tiếp tục thực hiện. Bạn vẫn được bảo lưu đầy đủ quyền đối soát 24h sau khi đơn hoàn thành.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+        if (order.boosterId) {
+          this.notificationsService
+            .notifyUser({
+              userId: order.boosterId,
+              title: `Ban Quản Trị đã mở lại đơn #${orderCodeDisplay}`,
+              message: `Ban Quản Trị đã phê duyệt mở lại đơn hàng #${orderCodeDisplay}. Vui lòng tiếp tục hoàn thành đơn theo đúng mục tiêu cam kết.`,
+              type: 'ORDER_UPDATE',
+              variant: 'info',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
+      } else if (decision === 'PAY_BOOSTER') {
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: `Phán quyết tranh chấp - Đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã đối soát bằng chứng và quyết định hoàn tất đơn #${orderCodeDisplay}, giải ngân tiền công cho Booster. Tranh chấp đã đóng dứt điểm.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+        if (order.boosterId) {
+          this.notificationsService
+            .notifyUser({
+              userId: order.boosterId,
+              title: `Tranh chấp đơn #${orderCodeDisplay} đã được giải quyết`,
+              message: `Ban Quản Trị đã xác nhận hoàn thành đơn #${orderCodeDisplay} và giải ngân trực tiếp tiền công vào số dư khả dụng của bạn.`,
+              type: 'PAYMENT',
+              variant: 'success',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
+      } else if (decision === 'REFUND_CUSTOMER') {
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: `Hoàn tiền tranh chấp - Đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã chấp nhận khiếu nại và hoàn tiền đơn #${orderCodeDisplay} về ví của bạn.`,
+            type: 'PAYMENT',
+            variant: 'success',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+        if (order.boosterId) {
+          this.notificationsService
+            .notifyUser({
+              userId: order.boosterId,
+              title: `Phán quyết tranh chấp - Đơn #${orderCodeDisplay}`,
+              message: `Ban Quản Trị đã quyết định hoàn tiền đơn #${orderCodeDisplay} cho Khách hàng sau khi đối soát bằng chứng.`,
+              type: 'ORDER_UPDATE',
+              variant: 'warning',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
       }
 
       return { success: true, message: `Phân xử khiếu nại thành công [${decision}]` };

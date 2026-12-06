@@ -1912,12 +1912,16 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     completedTimeMs !== null &&
     disputeRemainingMs <= 0;
 
+  const disputeResolution = String(order.dispute?.resolution || '').toUpperCase();
+  const disputeStatus = String(order.dispute?.status || '').toUpperCase();
   const isDisputeFinalizedByAdmin =
     order.status === 'COMPLETED' &&
-    ['REJECTED', 'RESOLVED'].includes(String(order.dispute?.status || '').toUpperCase());
+    (disputeResolution === 'ADMIN_PAY_BOOSTER' ||
+      (!disputeResolution && disputeStatus === 'REJECTED' && Boolean(order.payment?.booster_released)));
   const isRatingExpired = order.status === 'COMPLETED' && (new Date().getTime() - new Date(order.updatedAt).getTime() > SEVEN_DAYS_MS);
   const canRate =
     isCustomer &&
+    !isAdmin &&
     order.status === 'COMPLETED' &&
     !order.rating?.stars &&
     !isRatingExpired &&
@@ -2024,6 +2028,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               order={order}
               isCustomer={isCustomer}
               isBooster={isBooster}
+              isAdmin={isAdmin}
               disputeDeadline={disputeDeadline}
               disputeRemainingMs={disputeRemainingMs}
               formatDisputeCountdown={formatDisputeCountdown}

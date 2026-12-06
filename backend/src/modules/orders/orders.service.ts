@@ -1344,9 +1344,13 @@ export class OrdersService {
 
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng của bạn');
 
-    // Khóa đánh giá nếu đơn đã được Admin phán quyết tranh chấp cuối cùng (tránh đánh giá 1 sao trả thù)
+    // Chỉ khóa đánh giá nếu đơn đã được Admin phán quyết cuối cùng PAY_BOOSTER (tránh đánh giá 1 sao trả thù)
+    const disputeResolution = String((order.dispute as any)?.resolution || '').toUpperCase();
     const disputeStatus = String((order.dispute as any)?.status || '').toUpperCase();
-    if (['REJECTED', 'RESOLVED'].includes(disputeStatus)) {
+    const isFinalAdminPayBooster =
+      disputeResolution === 'ADMIN_PAY_BOOSTER' ||
+      (!disputeResolution && disputeStatus === 'REJECTED' && Boolean(order.payment?.booster_released));
+    if (isFinalAdminPayBooster) {
       throw new BadRequestException(
         'Đơn hàng đã được Ban Quản Trị phân xử tranh chấp dứt điểm nên không áp dụng đánh giá.',
       );
@@ -1470,13 +1474,13 @@ export class OrdersService {
 
     const previousStatus = order.status;
 
-    // Cơ chế 24h & Nghiệm thu: Customer không được khiếu nại nếu đã có phán quyết cuối cùng từ Admin, đã đánh giá nghiệm thu hoặc quá 24 giờ
+    // Chỉ khóa cổng khiếu nại nếu đơn đã có phán quyết cuối cùng từ Admin (ADMIN_PAY_BOOSTER)
+    const existingDisputeResolution = String((order.dispute as any)?.resolution || '').toUpperCase();
     const existingDisputeStatus = String((order.dispute as any)?.status || '').toUpperCase();
-    if (
-      !isAdmin &&
-      order.status === OrderStatus.COMPLETED &&
-      ['REJECTED', 'RESOLVED'].includes(existingDisputeStatus)
-    ) {
+    const isFinalAdminPayBooster =
+      existingDisputeResolution === 'ADMIN_PAY_BOOSTER' ||
+      (!existingDisputeResolution && existingDisputeStatus === 'REJECTED' && Boolean(order.payment?.booster_released));
+    if (!isAdmin && order.status === OrderStatus.COMPLETED && isFinalAdminPayBooster) {
       throw new BadRequestException(
         'Tranh chấp của đơn hàng này đã được Ban Quản Trị phân xử cuối cùng. Cổng khiếu nại đã chính thức đóng.',
       );
@@ -1696,10 +1700,38 @@ export class OrdersService {
       );
     }
 
-    const actorLabel = openerRole === 'BOOSTER' ? 'Booster' : 'Khách hàng';
+    const actorLabel = isAdmin
+      ? 'Ban Quản Trị (Admin)'
+      : openerRole === 'BOOSTER'
+        ? 'Booster'
+        : 'Khách hàng';
 
-    // Nếu trước đó tiền công Booster bị hold vào pending_balance do khiếu nại:
-    if (order.dispute?.fundsDeducted && order.boosterId) {
+    // Khôi phục đúng trạng thái trước khi mở khiếu nại
+    const prevStatus = order.dispute?.previousStatus as OrderStatus | undefined;
+    const hadCompleted = Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.COMPLETED);
+    const hadInProgress =
+      (Array.isArray(order.match_history) && order.match_history.length > 0) ||
+      (Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.IN_PROGRESS));
+
+    let restoredStatus: OrderStatus;
+    if (prevStatus && [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS, OrderStatus.COMPLETED, OrderStatus.RANK_MISMATCH].includes(prevStatus)) {
+      restoredStatus = prevStatus;
+    } else if (
+      order.mismatch_info &&
+      !order.mismatch_info.resolvedAt &&
+      order.mismatch_info.status === 'WAITING_CUSTOMER_CONFIRMATION'
+    ) {
+      restoredStatus = OrderStatus.RANK_MISMATCH;
+    } else if (hadCompleted) {
+      restoredStatus = OrderStatus.COMPLETED;
+    } else if (hadInProgress) {
+      restoredStatus = OrderStatus.IN_PROGRESS;
+    } else {
+      restoredStatus = OrderStatus.APPROVED;
+    }
+
+    // Chỉ hoàn trả về wallet_balance nếu tiền công trước đó thực sự đã giải ngân vào ví chính rồi mới bị thu hồi tạm giữ
+    if (order.dispute?.fundsDeducted && order.boosterId && order.payment?.booster_released) {
       const amountToRelease = (order.dispute as any)?.deductedAmount || order.pricing?.booster_earnings || 0;
       if (amountToRelease > 0) {
         const booster = await this.userModel.findById(order.boosterId);
@@ -1715,7 +1747,7 @@ export class OrdersService {
             amount: amountToRelease,
             balanceAfter: booster.wallet_balance,
             status: TransactionStatus.SUCCESS,
-            description: `Hoàn trả tiền tạm giữ đơn #${order.orderCode || order._id.toString().slice(-6)} do ${actorLabel} rút khiếu nại`,
+            description: `Hoàn trả tiền tạm giữ đơn #${order.orderCode || order._id.toString().slice(-6)} do ${actorLabel} khôi phục đơn`,
             metadata: {
               amountReleased: amountToRelease,
               orderCode: order.orderCode,
@@ -1725,35 +1757,19 @@ export class OrdersService {
       }
     }
 
-    // Khôi phục đúng trạng thái trước khi mở khiếu nại
-    const prevStatus = order.dispute?.previousStatus as OrderStatus | undefined;
-    const hadCompleted = Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.COMPLETED);
-    const hadInProgress =
-      (Array.isArray(order.match_history) && order.match_history.length > 0) ||
-      (Array.isArray(order.timeline) && order.timeline.some((t: any) => t.status === OrderStatus.IN_PROGRESS));
-
-    if (prevStatus && [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS, OrderStatus.COMPLETED, OrderStatus.RANK_MISMATCH].includes(prevStatus)) {
-      order.status = prevStatus;
-    } else if (
-      order.mismatch_info &&
-      !order.mismatch_info.resolvedAt &&
-      order.mismatch_info.status === 'WAITING_CUSTOMER_CONFIRMATION'
-    ) {
-      order.status = OrderStatus.RANK_MISMATCH;
-    } else if (hadCompleted) {
-      order.status = OrderStatus.COMPLETED;
-    } else if (hadInProgress) {
-      order.status = OrderStatus.IN_PROGRESS;
-    } else {
-      order.status = OrderStatus.APPROVED;
-    }
+    order.status = restoredStatus;
 
     if (order.dispute) {
       order.dispute.status = 'RESOLVED';
+      (order.dispute as any).resolution = isAdmin ? 'ADMIN_RESUMED' : 'WITHDRAWN';
+      (order.dispute as any).resolvedByRole = isAdmin ? 'ADMIN' : openerRole;
+      (order.dispute as any).resolvedAt = new Date();
       order.dispute.fundsDeducted = false;
       order.dispute.adminNote =
         (order.dispute.adminNote ? order.dispute.adminNote + ' | ' : '') +
-        `${actorLabel} tự nguyện rút khiếu nại/báo cáo sự cố`;
+        (isAdmin
+          ? 'Ban Quản Trị đã khôi phục đơn hàng để tiếp tục thực hiện'
+          : `${actorLabel} tự nguyện rút khiếu nại/báo cáo sự cố`);
       order.markModified('dispute');
     }
 
@@ -1762,31 +1778,62 @@ export class OrdersService {
       status: order.status,
       timestamp: new Date(),
       actor: new Types.ObjectId(userId),
-      note: `${actorLabel} đã tự nguyện rút lại khiếu nại/báo cáo sự cố để tiếp tục đơn hàng.`,
+      note: isAdmin
+        ? 'Ban Quản Trị (Admin) đã khôi phục đơn hàng để tiếp tục thực hiện.'
+        : `${actorLabel} đã tự nguyện rút lại khiếu nại/báo cáo sự cố để tiếp tục đơn hàng.`,
     });
 
     await order.save();
 
-    // Thông báo cho bên còn lại
+    // Gửi thông báo chính xác tác nhân thực hiện
     const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
-    const notifyTargetId = openerRole === 'BOOSTER' ? order.customerId : order.boosterId;
-    if (notifyTargetId) {
-      this.notificationsService
-        .notifyUser({
-          userId: notifyTargetId,
-          title: `${actorLabel} đã rút khiếu nại - Đơn #${orderCodeDisplay}`,
-          message: `${actorLabel} đã rút lại báo cáo sự cố/khiếu nại. Đơn hàng #${orderCodeDisplay} đã được khôi phục để tiếp tục thực hiện.`,
-          type: 'ORDER_UPDATE',
-          variant: 'success',
-          link: `/orders/${order._id}`,
-        })
-        .catch(() => {});
+    if (isAdmin) {
+      if (order.customerId) {
+        this.notificationsService
+          .notifyUser({
+            userId: order.customerId,
+            title: `Ban Quản Trị đã mở lại đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã khôi phục đơn hàng #${orderCodeDisplay} để tiếp tục thực hiện. Bạn vẫn giữ đầy đủ quyền đối soát 24h sau khi đơn hoàn thành.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+      if (order.boosterId) {
+        this.notificationsService
+          .notifyUser({
+            userId: order.boosterId,
+            title: `Ban Quản Trị đã mở lại đơn #${orderCodeDisplay}`,
+            message: `Ban Quản Trị đã khôi phục đơn hàng #${orderCodeDisplay}. Vui lòng tiếp tục hoàn thành đơn hàng.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+    } else {
+      const notifyTargetId = openerRole === 'BOOSTER' ? order.customerId : order.boosterId;
+      if (notifyTargetId) {
+        this.notificationsService
+          .notifyUser({
+            userId: notifyTargetId,
+            title: `${actorLabel} đã rút khiếu nại - Đơn #${orderCodeDisplay}`,
+            message: `${actorLabel} đã rút lại báo cáo sự cố/khiếu nại. Đơn hàng #${orderCodeDisplay} đã được khôi phục để tiếp tục thực hiện.`,
+            type: 'ORDER_UPDATE',
+            variant: 'success',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
     }
 
     return {
       success: true,
       status: order.status,
-      message: `Đã rút ${openerRole === 'BOOSTER' ? 'báo cáo sự cố' : 'khiếu nại'} thành công. Đơn hàng đã được mở lại để tiếp tục!`,
+      message: isAdmin
+        ? 'Ban Quản Trị đã mở lại đơn hàng thành công!'
+        : `Đã rút ${openerRole === 'BOOSTER' ? 'báo cáo sự cố' : 'khiếu nại'} thành công. Đơn hàng đã được mở lại để tiếp tục!`,
     };
   }
 

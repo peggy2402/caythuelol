@@ -268,6 +268,18 @@ const OrderSchema = new Schema<IOrder>(
       category: String,
       evidence: String,
       status: { type: String, enum: ['PENDING', 'RESOLVED', 'REJECTED'], default: 'PENDING' },
+      resolution: {
+        type: String,
+        enum: [
+          'WITHDRAWN',
+          'ADMIN_RESUMED',
+          'ADMIN_PAY_BOOSTER',
+          'ADMIN_REFUND_CUSTOMER',
+          'ADMIN_REJECTED_MISMATCH',
+        ],
+      },
+      resolvedByRole: { type: String, enum: ['CUSTOMER', 'BOOSTER', 'ADMIN'] },
+      resolvedAt: Date,
       adminNote: String,
       fundsDeducted: { type: Boolean, default: false }, // Đánh dấu đã trừ tiền Booster chưa
       deductedAmount: { type: Number, default: 0 },

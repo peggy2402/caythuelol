@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { format } from 'date-fns';
 import {
   AlertTriangle,
@@ -19,6 +20,7 @@ import {
   X,
   MessageSquareWarning,
   Info,
+  Scale,
 } from 'lucide-react';
 import { isApiVerifiedGame } from './orderHelpers';
 import {
@@ -31,6 +33,7 @@ interface OrderDisputeBannerProps {
   order: any;
   isCustomer: boolean;
   isBooster: boolean;
+  isAdmin?: boolean;
   disputeDeadline: Date | null;
   disputeRemainingMs: number;
   formatDisputeCountdown: (ms: number) => string;
@@ -51,6 +54,7 @@ export default function OrderDisputeBanner({
   order,
   isCustomer,
   isBooster,
+  isAdmin = false,
   disputeDeadline,
   disputeRemainingMs,
   formatDisputeCountdown,
@@ -71,10 +75,17 @@ export default function OrderDisputeBanner({
   const hasRated = Boolean(
     order?.rating?.stars && typeof order.rating.stars === 'number' && order.rating.stars > 0
   );
+  const disputeResolution = String(order.dispute?.resolution || '').toUpperCase();
+  const disputeStatus = String(order.dispute?.status || '').toUpperCase();
+  const isBoosterAlreadyReleased = Boolean(order.payment?.booster_released);
+  // Chỉ coi là phán quyết cuối cùng khóa khiếu nại/đánh giá khi Admin đã duyệt PAY_BOOSTER và giải ngân thật
   const isDisputeFinalizedByAdmin =
     order.status === 'COMPLETED' &&
-    ['REJECTED', 'RESOLVED'].includes(String(order.dispute?.status || '').toUpperCase());
-  const isBoosterAlreadyReleased = Boolean(order.payment?.booster_released);
+    (disputeResolution === 'ADMIN_PAY_BOOSTER' ||
+      (!disputeResolution && disputeStatus === 'REJECTED' && isBoosterAlreadyReleased));
+  const isAdminResumedInProgress =
+    ['APPROVED', 'IN_PROGRESS'].includes(order.status) &&
+    disputeResolution === 'ADMIN_RESUMED';
 
   // Đóng modal xác nhận rút khiếu nại bằng phím ESC
   useEffect(() => {
@@ -104,7 +115,9 @@ export default function OrderDisputeBanner({
     !hasPlayedAnyMatch &&
     !wasCompletedOrPaidToBooster;
 
+  // Admin không dùng nút "Rút khiếu nại" của Khách/Booster (Admin phân xử qua /admin/disputes)
   const canWithdraw =
+    !isAdmin &&
     isDisputedGeneral &&
     Boolean(onWithdrawDispute) &&
     ((openerRole === 'BOOSTER' && isBooster) || (openerRole === 'CUSTOMER' && isCustomer));
@@ -238,6 +251,17 @@ export default function OrderDisputeBanner({
                   </button>
                 )}
               </>
+            )}
+
+            {/* Phía Admin: dẫn thẳng sang trang Quản lý Tranh chấp thay vì dùng nút rút thay Khách */}
+            {isAdmin && (
+              <Link
+                href="/admin/disputes"
+                className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-all text-xs sm:text-sm shadow-lg shadow-blue-600/25"
+              >
+                <Scale className="w-4 h-4 shrink-0" />
+                <span>Phân xử tại Quản lý Tranh chấp</span>
+              </Link>
             )}
 
             {/* Nút Rút khiếu nại / Rút báo cáo cho chính người đã mở */}
@@ -381,6 +405,21 @@ export default function OrderDisputeBanner({
             </p>
           </div>
         ) : null
+      )}
+
+      {/* Thông báo minh bạch khi Admin đã mở lại đơn để tiếp tục cày */}
+      {isAdminResumedInProgress && (
+        <div className="mt-4 p-3.5 sm:p-4 rounded-2xl bg-blue-950/25 border border-blue-500/30 flex items-start gap-2.5 text-xs text-blue-200 relative z-10">
+          <Scale className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <div className="font-bold text-blue-300">Ban Quản Trị đã mở lại đơn hàng để tiếp tục cày</div>
+            <p className="text-zinc-300 leading-relaxed">
+              {isBooster
+                ? 'Ban Quản Trị đã phê duyệt mở lại đơn. Vui lòng hoàn thành đúng mục tiêu cam kết trước khi báo cáo hoàn thành.'
+                : 'Ban Quản Trị đã mở lại đơn để Booster tiếp tục thực hiện. Sau khi đơn báo hoàn thành, bạn vẫn có đầy đủ 24 giờ đối soát và gửi khiếu nại nếu chưa đạt yêu cầu.'}
+            </p>
+          </div>
+        </div>
       )}
 
       {/* Actions */}
