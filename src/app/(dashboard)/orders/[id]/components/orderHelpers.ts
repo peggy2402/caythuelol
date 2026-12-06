@@ -302,6 +302,7 @@ export function sanitizeMatchDetailClient(detail: any) {
           queueId: detail.info.queueId,
           teams: detail.info.teams,
           participants: detail.info.participants.map((p: any) => ({
+            puuid: p.puuid,
             teamId: p.teamId,
             participantId: p.participantId,
             summonerName: p.summonerName,
@@ -314,6 +315,19 @@ export function sanitizeMatchDetailClient(detail: any) {
             assists: p.assists,
             win: p.win,
             champLevel: p.champLevel,
+            summoner1Id: p.summoner1Id,
+            summoner2Id: p.summoner2Id,
+            largestMultiKill: p.largestMultiKill,
+            perks: p.perks?.styles
+              ? {
+                  styles: p.perks.styles.slice(0, 2).map((s: any) => ({
+                    style: s.style,
+                    selections: Array.isArray(s.selections)
+                      ? s.selections.slice(0, 1).map((sel: any) => ({ perk: sel.perk }))
+                      : [],
+                  })),
+                }
+              : undefined,
             item0: p.item0,
             item1: p.item1,
             item2: p.item2,

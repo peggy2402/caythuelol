@@ -32,7 +32,7 @@ const LOL_CHAMPION_ID_MAP: Record<string, string> = {
   fiddlesticks: 'Fiddlesticks',
 };
 
-function resolveLolChampionId(rawName: string): string {
+export function resolveLolChampionId(rawName: string): string {
   const trimmed = (rawName || '').trim();
   const key = trimmed.toLowerCase().replace(/[^a-z0-9&]/g, '');
   if (LOL_CHAMPION_ID_MAP[key]) return LOL_CHAMPION_ID_MAP[key];
@@ -51,7 +51,7 @@ function resolveLolChampionId(rawName: string): string {
 let cachedValorantAgentsMap: Record<string, string> | null = null;
 let valorantAgentsPromise: Promise<Record<string, string>> | null = null;
 
-async function loadValorantAgentsMap(): Promise<Record<string, string>> {
+export async function loadValorantAgentsMap(): Promise<Record<string, string>> {
   if (cachedValorantAgentsMap) return cachedValorantAgentsMap;
   if (!valorantAgentsPromise) {
     valorantAgentsPromise = fetch(

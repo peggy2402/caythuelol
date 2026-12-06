@@ -2135,6 +2135,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   <OrderMatchHistoryList
                     order={order}
                     isBooster={isBooster}
+                    dDragonVersion={dDragonVersion}
                     loadingDetailMatchId={loadingDetailMatchId}
                     onViewMatchDetail={handleViewMatchDetail}
                     onEditMatch={handleEditMatch}
