@@ -434,366 +434,381 @@ export default function AdminDisputesPage() {
         </div>
       </div>
 
-      {/* Disputes Table */}
-      <div className="bg-zinc-900 border border-zinc-800/90 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-950/90 text-zinc-400 uppercase text-[11px] font-bold tracking-wider border-b border-zinc-800">
-              <tr>
-                <th className="px-5 py-4 min-w-[230px]">Mã đơn · Game &amp; Dịch vụ</th>
-                <th className="px-4 py-4 min-w-[175px]">Các bên liên quan</th>
-                <th className="px-4 py-4 min-w-[280px]">Nội dung Khiếu nại / Sự cố</th>
-                <th className="px-4 py-4 min-w-[205px]">Tài chính Ký quỹ</th>
-                <th className="px-5 py-4 min-w-[220px] text-right">Thao tác phân xử</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/80">
-              {disputes.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-16 text-center text-zinc-500 text-sm">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500/40 mx-auto mb-2" />
-                    Không có khiếu nại nào trong danh mục này.
-                  </td>
-                </tr>
-              ) : (
-                disputes.map((d) => {
-                  const isExpanded = Boolean(expandedReasonIds[d._id]);
-                  const openerRole = inferDisputeOpenerRole(d);
-                  const categoryMeta = getDisputeCategoryMeta(d.dispute?.category, openerRole);
-                  const gameService = getOrderGameAndServiceMeta(d);
-                  const isFullPay = isFullPaymentOrder(d);
-                  const {
-                    hasMismatchEvidence,
-                    hasStartedWork,
-                    progressLabel,
-                    progressBadgeClass,
-                  } = getDisputeProgressInfo(d);
+      {/* Disputes Queue (Responsive Ticket Card List — Zero Horizontal Clipping) */}
+      <div className="space-y-4">
+        {disputes.length === 0 ? (
+          <div className="bg-zinc-900 border border-zinc-800/90 rounded-2xl py-16 text-center text-zinc-500 text-sm shadow-xl">
+            <CheckCircle2 className="w-9 h-9 text-emerald-500/40 mx-auto mb-2.5" />
+            Không có khiếu nại nào trong danh mục này.
+          </div>
+        ) : (
+          disputes.map((d) => {
+            const isExpanded = Boolean(expandedReasonIds[d._id]);
+            const openerRole = inferDisputeOpenerRole(d);
+            const categoryMeta = getDisputeCategoryMeta(d.dispute?.category, openerRole);
+            const gameService = getOrderGameAndServiceMeta(d);
+            const isFullPay = isFullPaymentOrder(d);
+            const {
+              hasMismatchEvidence,
+              hasStartedWork,
+              progressLabel,
+              progressBadgeClass,
+            } = getDisputeProgressInfo(d);
 
-                  const isRankDispute =
-                    d.dispute?.reason?.toLowerCase().includes('lệch rank') ||
-                    d.dispute?.reason?.toLowerCase().includes('sai lệch') ||
-                    hasMismatchEvidence;
+            const isRankDispute =
+              d.dispute?.reason?.toLowerCase().includes('lệch rank') ||
+              d.dispute?.reason?.toLowerCase().includes('sai lệch') ||
+              hasMismatchEvidence;
 
-                  const amountPaid = isFullPay
-                    ? d.pricing?.total_amount || d.pricing?.deposit_amount || 0
-                    : d.pricing?.deposit_amount || d.pricing?.total_amount || 0;
-                  const explicitFeePct =
-                    typeof d.pricing?.platform_fee_percent === 'number'
-                      ? d.pricing.platform_fee_percent
-                      : typeof d.snapshot?.platformFeePercent === 'number'
-                      ? d.snapshot.platformFeePercent
-                      : null;
-                  const explicitFeeAmt =
-                    d.pricing?.platform_fee !== undefined && d.pricing?.platform_fee !== null
-                      ? Number(d.pricing.platform_fee)
-                      : d.pricing?.service_fee !== undefined && d.pricing?.service_fee !== null
-                      ? Number(d.pricing.service_fee)
-                      : null;
-                  const feeBase = Number(d.pricing?.service_amount || d.pricing?.base_price || amountPaid || 0);
-                  const platformFee =
-                    explicitFeeAmt !== null
-                      ? Math.max(0, explicitFeeAmt)
-                      : explicitFeePct !== null
-                      ? Math.round(feeBase * (explicitFeePct / 100))
-                      : 0;
-                  const platformFeePercent =
-                    explicitFeePct !== null
-                      ? explicitFeePct
-                      : feeBase > 0 && platformFee > 0
-                      ? Math.round((platformFee / feeBase) * 1000) / 10
-                      : 0;
-                  const platformFeePercentLabel = Number.isInteger(platformFeePercent)
-                    ? `${platformFeePercent}%`
-                    : `${platformFeePercent.toFixed(1)}%`;
+            const totalOrderAmount = Number(d.pricing?.total_amount || d.pricing?.deposit_amount || 0);
+            const amountPaid = isFullPay
+              ? totalOrderAmount
+              : Number(d.pricing?.deposit_amount || d.pricing?.total_amount || 0);
+            const explicitFeePct =
+              typeof d.pricing?.platform_fee_percent === 'number'
+                ? d.pricing.platform_fee_percent
+                : typeof d.snapshot?.platformFeePercent === 'number'
+                ? d.snapshot.platformFeePercent
+                : null;
+            const explicitFeeAmt =
+              d.pricing?.platform_fee !== undefined && d.pricing?.platform_fee !== null
+                ? Number(d.pricing.platform_fee)
+                : d.pricing?.service_fee !== undefined && d.pricing?.service_fee !== null
+                ? Number(d.pricing.service_fee)
+                : null;
+            const platformFee =
+              explicitFeeAmt !== null
+                ? Math.max(0, explicitFeeAmt)
+                : explicitFeePct !== null
+                ? Math.round(
+                    Number(d.pricing?.service_amount || d.pricing?.base_price || amountPaid || 0) *
+                      (explicitFeePct / 100)
+                  )
+                : 0;
+            const actualFeeBase =
+              totalOrderAmount > platformFee
+                ? totalOrderAmount - platformFee
+                : Number(d.pricing?.service_amount || d.pricing?.base_price || 0);
+            const derivedFeePct =
+              actualFeeBase > 0 && platformFee > 0
+                ? Math.round((platformFee / actualFeeBase) * 1000) / 10
+                : 0;
+            const platformFeePercent =
+              derivedFeePct > 0 &&
+              (explicitFeePct === null || Math.abs(explicitFeePct - derivedFeePct) > 0.5)
+                ? derivedFeePct
+                : explicitFeePct !== null
+                ? explicitFeePct
+                : derivedFeePct;
+            const platformFeePercentLabel = Number.isInteger(platformFeePercent)
+              ? `${platformFeePercent}%`
+              : `${platformFeePercent.toFixed(1)}%`;
 
-                  return (
-                    <tr key={d._id} className="hover:bg-zinc-800/35 transition-colors">
-                      {/* Cột 1: Mã đơn + Game + Tên dịch vụ + Tiến độ */}
-                      <td className="px-5 py-4 align-top space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <Link
-                            href={`/orders/${d._id}`}
-                            target="_blank"
-                            className="font-mono font-extrabold text-amber-400 hover:text-amber-300 hover:underline flex items-center gap-1.5 text-sm"
-                          >
-                            <span>#{d.orderCode || d._id.slice(-6).toUpperCase()}</span>
-                            <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
-                          </Link>
-                        </div>
+            const reasonText = d.dispute?.reason || 'Không có mô tả chi tiết';
+            const shouldShowExpandToggle = reasonText.length > 120 || reasonText.includes('\n');
 
-                        {/* Game Badge + Tên dịch vụ rõ ràng */}
-                        <div className="flex items-start gap-2.5">
-                          <GameLogo
-                            game={d.snapshot?.gameCode || d.details?.game || d.details?.gameCode || 'LOL'}
-                            size="sm"
-                            className="mt-0.5"
-                          />
-                          <div className="space-y-1.5 min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-extrabold uppercase tracking-wide border ${gameService.gameBadgeClass}`}
-                              >
-                                <span>{gameService.gameLabel}</span>
-                              </span>
-                              {hasMismatchEvidence && (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                                  Lệch Rank
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="text-xs font-bold text-zinc-100 leading-snug">
-                              {gameService.serviceLabel}
-                            </div>
-
-                            {/* Lộ trình ngắn gọn nếu có */}
-                            {d.details?.current_rank && d.details?.desired_rank ? (
-                              <div className="text-[11px] text-zinc-400 flex items-center gap-1 flex-wrap">
-                                <span>{d.details.current_rank}</span>
-                                <ArrowRight className="w-3 h-3 text-zinc-600 shrink-0" />
-                                <span className="text-cyan-300 font-semibold">{d.details.desired_rank}</span>
-                              </div>
-                            ) : (d.serviceType === 'MATCHES' || d.details?.is_matches) ? (
-                              <div className="text-[11px] text-zinc-400">
-                                Gói <strong className="text-cyan-300">{d.details?.match_count || d.details?.matches || 1} trận</strong>
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        {/* Tiến độ cày + Ngày tạo */}
-                        <div className="flex items-center gap-2 flex-wrap pt-0.5">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${progressBadgeClass}`}
-                          >
-                            {progressLabel}
-                          </span>
-                          <span className="text-[10.5px] text-zinc-500 flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-zinc-600" />
-                            {new Date(d.createdAt).toLocaleDateString('vi-VN')}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Cột 2: Khách hàng & Booster */}
-                      <td className="px-4 py-4 align-top">
-                        <div className="space-y-2 text-xs">
-                          <div className="p-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
-                            <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-400 text-[10px] font-black flex items-center justify-center shrink-0">
-                                <User className="w-3 h-3" />
-                              </span>
-                              <div className="min-w-0">
-                                <span className="text-[10px] text-zinc-500 block leading-none">Khách hàng</span>
-                                <span className="text-zinc-100 font-semibold truncate block max-w-[140px] mt-0.5">
-                                  {d.customerId?.username || 'Khách giấu tên'}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="border-t border-zinc-800/80 pt-1.5 flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-black flex items-center justify-center shrink-0">
-                                <Award className="w-3 h-3" />
-                              </span>
-                              <div className="min-w-0">
-                                <span className="text-[10px] text-zinc-500 block leading-none">Booster</span>
-                                <span className="text-zinc-300 font-medium truncate block max-w-[140px] mt-0.5">
-                                  {d.boosterId?.username || 'Chưa nhận đơn'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Cột 3: Lý do khiếu nại / sự cố */}
-                      <td className="px-4 py-4 align-top">
-                        <div
-                          onClick={() => toggleExpandReason(d._id)}
-                          className={`group cursor-pointer rounded-xl p-3 border transition-colors ${
-                            openerRole === 'BOOSTER'
-                              ? 'bg-amber-950/15 border-amber-500/25 hover:border-amber-500/45'
-                              : 'bg-rose-950/15 border-rose-500/25 hover:border-rose-500/45'
-                          }`}
+            return (
+              <div
+                key={d._id}
+                className="bg-zinc-900/90 border border-zinc-800/90 hover:border-zinc-700/90 rounded-2xl overflow-hidden shadow-xl transition-colors"
+              >
+                {/* TOP BAR: Order Identity + Escrow Financial Summary */}
+                <div className="px-4 sm:px-5 py-3.5 bg-zinc-950/70 border-b border-zinc-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  {/* Left: Code + GameLogo + Service + Route + Progress */}
+                  <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                    <GameLogo
+                      game={d.snapshot?.gameCode || d.details?.game || d.details?.gameCode || 'LOL'}
+                      size="sm"
+                      className="shrink-0 mt-0.5 sm:mt-0"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Link
+                          href={`/orders/${d._id}`}
+                          target="_blank"
+                          className="font-mono font-extrabold text-amber-400 hover:text-amber-300 hover:underline inline-flex items-center gap-1 text-sm whitespace-nowrap shrink-0"
                         >
-                          <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border inline-flex items-center gap-1 ${
-                                  openerRole === 'BOOSTER'
-                                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
-                                }`}
-                              >
-                                <AlertTriangle className="w-3 h-3 shrink-0" />
-                                {openerRole === 'BOOSTER'
-                                  ? 'Booster báo sự cố'
-                                  : isRankDispute
-                                    ? 'Khách tố báo sai Rank'
-                                    : 'Khách khiếu nại'}
-                              </span>
-                              {categoryMeta && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-zinc-700">
-                                  {categoryMeta.shortLabel}
-                                </span>
-                              )}
-                            </div>
+                          <span>#{d.orderCode || d._id.slice(-6).toUpperCase()}</span>
+                          <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
+                        </Link>
 
-                            <span className="text-[11px] text-zinc-500 group-hover:text-zinc-300 flex items-center gap-0.5 shrink-0">
-                              {isExpanded ? (
-                                <>
-                                  Thu gọn <ChevronUp className="w-3.5 h-3.5" />
-                                </>
-                              ) : (
-                                <>
-                                  Xem hết <ChevronDown className="w-3.5 h-3.5" />
-                                </>
-                              )}
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide border whitespace-nowrap shrink-0 ${gameService.gameBadgeClass}`}
+                        >
+                          {gameService.gameLabel}
+                        </span>
+
+                        {hasMismatchEvidence && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0">
+                            Lệch Rank
+                          </span>
+                        )}
+
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap shrink-0 ${progressBadgeClass}`}
+                        >
+                          {progressLabel}
+                        </span>
+
+                        <span className="text-[11px] text-zinc-500 inline-flex items-center gap-1 whitespace-nowrap">
+                          <Clock className="w-3 h-3 text-zinc-600" />
+                          {new Date(d.createdAt).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <span className="font-bold text-zinc-100">{gameService.serviceLabel}</span>
+                        {d.details?.current_rank && d.details?.desired_rank ? (
+                          <>
+                            <span className="text-zinc-600">•</span>
+                            <span className="text-zinc-400 inline-flex items-center gap-1">
+                              <span>{d.details.current_rank}</span>
+                              <ArrowRight className="w-3 h-3 text-zinc-600 shrink-0" />
+                              <span className="text-cyan-300 font-semibold">{d.details.desired_rank}</span>
                             </span>
-                          </div>
+                          </>
+                        ) : (d.serviceType === 'MATCHES' || d.details?.is_matches) ? (
+                          <>
+                            <span className="text-zinc-600">•</span>
+                            <span className="text-zinc-400">
+                              Gói <strong className="text-cyan-300">{d.details?.match_count || d.details?.matches || 1} trận</strong>
+                            </span>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
 
-                          <p
-                            className={`text-xs text-zinc-100 leading-relaxed font-normal ${
-                              isExpanded ? 'whitespace-pre-wrap' : 'line-clamp-2'
+                  {/* Right: Financial Escrow Pill Strip */}
+                  <div className="flex items-center gap-3 sm:gap-4 px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 shrink-0 flex-wrap">
+                    <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                      <span className="text-zinc-400 font-medium">
+                        {isFullPay ? 'Thanh toán (100%):' : 'Đã cọc:'}
+                      </span>
+                      <span className="font-mono font-extrabold text-emerald-400">
+                        {amountPaid.toLocaleString('vi-VN')} đ
+                      </span>
+                    </div>
+
+                    {!isFullPay && (
+                      <>
+                        <span className="h-3.5 w-px bg-zinc-800 hidden sm:block" />
+                        <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                          <span className="text-zinc-500">Tổng đơn:</span>
+                          <span className="font-mono text-zinc-300 font-semibold">
+                            {totalOrderAmount.toLocaleString('vi-VN')} đ
+                          </span>
+                        </div>
+                      </>
+                    )}
+
+                    <span className="h-3.5 w-px bg-zinc-800 hidden sm:block" />
+                    <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
+                      <span className="text-zinc-500">Phí sàn ({platformFeePercentLabel}):</span>
+                      <span className="font-mono font-bold text-amber-400">
+                        {platformFee.toLocaleString('vi-VN')} đ
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* BODY: Parties (Left) + Dispute Reason & Admin Note (Right) */}
+                <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+                  {/* Parties Card */}
+                  <div className="lg:col-span-4 p-3.5 rounded-xl bg-zinc-950/65 border border-zinc-800/80 flex flex-col justify-center gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                        <User className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 block leading-none">
+                          Khách hàng
+                        </span>
+                        <span
+                          className="text-zinc-100 font-bold truncate block mt-1"
+                          title={d.customerId?.username || 'Khách giấu tên'}
+                        >
+                          {d.customerId?.username || 'Khách giấu tên'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-zinc-800/80" />
+
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                        <Award className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 block leading-none">
+                          Booster thực hiện
+                        </span>
+                        <span
+                          className="text-zinc-200 font-semibold truncate block mt-1"
+                          title={d.boosterId?.username || 'Chưa nhận đơn'}
+                        >
+                          {d.boosterId?.username || 'Chưa nhận đơn'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dispute Reason Box */}
+                  <div className="lg:col-span-8 flex flex-col gap-2.5">
+                    <div
+                      onClick={() => shouldShowExpandToggle && toggleExpandReason(d._id)}
+                      className={`flex-1 rounded-xl p-3.5 border transition-colors ${
+                        shouldShowExpandToggle ? 'cursor-pointer' : ''
+                      } ${
+                        openerRole === 'BOOSTER'
+                          ? 'bg-amber-950/15 border-amber-500/25 hover:border-amber-500/40'
+                          : 'bg-rose-950/15 border-rose-500/25 hover:border-rose-500/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border inline-flex items-center gap-1 whitespace-nowrap ${
+                              openerRole === 'BOOSTER'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
                             }`}
                           >
-                            {d.dispute?.reason || 'Không có mô tả chi tiết'}
-                          </p>
-
-                          {d.dispute?.customerUpdatedAccountAt && (
-                            <div className="mt-2 pt-1.5 border-t border-zinc-800/80 text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                              <span>
-                                Khách vừa cập nhật lại tài khoản (
-                                {new Date(d.dispute.customerUpdatedAccountAt).toLocaleTimeString('vi-VN', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                                )
-                              </span>
-                            </div>
+                            <AlertTriangle className="w-3 h-3 shrink-0" />
+                            {openerRole === 'BOOSTER'
+                              ? 'Booster báo sự cố'
+                              : isRankDispute
+                                ? 'Khách tố báo sai Rank'
+                                : 'Khách khiếu nại'}
+                          </span>
+                          {categoryMeta && (
+                            <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-zinc-900/90 text-zinc-300 border border-zinc-700/80 whitespace-nowrap">
+                              {categoryMeta.shortLabel}
+                            </span>
                           )}
                         </div>
 
-                        {/* Ghi chú nội bộ Admin nếu có */}
-                        {(d.dispute?.adminNote || d.admin_note) && (
-                          <div className="mt-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/25 text-[11.5px] text-yellow-300/90 flex items-start gap-1.5">
-                            <StickyNote className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />
-                            <span>
-                              <strong className="text-yellow-200 font-bold">Admin Note: </strong>
-                              {d.dispute?.adminNote || d.admin_note}
-                            </span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Cột 4: Tài chính Ký quỹ (Sửa triệt để label Thanh toán 100% vs Cọc & chống ngắt dòng) */}
-                      <td className="px-4 py-4 align-top">
-                        <div className="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5 font-mono text-xs">
-                          <div className="flex items-center justify-between gap-3 whitespace-nowrap">
-                            <span className="text-zinc-400 font-sans text-[11px] font-medium">
-                              {isFullPay ? 'Thanh toán (100%):' : 'Đã cọc:'}
-                            </span>
-                            <span className="font-extrabold text-emerald-400 whitespace-nowrap">
-                              {amountPaid.toLocaleString('vi-VN')} đ
-                            </span>
-                          </div>
-
-                          {!isFullPay && (
-                            <div className="flex items-center justify-between gap-3 text-zinc-500 text-[11px] whitespace-nowrap">
-                              <span className="font-sans">Tổng đơn:</span>
-                              <span className="whitespace-nowrap">
-                                {(d.pricing?.total_amount || 0).toLocaleString('vi-VN')} đ
-                              </span>
-                            </div>
-                          )}
-
-                          <div className="flex items-center justify-between gap-3 text-zinc-400 text-[11px] pt-1.5 border-t border-zinc-800/80 whitespace-nowrap">
-                            <span className="font-sans text-zinc-500">Phí sàn ({platformFeePercentLabel}):</span>
-                            <span className="text-amber-400/90 font-semibold whitespace-nowrap">
-                              {platformFee.toLocaleString('vi-VN')} đ
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Cột 5: Hành động phân xử thông minh theo tiến độ */}
-                      <td className="px-5 py-4 align-top text-right space-y-2">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedDispute(d)}
-                            className="px-3 py-1.5 rounded-lg bg-blue-500/15 border border-blue-500/35 text-blue-300 hover:bg-blue-500/25 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-blue-400" />
-                            <span>Xem đối soát</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNoteModal(d)}
-                            title="Ghi chú nội bộ"
-                            className="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors cursor-pointer"
-                          >
-                            <StickyNote className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        {/* Các nút phân xử nếu đơn còn PENDING */}
-                        {d.dispute?.status === 'PENDING' && d.status === 'DISPUTED' && (
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                              {isRankDispute && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenResolveModal(d, 'REJECT_DISPUTE_REQUIRE_ACTION')}
-                                  title="Bác khiếu nại của khách, xác nhận Booster đúng và chuyển về để khách xử lý tiếp"
-                                  className="px-2.5 py-1.5 rounded-lg border border-amber-500/35 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap"
-                                >
-                                  Bác khiếu nại
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenResolveModal(d, 'RESUME')}
-                                className="px-2.5 py-1.5 rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap"
-                              >
-                                {hasStartedWork ? 'Tiếp tục cày' : 'Mở lại đơn'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenResolveModal(d, 'REFUND_CUSTOMER')}
-                                className="px-2.5 py-1.5 rounded-lg border border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap"
-                              >
-                                Hoàn tiền Khách
-                              </button>
-                              {hasStartedWork && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenResolveModal(d, 'PAY_BOOSTER')}
-                                  className="px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap"
-                                >
-                                  Trả Booster
-                                </button>
-                              )}
-                            </div>
-
-                            {!hasStartedWork && (
-                              <div className="inline-flex items-center gap-1 text-[10.5px] text-zinc-500 bg-zinc-950/70 px-2 py-0.5 rounded border border-zinc-800/80">
-                                <Ban className="w-3 h-3 text-zinc-500 shrink-0" />
-                                <span>Chưa phát sinh trận đấu — khóa trả Booster</span>
-                              </div>
+                        {shouldShowExpandToggle && (
+                          <span className="text-[11px] text-zinc-400 hover:text-zinc-200 inline-flex items-center gap-0.5 shrink-0">
+                            {isExpanded ? (
+                              <>
+                                Thu gọn <ChevronUp className="w-3.5 h-3.5" />
+                              </>
+                            ) : (
+                              <>
+                                Xem hết <ChevronDown className="w-3.5 h-3.5" />
+                              </>
                             )}
-                          </div>
+                          </span>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+
+                      <p
+                        className={`text-xs sm:text-[13px] text-zinc-100 leading-relaxed ${
+                          isExpanded ? 'whitespace-pre-wrap' : 'line-clamp-3'
+                        }`}
+                      >
+                        {reasonText}
+                      </p>
+
+                      {d.dispute?.customerUpdatedAccountAt && (
+                        <div className="mt-2.5 pt-2 border-t border-zinc-800/80 text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            Khách vừa cập nhật lại tài khoản (
+                            {new Date(d.dispute.customerUpdatedAccountAt).toLocaleTimeString('vi-VN', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                            )
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {(d.dispute?.adminNote || d.admin_note) && (
+                      <div className="px-3 py-2 rounded-xl bg-yellow-500/10 border border-yellow-500/25 text-xs text-yellow-300/90 flex items-start gap-2">
+                        <StickyNote className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />
+                        <span>
+                          <strong className="text-yellow-200 font-bold">Ghi chú nội bộ: </strong>
+                          {d.dispute?.adminNote || d.admin_note}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* FOOTER ACTION BAR */}
+                <div className="px-4 sm:px-5 py-3 bg-zinc-950/50 border-t border-zinc-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDispute(d)}
+                      className="px-3.5 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 hover:bg-blue-600/30 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-blue-400" />
+                      <span>Xem đối soát &amp; Bằng chứng</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenNoteModal(d)}
+                      className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <StickyNote className="w-3.5 h-3.5" />
+                      <span>Ghi chú</span>
+                    </button>
+
+                    {!hasStartedWork && d.dispute?.status === 'PENDING' && d.status === 'DISPUTED' && (
+                      <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-800">
+                        <Ban className="w-3 h-3 text-zinc-500 shrink-0" />
+                        <span>Chưa có trận đấu — khóa trả Booster</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {d.dispute?.status === 'PENDING' && d.status === 'DISPUTED' && (
+                    <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                      {isRankDispute && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenResolveModal(d, 'REJECT_DISPUTE_REQUIRE_ACTION')}
+                          title="Bác khiếu nại của khách, xác nhận Booster đúng và chuyển về để khách xử lý tiếp"
+                          className="px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          Bác khiếu nại
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenResolveModal(d, 'RESUME')}
+                        className="px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-800 text-zinc-200 hover:text-white hover:bg-zinc-700 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        {hasStartedWork ? 'Tiếp tục cày' : 'Mở lại đơn'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenResolveModal(d, 'REFUND_CUSTOMER')}
+                        className="px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                      >
+                        Hoàn tiền Khách
+                      </button>
+                      {hasStartedWork && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenResolveModal(d, 'PAY_BOOSTER')}
+                          className="px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                        >
+                          Trả Booster
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {/* ================= MODAL 1: XEM BẰNG CHỨNG ĐỐI SOÁT (DISPUTE INSPECTION) ================= */}
@@ -805,9 +820,12 @@ export default function AdminDisputesPage() {
         const { hasStartedWork, progressLabel, progressBadgeClass, hasMismatchEvidence } =
           getDisputeProgressInfo(selectedDispute);
 
+        const totalOrderAmount = Number(
+          selectedDispute.pricing?.total_amount || selectedDispute.pricing?.deposit_amount || 0
+        );
         const amountPaid = isFullPay
-          ? selectedDispute.pricing?.total_amount || selectedDispute.pricing?.deposit_amount || 0
-          : selectedDispute.pricing?.deposit_amount || selectedDispute.pricing?.total_amount || 0;
+          ? totalOrderAmount
+          : Number(selectedDispute.pricing?.deposit_amount || selectedDispute.pricing?.total_amount || 0);
         const explicitFeePct =
           typeof selectedDispute.pricing?.platform_fee_percent === 'number'
             ? selectedDispute.pricing.platform_fee_percent
@@ -829,12 +847,19 @@ export default function AdminDisputesPage() {
             : explicitFeePct !== null
             ? Math.round(feeBase * (explicitFeePct / 100))
             : 0;
-        const platformFeePercent =
-          explicitFeePct !== null
-            ? explicitFeePct
-            : feeBase > 0 && platformFee > 0
-            ? Math.round((platformFee / feeBase) * 1000) / 10
+        const actualFeeBase =
+          totalOrderAmount > platformFee ? totalOrderAmount - platformFee : feeBase;
+        const derivedFeePct =
+          actualFeeBase > 0 && platformFee > 0
+            ? Math.round((platformFee / actualFeeBase) * 1000) / 10
             : 0;
+        const platformFeePercent =
+          derivedFeePct > 0 &&
+          (explicitFeePct === null || Math.abs(explicitFeePct - derivedFeePct) > 0.5)
+            ? derivedFeePct
+            : explicitFeePct !== null
+            ? explicitFeePct
+            : derivedFeePct;
         const platformFeePercentLabel = Number.isInteger(platformFeePercent)
           ? `${platformFeePercent}%`
           : `${platformFeePercent.toFixed(1)}%`;

@@ -52,12 +52,19 @@ export default function OrderPaymentCard({
     explicitPlatformFee !== null
       ? Math.max(0, explicitPlatformFee)
       : Math.max(0, totalAmount - serviceAmount);
-  const platformFeePercent =
-    explicitFeePercent !== null
-      ? explicitFeePercent
-      : serviceAmount > 0 && platformFee > 0
-      ? Math.round((platformFee / serviceAmount) * 1000) / 10
+  const actualFeeBase =
+    totalAmount > platformFee ? totalAmount - platformFee : serviceAmount;
+  const derivedFeePercent =
+    actualFeeBase > 0 && platformFee > 0
+      ? Math.round((platformFee / actualFeeBase) * 1000) / 10
       : 0;
+  const platformFeePercent =
+    derivedFeePercent > 0 &&
+    (explicitFeePercent === null || Math.abs(explicitFeePercent - derivedFeePercent) > 0.5)
+      ? derivedFeePercent
+      : explicitFeePercent !== null
+      ? explicitFeePercent
+      : derivedFeePercent;
   const platformFeePercentLabel = Number.isInteger(platformFeePercent)
     ? `${platformFeePercent}%`
     : `${platformFeePercent.toFixed(1)}%`;

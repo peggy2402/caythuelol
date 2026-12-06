@@ -229,6 +229,13 @@ export class OrdersService {
       }
 
       const boosterOrderValue = boosterEarnings;
+      const computedFeeBase = Math.max(0, totalAmount - serviceFee) || (basePrice + optionFees);
+      const resolvedPlatformFeePercent =
+        typeof pricing.platform_fee_percent === 'number' && pricing.platform_fee_percent >= 0
+          ? pricing.platform_fee_percent
+          : computedFeeBase > 0 && serviceFee > 0
+            ? Math.round((serviceFee / computedFeeBase) * 1000) / 10
+            : 0;
 
       const newOrder = new this.orderModel({
         orderCode: customCode,
@@ -244,7 +251,7 @@ export class OrdersService {
           service_amount: basePrice + optionFees,
           service_fee: serviceFee,
           platform_fee: serviceFee,
-          platform_fee_percent: pricing.platform_fee_percent || (serviceFee > 0 ? 2 : 0),
+          platform_fee_percent: resolvedPlatformFeePercent,
           original_price: listedPrice,
           listed_price: listedPrice,
           deposit_amount: amountToDeduct,
