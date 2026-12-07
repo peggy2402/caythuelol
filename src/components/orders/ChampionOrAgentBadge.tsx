@@ -2,6 +2,45 @@
 
 import React, { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import aovHeroesData from '@/lib/aov_heroes.json';
+
+// Map O(1) ảnh tướng Liên Quân Mobile (AOV) từ dữ liệu nội bộ aov_heroes.json
+const AOV_HERO_IMAGE_MAP: Record<string, string> = (() => {
+  const map: Record<string, string> = {};
+  const list = Array.isArray(aovHeroesData) ? aovHeroesData : [];
+  const normalizeStrip = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+
+  for (const hero of list as any[]) {
+    const url = hero?.imageUrl || hero?.avatar || hero?.icon;
+    if (!url) continue;
+    for (const candidate of [hero.name, hero.id, hero.key]) {
+      if (!candidate) continue;
+      const lower = String(candidate).toLowerCase().trim();
+      map[lower] = url;
+      map[normalizeStrip(lower)] = url;
+    }
+  }
+  return map;
+})();
+
+export function resolveAovHeroImage(rawName: string): string | null {
+  const lower = (rawName || '').toLowerCase().trim();
+  if (!lower) return null;
+  if (AOV_HERO_IMAGE_MAP[lower]) return AOV_HERO_IMAGE_MAP[lower];
+  const stripped = lower
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]/g, '');
+  return AOV_HERO_IMAGE_MAP[stripped] || null;
+}
 
 // Map các tên tướng LOL có ID Data Dragon khác với tên hiển thị
 const LOL_CHAMPION_ID_MAP: Record<string, string> = {
@@ -89,6 +128,11 @@ export default function ChampionOrAgentBadge({
 }: ChampionOrAgentBadgeProps) {
   const upperGame = (gameCode || 'LOL').toUpperCase();
   const isValorant = upperGame.includes('VAL');
+  const isAov =
+    upperGame === 'AOV' ||
+    upperGame.includes('LIENQUAN') ||
+    upperGame.includes('LQM') ||
+    upperGame.includes('ARENA_OF_VALOR');
   const isLol = upperGame === 'LOL' || upperGame === 'LMHT' || upperGame.includes('LEAGUE');
 
   const [ddragonVersion, setDdragonVersion] = useState('16.5.1');
@@ -119,9 +163,11 @@ export default function ChampionOrAgentBadge({
 
   const iconUrl = isValorant
     ? valIconUrl
-    : isLol
-      ? `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${resolveLolChampionId(name)}.png`
-      : null;
+    : isAov
+      ? resolveAovHeroImage(name)
+      : isLol
+        ? `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${resolveLolChampionId(name)}.png`
+        : null;
 
   const isSmall = size === 'sm';
 
