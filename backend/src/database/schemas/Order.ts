@@ -173,13 +173,17 @@ export interface IOrder {
     targetStars?: number;
     effectiveUnitPrice?: number;
     isProgressive?: boolean;
+    newBasePrice?: number;
+    newOptionFees?: number;
     newServiceAmount?: number;
     platformFee?: number;
+    platformFeePercent?: number;
     newOrderTotal?: number;
     depositPercent?: number;
     requiredDeposit?: number;
     alreadyPaid?: number;
     additionalDepositNeeded?: number;
+    refundAmount?: number;
     remainingPayment?: number;
     status?: string;
     reportedBy?: mongoose.Types.ObjectId;

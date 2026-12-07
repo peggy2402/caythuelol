@@ -2752,10 +2752,84 @@ export class OrdersService {
 
     let isTargetExceeded = false;
     let recalculatedPrice = 0;
+    let newBasePrice = 0;
+    let newOptionFees = 0;
     let newServiceAmount = 0;
     let platformFee = 0;
     let newOrderTotal = 0;
     let newClimbingStars: number | undefined = undefined;
+
+    // Xác định chính xác % phí sàn, giá gốc, phí tùy chọn và tỷ lệ thanh toán từ đơn ban đầu
+    const oldTotal = Number(order.pricing?.total_amount || 0);
+    const oldPlatformFee = Number(order.pricing?.platform_fee ?? order.pricing?.service_fee ?? 0);
+    const oldBasePrice = Number(order.pricing?.base_price || 0);
+    const oldOptionFees = Number(order.pricing?.option_fees ?? order.pricing?.addons_cost ?? 0);
+    const oldServiceTotal =
+      Number(order.pricing?.service_amount || 0) ||
+      (oldBasePrice + oldOptionFees) ||
+      Math.max(0, oldTotal - oldPlatformFee);
+
+    const derivedFeePct =
+      oldServiceTotal > 0 && oldPlatformFee > 0
+        ? Math.round((oldPlatformFee / oldServiceTotal) * 1000) / 10
+        : 0;
+    const storedFeePct =
+      typeof order.pricing?.platform_fee_percent === 'number'
+        ? order.pricing.platform_fee_percent
+        : typeof order.snapshot?.platformFeePercent === 'number'
+          ? order.snapshot.platformFeePercent
+          : null;
+    const platformFeePercent =
+      derivedFeePct > 0 && (storedFeePct === null || Math.abs(storedFeePct - derivedFeePct) > 0.5)
+        ? derivedFeePct
+        : storedFeePct !== null
+          ? storedFeePct
+          : derivedFeePct;
+
+    // Tách phí tùy chọn cố định (Livestream) và phí tùy chọn tính theo % giá gốc để scale chính xác khi đổi rank
+    const hasLivestreamAddon = Boolean(
+      (order as any).options?.livestream ||
+        (order as any).options?.streaming ||
+        order.details?.addons?.livestream ||
+        order.details?.addons?.streaming,
+    );
+    let flatAddonFee = 0;
+    if (hasLivestreamAddon && oldOptionFees > 0) {
+      let livestreamUnitFee = 349000;
+      if (order.boosterId) {
+        const boosterDoc = await this.userModel
+          .findById(order.boosterId)
+          .select('booster_info.service_settings.addonsConfig.livestream')
+          .lean();
+        const cfgFee = Number(
+          (boosterDoc as any)?.booster_info?.service_settings?.addonsConfig?.livestream?.fee,
+        );
+        if (Number.isFinite(cfgFee) && cfgFee > 0) {
+          livestreamUnitFee = cfgFee;
+        }
+      }
+      flatAddonFee = Math.min(oldOptionFees, livestreamUnitFee);
+    }
+    const oldPercentAddonFee = Math.max(0, oldOptionFees - flatAddonFee);
+
+    const computeRecalculatedTotals = (basePriceVal: number) => {
+      const cleanBase = Math.max(0, Math.round(basePriceVal));
+      const scaledPercentAddons =
+        oldBasePrice > 0 && oldPercentAddonFee > 0
+          ? Math.round(oldPercentAddonFee * (cleanBase / oldBasePrice))
+          : oldPercentAddonFee;
+      const calcOptionFees = flatAddonFee + scaledPercentAddons;
+      const calcServiceTotal = cleanBase + calcOptionFees;
+      const calcPlatformFee = Math.round(calcServiceTotal * (platformFeePercent / 100));
+      const calcOrderTotal = calcServiceTotal + calcPlatformFee;
+      return {
+        cleanBase,
+        calcOptionFees,
+        calcServiceTotal,
+        calcPlatformFee,
+        calcOrderTotal,
+      };
+    };
 
     const game = String(
       order.details?.game ||
@@ -2801,12 +2875,14 @@ export class OrdersService {
     let aovStarDiff: ReturnType<typeof calculateAovStarDifferencePricing> | null = null;
 
     // 1. Nếu Booster/Admin truyền proposedPrice hợp lệ (> 0)
-    // Lưu ý: proposedPrice là GIÁ DỊCH VỤ CÀY THỰC TẾ của Booster (chưa bao gồm 2% phí sàn Admin)
+    // Lưu ý: proposedPrice là GIÁ GỐC DỊCH VỤ CÀY mới (chưa bao gồm tùy chọn thêm & phí sàn)
     if (payload.proposedPrice && payload.proposedPrice > 0) {
-      newServiceAmount = Math.round(payload.proposedPrice);
-      platformFee = Math.round(newServiceAmount * 0.02);
-      const optionFees = order.pricing?.option_fees || 0;
-      newOrderTotal = newServiceAmount + platformFee + optionFees;
+      const totals = computeRecalculatedTotals(payload.proposedPrice);
+      newBasePrice = totals.cleanBase;
+      newOptionFees = totals.calcOptionFees;
+      newServiceAmount = totals.calcServiceTotal;
+      platformFee = totals.calcPlatformFee;
+      newOrderTotal = totals.calcOrderTotal;
 
       // Bổ sung tính toán số sao khoảng cách mới cho Liên Quân (AOV) để hiển thị badge minh bạch
       if (isAov && targetRank && payload.verifiedRank) {
@@ -2820,6 +2896,8 @@ export class OrdersService {
         if (isAovRankExceeded(payload.verifiedRank, targetRank)) {
           isTargetExceeded = true;
           newClimbingStars = 0;
+          newBasePrice = 0;
+          newOptionFees = 0;
           newServiceAmount = 0;
           platformFee = 0;
           newOrderTotal = order.pricing?.total_amount || 0;
@@ -2840,10 +2918,12 @@ export class OrdersService {
               tierRatesArg,
             );
             newClimbingStars = aovStarDiff.totalStars;
-            newServiceAmount = aovStarDiff.totalPrice;
-            platformFee = Math.round(newServiceAmount * 0.02);
-            const optionFees = order.pricing?.option_fees || 0;
-            newOrderTotal = newServiceAmount + platformFee + optionFees;
+            const totals = computeRecalculatedTotals(aovStarDiff.totalPrice);
+            newBasePrice = totals.cleanBase;
+            newOptionFees = totals.calcOptionFees;
+            newServiceAmount = totals.calcServiceTotal;
+            platformFee = totals.calcPlatformFee;
+            newOrderTotal = totals.calcOrderTotal;
           } else {
             // AOV Rank Boost: Tính theo thang bậc đoàn AOV_RANK_LADDER
             const fromIdx = matchAovLadderIndex(payload.verifiedRank);
@@ -2854,10 +2934,12 @@ export class OrdersService {
               for (let i = fromIdx; i < toIdx; i++) {
                 ladderTotal += AOV_RANK_LADDER[i].stepPrice;
               }
-              newServiceAmount = ladderTotal;
-              platformFee = Math.round(newServiceAmount * 0.02);
-              const optionFees = order.pricing?.option_fees || 0;
-              newOrderTotal = newServiceAmount + platformFee + optionFees;
+              const totals = computeRecalculatedTotals(ladderTotal);
+              newBasePrice = totals.cleanBase;
+              newOptionFees = totals.calcOptionFees;
+              newServiceAmount = totals.calcServiceTotal;
+              platformFee = totals.calcPlatformFee;
+              newOrderTotal = totals.calcOrderTotal;
             }
           }
         }
@@ -2865,22 +2947,32 @@ export class OrdersService {
 
       // Fallback: chỉ chạy khi KHÔNG phải là trường hợp vượt mục tiêu và không tính được giá
       if (!isTargetExceeded && (!newOrderTotal || newOrderTotal <= 0)) {
-        newOrderTotal = Math.round((order.pricing?.total_amount || 0) * 1.3);
-        platformFee = Math.round(newOrderTotal * (0.02 / 1.02));
-        newServiceAmount = newOrderTotal - platformFee;
+        const fallbackBase = Math.round((oldBasePrice || oldServiceTotal || oldTotal) * 1.3);
+        const totals = computeRecalculatedTotals(fallbackBase);
+        newBasePrice = totals.cleanBase;
+        newOptionFees = totals.calcOptionFees;
+        newServiceAmount = totals.calcServiceTotal;
+        platformFee = totals.calcPlatformFee;
+        newOrderTotal = totals.calcOrderTotal;
       }
     }
 
     recalculatedPrice = newOrderTotal;
-    const depositPercentage = (order.pricing?.deposit_percent || 40) / 100;
-    const totalPaidAmount = order.pricing?.deposit_amount || 0;
+    const totalPaidAmount = Number(order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0);
+    const isFullPayOrder =
+      order.serviceType === 'RANK_BOOST' ||
+      Boolean(order.payment?.final_paid) ||
+      (oldTotal > 0 && totalPaidAmount >= oldTotal);
+    const depositPercentNum = isFullPayOrder ? 100 : Number(order.pricing?.deposit_percent || 40);
+    const depositPercentage = depositPercentNum / 100;
 
     // Khi rank đã vượt mục tiêu (Trường hợp 3 & 4):
-    // Tiền cọc yêu cầu giữ đúng số tiền đã trả, khoản bù thêm = 0, còn lại = 0
+    // Tiền cọc yêu cầu giữ đúng số tiền đã trả, khoản bù thêm = 0, hoàn lại = 0, còn lại = 0
     const requiredDeposit = isTargetExceeded
       ? totalPaidAmount
       : Math.round(newOrderTotal * depositPercentage);
     const additionalPayment = isTargetExceeded ? 0 : Math.max(0, requiredDeposit - totalPaidAmount);
+    const refundAmount = isTargetExceeded ? 0 : Math.max(0, totalPaidAmount - requiredDeposit);
     const remainingPayment = isTargetExceeded ? 0 : Math.max(0, newOrderTotal - requiredDeposit);
 
     order.status = OrderStatus.RANK_MISMATCH;
@@ -2895,15 +2987,19 @@ export class OrdersService {
       targetStars: aovStarDiff?.targetStars,
       effectiveUnitPrice: aovStarDiff?.effectiveUnitPrice,
       isProgressive: aovStarDiff?.isProgressive,
+      newBasePrice,
+      newOptionFees,
       newServiceAmount,
       platformFee,
+      platformFeePercent,
       newOrderTotal,
       recalculatedPrice: newOrderTotal,
-      depositPercent: Math.round(depositPercentage * 100),
+      depositPercent: depositPercentNum,
       requiredDeposit,
       alreadyPaid: totalPaidAmount,
       additionalDepositNeeded: additionalPayment,
       extraAmountNeeded: additionalPayment,
+      refundAmount,
       remainingPayment,
       proofImage: payload.proofImage,
       note: payload.note,
@@ -2919,10 +3015,14 @@ export class OrdersService {
       timestamp: new Date(),
       actor: new Types.ObjectId(boosterId),
       note: isTargetExceeded
-        ? `Booster phát hiện Rank thực tế (${payload.verifiedRank}) đã đạt/vượt mốc Rank mục tiêu cũ (${targetRank}). Đơn hàng tạm dừng: Khách có thể hủy đơn nhận lại 100% tiền cọc (${totalPaidAmount.toLocaleString('vi-VN')} đ) hoặc gửi tài khoản game khác đúng rank ban đầu.`
+        ? `Booster phát hiện Rank thực tế (${payload.verifiedRank}) đã đạt/vượt mốc Rank mục tiêu cũ (${targetRank}). Đơn hàng tạm dừng: Khách có thể hủy đơn nhận lại 100% tiền (${totalPaidAmount.toLocaleString('vi-VN')} đ) hoặc gửi tài khoản game khác đúng rank ban đầu.`
         : `Booster phát hiện Rank thực tế (${payload.verifiedRank}) khác với Rank khai (${declaredRank}).${
             newClimbingStars !== undefined ? ` Số sao mới: ${newClimbingStars} sao.` : ''
-          } Tổng đơn mới: ${newOrderTotal.toLocaleString('vi-VN')} đ (Cọc 40%: ${requiredDeposit.toLocaleString('vi-VN')} đ, cần bù cọc: ${additionalPayment.toLocaleString('vi-VN')} đ).`,
+          } Tổng đơn mới: ${newOrderTotal.toLocaleString('vi-VN')} đ (Thanh toán ${depositPercentNum}%: ${requiredDeposit.toLocaleString('vi-VN')} đ${
+            refundAmount > 0
+              ? `, hoàn lại khách: ${refundAmount.toLocaleString('vi-VN')} đ`
+              : `, cần bù thêm: ${additionalPayment.toLocaleString('vi-VN')} đ`
+          }).`,
     });
 
     await order.save();
@@ -2930,8 +3030,10 @@ export class OrdersService {
     // Bắn thông báo đến khách hàng
     const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
     const notifMessage = isTargetExceeded
-      ? `Tài khoản của bạn có Rank thực tế là "${payload.verifiedRank}", đã đạt/vượt mục tiêu (${targetRank}). Bạn có thể hủy đơn để nhận lại 100% tiền cọc (${totalPaidAmount.toLocaleString('vi-VN')} đ) hoặc gửi lại tài khoản khác đúng rank.`
-      : `Tài khoản của bạn có Rank thực tế là "${payload.verifiedRank}" (khác với "${declaredRank}" đã khai). Vui lòng xác nhận bù tiền cọc ${additionalPayment.toLocaleString('vi-VN')} đ hoặc yêu cầu hủy đơn.`;
+      ? `Tài khoản của bạn có Rank thực tế là "${payload.verifiedRank}", đã đạt/vượt mục tiêu (${targetRank}). Bạn có thể hủy đơn để nhận lại 100% tiền (${totalPaidAmount.toLocaleString('vi-VN')} đ) hoặc gửi lại tài khoản khác đúng rank.`
+      : refundAmount > 0
+        ? `Tài khoản của bạn có Rank thực tế là "${payload.verifiedRank}" (cao hơn "${declaredRank}" đã khai). Tổng đơn giảm còn ${newOrderTotal.toLocaleString('vi-VN')} đ — xác nhận để nhận hoàn ngay ${refundAmount.toLocaleString('vi-VN')} đ về ví!`
+        : `Tài khoản của bạn có Rank thực tế là "${payload.verifiedRank}" (khác với "${declaredRank}" đã khai). Vui lòng xác nhận thanh toán bổ sung ${additionalPayment.toLocaleString('vi-VN')} đ hoặc yêu cầu hủy đơn.`;
 
     this.notificationsService
       .notifyUser({
@@ -3001,7 +3103,24 @@ export class OrdersService {
     }
 
     const mismatch = order.mismatch_info;
-    const extraAmount = mismatch?.additionalDepositNeeded ?? (mismatch?.extraAmountNeeded || 0);
+    const extraAmount = mismatch?.isTargetExceeded
+      ? 0
+      : Number(mismatch?.additionalDepositNeeded ?? (mismatch?.extraAmountNeeded || 0));
+    const alreadyPaidForRefund = Number(
+      mismatch?.alreadyPaid ?? order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0,
+    );
+    const requiredDepositForRefund = Number(
+      mismatch?.requiredDeposit ?? alreadyPaidForRefund,
+    );
+    const refundAmount = mismatch?.isTargetExceeded
+      ? 0
+      : Math.max(
+          0,
+          Number(
+            mismatch?.refundAmount ?? Math.max(0, alreadyPaidForRefund - requiredDepositForRefund),
+          ),
+        );
+
     const customer = await this.userModel.findById(customerId);
     if (!customer) {
       throw new NotFoundException('Khách hàng không tồn tại');
@@ -3010,7 +3129,7 @@ export class OrdersService {
     if (extraAmount > 0) {
       if (customer.wallet_balance < extraAmount) {
         throw new BadRequestException(
-          `Số dư ví (${customer.wallet_balance.toLocaleString('vi-VN')} đ) không đủ để thanh toán phần cọc bổ sung (${extraAmount.toLocaleString('vi-VN')} đ). Vui lòng nạp thêm tiền vào ví.`,
+          `Số dư ví (${customer.wallet_balance.toLocaleString('vi-VN')} đ) không đủ để thanh toán phần chênh lệch bổ sung (${extraAmount.toLocaleString('vi-VN')} đ). Vui lòng nạp thêm tiền vào ví.`,
         );
       }
 
@@ -3023,32 +3142,77 @@ export class OrdersService {
         userId: customer._id,
         orderId: order._id,
         type: TransactionType.PAYMENT_HOLD,
-        amount: extraAmount,
+        amount: -extraAmount,
         balanceAfter: customer.wallet_balance,
         status: TransactionStatus.SUCCESS,
-        description: `Thanh toán cọc bổ sung do sai lệch Rank cho đơn hàng #${order.orderCode || order._id.toString().slice(-6)}`,
+        description: `Thanh toán bổ sung do sai lệch Rank cho đơn hàng #${order.orderCode || order._id.toString().slice(-6)}`,
       });
 
       this.chatGateway.broadcastBalanceUpdate(
         customer._id.toString(),
         customer.wallet_balance,
-        `Trừ ${extraAmount.toLocaleString('vi-VN')} đ cọc bổ sung sai lệch rank đơn #${order.orderCode || order._id.toString().slice(-6)}`,
+        `Trừ ${extraAmount.toLocaleString('vi-VN')} đ bổ sung sai lệch rank đơn #${order.orderCode || order._id.toString().slice(-6)}`,
+      );
+    } else if (refundAmount > 0) {
+      // Rank thực tế cao hơn rank khai -> Giá mới thấp hơn -> Tự động hoàn chênh lệch về ví Khách ngay lập tức!
+      customer.wallet_balance += refundAmount;
+      await customer.save();
+
+      await this.transactionModel.create({
+        userId: customer._id,
+        orderId: order._id,
+        type: TransactionType.REFUND,
+        amount: refundAmount,
+        balanceAfter: customer.wallet_balance,
+        status: TransactionStatus.SUCCESS,
+        description: `Hoàn tiền chênh lệch do điều chỉnh lại mức Rank thực tế đơn #${order.orderCode || order._id.toString().slice(-6)}`,
+        metadata: {
+          orderCode: order.orderCode,
+          refundReason: 'RANK_MISMATCH_LOWER_PRICE',
+          oldPaidAmount: alreadyPaidForRefund,
+          newRequiredAmount: requiredDepositForRefund,
+        },
+      });
+
+      this.chatGateway.broadcastBalanceUpdate(
+        customer._id.toString(),
+        customer.wallet_balance,
+        `Hoàn +${refundAmount.toLocaleString('vi-VN')} đ chênh lệch điều chỉnh Rank đơn #${order.orderCode || order._id.toString().slice(-6)}`,
       );
     }
 
-    // Cập nhật giá mới cho đơn hàng chuẩn hóa tài chính
+    // Cập nhật giá mới cho đơn hàng chuẩn hóa tài chính (bảo toàn đầy đủ option_fees, phí sàn thực tế và 100% cọc nếu full-pay)
     if (mismatch?.isTargetExceeded) {
       // Trường hợp 3 & 4 (vượt mục tiêu và khách gửi tài khoản khác đúng rank khai):
       // Giữ nguyên giá trị đơn gốc, không thay đổi pricing
     } else if (mismatch?.newOrderTotal) {
-      order.pricing.service_amount = mismatch.newServiceAmount;
-      order.pricing.platform_fee = mismatch.platformFee;
+      const updatedBase = Number(mismatch.newBasePrice ?? mismatch.newServiceAmount);
+      const updatedOptions = Number(mismatch.newOptionFees ?? order.pricing.option_fees ?? 0);
+      const updatedServiceTotal = Number(mismatch.newServiceAmount);
+      const updatedPlatformFee = Number(mismatch.platformFee || 0);
+
+      order.pricing.base_price = updatedBase;
+      order.pricing.option_fees = updatedOptions;
+      order.pricing.addons_cost = updatedOptions;
+      order.pricing.service_amount = updatedServiceTotal;
+      order.pricing.platform_fee = updatedPlatformFee;
+      order.pricing.service_fee = updatedPlatformFee;
+      if (typeof mismatch.platformFeePercent === 'number') {
+        order.pricing.platform_fee_percent = mismatch.platformFeePercent;
+      }
       order.pricing.total_amount = mismatch.newOrderTotal;
       order.pricing.deposit_amount = mismatch.requiredDeposit;
+      if (typeof mismatch.depositPercent === 'number') {
+        order.pricing.deposit_percent = mismatch.depositPercent;
+      }
       order.pricing.remaining_amount = mismatch.remainingPayment;
-      order.pricing.booster_earnings = mismatch.newServiceAmount;
-      order.pricing.booster_order_value = mismatch.newServiceAmount;
-      order.pricing.base_price = mismatch.newServiceAmount;
+      order.pricing.booster_earnings = updatedServiceTotal;
+      order.pricing.booster_order_value = updatedServiceTotal;
+      if (mismatch.remainingPayment <= 0) {
+        order.payment = order.payment || ({} as any);
+        order.payment.final_paid = true;
+        order.pricing.settlement_status = SettlementStatus.SETTLED;
+      }
       order.markModified('pricing');
     } else {
       order.pricing.total_amount = (order.pricing.total_amount || 0) + extraAmount;

@@ -201,13 +201,35 @@ export default function RankMismatchCard({
     ? 0
     : Number(mismatch.additionalDepositNeeded ?? (mismatch.extraAmountNeeded || 0));
 
-  // Số tiền cọc thực tế khách hàng đã thanh toán
+  // Số tiền cọc/thanh toán thực tế khách hàng đã đóng
   const originalDepositPaid = mismatch.alreadyPaid ?? Number(order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0);
-  const requiredDeposit = isTargetExceeded ? originalDepositPaid : (mismatch.requiredDeposit || Math.round(recalculatedPrice * 0.4));
-  const remainingPayment = isTargetExceeded ? 0 : (mismatch.remainingPayment || (recalculatedPrice - requiredDeposit));
+  const isFullPayOrder =
+    order.serviceType === 'RANK_BOOST' ||
+    Boolean(order.payment?.final_paid) ||
+    Number(mismatch.depositPercent) === 100 ||
+    (originalTotal > 0 && originalDepositPaid >= originalTotal);
+  const resolvedDepositPercent = Number(mismatch.depositPercent ?? (isFullPayOrder ? 100 : 40));
+  const requiredDeposit = isTargetExceeded
+    ? originalDepositPaid
+    : Number(mismatch.requiredDeposit ?? Math.round(recalculatedPrice * (resolvedDepositPercent / 100)));
+  const remainingPayment = isTargetExceeded
+    ? 0
+    : Math.max(0, Number(mismatch.remainingPayment ?? recalculatedPrice - requiredDeposit));
+  const refundAmount = isTargetExceeded
+    ? 0
+    : Math.max(0, Number(mismatch.refundAmount ?? Math.max(0, originalDepositPaid - requiredDeposit)));
   const newClimbingStars = isTargetExceeded ? 0 : mismatch.newClimbingStars;
   const newServiceAmount = isTargetExceeded ? 0 : mismatch.newServiceAmount;
   const platformFee = isTargetExceeded ? 0 : mismatch.platformFee;
+  const resolvedFeePercent =
+    typeof mismatch.platformFeePercent === 'number'
+      ? mismatch.platformFeePercent
+      : newServiceAmount && platformFee
+        ? Math.round((platformFee / newServiceAmount) * 1000) / 10
+        : Number(order.pricing?.platform_fee_percent || 0);
+  const feePercentLabel = Number.isInteger(resolvedFeePercent)
+    ? `${resolvedFeePercent}%`
+    : `${resolvedFeePercent.toFixed(1)}%`;
 
   const [showDisputeModal, setShowDisputeModal] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
@@ -563,10 +585,10 @@ export default function RankMismatchCard({
             <div className="space-y-2 text-xs">
               {newServiceAmount !== undefined && (
                 <div className="flex justify-between gap-2 text-zinc-400">
-                  <span>Giá trị dịch vụ mới:</span>
+                  <span>Giá trị dịch vụ mới (gồm tùy chọn):</span>
                   <span className="font-mono text-zinc-200 font-semibold whitespace-nowrap">
                     {newServiceAmount.toLocaleString('vi-VN')} đ
-                    {platformFee ? ` (Phí sàn 2%: ${platformFee.toLocaleString('vi-VN')} đ)` : ''}
+                    {platformFee ? ` (Phí sàn ${feePercentLabel}: ${platformFee.toLocaleString('vi-VN')} đ)` : ''}
                   </span>
                 </div>
               )}
@@ -582,23 +604,34 @@ export default function RankMismatchCard({
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-zinc-400">
-                <span>Tiền cọc yêu cầu ({mismatch.depositPercent || 40}%):</span>
+                <span>
+                  {isFullPayOrder ? 'Thanh toán yêu cầu (100%):' : `Tiền cọc yêu cầu (${resolvedDepositPercent}%):`}
+                </span>
                 <span className="font-mono text-zinc-200 font-semibold whitespace-nowrap">
                   {requiredDeposit.toLocaleString('vi-VN')} đ
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-zinc-400">
-                <span>Tiền cọc đã thanh toán (bảo lưu 100%):</span>
+                <span>Số tiền bạn đã thanh toán:</span>
                 <span className="font-mono text-emerald-400 font-bold whitespace-nowrap">
                   {originalDepositPaid.toLocaleString('vi-VN')} đ
                 </span>
               </div>
-              <div className="pt-2.5 border-t border-zinc-800 flex justify-between items-center gap-2 text-sm">
-                <span className="font-bold text-amber-400">Tiền cọc cần thanh toán bổ sung:</span>
-                <span className="font-mono text-base font-extrabold text-amber-300 whitespace-nowrap">
-                  {extraAmount > 0 ? `+${extraAmount.toLocaleString('vi-VN')} đ` : '0 đ (Đã đủ tiền cọc)'}
-                </span>
-              </div>
+              {refundAmount > 0 ? (
+                <div className="pt-2.5 border-t border-zinc-800 flex justify-between items-center gap-2 text-sm">
+                  <span className="font-bold text-emerald-400">Hoàn chênh lệch ngay về ví bạn:</span>
+                  <span className="font-mono text-base font-extrabold text-emerald-300 whitespace-nowrap">
+                    +{refundAmount.toLocaleString('vi-VN')} đ
+                  </span>
+                </div>
+              ) : (
+                <div className="pt-2.5 border-t border-zinc-800 flex justify-between items-center gap-2 text-sm">
+                  <span className="font-bold text-amber-400">Số tiền cần thanh toán bổ sung:</span>
+                  <span className="font-mono text-base font-extrabold text-amber-300 whitespace-nowrap">
+                    {extraAmount > 0 ? `+${extraAmount.toLocaleString('vi-VN')} đ` : '0 đ (Đã thanh toán đủ)'}
+                  </span>
+                </div>
+              )}
               {remainingPayment > 0 && (
                 <div className="flex justify-between gap-2 text-[11px] text-zinc-500 pt-1">
                   <span>Còn lại sau khi hoàn thành:</span>
