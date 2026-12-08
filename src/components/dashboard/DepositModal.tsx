@@ -100,11 +100,11 @@ export default function DepositModal({
     }
   }, [isOpen, user, internalUser]);
 
-  // Tự động điền số tiền gợi ý (thiếu hụt) nếu có
+  // Tự động điền số tiền gợi ý (thiếu hụt) nếu có (lưu dạng chữ số thuần để tránh lỗi locale dấu chấm/phẩy)
   useEffect(() => {
     if (isOpen && initialAmount && initialAmount > 0) {
       const targetVal = Math.max(10000, Math.ceil(initialAmount));
-      setDepositAmount(targetVal.toLocaleString('vi-VN'));
+      setDepositAmount(String(targetVal));
     }
   }, [isOpen, initialAmount]);
 
@@ -253,7 +253,7 @@ export default function DepositModal({
   // Bước 1: Tạo mã QR Client-side
   const handleShowQR = (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = parseInt(depositAmount.replace(/,/g, ''), 10);
+    const amount = parseInt(depositAmount.replace(/\D/g, ''), 10);
     if (isNaN(amount) || amount < 10000) {
       toast.error('Số tiền nạp tối thiểu là 10.000 đ');
       return;
@@ -420,19 +420,22 @@ export default function DepositModal({
             </div>
           ) : !pendingTx ? (
             /* Màn hình NHẬP SỐ TIỀN (CHUẨN ẢNH 1) */
-            <form onSubmit={handleShowQR} className="space-y-4">
+            <form onSubmit={handleShowQR} noValidate className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-zinc-400 mb-2">
                   Nhập số tiền muốn nạp
                 </label>
                 <div className="relative">
                   <input
-                    type="number"
-                    value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                    placeholder="50000"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white text-lg font-bold focus:outline-none focus:border-red-500 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    min="10000"
+                    type="text"
+                    inputMode="numeric"
+                    value={depositAmount ? Number(depositAmount).toLocaleString('vi-VN') : ''}
+                    onChange={(e) => {
+                      const digitsOnly = e.target.value.replace(/\D/g, '');
+                      setDepositAmount(digitsOnly);
+                    }}
+                    placeholder="50.000"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 pr-16 text-white text-lg font-bold focus:outline-none focus:border-red-500 transition-colors"
                     autoFocus
                   />
                   <span className="absolute right-4 top-3.5 text-zinc-500 font-medium">VND</span>
@@ -445,7 +448,7 @@ export default function DepositModal({
 
               <button
                 type="submit"
-                className="w-full bg-white text-black hover:bg-zinc-200 font-bold py-3 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-lg shadow-white/10 text-sm"
+                className="w-full bg-white text-black hover:bg-zinc-200 font-bold py-3 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-lg shadow-white/10 text-sm cursor-pointer"
               >
                 Xác nhận nạp <ArrowUpRight className="w-4 h-4" />
               </button>
