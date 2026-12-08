@@ -208,37 +208,44 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
     const eloFeeValue = isNegativeOrZeroProgress ? 0 : actualBasePrice * ((modifier_pct || 0) / 100);
     let actualOptionsFee = 0;
     const originalOptions = order.options || {};
+    const recordedOptionFees = Number(
+      pricing.option_fees ??
+        pricing.addons_cost ??
+        pricing.option_fee ??
+        order.snapshot?.addonsSnapshot?.reduce((s: number, a: any) => s + Number(a?.cost || 0), 0) ??
+        0
+    );
 
     if (!isNegativeOrZeroProgress && actualBasePrice > 0) {
-        let boosterOptionsConfig = boosterData?.booster_info?.service_settings?.options;
-        if (!boosterOptionsConfig && boosterData?.games) {
-            const matchedGame =
-              boosterData.games.find((g: any) => (g.gameCode || '').toUpperCase() === gameCode) ||
-              boosterData.games.find((g: any) => g.gameCode === 'LOL');
-            boosterOptionsConfig = matchedGame?.metadata?.options || {};
-        }
-        boosterOptionsConfig = boosterOptionsConfig || {};
-
-        if (originalOptions.express && boosterOptionsConfig.express > 0) {
-            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.express / 100);
-        }
-        if (originalOptions.duo && boosterOptionsConfig.duo > 0) {
-            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.duo / 100);
-        }
-        if (originalOptions.specificChamps && boosterOptionsConfig.specificChamps > 0) {
-            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.specificChamps / 100);
-        }
-        if (Array.isArray(originalOptions.schedule) && originalOptions.schedule.length > 0 && boosterOptionsConfig.schedule && boosterOptionsConfig.scheduleFee > 0) {
-            actualOptionsFee += actualBasePrice * (boosterOptionsConfig.scheduleFee / 100);
-        }
-        if (originalOptions.streaming && boosterOptionsConfig.streaming > 0) {
-            actualOptionsFee += boosterOptionsConfig.streaming;
-        }
-
-        // Fallback theo snapshot addons nếu đơn hàng có option_fee đã chốt nhưng booster config chưa load
-        if (actualOptionsFee === 0 && Number(pricing.option_fee ?? 0) > 0 && originalBaseOnly > 0) {
+        if (recordedOptionFees > 0 && originalBaseOnly > 0) {
+            // Tính chuẩn Pro-rata theo tỷ lệ tiến độ thực tế trên tổng phí Add-ons đã chốt của đơn
             const progressRatio = Math.min(1, actualBasePrice / originalBaseOnly);
-            actualOptionsFee = Math.round(Number(pricing.option_fee) * progressRatio);
+            actualOptionsFee = Math.round(recordedOptionFees * progressRatio);
+        } else {
+            let boosterOptionsConfig = boosterData?.booster_info?.service_settings?.options;
+            if (!boosterOptionsConfig && boosterData?.games) {
+                const matchedGame =
+                  boosterData.games.find((g: any) => (g.gameCode || '').toUpperCase() === gameCode) ||
+                  boosterData.games.find((g: any) => g.gameCode === 'LOL');
+                boosterOptionsConfig = matchedGame?.metadata?.options || {};
+            }
+            boosterOptionsConfig = boosterOptionsConfig || {};
+
+            if ((originalOptions.express || originalOptions.flash) && boosterOptionsConfig.express > 0) {
+                actualOptionsFee += actualBasePrice * (boosterOptionsConfig.express / 100);
+            }
+            if (originalOptions.duo && boosterOptionsConfig.duo > 0) {
+                actualOptionsFee += actualBasePrice * (boosterOptionsConfig.duo / 100);
+            }
+            if (originalOptions.specificChamps && boosterOptionsConfig.specificChamps > 0) {
+                actualOptionsFee += actualBasePrice * (boosterOptionsConfig.specificChamps / 100);
+            }
+            if (Array.isArray(originalOptions.schedule) && originalOptions.schedule.length > 0 && boosterOptionsConfig.schedule && boosterOptionsConfig.scheduleFee > 0) {
+                actualOptionsFee += actualBasePrice * (boosterOptionsConfig.scheduleFee / 100);
+            }
+            if ((originalOptions.streaming || originalOptions.livestream) && boosterOptionsConfig.streaming > 0) {
+                actualOptionsFee += boosterOptionsConfig.streaming;
+            }
         }
     }
 
