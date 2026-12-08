@@ -219,7 +219,7 @@ export default function AdminDashboard() {
         const m = d.getMonth() + 1;
         const key = `${y}-${m}`;
         padded.push({
-          name: `T${m}/${String(y).slice(-2)}`,
+          name: `${String(m).padStart(2, '0')}/${y}`,
           DoanhThu: byKey.get(key) ?? 0,
           isPlaceholder: !byKey.has(key),
         });
@@ -228,7 +228,7 @@ export default function AdminDashboard() {
     }
 
     return rawMonthlyRevenue.map((item: any) => ({
-      name: `T${item._id.month}/${item._id.year.toString().slice(-2)}`,
+      name: `${String(item._id.month).padStart(2, '0')}/${item._id.year}`,
       DoanhThu: Number(item.total || 0),
       isPlaceholder: false,
     }));
@@ -788,7 +788,7 @@ export default function AdminDashboard() {
                     {chartPeakMonth && chartPeakMonth.DoanhThu > 0 && (
                       <div className="px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs">
                         <span className="text-zinc-400 mr-1.5">Cao nhất:</span>
-                        <span className="font-bold text-blue-300">{chartPeakMonth.name}</span>
+                        <span className="font-bold text-blue-300">Tháng {chartPeakMonth.name}</span>
                       </div>
                     )}
                   </div>
