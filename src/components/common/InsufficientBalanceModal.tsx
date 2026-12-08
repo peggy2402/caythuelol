@@ -65,6 +65,8 @@ export default function InsufficientBalanceModal({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isCheckingBalance, setIsCheckingBalance] = useState(false);
   const initialBalanceRef = useRef<number>(currentBalance);
+  const baselineInitializedRef = useRef<boolean>(false);
+  const baselineLatestDepositIdRef = useRef<string | null>(null);
   const openedAtRef = useRef<number>(Date.now());
   const hasTriggeredSuccessRef = useRef<boolean>(false);
 
@@ -83,7 +85,12 @@ export default function InsufficientBalanceModal({
   // Đọc bankConfig từ /api/wallet
   useEffect(() => {
     if (isOpen && !propBankConfig && !internalBankConfig) {
-      fetch('/api/wallet')
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      fetch(`/api/wallet?page=1&limit=1&_t=${Date.now()}`, {
+        cache: 'no-store',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
         .then((res) => res.json())
         .then((data) => {
           if (data?.bankInfo) {
@@ -94,10 +101,12 @@ export default function InsufficientBalanceModal({
     }
   }, [isOpen, propBankConfig, internalBankConfig]);
 
-  // Cập nhật mốc số dư & thời điểm mở modal (chỉ reset 1 lần mỗi khi mở modal)
+  // Cập nhật mốc số dư thực tế từ server (ưu tiên currentBalance từ API thay vì localStorage dễ bị cũ)
   useEffect(() => {
     if (isOpen) {
-      initialBalanceRef.current = activeUser?.wallet_balance ?? currentBalance ?? 0;
+      initialBalanceRef.current = Number(currentBalance ?? activeUser?.wallet_balance ?? 0);
+      baselineInitializedRef.current = false;
+      baselineLatestDepositIdRef.current = null;
       openedAtRef.current = Date.now();
       hasTriggeredSuccessRef.current = false;
       setIsSuccess(false);
@@ -157,14 +166,15 @@ export default function InsufficientBalanceModal({
   };
 
   // Socket lắng nghe biến động số dư (đồng bộ cả wallet_update & balance_updated giống DepositModal)
+  const resolvedUserId = activeUser?._id || activeUser?.id;
   useEffect(() => {
-    if (!isOpen || !activeUser?._id) return;
+    if (!isOpen || !resolvedUserId) return;
 
     if (!socket.connected) {
       socket.connect();
     }
     const joinRoom = () => {
-      socket.emit('join_user_room', activeUser._id);
+      socket.emit('join_user_room', resolvedUserId);
     };
     joinRoom();
     socket.on('connect', joinRoom);
@@ -184,9 +194,9 @@ export default function InsufficientBalanceModal({
       socket.off('balance_updated', handleUpdate);
       socket.off('connect', joinRoom);
     };
-  }, [isOpen, activeUser?._id]);
+  }, [isOpen, resolvedUserId]);
 
-  // Fast Polling dự phòng mỗi 1.5 giây + chống cache + kiểm tra tức thì khi quay lại tab
+  // Fast Polling dự phòng mỗi 1.5 giây + chống cache + miễn nhiễm lệch đồng hồ client/server
   useEffect(() => {
     if (!isOpen || isSuccess) return;
 
@@ -202,6 +212,7 @@ export default function InsufficientBalanceModal({
           `/api/wallet?page=1&limit=5&_t=${Date.now()}_${Math.random()}`,
           {
             cache: 'no-store',
+            credentials: 'include',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
           }
         );
@@ -211,18 +222,29 @@ export default function InsufficientBalanceModal({
         const currentBal = Number(
           data.balance ?? data.availableBalance ?? data.wallet?.balance ?? data.wallet_balance ?? 0
         );
-        const latestTx = data.transactions?.[0];
+        const txs: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+        const latestDepositTx = txs.find(
+          (t) => t?.type === 'DEPOSIT' && t?.status === 'SUCCESS'
+        );
 
-        // 1. Số dư ví tăng so với mốc lúc mở modal
+        // Nhịp đầu tiên: chốt mốc giao dịch nạp gần nhất & số dư thật từ server (tránh localStorage cũ & lệch đồng hồ)
+        if (!baselineInitializedRef.current) {
+          baselineInitializedRef.current = true;
+          baselineLatestDepositIdRef.current = latestDepositTx?._id ? String(latestDepositTx._id) : null;
+          if (currentBal < initialBalanceRef.current) {
+            initialBalanceRef.current = currentBal;
+          }
+        }
+
+        // 1. Số dư ví tăng so với mốc thật từ server
         const isBalanceIncreased = currentBal > initialBalanceRef.current;
 
-        // 2. Hoặc có giao dịch DEPOSIT SUCCESS mới phát sinh kể từ lúc mở modal
-        const isNewDepositTx =
-          latestTx?.type === 'DEPOSIT' &&
-          latestTx?.status === 'SUCCESS' &&
-          new Date(latestTx.createdAt).getTime() >= openedAtRef.current - 15000;
+        // 2. Phát sinh giao dịch DEPOSIT SUCCESS mới (so sánh _id, hoàn toàn không phụ thuộc đồng hồ máy khách)
+        const isNewDepositById =
+          Boolean(latestDepositTx?._id) &&
+          String(latestDepositTx._id) !== baselineLatestDepositIdRef.current;
 
-        if (isBalanceIncreased || isNewDepositTx) {
+        if (isBalanceIncreased || isNewDepositById) {
           triggerSuccess(currentBal);
         }
       } catch {
@@ -282,6 +304,7 @@ export default function InsufficientBalanceModal({
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       const res = await fetch(`/api/wallet?page=1&limit=5&_t=${Date.now()}_${Math.random()}`, {
         cache: 'no-store',
+        credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -289,12 +312,15 @@ export default function InsufficientBalanceModal({
         const currentBal = Number(
           data.balance ?? data.availableBalance ?? data.wallet?.balance ?? data.wallet_balance ?? 0
         );
-        const latestTx = data.transactions?.[0];
-        const isNewDepositTx =
-          latestTx?.type === 'DEPOSIT' &&
-          latestTx?.status === 'SUCCESS' &&
-          new Date(latestTx.createdAt).getTime() >= openedAtRef.current - 15000;
-        if (currentBal > initialBalanceRef.current || isNewDepositTx) {
+        const txs: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+        const latestDepositTx = txs.find(
+          (t) => t?.type === 'DEPOSIT' && t?.status === 'SUCCESS'
+        );
+        const isNewDepositById =
+          baselineInitializedRef.current &&
+          Boolean(latestDepositTx?._id) &&
+          String(latestDepositTx._id) !== baselineLatestDepositIdRef.current;
+        if (currentBal > initialBalanceRef.current || isNewDepositById) {
           triggerSuccess(currentBal);
           return;
         }
