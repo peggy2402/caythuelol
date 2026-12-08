@@ -1407,6 +1407,56 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     }
   };
 
+  // Lưu danh sách nhiều trận AOV tùy biến (mỗi trận có Tướng, Thắng/Thua và số Sao riêng: +1/+2/+3 hoặc -1/0)
+  const handleSaveAovCustomMatches = async (
+    rows: Array<{ champion: string; result: 'WIN' | 'LOSS'; stars: number; reason?: string }>,
+    sharedNote?: string
+  ) => {
+    if (!order?._id || !rows.length || isQuickAddingAov) return;
+    setIsQuickAddingAov(true);
+    try {
+      const now = Date.now();
+      const matchesPayload = rows.map((r, i) => ({
+        mode: 'Đấu Hạng Liên Quân',
+        champion: (r.champion || '').trim() || 'Đấu Hạng Liên Quân',
+        result: r.result,
+        lp_change: Number(r.stars) || 0,
+        reason: (r.reason || sharedNote || '').trim(),
+        timestamp: new Date(now + i * 1000).toISOString(),
+      }));
+
+      const res = await fetch(`/api/orders/${order._id}/matches/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matches: matchesPayload }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const totalStars = matchesPayload.reduce((sum, m) => sum + m.lp_change, 0);
+        setOrder((prev: any) => ({
+          ...prev,
+          match_history: data.match_history,
+          details: data.details || prev.details,
+        }));
+        toast.success(
+          `Đã lưu ${matchesPayload.length} trận Liên Quân (${
+            totalStars > 0 ? `+${totalStars}` : totalStars
+          } Sao)!`
+        );
+        socket.emit('update_order', {
+          room: order._id,
+          data: { match_history: data.match_history, details: data.details },
+        });
+      } else {
+        toast.error(data.message || data.error || 'Lỗi lưu danh sách trận Liên Quân');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi lưu danh sách trận Liên Quân');
+    } finally {
+      setIsQuickAddingAov(false);
+    }
+  };
+
   // Xem chi tiết trận đấu (mở ngay nếu đã có detail, hoặc tự động fetch on-the-fly nếu chưa có)
   const handleViewMatchDetail = async (match: any) => {
     if (match.detail) {
@@ -2387,6 +2437,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         isAddingMatch={isAddingMatch}
         onSaveMatch={handleSaveMatch}
         onQuickAddAovMatches={handleQuickAddAovMatches}
+        onSaveAovCustomMatches={handleSaveAovCustomMatches}
         isQuickAddingAov={isQuickAddingAov}
       />
 

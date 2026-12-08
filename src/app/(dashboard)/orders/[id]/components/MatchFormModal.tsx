@@ -1,9 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { getValorantTrackerUrl } from './orderHelpers';
+import AovHeroAutocomplete from './AovHeroAutocomplete';
+
+export interface AovCustomMatchRow {
+  id: string;
+  champion: string;
+  result: 'WIN' | 'LOSS';
+  stars: number;
+  reason?: string;
+}
 
 interface MatchFormModalProps {
   isOpen: boolean;
@@ -34,6 +43,7 @@ interface MatchFormModalProps {
     starsPerMatch?: number;
     reason?: string;
   }) => Promise<void> | void;
+  onSaveAovCustomMatches?: (rows: AovCustomMatchRow[], sharedNote?: string) => Promise<void> | void;
   isQuickAddingAov?: boolean;
 }
 
@@ -54,10 +64,50 @@ export default function MatchFormModal({
   isAddingMatch,
   onSaveMatch,
   onQuickAddAovMatches,
+  onSaveAovCustomMatches,
   isQuickAddingAov = false,
 }: MatchFormModalProps) {
   const [showGuide, setShowGuide] = useState(false);
-  const [aovBatchCount, setAovBatchCount] = useState<number>(1);
+  const [aovRows, setAovRows] = useState<AovCustomMatchRow[]>([
+    { id: 'row-1', champion: '', result: 'WIN', stars: 1 },
+  ]);
+  const [aovSharedNote, setAovSharedNote] = useState('');
+
+  const addAovRows = (count: number) => {
+    setAovRows((prev) => {
+      const next = [...prev];
+      const baseTs = Date.now();
+      for (let i = 0; i < count; i++) {
+        next.push({
+          id: `row-${baseTs}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          champion: '',
+          result: 'WIN',
+          stars: 1,
+        });
+      }
+      return next.slice(0, 15);
+    });
+  };
+
+  const resetAovRowsToCount = (count: number) => {
+    const baseTs = Date.now();
+    setAovRows(
+      Array.from({ length: count }).map((_, i) => ({
+        id: `row-${baseTs}-${i}`,
+        champion: '',
+        result: 'WIN',
+        stars: 1,
+      }))
+    );
+  };
+
+  const updateAovRow = (id: string, patch: Partial<AovCustomMatchRow>) => {
+    setAovRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  };
+
+  const removeAovRow = (id: string) => {
+    setAovRows((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== id) : prev));
+  };
 
   const existingMatchIds = React.useMemo(() => {
     const ids = new Set<string>();
@@ -391,162 +441,330 @@ export default function MatchFormModal({
         )}
 
         {isAov ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!editingMatchId && onQuickAddAovMatches) {
-                const stars =
-                  matchForm.lp_change !== '' && !Number.isNaN(Number(matchForm.lp_change))
-                    ? Number(matchForm.lp_change)
-                    : matchForm.result === 'WIN'
-                    ? 1
-                    : -1;
-                await onQuickAddAovMatches({
-                  result: matchForm.result === 'LOSS' ? 'LOSS' : 'WIN',
-                  count: aovBatchCount,
-                  champion: matchForm.champion.trim() || 'Đấu Hạng Liên Quân',
-                  starsPerMatch: stars,
-                  reason: matchForm.reason.trim(),
-                });
-                setAovBatchCount(1);
-                onClose();
-                return;
-              }
-              onSaveMatch(e);
-            }}
-            className="space-y-4"
-          >
-            {/* Chọn Kết quả Thắng / Thua nhanh */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setMatchForm((prev: any) => ({
-                    ...prev,
-                    result: 'WIN',
-                    lp_change:
-                      prev.lp_change === '' || Number(prev.lp_change) <= 0
-                        ? '1'
-                        : prev.lp_change,
-                  }))
-                }
-                className={`py-2.5 rounded-xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
-                  matchForm.result === 'WIN'
-                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg shadow-emerald-500/10'
-                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                }`}
-              >
-                Thắng (+1 Sao)
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setMatchForm((prev: any) => ({
-                    ...prev,
-                    result: 'LOSS',
-                    lp_change:
-                      prev.lp_change === '' || Number(prev.lp_change) >= 0
-                        ? '-1'
-                        : prev.lp_change,
-                  }))
-                }
-                className={`py-2.5 rounded-xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
-                  matchForm.result === 'LOSS'
-                    ? 'bg-rose-500/20 border-rose-500/50 text-rose-300 shadow-lg shadow-rose-500/10'
-                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                }`}
-              >
-                Thua (-1 Sao)
-              </button>
-            </div>
-
-            {/* Chọn nhanh số trận trong 1 lần bấm */}
-            {!editingMatchId && (
+          editingMatchId ? (
+            /* CHỈNH SỬA 1 TRẬN AOV */
+            <form onSubmit={onSaveMatch} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Số trận cập nhật cùng lúc
+                  Tướng Liên Quân (Gõ + Tab để chọn nhanh)
                 </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {[1, 2, 3, 5].map((num) => (
+                <AovHeroAutocomplete
+                  value={matchForm.champion}
+                  onChange={(val) => setMatchForm((prev: any) => ({ ...prev, champion: val }))}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMatchForm((prev: any) => ({
+                      ...prev,
+                      result: 'WIN',
+                      lp_change: Number(prev.lp_change) <= 0 ? '1' : prev.lp_change,
+                    }))
+                  }
+                  className={`py-2.5 rounded-xl font-bold text-xs border transition-all cursor-pointer ${
+                    matchForm.result === 'WIN'
+                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Thắng (Win)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMatchForm((prev: any) => ({
+                      ...prev,
+                      result: 'LOSS',
+                      lp_change: Number(prev.lp_change) > 0 ? '-1' : prev.lp_change,
+                    }))
+                  }
+                  className={`py-2.5 rounded-xl font-bold text-xs border transition-all cursor-pointer ${
+                    matchForm.result === 'LOSS'
+                      ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  Thua (Loss)
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Số Sao trận này
+                </label>
+                <div className="flex items-center gap-2">
+                  {(matchForm.result === 'WIN' ? [1, 2, 3] : [-1, 0]).map((s) => (
                     <button
-                      key={num}
+                      key={s}
                       type="button"
-                      onClick={() => setAovBatchCount(num)}
-                      className={`py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                        aovBatchCount === num
+                      onClick={() => setMatchForm((prev: any) => ({ ...prev, lp_change: String(s) }))}
+                      className={`px-3 py-2 rounded-lg text-xs font-mono font-bold border transition-all cursor-pointer ${
+                        Number(matchForm.lp_change) === s
                           ? 'bg-blue-600/25 border-blue-500/60 text-blue-300'
                           : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                       }`}
                     >
-                      {num} trận
+                      {s > 0 ? `+${s}` : s} Sao
                     </button>
                   ))}
+                  <input
+                    type="number"
+                    min={matchForm.result === 'WIN' ? 0 : undefined}
+                    value={matchForm.lp_change}
+                    onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}
+                    className="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-blue-500"
+                    required
+                  />
                 </div>
               </div>
-            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-[11px] text-zinc-400 font-medium">
-                  Tướng Liên Quân (Tùy chọn)
-                </label>
-                <input
-                  type="text"
-                  placeholder="VD: Nakroth, Florentino, Elsu..."
-                  className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
-                  value={matchForm.champion}
-                  onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[11px] text-zinc-400 font-medium">
-                  Số Sao mỗi trận (+/- Sao)
-                </label>
-                <input
-                  type="number"
-                  min={matchForm.result === 'WIN' ? 0 : undefined}
-                  placeholder={matchForm.result === 'WIN' ? '+1 Sao' : '-1 Sao'}
-                  className={`w-full bg-zinc-950 border rounded-lg px-3 py-2.5 text-sm text-white outline-none transition-colors ${
-                    isInvalidNegativeWin
-                      ? 'border-rose-500 focus:border-rose-500'
-                      : 'border-zinc-700 focus:border-blue-500'
-                  }`}
-                  value={matchForm.lp_change}
-                  onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}
-                  required
-                />
-              </div>
-            </div>
+              <input
+                type="text"
+                placeholder="Ghi chú nhanh (Tùy chọn — VD: MVP 12/1/5)"
+                className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
+                value={matchForm.reason}
+                onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
+              />
 
-            {isInvalidNegativeWin && (
-              <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Trận Thắng không thể điền số Sao là số âm!</span>
-              </p>
-            )}
+              <button
+                type="submit"
+                disabled={isAddingMatch || isInvalidNegativeWin}
+                className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                {isAddingMatch ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Lưu thay đổi'}
+              </button>
+            </form>
+          ) : (
+            /* NHẬP NHIỀU TRẬN AOV ĐỘC LẬP (MỖI TRẬN CHỌN RIÊNG TƯỚNG, THẮNG/THUA, +1/+2/+3 SAO HOẶC -1/0 SAO) */
+            (() => {
+              const totalWins = aovRows.filter((r) => r.result === 'WIN').length;
+              const totalLosses = aovRows.length - totalWins;
+              const totalStars = aovRows.reduce((sum, r) => sum + (Number(r.stars) || 0), 0);
+              const hasInvalidRow = aovRows.some((r) => r.result === 'WIN' && Number(r.stars) < 0);
 
-            <input
-              type="text"
-              placeholder="Ghi chú nhanh (Tùy chọn — VD: MVP 12/1/5, chuỗi thắng)"
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
-              value={matchForm.reason}
-              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
-            />
+              return (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (hasInvalidRow) return;
+                    if (onSaveAovCustomMatches) {
+                      await onSaveAovCustomMatches(aovRows, aovSharedNote.trim());
+                      setAovRows([{ id: `row-${Date.now()}`, champion: '', result: 'WIN', stars: 1 }]);
+                      setAovSharedNote('');
+                      onClose();
+                    }
+                  }}
+                  className="space-y-3.5"
+                >
+                  {/* Thanh chọn nhanh số lượng hàng */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                      Danh sách trận ({aovRows.length} trận)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {[1, 3, 5].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => resetAovRowsToCount(preset)}
+                          className={`px-2 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
+                            aovRows.length === preset
+                              ? 'bg-blue-600/25 border-blue-500/60 text-blue-300'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          {preset} trận
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => addAovRows(1)}
+                        className="px-2 py-1 rounded-md text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 inline-flex items-center gap-0.5 cursor-pointer"
+                        title="Thêm 1 hàng trận đấu"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Thêm</span>
+                      </button>
+                    </div>
+                  </div>
 
-            <button
-              type="submit"
-              disabled={isAddingMatch || isQuickAddingAov || isInvalidNegativeWin}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-lg shadow-blue-500/25"
-            >
-              {isAddingMatch || isQuickAddingAov ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : editingMatchId ? (
-                'Lưu thay đổi'
-              ) : (
-                `Cập nhật ${aovBatchCount} trận ${matchForm.result === 'WIN' ? 'Thắng' : 'Thua'}`
-              )}
-            </button>
-          </form>
+                  {/* Gợi ý thao tác bàn phím */}
+                  <div className="text-[11px] text-zinc-500 bg-zinc-950/70 border border-zinc-800/80 rounded-lg px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap">
+                    <span>
+                      Mẹo: Gõ vài chữ tên tướng rồi bấm <kbd className="px-1 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono text-[10px]">Tab</kbd> để chọn nhanh. Chỉnh riêng <b className="text-zinc-300">W/L</b> và <b className="text-zinc-300">+1/+2/+3 Sao</b> cho từng trận.
+                    </span>
+                  </div>
+
+                  {/* Danh sách từng trận chỉnh độc lập */}
+                  <div className="space-y-2">
+                    {aovRows.map((row, idx) => {
+                      const isWin = row.result === 'WIN';
+                      const starPresets = isWin ? [1, 2, 3] : [-1, 0];
+                      return (
+                        <div
+                          key={row.id}
+                          className={`p-2.5 rounded-xl border space-y-2 transition-colors ${
+                            isWin
+                              ? 'bg-emerald-950/15 border-emerald-500/20'
+                              : 'bg-rose-950/15 border-rose-500/20'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-mono font-bold text-zinc-400 flex items-center justify-center shrink-0">
+                              #{idx + 1}
+                            </span>
+
+                            <div className="flex-1 min-w-0">
+                              <AovHeroAutocomplete
+                                compact
+                                value={row.champion}
+                                onChange={(val) => updateAovRow(row.id, { champion: val })}
+                                placeholder="Tên tướng (tùy chọn) + Tab"
+                              />
+                            </div>
+
+                            {aovRows.length > 1 && (
+                              <button
+                                type="button"
+                                tabIndex={-1}
+                                onClick={() => removeAovRow(row.id)}
+                                className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors shrink-0 cursor-pointer"
+                                title="Xóa trận này"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Hàng dưới: Toggle Thắng/Thua + Chọn nhanh Sao (+1/+2/+3 hoặc -1/0) */}
+                          <div className="flex items-center justify-between gap-2 flex-wrap pl-8">
+                            <div className="inline-flex rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateAovRow(row.id, {
+                                    result: 'WIN',
+                                    stars: row.stars <= 0 ? 1 : row.stars,
+                                  })
+                                }
+                                className={`px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                                  isWin
+                                    ? 'bg-emerald-500/25 text-emerald-300'
+                                    : 'text-zinc-500 hover:text-zinc-300'
+                                }`}
+                              >
+                                Thắng
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateAovRow(row.id, {
+                                    result: 'LOSS',
+                                    stars: row.stars > 0 ? -1 : row.stars,
+                                  })
+                                }
+                                className={`px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                                  !isWin
+                                    ? 'bg-rose-500/25 text-rose-300'
+                                    : 'text-zinc-500 hover:text-zinc-300'
+                                }`}
+                              >
+                                Thua
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              {starPresets.map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onClick={() => updateAovRow(row.id, { stars: s })}
+                                  title={
+                                    s === 0
+                                      ? 'Thua có Thẻ bảo hộ sao (0 Sao)'
+                                      : s > 1
+                                      ? `Thắng cộng ${s} Sao (MVP / Chuỗi thắng)`
+                                      : undefined
+                                  }
+                                  className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                                    row.stars === s
+                                      ? isWin
+                                        ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                                        : 'bg-rose-500/25 border-rose-400/50 text-rose-200'
+                                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                                  }`}
+                                >
+                                  {s > 0 ? `+${s}` : s}
+                                </button>
+                              ))}
+                              <input
+                                type="number"
+                                min={isWin ? 0 : undefined}
+                                value={row.stars}
+                                onChange={(e) =>
+                                  updateAovRow(row.id, { stars: Number(e.target.value) })
+                                }
+                                className="w-12 bg-zinc-950 border border-zinc-700 rounded-md px-1.5 py-1 text-[11px] font-mono text-center text-white outline-none focus:border-blue-500"
+                                title="Nhập số Sao tùy chỉnh"
+                              />
+                              <span className="text-[10px] text-zinc-500 font-medium">Sao</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Ghi chú chung tùy chọn */}
+                  <input
+                    type="text"
+                    placeholder="Ghi chú chung (Tùy chọn — VD: Chuỗi thắng đêm, có 1 trận MVP +2 Sao)"
+                    className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:border-blue-500 outline-none"
+                    value={aovSharedNote}
+                    onChange={(e) => setAovSharedNote(e.target.value)}
+                  />
+
+                  {/* Tổng kết nhanh + Nút Lưu */}
+                  <div className="flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-800">
+                    <div className="flex items-center gap-2 font-mono font-bold">
+                      <span className="text-emerald-400">{totalWins} Thắng</span>
+                      <span className="text-zinc-600">/</span>
+                      <span className="text-rose-400">{totalLosses} Thua</span>
+                    </div>
+                    <div
+                      className={`font-mono font-black ${
+                        totalStars >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      Tổng: {totalStars > 0 ? `+${totalStars}` : totalStars} Sao
+                    </div>
+                  </div>
+
+                  {hasInvalidRow && (
+                    <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Trận Thắng không thể điền số Sao là số âm!</span>
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isAddingMatch || isQuickAddingAov || hasInvalidRow}
+                    className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-lg shadow-blue-500/25"
+                  >
+                    {isAddingMatch || isQuickAddingAov ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      `Lưu ${aovRows.length} trận đấu (${totalStars > 0 ? `+${totalStars}` : totalStars} Sao)`
+                    )}
+                  </button>
+                </form>
+              );
+            })()
+          )
         ) : (
           <form onSubmit={onSaveMatch} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
