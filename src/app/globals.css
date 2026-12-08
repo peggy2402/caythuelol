@@ -175,6 +175,43 @@
   background: rgba(255, 255, 255, 0.28);
 }
 
+/* Ultra-slim auto-subtle dark scrollbar for Dashboard & Admin Sidebar */
+.sidebar-scrollbar {
+  overscroll-behavior: contain;
+}
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.sidebar-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9999px;
+}
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.55);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  }
+}
+
 /* Sonner Toast Action Button High-Contrast Polish */
 [data-sonner-toast] [data-button],
 [data-sonner-toast] button[data-button],
