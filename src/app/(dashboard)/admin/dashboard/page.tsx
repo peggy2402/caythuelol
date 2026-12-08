@@ -149,12 +149,19 @@ export default function AdminDashboard() {
   const totalPendingBoosterBalance = Number(stats.totalPendingBoosterBalance ?? 0);
   const totalEscrow = Number(stats.totalEscrow ?? 0);
   const activeEscrowOrderCount = Number(stats.activeEscrowOrderCount ?? 0);
+  const totalPendingWithdrawals = Number(stats.totalPendingWithdrawals ?? 0);
+  const pendingWithdrawalsCount = Number(
+    stats.pendingWithdrawalsCount ?? stats.pendingWithdrawals ?? 0,
+  );
   const totalBoosterDebt = Number(stats.totalBoosterDebt ?? 0);
   const boostersInDebtCount = Number(stats.boostersInDebtCount ?? 0);
 
   const totalLiabilities = Number(
     stats.totalLiabilities ??
-      totalAvailableUserWallet + totalPendingBoosterBalance + totalEscrow,
+      totalAvailableUserWallet +
+        totalPendingBoosterBalance +
+        totalEscrow +
+        totalPendingWithdrawals,
   );
   const bankSolvency = Number(stats.bankSolvency ?? realBankNetCash - totalLiabilities);
   const ledgerSolvency = Number(
@@ -402,6 +409,12 @@ export default function AdminDashboard() {
                     <span>Tiền cọc Escrow ({activeEscrowOrderCount} đơn):</span>
                     <span className="font-mono text-amber-300 font-semibold">
                       {totalEscrow.toLocaleString('vi-VN')} đ
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Lệnh rút chờ duyệt ({pendingWithdrawalsCount} lệnh):</span>
+                    <span className="font-mono text-rose-400 font-semibold">
+                      {totalPendingWithdrawals.toLocaleString('vi-VN')} đ
                     </span>
                   </div>
                 </div>

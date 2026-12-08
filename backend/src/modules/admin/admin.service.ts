@@ -202,8 +202,8 @@ export class AdminService {
     // Tiền thật chuyển ra khỏi tài khoản ngân hàng Admin = Tổng rút trừ ví - Phí rút giữ lại
     const realBankWithdrawals = Math.max(0, totalWithdrawalsGross - totalWithdrawalFeesAllTime);
 
-    // Chi phí vận hành (OPEX) All-time & trong kỳ
-    const [allTimeOpexAgg, periodOpexByCategory] = await Promise.all([
+    // Chi phí vận hành (OPEX) All-time & trong kỳ + Lệnh rút tiền đang chờ duyệt (PENDING)
+    const [allTimeOpexAgg, periodOpexByCategory, pendingWithdrawAgg] = await Promise.all([
       this.expenseModel.aggregate([
         { $group: { _id: null, total: { $sum: '$amount' } } },
       ]),
@@ -218,18 +218,39 @@ export class AdminService {
         },
         { $sort: { total: -1 } },
       ]),
+      this.transactionModel.aggregate([
+        {
+          $match: {
+            type: TransactionType.WITHDRAWAL,
+            status: TransactionStatus.PENDING,
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalGross: { $sum: { $abs: '$amount' } },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
     ]);
     const allTimeOperatingExpenses = allTimeOpexAgg[0]?.total || 0;
     const periodOperatingExpenses = periodOpexByCategory.reduce(
       (sum, c) => sum + (c.total || 0),
       0,
     );
+    const totalPendingWithdrawals = pendingWithdrawAgg[0]?.totalGross || 0;
+    const pendingWithdrawalsCount = pendingWithdrawAgg[0]?.count || 0;
 
     const realBankInflows = realBankDeposits + allTimeBoosterRegFees;
     const realBankOutflows = realBankWithdrawals + allTimeOperatingExpenses;
     const realBankNetCash = realBankInflows - realBankOutflows;
     const adminManualNet = adminManualAdds - adminManualSubtracts;
-    const totalLiabilities = totalAvailableUserWallet + totalPendingBoosterBalance + totalEscrow;
+    const totalLiabilities =
+      totalAvailableUserWallet +
+      totalPendingBoosterBalance +
+      totalEscrow +
+      totalPendingWithdrawals;
     const suppliersPayable = boosterAvailableWallet + totalPendingBoosterBalance;
     const suppliersReceivable = totalBoosterDebt;
     const customersPayable = customerAvailableWallet + totalEscrow;
@@ -645,6 +666,8 @@ export class AdminService {
         boostersInDebtCount,
         totalEscrow,
         activeEscrowOrderCount,
+        totalPendingWithdrawals,
+        pendingWithdrawalsCount,
         totalLiabilities,
         suppliersPayable,
         suppliersReceivable,
