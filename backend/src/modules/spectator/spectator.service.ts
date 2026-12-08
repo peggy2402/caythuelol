@@ -206,6 +206,58 @@ export class SpectatorService {
       const liveRes = await axios.get(spectatorUrl, { headers, timeout: 8000 });
       const liveData = liveRes.data;
 
+      // 2.5 Đối chiếu hàng chờ (gameQueueConfigId / gameMode) với loại đơn hàng để tránh xem nhầm ARAM / Đấu Thường / sai chế độ
+      const orderServiceType = String(order.serviceType || '').toUpperCase();
+      const isRankedOrder = !['LEVELING', 'MASTERY', 'COACHING'].includes(orderServiceType);
+      if (isRankedOrder) {
+        const orderQueueType = String(
+          order.details?.queue_type || order.details?.queueType || 'SOLO_DUO',
+        ).toUpperCase();
+        const isFlexOrder = orderQueueType === 'FLEX';
+        const expectedQueueId = isFlexOrder ? 440 : 420;
+        const expectedQueueLabel = isFlexOrder ? 'Xếp hạng Linh Hoạt' : 'Xếp hạng Đơn / Đôi';
+
+        const actualQueueId = Number(liveData?.gameQueueConfigId || 0);
+        const actualGameMode = String(liveData?.gameMode || '').toUpperCase();
+
+        const QUEUE_LABELS: Record<number, string> = {
+          420: 'Xếp hạng Đơn / Đôi',
+          440: 'Xếp hạng Linh Hoạt',
+          450: 'ARAM',
+          400: 'Đấu Thường (Chọn Ẩn / Cấm Chọn)',
+          430: 'Đấu Thường',
+          490: 'Đấu Nhanh (Quickplay)',
+          1700: 'Võ Đài (Arena)',
+          900: 'ARURF',
+          1900: 'URF',
+          830: 'Đấu với Máy',
+          840: 'Đấu với Máy',
+          850: 'Đấu với Máy',
+          870: 'Đấu với Máy',
+          880: 'Đấu với Máy',
+          890: 'Đấu với Máy',
+          0: 'Tùy Chọn (Custom)',
+        };
+
+        const isWrongQueue =
+          (actualQueueId > 0 && actualQueueId !== expectedQueueId) ||
+          (actualGameMode !== '' && actualGameMode !== 'CLASSIC');
+
+        if (isWrongQueue) {
+          const actualQueueLabel =
+            QUEUE_LABELS[actualQueueId] ||
+            (actualGameMode === 'ARAM'
+              ? 'ARAM'
+              : actualGameMode === 'CHERRY'
+                ? 'Võ Đài (Arena)'
+                : actualGameMode || `Queue #${actualQueueId}`);
+
+          throw new BadRequestException(
+            `Tài khoản "${gameName}#${tagLine}" hiện đang chơi ${actualQueueLabel} — không thuộc chế độ ${expectedQueueLabel} của đơn hàng này. Hệ thống chỉ hỗ trợ xem trực tiếp các trận đấu thuộc đúng hàng chờ đơn hàng!`,
+          );
+        }
+      }
+
       const resolvedPlatform = String(liveData?.platformId || platformId).toUpperCase();
       const spectatorHost = PLATFORM_TO_SPECTATOR_HOST[resolvedPlatform];
       const encryptionKey = String(liveData?.observers?.encryptionKey || '').trim();
