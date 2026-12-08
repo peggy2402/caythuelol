@@ -101,6 +101,20 @@ export default function OrderMatchHistoryList({
   const totalWins = (order.match_history || []).filter((m: any) => m.result === 'WIN').length;
   const totalLosses = totalMatches - totalWins;
 
+  const totalAmountNum = Number(order?.pricing?.total_amount || 0);
+  const depositAmountNum = Number(order?.pricing?.deposit_amount || 0);
+  const isFinalPaid = Boolean(
+    order?.payment?.final_paid || (totalAmountNum > 0 && depositAmountNum >= totalAmountNum)
+  );
+  const isAwaitingRemainingPayment =
+    order?.status === 'IN_PROGRESS' &&
+    !isFinalPaid &&
+    Boolean(
+      order?.details?.booster_completion_reported ||
+        order?.pricing?.settlement_status === 'CUSTOMER_OWES'
+    );
+  const canBoosterEditMatches = isBooster && order.status === 'IN_PROGRESS' && !isAwaitingRemainingPayment;
+
   const renderActionButtons = (match: any) => {
     const isLoadingThis =
       loadingDetailMatchId !== null &&
@@ -132,7 +146,7 @@ export default function OrderMatchHistoryList({
           </div>
         )}
 
-        {isBooster && order.status === 'IN_PROGRESS' && (
+        {canBoosterEditMatches && (
           <>
             <button
               type="button"
@@ -198,8 +212,18 @@ export default function OrderMatchHistoryList({
         </div>
       )}
 
+      {/* Thông báo khóa cập nhật trận đấu khi đã báo cáo hoàn thành chờ khách thanh toán nốt */}
+      {isBooster && isAwaitingRemainingPayment && (
+        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-200 flex items-center gap-2.5 text-xs">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-amber-400" />
+          <span>
+            Bạn đã gửi báo cáo hoàn thành. Lịch sử trận đấu tạm khóa để giữ nguyên số tiền quyết toán trong lúc chờ Khách hàng thanh toán nốt.
+          </span>
+        </div>
+      )}
+
       {/* Top Action Bar (Booster Only) — Luôn nằm trên cùng để thêm trận không phải cuộn xuống cuối */}
-      {isBooster && order.status === 'IN_PROGRESS' && (
+      {canBoosterEditMatches && (
         <>
           {isLimitReached ? (
             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-3 shadow-lg shadow-emerald-500/5">

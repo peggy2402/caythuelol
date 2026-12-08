@@ -52,7 +52,24 @@ import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
 import GameLogo from '@/components/GameLogo';
 
-function OrderStatusBadge({ status, hasBooster }: { status: string; hasBooster: boolean }) {
+function OrderStatusBadge({
+  status,
+  hasBooster,
+  awaitingRemainingPayment = false,
+}: {
+  status: string;
+  hasBooster: boolean;
+  awaitingRemainingPayment?: boolean;
+}) {
+  if (awaitingRemainingPayment) {
+    return (
+      <span className="px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/10">
+        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+        Chờ thanh toán nốt
+      </span>
+    );
+  }
+
   const statusInfo = getOrderStatusInfo(status, hasBooster);
 
   if (status === 'PAID') {
@@ -2074,6 +2091,19 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                 order.details
               );
 
+              const totalAmt = Number(order?.pricing?.total_amount || 0);
+              const depositAmt = Number(order?.pricing?.deposit_amount || 0);
+              const isFinalPaid = Boolean(
+                order?.payment?.final_paid || (totalAmt > 0 && depositAmt >= totalAmt)
+              );
+              const isAwaitingRemainingPayment =
+                order?.status === 'IN_PROGRESS' &&
+                !isFinalPaid &&
+                Boolean(
+                  order?.details?.booster_completion_reported ||
+                    order?.pricing?.settlement_status === 'CUSTOMER_OWES'
+                );
+
               return (
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 relative z-10">
                   <div className="flex items-start gap-3.5 min-w-0">
@@ -2111,7 +2141,11 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       </p>
                     </div>
                   </div>
-                  <OrderStatusBadge status={order.status} hasBooster={Boolean(order?.boosterId)} />
+                  <OrderStatusBadge
+                    status={order.status}
+                    hasBooster={Boolean(order?.boosterId)}
+                    awaitingRemainingPayment={isAwaitingRemainingPayment}
+                  />
                 </div>
               );
             })()}

@@ -123,6 +123,18 @@ export default function OrderDisputeBanner({
     ((openerRole === 'BOOSTER' && isBooster) || (openerRole === 'CUSTOMER' && isCustomer));
 
   const isFullPay = isFullPaymentOrder(order);
+  const totalAmountNum = Number(order?.pricing?.total_amount || 0);
+  const depositAmountNum = Number(order?.pricing?.deposit_amount || 0);
+  const isFinalPaid = Boolean(
+    order?.payment?.final_paid || (totalAmountNum > 0 && depositAmountNum >= totalAmountNum)
+  );
+  const isAwaitingRemainingPayment =
+    order?.status === 'IN_PROGRESS' &&
+    !isFinalPaid &&
+    Boolean(
+      order?.details?.booster_completion_reported ||
+        order?.pricing?.settlement_status === 'CUSTOMER_OWES'
+    );
 
   const handleConfirmWithdraw = async () => {
     if (!onWithdrawDispute) return;
@@ -463,7 +475,7 @@ export default function OrderDisputeBanner({
             <Play className="w-4 h-4" /> Bắt đầu cày
           </button>
         )}
-        {isBooster && order.status === 'IN_PROGRESS' && (
+        {isBooster && order.status === 'IN_PROGRESS' && !isAwaitingRemainingPayment && (
           <button
             onClick={() => onUpdateStatus('COMPLETED')}
             className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-600/20 cursor-pointer"
@@ -472,8 +484,8 @@ export default function OrderDisputeBanner({
           </button>
         )}
 
-        {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho các game không có API check rank tự động như Liên Quân Mobile) */}
-        {isBooster && ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) && !isApiVerifiedGame(order) && onOpenRankMismatchModal && (
+        {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho các game không có API check rank tự động như Liên Quân Mobile, ẩn khi đã báo cáo hoàn thành chờ khách thanh toán nốt) */}
+        {isBooster && ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) && !isAwaitingRemainingPayment && !isApiVerifiedGame(order) && onOpenRankMismatchModal && (
           <button
             onClick={onOpenRankMismatchModal}
             className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-amber-500/30 text-xs sm:text-sm cursor-pointer"
@@ -484,7 +496,7 @@ export default function OrderDisputeBanner({
 
         {/* Nút báo lỗi / khiếu nại:
             - Phía Customer: Hiển thị khi đơn đang thực hiện ('APPROVED', 'IN_PROGRESS') hoặc vừa hoàn thành ('COMPLETED' - trong thời hạn 24h đối soát Escrow)
-            - Phía Booster: CHỈ hiển thị trong lúc cày ('APPROVED', 'IN_PROGRESS') để báo sự cố mật khẩu/acc.
+            - Phía Booster: CHỈ hiển thị trong lúc cày ('APPROVED', 'IN_PROGRESS') để báo sự cố mật khẩu/acc hoặc khiếu nại khách chưa thanh toán nốt.
         */}
         {(
           (isCustomer && ['APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(order.status)) ||
@@ -506,7 +518,13 @@ export default function OrderDisputeBanner({
               className="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-red-500/20 cursor-pointer"
             >
               <AlertTriangle className="w-4 h-4" />
-              <span>{isBooster ? 'Báo sự cố tài khoản / Không thể cày' : 'Báo lỗi / Có vấn đề'}</span>
+              <span>
+                {isBooster
+                  ? isAwaitingRemainingPayment
+                    ? 'Báo lỗi / Khiếu nại chưa thanh toán'
+                    : 'Báo sự cố tài khoản / Không thể cày'
+                  : 'Báo lỗi / Có vấn đề'}
+              </span>
             </button>
           )
         )}

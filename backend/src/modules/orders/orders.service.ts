@@ -957,6 +957,12 @@ export class OrdersService {
         throw new BadRequestException('Đơn hàng chưa ở trạng thái có thể báo cáo hoàn thành');
       }
 
+      if (order.details?.booster_completion_reported && !order.payment?.final_paid) {
+        throw new BadRequestException(
+          'Bạn đã gửi báo cáo hoàn thành trước đó. Vui lòng chờ Khách hàng thanh toán nốt phần còn lại.'
+        );
+      }
+
       let actualTotal = order.pricing.total_amount;
       let escrowRefundAmount = 0;
       let boosterPenaltyAmount = 0;
@@ -1263,47 +1269,50 @@ export class OrdersService {
 
       await session.commitTransaction();
 
-      // Thông báo cho Customer khi đơn hàng hoàn thành
+      // Thông báo cho Customer khi đơn hàng thực sự hoàn thành (Case 1).
+      // Lưu ý: Case 2 (đang chờ khách thanh toán nốt) đã gửi thông báo riêng ở trên và chưa đổi sang COMPLETED.
       const completedCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
-      if (boosterPenaltyAmount > 0) {
-        const totalReturned = escrowRefundAmount + boosterPenaltyAmount;
-        this.notificationsService
-          .notifyUser({
-            userId: order.customerId,
-            title: `Hoàn cọc & bồi thường tụt điểm đơn #${completedCode}`,
-            message: `Đơn #${completedCode} kết thúc với tiến độ âm. Hệ thống đã tự động hoàn ${escrowRefundAmount.toLocaleString('vi-VN')} đ tiền cọc Escrow và cộng ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ bồi thường từ Booster (Tổng: ${totalReturned.toLocaleString('vi-VN')} đ) vào ví của bạn.`,
-            type: 'ORDER_UPDATE',
-            variant: 'info',
-            link: `/orders/${order._id}`,
-          })
-          .catch(() => {});
-
-        if (order.boosterId) {
-          const debtNotice = boosterDebtTriggered
-            ? ` Số dư ví hiện âm (${boosterBalanceAfterPenalty.toLocaleString('vi-VN')} đ) — chức năng rút tiền và nhận đơn mới tạm khóa. Vui lòng nạp bù trước ${boosterBanDeadline ? boosterBanDeadline.toLocaleDateString('vi-VN') : '7 ngày tới'} để tránh bị khóa tài khoản.`
-            : '';
+      if (order.status === OrderStatus.COMPLETED) {
+        if (boosterPenaltyAmount > 0) {
+          const totalReturned = escrowRefundAmount + boosterPenaltyAmount;
           this.notificationsService
             .notifyUser({
-              userId: order.boosterId,
-              title: `Trích bồi thường tụt điểm đơn #${completedCode}`,
-              message: `Đơn #${completedCode} quyết toán với tiến độ âm. Hệ thống đã trừ ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ từ ví để bồi thường cho khách hàng.${debtNotice}`,
-              type: 'PAYMENT',
-              variant: boosterDebtTriggered ? 'error' : 'warning',
+              userId: order.customerId,
+              title: `Hoàn cọc & bồi thường tụt điểm đơn #${completedCode}`,
+              message: `Đơn #${completedCode} kết thúc với tiến độ âm. Hệ thống đã tự động hoàn ${escrowRefundAmount.toLocaleString('vi-VN')} đ tiền cọc Escrow và cộng ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ bồi thường từ Booster (Tổng: ${totalReturned.toLocaleString('vi-VN')} đ) vào ví của bạn.`,
+              type: 'ORDER_UPDATE',
+              variant: 'info',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+
+          if (order.boosterId) {
+            const debtNotice = boosterDebtTriggered
+              ? ` Số dư ví hiện âm (${boosterBalanceAfterPenalty.toLocaleString('vi-VN')} đ) — chức năng rút tiền và nhận đơn mới tạm khóa. Vui lòng nạp bù trước ${boosterBanDeadline ? boosterBanDeadline.toLocaleDateString('vi-VN') : '7 ngày tới'} để tránh bị khóa tài khoản.`
+              : '';
+            this.notificationsService
+              .notifyUser({
+                userId: order.boosterId,
+                title: `Trích bồi thường tụt điểm đơn #${completedCode}`,
+                message: `Đơn #${completedCode} quyết toán với tiến độ âm. Hệ thống đã trừ ${boosterPenaltyAmount.toLocaleString('vi-VN')} đ từ ví để bồi thường cho khách hàng.${debtNotice}`,
+                type: 'PAYMENT',
+                variant: boosterDebtTriggered ? 'error' : 'warning',
+                link: `/orders/${order._id}`,
+              })
+              .catch(() => {});
+          }
+        } else {
+          this.notificationsService
+            .notifyUser({
+              userId: order.customerId,
+              title: 'Đơn hàng của bạn đã hoàn thành!',
+              message: `Booster đã báo cáo hoàn thành đơn hàng #${completedCode}. Vui lòng kiểm tra kết quả và đánh giá Booster!`,
+              type: 'ORDER_UPDATE',
+              variant: 'success',
               link: `/orders/${order._id}`,
             })
             .catch(() => {});
         }
-      } else {
-        this.notificationsService
-          .notifyUser({
-            userId: order.customerId,
-            title: 'Đơn hàng của bạn đã hoàn thành!',
-            message: `Booster đã báo cáo hoàn thành đơn hàng #${completedCode}. Vui lòng kiểm tra kết quả và đánh giá Booster!`,
-            type: 'ORDER_UPDATE',
-            variant: 'success',
-            link: `/orders/${order._id}`,
-          })
-          .catch(() => {});
       }
 
       // Đồng bộ số đơn hoàn thành cho Booster
