@@ -128,12 +128,31 @@ export default function OrderAccountCard({
         </div>
         <div>
           <span className="text-xs text-zinc-500 block">Chế độ</span>
-          <span className="text-white">
-            {['SOLO', 'SOLO_DUO'].includes(order.details?.queue_type || order.details?.queueType)
-              ? 'Đơn / Đôi'
-              : (order.details?.queue_type || order.details?.queueType) === 'FLEX'
-              ? 'Linh Hoạt'
-              : order.details?.queue_type || order.details?.queueType || 'Mặc định'}
+          <span className="text-white font-medium text-sm">
+            {(() => {
+              const normalizedGame = String(orderGame || 'LOL').toUpperCase();
+              const rawQueue = String(
+                order.details?.queue_type || order.details?.queueType || ''
+              ).toUpperCase();
+
+              if (
+                ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].some((c) =>
+                  normalizedGame.includes(c)
+                )
+              ) {
+                if (rawQueue === 'NORMAL' || rawQueue === 'CLASSIC') return 'Đấu Thường';
+                return 'Đấu Xếp Hạng (Cày Rank)';
+              }
+              if (normalizedGame.includes('VAL')) {
+                return 'Competitive (Đấu Hạng)';
+              }
+              if (normalizedGame.includes('TFT')) {
+                return 'Đấu Xếp Hạng (TFT)';
+              }
+              if (['SOLO', 'SOLO_DUO'].includes(rawQueue)) return 'Đơn / Đôi';
+              if (rawQueue === 'FLEX') return 'Linh Hoạt';
+              return order.details?.queue_type || order.details?.queueType || 'Mặc định';
+            })()}
           </span>
         </div>
         {order.details?.note && (

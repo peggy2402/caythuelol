@@ -79,22 +79,55 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
 
       {/* Rank / Match Progression Display */}
       <div className="bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {(order.serviceType === 'MATCHES' || order.details?.is_matches) ? (
-          <div>
-            <span className="text-xs text-zinc-500 block mb-1">Mục tiêu cày trận:</span>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xl sm:text-2xl font-black text-white">
-                Cày {order.details?.match_count || order.details?.matches || 1} Trận
-              </span>
-              <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">
-                {order.details?.queue_type === 'FLEX' ? 'Linh Hoạt (Flex)' : 'Đơn / Đôi'}
-              </span>
+        {(order.serviceType === 'MATCHES' || order.details?.is_matches) ? (() => {
+          const isAovOrder = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].some((c) =>
+            gameCode.includes(c)
+          );
+          const isValOrder = gameCode.includes('VAL');
+          const targetMatchCount = Number(
+            order.details?.match_count || order.details?.matches || order.details?.num_games || 1
+          );
+          const winCount = Array.isArray(order.match_history)
+            ? order.match_history.filter((m: any) => m.result === 'WIN').length
+            : 0;
+          const modeBadgeLabel = isAovOrder
+            ? 'Đấu Xếp Hạng (Cày Rank)'
+            : isValOrder
+              ? 'Competitive (Đấu Hạng)'
+              : order.details?.queue_type === 'FLEX'
+                ? 'Linh Hoạt (Flex)'
+                : 'Đơn / Đôi';
+
+          return (
+            <div className="space-y-1.5">
+              <span className="text-xs text-zinc-500 block">Mục tiêu cày số trận thắng:</span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xl sm:text-2xl font-black text-white">
+                  Cày {targetMatchCount} Trận Thắng
+                </span>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  {modeBadgeLabel}
+                </span>
+              </div>
+              <div className="text-xs text-zinc-400">
+                Tiến độ hiện tại:{' '}
+                <span className="text-emerald-400 font-bold font-mono">{winCount}</span> /{' '}
+                <span className="font-bold font-mono text-white">{targetMatchCount}</span> trận thắng
+                <span className="text-zinc-500">
+                  {' '}• Chỉ tính trận Thắng (nếu thua Booster đánh bù miễn phí)
+                </span>
+              </div>
+              {isAovOrder && (
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                  <Zap className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>
+                    Bắt buộc chơi trong <strong className="text-white">Chế độ Đấu Xếp Hạng (Cày Rank)</strong> của Liên Quân Mobile.
+                  </span>
+                </div>
+              )}
             </div>
-            <div className="text-xs text-zinc-400 mt-1">
-              Tiến độ hiện tại: <span className="text-emerald-400 font-bold font-mono">{order.match_history?.length || 0}</span> / <span className="font-bold font-mono">{order.details?.match_count || order.details?.matches || 1}</span> trận (Chỉ tính số lượng trận)
-            </div>
-          </div>
-        ) : (order.serviceType === 'PLACEMENTS' || order.details?.is_placements) ? (
+          );
+        })() : (order.serviceType === 'PLACEMENTS' || order.details?.is_placements) ? (
           <div>
             <span className="text-xs text-zinc-500 block mb-1">Mục tiêu phân hạng:</span>
             <div className="flex items-center gap-2 flex-wrap">

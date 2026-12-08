@@ -156,15 +156,19 @@ export default function OrderPaymentCard({
               </span>
             </div>
 
-            {/* 4. Tiền cọc ký quỹ Escrow */}
+            {/* 4. Tiền cọc / Thanh toán ký quỹ Escrow */}
             <div className="flex justify-between items-center pt-1">
               <span className="text-zinc-400 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                {isBooster
-                  ? 'Khách đã cọc (Escrow giữ):'
-                  : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
+                <span className={`w-2 h-2 rounded-full ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
+                {isFullyPaid
+                  ? isBooster
+                    ? 'Khách đã thanh toán (Escrow giữ):'
+                    : 'Đã thanh toán (100% - Escrow giữ):'
+                  : isBooster
+                    ? 'Khách đã cọc (Escrow giữ):'
+                    : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
               </span>
-              <span className="font-mono font-bold text-amber-300">
+              <span className={`font-mono font-bold ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
                 {depositAmount.toLocaleString()} đ
               </span>
             </div>
@@ -200,7 +204,7 @@ export default function OrderPaymentCard({
                 </div>
                 {!order.payment?.booster_received_pending && (
                   <p className="text-[10px] text-zinc-500 leading-relaxed">
-                    * Tiền cọc được giữ an toàn trong Escrow. Sau khi bạn hoàn thành và đơn quyết toán thành công, toàn bộ thu nhập sẽ tự động cộng vào số dư ví của bạn.
+                    * {isFullyPaid ? 'Tiền đơn hàng' : 'Tiền cọc'} được giữ an toàn trong Escrow. Sau khi bạn hoàn thành và đơn quyết toán thành công, toàn bộ thu nhập sẽ tự động cộng vào số dư ví của bạn.
                   </p>
                 )}
               </div>

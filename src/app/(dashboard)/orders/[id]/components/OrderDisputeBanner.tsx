@@ -484,8 +484,16 @@ export default function OrderDisputeBanner({
           </button>
         )}
 
-        {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho các game không có API check rank tự động như Liên Quân Mobile, ẩn khi đã báo cáo hoàn thành chờ khách thanh toán nốt) */}
-        {isBooster && ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) && !isAwaitingRemainingPayment && !isApiVerifiedGame(order) && onOpenRankMismatchModal && (
+        {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho dịch vụ phụ thuộc bậc Rank ở game chưa có API check rank tự động như Liên Quân Mobile; ẩn với Cày theo số trận thắng / Leveling / Mastery / Coaching và khi đã báo cáo hoàn thành) */}
+        {isBooster &&
+          ['APPROVED', 'IN_PROGRESS', 'PAID'].includes(order.status) &&
+          !isAwaitingRemainingPayment &&
+          !isApiVerifiedGame(order) &&
+          !order.details?.is_matches &&
+          !['MATCHES', 'LEVELING', 'MASTERY', 'COACHING'].includes(
+            String(order.serviceType || '').toUpperCase()
+          ) &&
+          onOpenRankMismatchModal && (
           <button
             onClick={onOpenRankMismatchModal}
             className="w-full py-2.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-amber-500/30 text-xs sm:text-sm cursor-pointer"
