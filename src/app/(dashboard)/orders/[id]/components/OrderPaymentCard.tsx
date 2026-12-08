@@ -48,8 +48,16 @@ export default function OrderPaymentCard({
         ? Math.round(totalAmount / (1 + explicitFeePercent / 100))
         : totalAmount)
   );
+  const isZeroSettledRefund = Boolean(
+    ['COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()) &&
+      (order.pricing?.final_amount === 0 ||
+        order.snapshot?.actualAmount === 0 ||
+        order.pricing?.settlement_status === 'REFUND_NEEDED')
+  );
+  // Khi đơn quyết toán 0đ hoàn cọc 100%, backend ghi platform_fee = 0 để không cộng nhầm doanh thu sàn;
+  // trên bảng cấu trúc đơn gốc vẫn hiển thị đúng phí sàn gốc (totalAmount - serviceAmount) để phép cộng khớp 100%.
   const platformFee =
-    explicitPlatformFee !== null
+    explicitPlatformFee !== null && !(isZeroSettledRefund && explicitPlatformFee === 0 && totalAmount > serviceAmount)
       ? Math.max(0, explicitPlatformFee)
       : Math.max(0, totalAmount - serviceAmount);
   const actualFeeBase =
@@ -156,45 +164,65 @@ export default function OrderPaymentCard({
               </span>
             </div>
 
-            {/* 4. Tiền cọc / Thanh toán ký quỹ Escrow */}
-            <div className="flex justify-between items-center pt-1">
-              <span className="text-zinc-400 flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
-                {isFullyPaid
-                  ? isBooster
-                    ? 'Khách đã thanh toán (Escrow giữ):'
-                    : 'Đã thanh toán (100% - Escrow giữ):'
-                  : isBooster
-                    ? 'Khách đã cọc (Escrow giữ):'
-                    : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
-              </span>
-              <span className={`font-mono font-bold ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
-                {depositAmount.toLocaleString()} đ
-              </span>
-            </div>
+            {isZeroSettledRefund ? (
+              <div className="pt-1.5 border-t border-zinc-800/60 space-y-2">
+                <div className="flex justify-between items-center text-zinc-400">
+                  <span>Quyết toán thực tế (0 tiến độ):</span>
+                  <span className="font-mono font-bold text-zinc-300">0 đ (Phí sàn: 0 đ)</span>
+                </div>
+                <div className="flex justify-between items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                  <span className="text-emerald-300 font-semibold inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+                    <span>Đã hoàn 100% cọc về ví khách:</span>
+                  </span>
+                  <span className="font-mono font-extrabold text-emerald-400 whitespace-nowrap">
+                    +{depositAmount.toLocaleString('vi-VN')} đ
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* 4. Tiền cọc / Thanh toán ký quỹ Escrow */}
+                <div className="flex justify-between items-center pt-1">
+                  <span className="text-zinc-400 flex items-center gap-1.5">
+                    <span className={`w-2 h-2 rounded-full ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
+                    {isFullyPaid
+                      ? isBooster
+                        ? 'Khách đã thanh toán (Escrow giữ):'
+                        : 'Đã thanh toán (100% - Escrow giữ):'
+                      : isBooster
+                        ? 'Khách đã cọc (Escrow giữ):'
+                        : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
+                  </span>
+                  <span className={`font-mono font-bold ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
+                    {depositAmount.toLocaleString()} đ
+                  </span>
+                </div>
 
-            {/* 5. Còn phải thanh toán / Quyết toán */}
-            <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-zinc-800/40">
-              <span className="text-zinc-400 min-w-0">
-                {isFullyPaid
-                  ? 'Quyết toán:'
-                  : isBooster
-                  ? 'Khách còn phải trả:'
-                  : 'Còn phải thanh toán:'}
-              </span>
-              {isFullyPaid ? (
-                <span className="font-bold text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                  <CheckCircle2 size={13} className="shrink-0" />
-                  <span>Đã thanh toán 100%</span>
-                </span>
-              ) : (
-                <span className="font-mono font-bold text-rose-400 whitespace-nowrap shrink-0">
-                  {remainingAmount.toLocaleString('vi-VN')} đ
-                </span>
-              )}
-            </div>
+                {/* 5. Còn phải thanh toán / Quyết toán */}
+                <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-zinc-800/40">
+                  <span className="text-zinc-400 min-w-0">
+                    {isFullyPaid
+                      ? 'Quyết toán:'
+                      : isBooster
+                      ? 'Khách còn phải trả:'
+                      : 'Còn phải thanh toán:'}
+                  </span>
+                  {isFullyPaid ? (
+                    <span className="font-bold text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                      <CheckCircle2 size={13} className="shrink-0" />
+                      <span>Đã thanh toán 100%</span>
+                    </span>
+                  ) : (
+                    <span className="font-mono font-bold text-rose-400 whitespace-nowrap shrink-0">
+                      {remainingAmount.toLocaleString('vi-VN')} đ
+                    </span>
+                  )}
+                </div>
+              </>
+            )}
 
-            {isBooster && (
+            {isBooster && !isZeroSettledRefund && (
               <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 space-y-1 mt-2">
                 <div className="flex justify-between">
                   <span>Trạng thái ví thu nhập:</span>
