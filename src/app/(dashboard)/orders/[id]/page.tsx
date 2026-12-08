@@ -392,6 +392,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     detail?: any;
   }>>([]);
   const [isSubmittingBatch, setIsSubmittingBatch] = useState(false);
+  const [isQuickAddingAov, setIsQuickAddingAov] = useState(false);
   const [isFetchingRiotBatch, setIsFetchingRiotBatch] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -1342,6 +1343,70 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     }
   };
 
+  // Cập nhật nhanh 1 chạm cho Liên Quân Mobile (AOV) — không cần API public
+  const handleQuickAddAovMatches = async ({
+    result,
+    count,
+    champion,
+    starsPerMatch,
+    reason,
+  }: {
+    result: 'WIN' | 'LOSS';
+    count: number;
+    champion?: string;
+    starsPerMatch?: number;
+    reason?: string;
+  }) => {
+    if (!order?._id || count <= 0 || isQuickAddingAov) return;
+    setIsQuickAddingAov(true);
+    try {
+      const stars =
+        typeof starsPerMatch === 'number' && !Number.isNaN(starsPerMatch)
+          ? starsPerMatch
+          : result === 'WIN'
+          ? 1
+          : -1;
+      const now = Date.now();
+      const matchesPayload = Array.from({ length: count }).map((_, i) => ({
+        mode: 'Đấu Hạng Liên Quân',
+        champion: (champion || '').trim() || 'Đấu Hạng Liên Quân',
+        result,
+        lp_change: stars,
+        reason: (reason || '').trim(),
+        timestamp: new Date(now + i * 1000).toISOString(),
+      }));
+
+      const res = await fetch(`/api/orders/${order._id}/matches/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matches: matchesPayload }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setOrder((prev: any) => ({
+          ...prev,
+          match_history: data.match_history,
+          details: data.details || prev.details,
+        }));
+        toast.success(
+          `Đã cập nhật nhanh ${count} trận ${result === 'WIN' ? 'Thắng' : 'Thua'} (${
+            stars * count > 0 ? `+${stars * count}` : stars * count
+          } Sao)!`
+        );
+        socket.emit('update_order', {
+          room: order._id,
+          data: { match_history: data.match_history, details: data.details },
+        });
+      } else {
+        toast.error(data.message || data.error || 'Lỗi cập nhật nhanh trận đấu');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi cập nhật nhanh trận đấu');
+    } finally {
+      setIsQuickAddingAov(false);
+    }
+  };
+
   // Xem chi tiết trận đấu (mở ngay nếu đã có detail, hoặc tự động fetch on-the-fly nếu chưa có)
   const handleViewMatchDetail = async (match: any) => {
     if (match.detail) {
@@ -2146,12 +2211,19 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     onEditMatch={handleEditMatch}
                     onPromptDeleteMatch={handlePromptDeleteMatch}
                     onOpenBatchModal={() => setIsBatchModalOpen(true)}
+                    onQuickAddAovMatches={handleQuickAddAovMatches}
+                    isQuickAddingAov={isQuickAddingAov}
                     onOpenAddMatchModal={() => {
+                      const g = String(
+                        order?.snapshot?.gameCode || order?.details?.game || ''
+                      ).toUpperCase();
+                      const isAovOrder =
+                        g === 'AOV' || g.includes('LIENQUAN') || g.includes('LQM');
                       setMatchForm({
-                        mode: 'Rank Đơn/Đôi',
+                        mode: isAovOrder ? 'Đấu Hạng Liên Quân' : 'Rank Đơn/Đôi',
                         champion: '',
                         result: 'WIN',
-                        lp_change: '',
+                        lp_change: isAovOrder ? '1' : '',
                         reason: '',
                       });
                       setEditingMatchId(null);
@@ -2314,6 +2386,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         setMatchForm={setMatchForm}
         isAddingMatch={isAddingMatch}
         onSaveMatch={handleSaveMatch}
+        onQuickAddAovMatches={handleQuickAddAovMatches}
+        isQuickAddingAov={isQuickAddingAov}
       />
 
       {/* Match Detail Modal */}

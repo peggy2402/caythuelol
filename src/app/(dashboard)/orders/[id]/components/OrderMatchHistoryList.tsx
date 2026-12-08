@@ -20,7 +20,7 @@ import {
   extractLolMatchSummary,
   extractValorantMatchSummary,
 } from './matchCardHelpers';
-import { loadValorantAgentsMap } from '@/components/orders/ChampionOrAgentBadge';
+import { loadValorantAgentsMap, resolveAovHeroImage } from '@/components/orders/ChampionOrAgentBadge';
 
 interface OrderMatchHistoryListProps {
   order: any;
@@ -32,6 +32,14 @@ interface OrderMatchHistoryListProps {
   onPromptDeleteMatch: (match: any) => void;
   onOpenBatchModal: () => void;
   onOpenAddMatchModal: () => void;
+  onQuickAddAovMatches?: (payload: {
+    result: 'WIN' | 'LOSS';
+    count: number;
+    champion?: string;
+    starsPerMatch?: number;
+    reason?: string;
+  }) => Promise<void> | void;
+  isQuickAddingAov?: boolean;
 }
 
 export default function OrderMatchHistoryList({
@@ -44,6 +52,8 @@ export default function OrderMatchHistoryList({
   onPromptDeleteMatch,
   onOpenBatchModal,
   onOpenAddMatchModal,
+  onQuickAddAovMatches,
+  isQuickAddingAov = false,
 }: OrderMatchHistoryListProps) {
   const isMatchesCheck = order.serviceType === 'MATCHES' || order.details?.is_matches;
   const isPlacementsCheck = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
@@ -67,6 +77,11 @@ export default function OrderMatchHistoryList({
     order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || 'LOL'
   ).toUpperCase();
   const isValorant = gameCode.includes('VAL');
+  const isAov =
+    gameCode === 'AOV' ||
+    gameCode.includes('LIENQUAN') ||
+    gameCode.includes('LQM') ||
+    gameCode.includes('ARENA_OF_VALOR');
   const isLol = gameCode === 'LOL' || gameCode === 'LMHT' || gameCode.includes('LEAGUE');
 
   const [valAgentsMap, setValAgentsMap] = useState<Record<string, string>>({});
@@ -143,8 +158,8 @@ export default function OrderMatchHistoryList({
 
   return (
     <div className="space-y-4">
-      {/* Tracker.gg / OP.GG live check banner */}
-      {order.details?.ingame_name && (
+      {/* Tracker.gg / OP.GG live check banner (Chỉ hiển thị cho LMHT / Valorant có API công khai) */}
+      {order.details?.ingame_name && !isAov && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 bg-zinc-950/90 rounded-2xl border border-zinc-800 gap-3 shadow-inner">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-zinc-400">Kiểm tra trực tiếp thời gian thực:</span>
@@ -200,6 +215,66 @@ export default function OrderMatchHistoryList({
                   hoàn thành&quot;.
                 </p>
               </div>
+            </div>
+          ) : isAov && onQuickAddAovMatches ? (
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/90 border border-orange-500/25 space-y-3 shadow-lg">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-bold text-orange-300">
+                  <Zap className="w-4 h-4 text-orange-400 shrink-0" />
+                  <span>Cập nhật tiến độ Liên Quân siêu tốc (1 chạm)</span>
+                </div>
+                <span className="text-[11px] text-zinc-500">
+                  Bấm nhanh số trận thắng/thua — không cần nhập tay từng trận
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  disabled={isQuickAddingAov}
+                  onClick={() => onQuickAddAovMatches({ result: 'WIN', count: 1, starsPerMatch: 1 })}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                >
+                  {isQuickAddingAov ? <Loader2 size={13} className="animate-spin" /> : <TrendingUp size={13} />}
+                  <span>+1 Thắng (+1 Sao)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isQuickAddingAov}
+                  onClick={() => onQuickAddAovMatches({ result: 'WIN', count: 3, starsPerMatch: 1 })}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                >
+                  <TrendingUp size={13} />
+                  <span>+3 Thắng (+3 Sao)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isQuickAddingAov}
+                  onClick={() => onQuickAddAovMatches({ result: 'WIN', count: 5, starsPerMatch: 1 })}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                >
+                  <TrendingUp size={13} />
+                  <span>+5 Thắng (+5 Sao)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isQuickAddingAov}
+                  onClick={() => onQuickAddAovMatches({ result: 'LOSS', count: 1, starsPerMatch: -1 })}
+                  className="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 active:scale-[0.98]"
+                >
+                  <TrendingDown size={13} />
+                  <span>-1 Thua (-1 Sao)</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenAddMatchModal}
+                className="w-full py-2 border border-dashed border-zinc-700 hover:border-zinc-500 bg-zinc-900/60 hover:bg-zinc-900 rounded-xl text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5 font-semibold text-xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <span>Nhập chi tiết (Chọn tướng / Số sao / Ghi chú)</span>
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -727,8 +802,9 @@ export default function OrderMatchHistoryList({
                 );
               }
 
-              /* ===================== 3. FALLBACK (OTHER GAMES) ===================== */
+              /* ===================== 3. AOV & OTHER GAMES CARD ===================== */
               const isWin = match.result === 'WIN';
+              const aovHeroImg = isAov ? resolveAovHeroImage(match.champion) : null;
               return (
                 <motion.div
                   key={match._id || idx}
@@ -736,22 +812,53 @@ export default function OrderMatchHistoryList({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96 }}
                   transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2) }}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-zinc-950 border border-zinc-800 rounded-xl gap-3"
+                  className={`relative flex flex-col sm:flex-row sm:items-center justify-between pl-4 pr-3.5 py-3 rounded-xl border overflow-hidden gap-3 ${
+                    isWin
+                      ? 'bg-gradient-to-r from-emerald-950/35 via-zinc-950 to-zinc-950 border-emerald-500/20'
+                      : 'bg-gradient-to-r from-rose-950/35 via-zinc-950 to-zinc-950 border-rose-500/20'
+                  }`}
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border ${
-                        isWin
-                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                          : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                      }`}
-                    >
-                      {isWin ? 'W' : 'L'}
-                    </div>
+                  <div
+                    className={`absolute left-0 top-0 bottom-0 w-1 ${
+                      isWin ? 'bg-emerald-500' : 'bg-rose-500'
+                    }`}
+                  />
+                  <div className="flex items-center gap-3 min-w-0">
+                    {aovHeroImg ? (
+                      <img
+                        src={aovHeroImg}
+                        alt={match.champion}
+                        className="w-10 h-10 rounded-xl object-cover shrink-0 border border-white/15 bg-zinc-900"
+                      />
+                    ) : (
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shrink-0 border ${
+                          isWin
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                            : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                        }`}
+                      >
+                        {isWin ? 'W' : 'L'}
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-white truncate">{match.champion}</div>
-                      <div className="text-xs text-zinc-400">
-                        {match.mode} • {new Date(match.timestamp).toLocaleString('vi-VN')}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-white truncate">
+                          {match.champion || (isAov ? 'Đấu Hạng Liên Quân' : 'Trận đấu')}
+                        </span>
+                        <span
+                          className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded border ${
+                            isWin
+                              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                          }`}
+                        >
+                          {isWin ? 'Thắng' : 'Thua'}
+                        </span>
+                      </div>
+                      <div className="text-xs text-zinc-400 mt-0.5">
+                        {match.mode || (isAov ? 'Đấu Hạng' : '')} •{' '}
+                        {new Date(match.timestamp).toLocaleString('vi-VN')}
                       </div>
                       {match.reason && (
                         <div className="text-xs text-zinc-500 mt-0.5 italic line-clamp-1">
@@ -761,7 +868,7 @@ export default function OrderMatchHistoryList({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 border-zinc-800 pt-2.5 sm:pt-0 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 border-white/5 pt-2.5 sm:pt-0 shrink-0">
                     <div
                       className={`text-sm font-mono font-black whitespace-nowrap ${
                         match.lp_change >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -769,6 +876,7 @@ export default function OrderMatchHistoryList({
                     >
                       {match.lp_change > 0 ? '+' : ''}
                       {match.lp_change}
+                      {isAov ? ' Sao' : ''}
                     </div>
                     {renderActionButtons(match)}
                   </div>

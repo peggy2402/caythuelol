@@ -27,6 +27,14 @@ interface MatchFormModalProps {
   setMatchForm: React.Dispatch<React.SetStateAction<any>>;
   isAddingMatch: boolean;
   onSaveMatch: (e: React.FormEvent) => void;
+  onQuickAddAovMatches?: (payload: {
+    result: 'WIN' | 'LOSS';
+    count: number;
+    champion?: string;
+    starsPerMatch?: number;
+    reason?: string;
+  }) => Promise<void> | void;
+  isQuickAddingAov?: boolean;
 }
 
 export default function MatchFormModal({
@@ -45,8 +53,11 @@ export default function MatchFormModal({
   setMatchForm,
   isAddingMatch,
   onSaveMatch,
+  onQuickAddAovMatches,
+  isQuickAddingAov = false,
 }: MatchFormModalProps) {
   const [showGuide, setShowGuide] = useState(false);
+  const [aovBatchCount, setAovBatchCount] = useState<number>(1);
 
   const existingMatchIds = React.useMemo(() => {
     const ids = new Set<string>();
@@ -68,16 +79,20 @@ export default function MatchFormModal({
 
   if (!isOpen) return null;
 
-  const isValorant = (
+  const upperGameCode = String(
     order?.snapshot?.gameCode ||
-    order?.details?.game ||
-    order?.details?.gameCode ||
-    ''
-  )
-    .toUpperCase()
-    .includes('VAL');
+      order?.details?.game ||
+      order?.details?.gameCode ||
+      ''
+  ).toUpperCase();
+  const isValorant = upperGameCode.includes('VAL');
+  const isAov =
+    upperGameCode === 'AOV' ||
+    upperGameCode.includes('LIENQUAN') ||
+    upperGameCode.includes('LQM') ||
+    upperGameCode.includes('ARENA_OF_VALOR');
 
-  const pointUnit = isValorant ? 'RR' : 'LP';
+  const pointUnit = isValorant ? 'RR' : isAov ? 'Sao' : 'LP';
   const normalizedRiotId = String(riotMatchId || '').trim();
   const isDuplicateMatchId = !editingMatchId && Boolean(normalizedRiotId) && existingMatchIds.has(normalizedRiotId);
   const parsedLpChange = Number(matchForm.lp_change);
@@ -147,8 +162,8 @@ export default function MatchFormModal({
 
         {/* Scrollable Modal Content */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {/* Riot Match Fetcher (Only for new matches) */}
-          {!editingMatchId && (
+          {/* Riot Match Fetcher (Only for new matches of Riot games, hidden for AOV) */}
+          {!editingMatchId && !isAov && (
             <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-300">
@@ -375,7 +390,165 @@ export default function MatchFormModal({
           </div>
         )}
 
-        <form onSubmit={onSaveMatch} className="space-y-4">
+        {isAov ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!editingMatchId && onQuickAddAovMatches) {
+                const stars =
+                  matchForm.lp_change !== '' && !Number.isNaN(Number(matchForm.lp_change))
+                    ? Number(matchForm.lp_change)
+                    : matchForm.result === 'WIN'
+                    ? 1
+                    : -1;
+                await onQuickAddAovMatches({
+                  result: matchForm.result === 'LOSS' ? 'LOSS' : 'WIN',
+                  count: aovBatchCount,
+                  champion: matchForm.champion.trim() || 'Đấu Hạng Liên Quân',
+                  starsPerMatch: stars,
+                  reason: matchForm.reason.trim(),
+                });
+                setAovBatchCount(1);
+                onClose();
+                return;
+              }
+              onSaveMatch(e);
+            }}
+            className="space-y-4"
+          >
+            {/* Chọn Kết quả Thắng / Thua nhanh */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setMatchForm((prev: any) => ({
+                    ...prev,
+                    result: 'WIN',
+                    lp_change:
+                      prev.lp_change === '' || Number(prev.lp_change) <= 0
+                        ? '1'
+                        : prev.lp_change,
+                  }))
+                }
+                className={`py-2.5 rounded-xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+                  matchForm.result === 'WIN'
+                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg shadow-emerald-500/10'
+                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                }`}
+              >
+                Thắng (+1 Sao)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setMatchForm((prev: any) => ({
+                    ...prev,
+                    result: 'LOSS',
+                    lp_change:
+                      prev.lp_change === '' || Number(prev.lp_change) >= 0
+                        ? '-1'
+                        : prev.lp_change,
+                  }))
+                }
+                className={`py-2.5 rounded-xl font-bold text-xs sm:text-sm border transition-all cursor-pointer ${
+                  matchForm.result === 'LOSS'
+                    ? 'bg-rose-500/20 border-rose-500/50 text-rose-300 shadow-lg shadow-rose-500/10'
+                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                }`}
+              >
+                Thua (-1 Sao)
+              </button>
+            </div>
+
+            {/* Chọn nhanh số trận trong 1 lần bấm */}
+            {!editingMatchId && (
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Số trận cập nhật cùng lúc
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3, 5].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setAovBatchCount(num)}
+                      className={`py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                        aovBatchCount === num
+                          ? 'bg-blue-600/25 border-blue-500/60 text-blue-300'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {num} trận
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] text-zinc-400 font-medium">
+                  Tướng Liên Quân (Tùy chọn)
+                </label>
+                <input
+                  type="text"
+                  placeholder="VD: Nakroth, Florentino, Elsu..."
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
+                  value={matchForm.champion}
+                  onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] text-zinc-400 font-medium">
+                  Số Sao mỗi trận (+/- Sao)
+                </label>
+                <input
+                  type="number"
+                  min={matchForm.result === 'WIN' ? 0 : undefined}
+                  placeholder={matchForm.result === 'WIN' ? '+1 Sao' : '-1 Sao'}
+                  className={`w-full bg-zinc-950 border rounded-lg px-3 py-2.5 text-sm text-white outline-none transition-colors ${
+                    isInvalidNegativeWin
+                      ? 'border-rose-500 focus:border-rose-500'
+                      : 'border-zinc-700 focus:border-blue-500'
+                  }`}
+                  value={matchForm.lp_change}
+                  onChange={(e) => setMatchForm((prev: any) => ({ ...prev, lp_change: e.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+
+            {isInvalidNegativeWin && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>Trận Thắng không thể điền số Sao là số âm!</span>
+              </p>
+            )}
+
+            <input
+              type="text"
+              placeholder="Ghi chú nhanh (Tùy chọn — VD: MVP 12/1/5, chuỗi thắng)"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
+              value={matchForm.reason}
+              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
+            />
+
+            <button
+              type="submit"
+              disabled={isAddingMatch || isQuickAddingAov || isInvalidNegativeWin}
+              className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-lg shadow-blue-500/25"
+            >
+              {isAddingMatch || isQuickAddingAov ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : editingMatchId ? (
+                'Lưu thay đổi'
+              ) : (
+                `Cập nhật ${aovBatchCount} trận ${matchForm.result === 'WIN' ? 'Thắng' : 'Thua'}`
+              )}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={onSaveMatch} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <input
               type="text"
@@ -457,6 +630,7 @@ export default function MatchFormModal({
             )}
           </button>
         </form>
+        )}
       </div>
     </div>
   </div>
