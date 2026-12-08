@@ -37,6 +37,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  LabelList,
 } from 'recharts';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -190,10 +191,55 @@ export default function AdminDashboard() {
   const pendingDisputes = Number(stats.pendingDisputes ?? 0);
   const pendingWithdrawals = Number(stats.pendingWithdrawals ?? 0);
 
-  const chartData = (stats.monthlyRevenue || []).map((item: any) => ({
-    name: `T${item._id.month}/${item._id.year.toString().slice(-2)}`,
-    DoanhThu: item.total,
-  }));
+  const rawMonthlyRevenue = Array.isArray(stats.monthlyRevenue) ? stats.monthlyRevenue : [];
+  const chartData = (() => {
+    if (rawMonthlyRevenue.length === 0) return [];
+    const byKey = new Map<string, number>();
+    let latestYear = 0;
+    let latestMonth = 0;
+
+    rawMonthlyRevenue.forEach((item: any) => {
+      const y = Number(item?._id?.year || 0);
+      const m = Number(item?._id?.month || 0);
+      if (y > 0 && m > 0) {
+        byKey.set(`${y}-${m}`, Number(item.total || 0));
+        if (y > latestYear || (y === latestYear && m > latestMonth)) {
+          latestYear = y;
+          latestMonth = m;
+        }
+      }
+    });
+
+    // Nếu dữ liệu ít hơn 6 tháng, tự động bổ sung đủ 6 tháng liên tiếp gần nhất để biểu đồ luôn cân đối
+    if (rawMonthlyRevenue.length < 6 && latestYear > 0 && latestMonth > 0) {
+      const padded: Array<{ name: string; DoanhThu: number; isPlaceholder?: boolean }> = [];
+      for (let offset = 5; offset >= 0; offset--) {
+        const d = new Date(latestYear, latestMonth - 1 - offset, 1);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const key = `${y}-${m}`;
+        padded.push({
+          name: `T${m}/${String(y).slice(-2)}`,
+          DoanhThu: byKey.get(key) ?? 0,
+          isPlaceholder: !byKey.has(key),
+        });
+      }
+      return padded;
+    }
+
+    return rawMonthlyRevenue.map((item: any) => ({
+      name: `T${item._id.month}/${item._id.year.toString().slice(-2)}`,
+      DoanhThu: Number(item.total || 0),
+      isPlaceholder: false,
+    }));
+  })();
+
+  const chartTotalRevenue = chartData.reduce((sum: number, item: any) => sum + Number(item.DoanhThu || 0), 0);
+  const chartPeakMonth = chartData.reduce(
+    (best: { name: string; DoanhThu: number } | null, item: any) =>
+      !best || item.DoanhThu > best.DoanhThu ? item : best,
+    null
+  );
 
   const formatCurrencyForChart = (value: number) => {
     if (Math.abs(value) >= 1000000) return `${(value / 1000000).toFixed(1)}Tr`;
@@ -719,55 +765,116 @@ export default function AdminDashboard() {
           {/* CHARTS SECTION */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Revenue Chart */}
-            <div className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
-              <h3 className="text-base sm:text-lg font-bold text-white mb-1 flex items-center gap-2">
-                <BarChart className="text-blue-500 w-5 h-5" />
-                <span>Doanh thu Phí sàn ròng theo tháng</span>
-              </h3>
-              <p className="text-xs text-zinc-400 mb-4">
-                Đã trừ các đơn hoàn tiền tranh chấp &amp; voucher sàn tài trợ.
-              </p>
+            <div className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+              <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-500/8 rounded-full blur-3xl pointer-events-none" />
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5 relative z-10">
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white mb-1 flex items-center gap-2">
+                    <BarChart className="text-blue-400 w-5 h-5" />
+                    <span>Doanh thu Phí sàn ròng theo tháng</span>
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    Đã trừ các đơn hoàn tiền tranh chấp &amp; voucher sàn tài trợ.
+                  </p>
+                </div>
+                {chartData.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="px-3 py-1.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs">
+                      <span className="text-zinc-500 mr-1.5">Tổng biểu đồ:</span>
+                      <span className="font-mono font-bold text-cyan-300">
+                        {chartTotalRevenue.toLocaleString('vi-VN')} đ
+                      </span>
+                    </div>
+                    {chartPeakMonth && chartPeakMonth.DoanhThu > 0 && (
+                      <div className="px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs">
+                        <span className="text-zinc-400 mr-1.5">Cao nhất:</span>
+                        <span className="font-bold text-blue-300">{chartPeakMonth.name}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {chartData.length === 0 ? (
-                <div className="h-72 flex flex-col items-center justify-center text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-xl">
+                <div className="h-72 flex flex-col items-center justify-center text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-xl bg-zinc-950/40">
                   <BarChart className="w-8 h-8 text-zinc-700 mb-2" />
                   <span>Chưa có dữ liệu doanh thu trong kỳ {formatDateVN(dateRange.from)} → {formatDateVN(dateRange.to)}</span>
                 </div>
               ) : (
-                <div className="h-72">
+                <div className="h-72 relative z-10">
                   <ResponsiveContainer width="100%" height="100%">
                     <RechartsBarChart
                       data={chartData}
-                      margin={{ top: 5, right: 20, left: -10, bottom: 5 }}
+                      margin={{ top: 24, right: 12, left: -12, bottom: 4 }}
+                      barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#3f3f46" />
+                      <defs>
+                        <linearGradient id="revenueBarGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38bdf8" stopOpacity={1} />
+                          <stop offset="55%" stopColor="#3b82f6" stopOpacity={0.95} />
+                          <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.85} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#27272a" />
                       <XAxis
                         dataKey="name"
-                        stroke="#a1a1aa"
-                        fontSize={12}
+                        stroke="#71717a"
+                        tick={{ fill: '#a1a1aa', fontSize: 12, fontWeight: 600 }}
                         tickLine={false}
-                        axisLine={false}
+                        axisLine={{ stroke: '#27272a' }}
+                        dy={6}
                       />
                       <YAxis
-                        stroke="#a1a1aa"
-                        fontSize={12}
+                        stroke="#71717a"
+                        tick={{ fill: '#71717a', fontSize: 11 }}
                         tickLine={false}
                         axisLine={false}
                         tickFormatter={formatCurrencyForChart}
                       />
                       <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#18181b',
-                          border: '1px solid #3f3f46',
-                          borderRadius: '0.75rem',
-                        }}
-                        labelStyle={{ color: '#a1a1aa' }}
-                        formatter={(value: any) => {
-                          if (typeof value === 'number')
-                            return [`${value.toLocaleString('vi-VN')} đ`, 'Phí sàn ròng'];
-                          return [value, 'Doanh thu'];
+                        cursor={{ fill: 'rgba(59, 130, 246, 0.08)', radius: 8 }}
+                        content={({ active, payload, label }) => {
+                          if (!active || !payload || !payload.length) return null;
+                          const val = Number(payload[0]?.value || 0);
+                          return (
+                            <div className="rounded-xl bg-zinc-950/95 backdrop-blur-md border border-zinc-700/80 px-3.5 py-2.5 shadow-2xl shadow-black/60">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                                Tháng {label}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                                <span className="text-xs text-zinc-300">Phí sàn ròng:</span>
+                                <span className="text-sm font-mono font-extrabold text-cyan-300">
+                                  {val.toLocaleString('vi-VN')} đ
+                                </span>
+                              </div>
+                            </div>
+                          );
                         }}
                       />
-                      <Bar dataKey="DoanhThu" fill="#3b82f6" radius={[6, 6, 0, 0]} />
+                      <Bar
+                        dataKey="DoanhThu"
+                        fill="url(#revenueBarGradient)"
+                        radius={[8, 8, 2, 2]}
+                        maxBarSize={44}
+                      >
+                        <LabelList
+                          dataKey="DoanhThu"
+                          position="top"
+                          formatter={(value: any) => {
+                            const num = Number(value || 0);
+                            if (num <= 0) return '';
+                            return formatCurrencyForChart(num);
+                          }}
+                          style={{
+                            fill: '#93c5fd',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                          }}
+                          offset={8}
+                        />
+                      </Bar>
                     </RechartsBarChart>
                   </ResponsiveContainer>
                 </div>
