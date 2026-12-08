@@ -66,18 +66,32 @@ export default function DepositModal({
   const [isFailed, setIsFailed] = useState(false);
   const [failReason, setFailReason] = useState('');
 
-  const initialBalanceRef = useRef<number>(activeUser?.wallet_balance || 0);
+  const initialBalanceRef = useRef<number>(Number(activeUser?.wallet_balance || 0));
+  const baselineInitializedRef = useRef<boolean>(false);
+  const baselineLatestDepositIdRef = useRef<string | null>(null);
+  const hasTriggeredSuccessRef = useRef<boolean>(false);
 
+  // Reset mốc theo dõi khi mở modal
   useEffect(() => {
-    if (activeUser?.wallet_balance !== undefined) {
-      initialBalanceRef.current = activeUser.wallet_balance;
+    if (isOpen) {
+      initialBalanceRef.current = Number(activeUser?.wallet_balance || 0);
+      baselineInitializedRef.current = false;
+      baselineLatestDepositIdRef.current = null;
+      hasTriggeredSuccessRef.current = false;
+      setIsSuccess(false);
+      setIsFailed(false);
     }
-  }, [activeUser?.wallet_balance]);
+  }, [isOpen]);
 
   // Tự động tải bankConfig nếu chưa được truyền từ props
   useEffect(() => {
     if (isOpen && !bankConfig && !internalBankConfig) {
-      fetch('/api/wallet')
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      fetch(`/api/wallet?page=1&limit=1&_t=${Date.now()}`, {
+        cache: 'no-store',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
         .then((res) => res.json())
         .then((data) => {
           if (data?.bankInfo) {
@@ -130,8 +144,21 @@ export default function DepositModal({
   };
 
   const triggerSuccess = (newBalance: number) => {
+    if (hasTriggeredSuccessRef.current) return;
+    hasTriggeredSuccessRef.current = true;
     setIsWaitingForPayment(false);
     setIsSuccess(true);
+
+    // Đồng bộ số dư mới vào localStorage để Navbar & các trang khác cập nhật tức thì
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const parsed = JSON.parse(storedUser);
+        parsed.wallet_balance = newBalance;
+        localStorage.setItem('user', JSON.stringify(parsed));
+        window.dispatchEvent(new Event('user-updated'));
+      }
+    } catch {}
 
     // Phát âm thanh Zero-Latency và tung pháo hoa đồng thời ngay tức khắc
     playDepositSuccessSound(1.0);
@@ -150,31 +177,34 @@ export default function DepositModal({
 
     setTimeout(() => {
       handleCloseModal();
-    }, 3000);
+    }, 2800);
   };
 
-  // Socket lắng nghe biến động số dư khi modal mở
+  // Socket lắng nghe biến động số dư khi modal mở (hỗ trợ cả _id & id, cả user prop & internalUser)
+  const resolvedUserId = activeUser?._id || activeUser?.id;
   useEffect(() => {
-    if (!isOpen || !activeUser?._id) return;
+    if (!isOpen || !resolvedUserId) return;
 
     if (!socket.connected) {
       socket.connect();
     }
     const joinRoom = () => {
-      socket.emit('join_user_room', activeUser._id);
+      socket.emit('join_user_room', resolvedUserId);
     };
     joinRoom();
     socket.on('connect', joinRoom);
 
-    const handleUpdate = (data: { balance: number; message: string; type?: string }) => {
-      if (data.type === 'REJECT') {
+    const handleUpdate = (data: { balance?: number; message?: string; type?: string }) => {
+      if (data?.type === 'REJECT') {
         setIsWaitingForPayment(false);
         setIsFailed(true);
-        setFailReason(data.message);
+        setFailReason(data.message || 'Giao dịch nạp tiền bị từ chối');
         return;
       }
 
-      triggerSuccess(data.balance);
+      if (data?.balance !== undefined) {
+        triggerSuccess(Number(data.balance));
+      }
     };
 
     socket.on('wallet_update', handleUpdate);
@@ -185,53 +215,75 @@ export default function DepositModal({
       socket.off('wallet_update', handleUpdate);
       socket.off('balance_updated', handleUpdate);
     };
-  }, [isOpen, user?._id]);
+  }, [isOpen, resolvedUserId]);
 
-  // Polling tự động kiểm tra giao dịch nạp tiền ngay khi mã QR xuất hiện hoặc khi đang chờ
+  // Fast Polling dự phòng mỗi 1.5 giây + chống cache + miễn nhiễm lệch đồng hồ & localStorage cũ
   useEffect(() => {
     if (!isOpen || (!pendingTx && !isWaitingForPayment) || isSuccess) return;
 
     let isMounted = true;
+    let isFetching = false;
 
     const checkDepositStatus = async () => {
+      if (isFetching || hasTriggeredSuccessRef.current) return;
+      isFetching = true;
       try {
-        const res = await fetch(`/api/wallet?page=1&limit=5&_t=${Date.now()}_${Math.random()}`);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch(`/api/wallet?page=1&limit=10&_t=${Date.now()}_${Math.random()}`, {
+          cache: 'no-store',
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok || !isMounted) return;
         const data = await res.json();
-        // Sửa bug đọc data.balance (trước đây đọc data.wallet?.balance nên luôn bằng 0)
-        const currentBal = data.balance ?? data.availableBalance ?? data.wallet?.balance ?? 0;
-        const latestTx = data.transactions?.[0];
 
-        // 1. Kiểm tra theo Transaction ID nếu có
-        const isMatchedId =
-          pendingTx?.info?.transactionId &&
-          latestTx?._id === pendingTx.info.transactionId &&
-          latestTx?.status === 'SUCCESS';
+        const currentBal = Number(
+          data.balance ?? data.availableBalance ?? data.wallet?.balance ?? 0
+        );
+        const txList: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+        const latestSuccessDeposit = txList.find(
+          (tx: any) => tx?.type === 'DEPOSIT' && tx?.status === 'SUCCESS'
+        );
 
-        // 2. Kiểm tra nếu số dư tăng lên
-        const isBalanceIncreased =
-          initialBalanceRef.current > 0 ? currentBal > initialBalanceRef.current : currentBal > 0;
+        // Nhịp poll đầu tiên: chốt mốc thực tế từ server để tránh localStorage bị cũ hoặc lệch đồng hồ
+        if (!baselineInitializedRef.current) {
+          baselineInitializedRef.current = true;
+          initialBalanceRef.current = currentBal;
+          baselineLatestDepositIdRef.current = latestSuccessDeposit?._id || null;
+          return;
+        }
 
-        // 3. Kiểm tra giao dịch nạp tiền thành công gần nhất khớp số tiền
-        const isMatchedRecentTx =
-          latestTx?.type === 'DEPOSIT' &&
-          latestTx?.status === 'SUCCESS' &&
-          pendingTx?.info?.amount &&
-          latestTx?.amount === pendingTx.info.amount &&
-          Date.now() - new Date(latestTx.createdAt).getTime() < 3 * 60 * 1000;
+        // 1. Kiểm tra theo Transaction ID nếu đã bấm "Tôi đã chuyển khoản"
+        const matchedTxById = pendingTx?.info?.transactionId
+          ? txList.find(
+              (tx: any) =>
+                tx?._id === pendingTx.info.transactionId && tx?.status === 'SUCCESS'
+            )
+          : null;
 
-        if (isMatchedId || isBalanceIncreased || isMatchedRecentTx) {
+        // 2. Kiểm tra số dư thực tế tăng so với mốc server lúc mở QR
+        const isBalanceIncreased = currentBal > initialBalanceRef.current;
+
+        // 3. Kiểm tra phát sinh giao dịch DEPOSIT SUCCESS mới (so sánh _id, miễn nhiễm lệch đồng hồ)
+        const isNewDepositSuccess = Boolean(
+          latestSuccessDeposit?._id &&
+            latestSuccessDeposit._id !== baselineLatestDepositIdRef.current
+        );
+
+        if (matchedTxById || isBalanceIncreased || isNewDepositSuccess) {
           triggerSuccess(currentBal);
         }
       } catch (err) {
         console.error('Fast polling deposit check error:', err);
+      } finally {
+        isFetching = false;
       }
     };
 
-    // Kiểm tra ngay lập tức 1 lần không chờ delay
+    // Chốt mốc server ngay lập tức khi mã QR xuất hiện
     checkDepositStatus();
 
-    // Lặp lại mỗi 1.5 giây để nhận biến động thần tốc
+    // Lặp lại mỗi 1.5 giây để nhận biến động tức thì (dự phòng khi WebSocket ngắt)
     const interval = setInterval(checkDepositStatus, 1500);
 
     return () => {
@@ -301,9 +353,14 @@ export default function DepositModal({
 
     setIsDepositing(true);
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       const res = await fetch('/api/wallet/confirm', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ amount: pendingTx.info.amount }),
       });
       const data = await res.json();
