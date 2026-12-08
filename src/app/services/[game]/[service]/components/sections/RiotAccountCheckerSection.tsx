@@ -22,6 +22,7 @@ interface RiotAccountCheckerSectionProps {
   isRankBoost: boolean;
   isPointBoost: boolean;
   isPlacements?: boolean;
+  isPromotion?: boolean;
   serviceSlug: string;
   accountCheckInput: string;
   setAccountCheckInput: (val: string) => void;
@@ -57,6 +58,7 @@ export function RiotAccountCheckerSection({
   isRankBoost,
   isPointBoost,
   isPlacements = false,
+  isPromotion = false,
   serviceSlug,
   accountCheckInput,
   setAccountCheckInput,
@@ -165,7 +167,10 @@ export function RiotAccountCheckerSection({
     saveRecent([]);
   };
 
-  if (!isRiotGame || (!isRankBoost && !isPointBoost && !isPlacements && serviceSlug !== 'net-wins')) {
+  if (
+    !isRiotGame ||
+    (!isRankBoost && !isPointBoost && !isPlacements && !isPromotion && serviceSlug !== 'net-wins')
+  ) {
     return null;
   }
 
@@ -707,6 +712,100 @@ export function RiotAccountCheckerSection({
               </div>
             </div>
           )}
+
+          {/* BANNER ĐIỀU HƯỚNG UX 3: Gói Cày Chuỗi Thăng Hạng (Promotion) cho LMHT — Bắt buộc Bậc I (IRON I -> DIAMOND I) */}
+          {!isUnderRankedLevel && !isUnranked && isPromotion && isLol && (() => {
+            const PROMO_ELIGIBLE_TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'];
+            const isApexTier = ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier);
+            const isDivisionOne = PROMO_ELIGIBLE_TIERS.includes(checkedAccount.tier) && checkedAccount.rank === 'I';
+            const otherQueueHasDivOne = checkedAccount.allLeagues?.some((l: any) => {
+              const t = String(l.tier || '').toUpperCase();
+              const r = String(l.rank || '').toUpperCase();
+              return (
+                PROMO_ELIGIBLE_TIERS.includes(t) &&
+                r === 'I' &&
+                l.queueType !== (queueType === 'FLEX' ? 'RANKED_FLEX_SR' : 'RANKED_SOLO_5x5')
+              );
+            });
+
+            if (isDivisionOne) {
+              return (
+                <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs flex items-start gap-2.5">
+                  <CheckCircle2 size={17} className="text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="leading-relaxed">
+                    <strong className="text-emerald-300 font-bold">
+                      Đủ điều kiện đặt gói Thăng Hạng ({checkedAccount.tierVi} I — {checkedAccount.lp} LP)
+                    </strong>
+                    <p className="text-zinc-300 text-[11px] mt-0.5">
+                      Hệ thống đã tự động khóa đúng lộ trình thăng hạng cho tài khoản của bạn.
+                    </p>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-bold text-amber-300 text-sm">
+                      Tài khoản ở chế độ {checkedAccount.queueName} hiện là{' '}
+                      {checkedAccount.tierVi}
+                      {checkedAccount.rank ? ` ${checkedAccount.rank}` : ''} ({checkedAccount.lp} LP) — Chưa đủ điều kiện Thăng Hạng
+                    </div>
+                    <p className="text-zinc-300 text-[11px] leading-relaxed">
+                      {isApexTier ? (
+                        <>
+                          Gói <strong className="text-white">Cày Thăng Hạng</strong> chỉ áp dụng cho các bậc{' '}
+                          <strong className="text-amber-400">Sắt I → Kim Cương I</strong>. Tài khoản của bạn đã đạt{' '}
+                          <strong className="text-cyan-400">{checkedAccount.tierVi}</strong>, vui lòng chuyển sang gói{' '}
+                          <strong className="text-cyan-400">Cày Điểm LP (Net Wins)</strong>!
+                        </>
+                      ) : (
+                        <>
+                          Gói <strong className="text-white">Cày Thăng Hạng (Promotion)</strong> chỉ áp dụng cho tài khoản đang ở{' '}
+                          <strong className="text-amber-400">Bậc I</strong> (ví dụ Bạch Kim I, Lục Bảo I, Kim Cương I). Hiện tài khoản đang ở{' '}
+                          <strong className="text-white">
+                            {checkedAccount.tierVi} {checkedAccount.rank}
+                          </strong>
+                          , vui lòng chuyển sang gói <strong className="text-cyan-400">Cày Cấp Bậc Rank</strong>!
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-500/20">
+                  <Link
+                    href={
+                      isApexTier
+                        ? `/services/lol/net-wins?queueType=${queueType}&ingame=${encodeURIComponent(checkedAccount.riotId)}`
+                        : `/services/lol/rank-boost?queueType=${queueType}&ingame=${encodeURIComponent(checkedAccount.riotId)}`
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-zinc-950 font-black text-xs inline-flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                  >
+                    <Zap size={14} />
+                    <span>{isApexTier ? 'Chuyển sang gói Cày Điểm LP' : 'Chuyển sang gói Cày Cấp Bậc Rank'}</span>
+                    <ArrowRight size={13} />
+                  </Link>
+
+                  {otherQueueHasDivOne && (
+                    <button
+                      type="button"
+                      onClick={() => setQueueType(queueType === 'FLEX' ? 'SOLO_DUO' : 'FLEX')}
+                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs inline-flex items-center gap-1.5 border border-white/10 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Swords size={13} className="text-cyan-400" />
+                      <span>
+                        Chuyển sang {queueType === 'FLEX' ? 'Đơn / Đôi' : 'Linh Hoạt'} (Đang ở Bậc I)
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* BANNER ĐIỀU HƯỚNG UX 2: Khách chọn Cày Cấp Bậc Rank nhưng Rank ở chế độ này > Cao Thủ */}
           {isRankBoost && (game.id || '').toLowerCase() === 'lol' && ['GRANDMASTER', 'CHALLENGER'].includes(checkedAccount.tier) && (

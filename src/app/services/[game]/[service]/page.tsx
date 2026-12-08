@@ -1579,6 +1579,46 @@ function ServiceBookingContent() {
       return;
     }
 
+    // 0.5 DỊCH VỤ THĂNG HẠNG (PROMOTION - LMHT): Bắt buộc tài khoản đang ở Bậc I (IRON I -> DIAMOND I)
+    if (isPromotion) {
+      if (['UNRATED', 'UNRANKED', ''].includes(rawTier)) {
+        const errMsg = `Tài khoản ${fullName} hiện chưa có Rank (Unranked) ở chế độ ${queueName}. Vui lòng chuyển sang gói Phân Hạng (5 Trận)!`;
+        setAccountCheckError(errMsg);
+        if (!isSilent) {
+          toast.warning('Tài khoản chưa có Rank mùa này. Vui lòng chuyển sang gói Phân Hạng!');
+        }
+        return;
+      }
+
+      if (['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(rawTier)) {
+        const errMsg = `Tài khoản ${fullName} hiện đang là ${tierVi} (${rawLp} LP). Gói Thăng Hạng chỉ áp dụng cho bậc Sắt I → Kim Cương I. Vui lòng chuyển sang gói Cày Điểm LP!`;
+        setAccountCheckError(errMsg);
+        if (!isSilent) {
+          toast.error(`Tài khoản đã đạt ${tierVi}, vui lòng chuyển sang gói Cày Điểm LP!`);
+        }
+        return;
+      }
+
+      const matchedPromo = LOL_PROMOTION_SERIES.find((p) => p.fromTier === rawTier);
+      if (!matchedPromo || rawRank !== 'I') {
+        const errMsg = `Tài khoản ở chế độ ${queueName} hiện là ${cleanRankDisplay} (${rawLp} LP) — chưa đạt Bậc I. Gói Thăng Hạng chỉ áp dụng cho tài khoản đang ở Bậc I!`;
+        setAccountCheckError(errMsg);
+        if (!isSilent) {
+          toast.warning(`Tài khoản đang ở ${cleanRankDisplay}, chưa đạt Bậc I để đặt gói Thăng Hạng!`);
+        }
+        return;
+      }
+
+      setAccountCheckError('');
+      setSelectedPromoId(matchedPromo.id);
+      if (!isSilent) {
+        toast.success(
+          `Đã nhận diện ${fullName} (${matchedPromo.fromLabel} - ${rawLp} LP). Đủ điều kiện cày Thăng Hạng lên ${matchedPromo.toLabel}!`
+        );
+      }
+      return;
+    }
+
     // 1. DỊCH VỤ RANK BOOST: Áp dụng cho Rank đã phân hạng & <= Cao Thủ (LMHT) hoặc < Radiant (Valorant)
     if (isRankBoost) {
       if (['UNRATED', 'UNRANKED', ''].includes(rawTier)) {
@@ -2047,7 +2087,7 @@ function ServiceBookingContent() {
     }
 
     // BẮT BUỘC: Kiểm tra & xác thực thông tin tài khoản Riot trước khi đặt hàng
-    if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || serviceSlug === 'net-wins')) {
+    if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || isPromotion || serviceSlug === 'net-wins')) {
       if (!checkedAccount) {
         toast.error('Vui lòng kiểm tra và xác thực thông tin tài khoản Riot (Ingame # Tagline) trước khi đặt hàng!');
         const checkEl = document.getElementById('riot-account-check-box');
@@ -2085,6 +2125,19 @@ function ServiceBookingContent() {
         const checkEl = document.getElementById('riot-account-check-box');
         if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
+      }
+
+      // Gói Thăng Hạng (Promotion - LMHT): bắt buộc tài khoản đang ở Bậc I (IRON I -> DIAMOND I)
+      if (isPromotion && (game.id || '').toLowerCase() === 'lol') {
+        const matchedPromo = LOL_PROMOTION_SERIES.find((p) => p.fromTier === checkedAccount.tier);
+        if (!matchedPromo || checkedAccount.rank !== 'I') {
+          toast.error(
+            `Tài khoản ở chế độ ${checkedAccount.queueName} hiện là ${checkedAccount.tierVi}${checkedAccount.rank ? ' ' + checkedAccount.rank : ''} (${checkedAccount.lp} LP). Gói Thăng Hạng chỉ áp dụng cho tài khoản đang ở Bậc I (Sắt I → Kim Cương I)!`
+          );
+          const checkEl = document.getElementById('riot-account-check-box');
+          if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
       }
 
       // Chặn đặt đơn Cày Điểm LP nếu tài khoản trong LMHT chưa đạt bậc Cao Thủ
@@ -2305,6 +2358,9 @@ function ServiceBookingContent() {
             roles: resolvedRoles,
             selectedRoles: resolvedRoles,
             steps_count: 1,
+            ingame_name: checkedAccount?.riotId || null,
+            current_lp: checkedAccount ? Number(checkedAccount.lp ?? 0) : 0,
+            start_lp: checkedAccount ? Number(checkedAccount.lp ?? 0) : 0,
           }
           : isMatches
             ? {
@@ -2554,6 +2610,7 @@ function ServiceBookingContent() {
                 isRankBoost={isRankBoost}
                 isPointBoost={isPointBoost}
                 isPlacements={isPlacements}
+                isPromotion={isPromotion}
                 serviceSlug={serviceSlug}
                 accountCheckInput={accountCheckInput}
                 setAccountCheckInput={setAccountCheckInput}
@@ -2613,6 +2670,8 @@ function ServiceBookingContent() {
                   selectedPromo={selectedPromo}
                   assignedBooster={assignedBooster}
                   matchingBoosterService={matchingBoosterService}
+                  isRiotGame={isRiotGame}
+                  checkedAccount={checkedAccount}
                 />
               ) : isMatches ? (
                 <MatchesBoostSection

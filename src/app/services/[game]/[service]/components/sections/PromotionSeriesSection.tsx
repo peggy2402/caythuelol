@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Zap, ArrowRight, CheckCircle2, Lock } from 'lucide-react';
 import { LOL_PROMOTION_SERIES, PromotionTierItem } from '@/lib/games';
 
 interface PromotionSeriesSectionProps {
@@ -9,6 +9,13 @@ interface PromotionSeriesSectionProps {
   selectedPromo: PromotionTierItem;
   assignedBooster: any;
   matchingBoosterService: any;
+  isRiotGame?: boolean;
+  checkedAccount?: {
+    tier: string;
+    rank: string;
+    lp: number;
+    riotId: string;
+  } | null;
 }
 
 export function PromotionSeriesSection({
@@ -18,21 +25,37 @@ export function PromotionSeriesSection({
   selectedPromo,
   assignedBooster,
   matchingBoosterService,
+  isRiotGame = false,
+  checkedAccount = null,
 }: PromotionSeriesSectionProps) {
   if (!isPromotion) return null;
+
+  const isLockedByRiot = Boolean(
+    isRiotGame &&
+      checkedAccount &&
+      checkedAccount.rank === 'I' &&
+      LOL_PROMOTION_SERIES.some((p) => p.fromTier === checkedAccount.tier)
+  );
 
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
           <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
             <Zap size={14} className="text-amber-400" />
             <span>Rank hiện tại</span>
             <span className="text-red-500">*</span>
           </label>
-          <span className="text-[11px] text-zinc-400">
-            Chọn bậc hiện tại để cày thăng hạng lên bậc kế tiếp
-          </span>
+          {isLockedByRiot ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+              <Lock size={11} className="shrink-0" />
+              <span>Đã khóa đúng bậc I từ Riot API</span>
+            </span>
+          ) : (
+            <span className="text-[11px] text-zinc-400">
+              Chọn bậc hiện tại để cày thăng hạng lên bậc kế tiếp
+            </span>
+          )}
         </div>
 
         {/* Dãy 7 Huy Hiệu Rank Nằm Ngang (Sắt I -> Kim Cương I) */}
@@ -40,6 +63,7 @@ export function PromotionSeriesSection({
           <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-4 overflow-x-auto sm:overflow-visible pt-10 pb-4 px-3 scrollbar-none">
             {LOL_PROMOTION_SERIES.map((promo) => {
               const isSelected = selectedPromoId === promo.id;
+              const isDisabled = isLockedByRiot && !isSelected;
               return (
                 <div key={promo.id} className="relative flex flex-col items-center shrink-0">
                   {/* Tooltip Bong Bóng Nói (Speech Bubble) trên Badge Đang Chọn */}
@@ -54,13 +78,18 @@ export function PromotionSeriesSection({
 
                   <button
                     type="button"
-                    onClick={() => setSelectedPromoId(promo.id)}
-                    className={`relative w-12 h-14 sm:w-16 sm:h-18 flex items-center justify-center rounded-xl transition-all duration-200 cursor-pointer ${
+                    disabled={isDisabled}
+                    onClick={() => {
+                      if (!isDisabled) setSelectedPromoId(promo.id);
+                    }}
+                    className={`relative w-12 h-14 sm:w-16 sm:h-18 flex items-center justify-center rounded-xl transition-all duration-200 ${
                       isSelected
-                        ? 'border-2 border-red-500 bg-red-500/10 shadow-[0_0_18px_rgba(239,68,68,0.35)] scale-110 z-10'
-                        : 'border border-transparent hover:border-zinc-700 bg-transparent hover:bg-zinc-800/40 opacity-70 hover:opacity-100 hover:scale-105'
+                        ? 'border-2 border-red-500 bg-red-500/10 shadow-[0_0_18px_rgba(239,68,68,0.35)] scale-110 z-10 cursor-pointer'
+                        : isDisabled
+                          ? 'border border-transparent bg-transparent opacity-25 cursor-not-allowed grayscale'
+                          : 'border border-transparent hover:border-zinc-700 bg-transparent hover:bg-zinc-800/40 opacity-70 hover:opacity-100 hover:scale-105 cursor-pointer'
                     }`}
-                    title={promo.fromLabel}
+                    title={isDisabled ? 'Đã khóa theo Rank thực tế từ Riot API' : promo.fromLabel}
                   >
                     <img
                       src={promo.icon}
