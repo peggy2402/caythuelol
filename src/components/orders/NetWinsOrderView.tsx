@@ -389,7 +389,7 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                     transition={{ duration: 1, ease: "easeOut" }}
                 />
             </div>
-            <div className="flex justify-between text-sm font-medium mb-6">
+            <div className="flex justify-between text-sm font-medium mb-4">
                 <span className="text-zinc-400">
                   {isAov && calcMode === 'BY_LP' ? 'Đã cày thêm:' : 'Đã đạt được:'}{' '}
                   <span className={`font-bold ${settlement.rawGainedLp < 0 ? 'text-rose-400' : 'text-white'}`}>
@@ -401,45 +401,48 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                 </span>
             </div>
 
-            {/* Chi tiết thông số */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center min-w-0">
-                    <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Bắt đầu</div>
-                    <div className="text-base sm:text-lg font-bold text-white sm:mt-1 truncate" title={aovSyncedMeta?.isOddStar && details?.current_rank ? details.current_rank : undefined}>
-                        {calcMode === 'BY_GAMES'
-                          ? '0'
-                          : aovSyncedMeta?.isOddStar && details?.current_rank
-                            ? details.current_rank
-                            : `${start_lp} ${unit}`}
-                    </div>
+            {calcMode === 'BY_LP' && settlement.rawGainedLp > Math.max(1, gained_target || (target_lp - start_lp)) && (
+                <div className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                    <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+                    <span>
+                        Đã cày vượt mục tiêu{' '}
+                        <strong className="text-white">
+                            +{settlement.rawGainedLp - Math.max(1, gained_target || (target_lp - start_lp))} {unit}
+                        </strong>
+                        . Hệ thống chỉ quyết toán tối đa đúng mốc đơn gốc (
+                        <strong className="text-white">
+                            {Math.max(1, gained_target || (target_lp - start_lp))} {unit}
+                        </strong>
+                        ) để đảm bảo không phát sinh thêm chi phí ngoài thỏa thuận.
+                    </span>
                 </div>
-                <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center relative min-w-0">
-                    <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate flex items-center gap-2">
-                        Hiện tại
-                        {/* Indicator for LP Gain (Mobile inline) */}
-                        {(() => {
-                            const diff = settlement.effectiveCurrentLp - start_lp;
-                            if (diff === 0) return null;
-                            return (
-                                <span className={`sm:hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${
-                                    diff > 0 
-                                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' 
-                                        : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                                }`}>
-                                    {calcMode === 'BY_GAMES' ? 'Net' : `${diff > 0 ? '+' : ''}${diff}`}
-                                </span>
-                            );
-                        })()}
-                    </div>
-                    <div className="text-base sm:text-lg font-bold text-blue-400 sm:mt-1 truncate">
-                        {calcMode === 'BY_GAMES' ? (
-                            (() => {
-                                const wins = match_history?.filter((m: any) => m.result === 'WIN').length || 0;
-                                const losses = match_history?.filter((m: any) => m.result === 'LOSS').length || 0;
-                                return wins - losses;
-                            })()
-                        ) : aovSyncedMeta?.isOddStar && details?.current_rank ? (
-                            (() => {
+            )}
+
+            {/* Chi tiết thông số */}
+            {(() => {
+                const splitRankLabel = (raw: string) => {
+                    const match = raw.match(/^(.+?)\s*\(([^)]+)\)$/);
+                    if (match) {
+                        return { main: match[1].trim(), sub: match[2].trim() };
+                    }
+                    return { main: raw, sub: null as string | null };
+                };
+
+                const startRaw =
+                    calcMode === 'BY_GAMES'
+                        ? '0'
+                        : aovSyncedMeta?.isOddStar && details?.current_rank
+                          ? String(details.current_rank)
+                          : `${start_lp} ${unit}`;
+
+                const currentRaw =
+                    calcMode === 'BY_GAMES'
+                        ? String(
+                              (match_history?.filter((m: any) => m.result === 'WIN').length || 0) -
+                                  (match_history?.filter((m: any) => m.result === 'LOSS').length || 0),
+                          )
+                        : aovSyncedMeta?.isOddStar && details?.current_rank
+                          ? (() => {
                                 const gained = settlement.effectiveCurrentLp - start_lp;
                                 if (gained > 0 && aovSyncedMeta.fromStep) {
                                     return calculateAovOddStarTargetRank(
@@ -448,38 +451,95 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
                                         gained,
                                     ).targetStepLabel;
                                 }
-                                return details.current_rank;
+                                return String(details.current_rank);
                             })()
-                        ) : (
-                            `${settlement.effectiveCurrentLp} ${unit}`
-                        )}
-                    </div>
-                    {/* Indicator for LP Gain (Desktop absolute) */}
-                    {(() => {
-                        const diff = settlement.effectiveCurrentLp - start_lp;
-                        if (diff === 0) return null;
-                        return (
-                            <div className={`hidden sm:block absolute -top-2 -right-2 text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shadow-sm ${
-                                diff > 0 
-                                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' 
-                                    : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                            }`}>
-                                {calcMode === 'BY_GAMES' ? 'Net' : `${diff > 0 ? '+' : ''}${diff} ${unit}`}
-                            </div>
-                        );
-                    })()}
-                </div>
-                <div className="bg-zinc-950/50 p-3 rounded-xl border border-zinc-800 flex sm:block justify-between items-center sm:text-center min-w-0">
-                    <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Mục tiêu</div>
-                    <div className="text-base sm:text-lg font-bold text-yellow-400 sm:mt-1 truncate" title={aovSyncedMeta?.isOddStar && details?.desired_rank ? details.desired_rank : undefined}>
-                        {calcMode === 'BY_LP'
-                          ? aovSyncedMeta?.isOddStar && details?.desired_rank
-                            ? details.desired_rank
+                          : `${settlement.effectiveCurrentLp} ${unit}`;
+
+                const targetRaw =
+                    calcMode === 'BY_LP'
+                        ? aovSyncedMeta?.isOddStar && details?.desired_rank
+                            ? String(details.desired_rank)
                             : `${target_lp} ${unit}`
-                          : `${num_games} Trận`}
+                        : `${num_games} Trận`;
+
+                const startParts = splitRankLabel(startRaw);
+                const currentParts = splitRankLabel(currentRaw);
+                const targetParts = splitRankLabel(targetRaw);
+                const diff = settlement.effectiveCurrentLp - start_lp;
+
+                return (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                        {/* Bắt đầu */}
+                        <div className="bg-zinc-950/50 px-3.5 py-3 rounded-xl border border-zinc-800 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center gap-2 sm:gap-1 min-w-0">
+                            <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider shrink-0">
+                                Bắt đầu
+                            </div>
+                            <div className="text-right sm:text-center min-w-0">
+                                <div className="text-sm sm:text-base font-extrabold text-white leading-snug break-words">
+                                    {startParts.main}
+                                </div>
+                                {startParts.sub && (
+                                    <div className="text-xs font-semibold text-zinc-400 mt-0.5">
+                                        {startParts.sub}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Hiện tại */}
+                        <div className="bg-zinc-950/50 px-3.5 py-3 rounded-xl border border-blue-500/25 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center gap-2 sm:gap-1 relative min-w-0">
+                            <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider flex items-center sm:justify-center gap-1.5 shrink-0">
+                                Hiện tại
+                                {diff !== 0 && (
+                                    <span className={`sm:hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full border whitespace-nowrap ${
+                                        diff > 0
+                                            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                                            : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+                                    }`}>
+                                        {calcMode === 'BY_GAMES' ? 'Net' : `${diff > 0 ? '+' : ''}${diff} ${unit}`}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="text-right sm:text-center min-w-0">
+                                <div className="text-sm sm:text-base font-extrabold text-blue-400 leading-snug break-words">
+                                    {currentParts.main}
+                                </div>
+                                {currentParts.sub && (
+                                    <div className="text-xs font-semibold text-blue-300/80 mt-0.5">
+                                        {currentParts.sub}
+                                    </div>
+                                )}
+                            </div>
+                            {diff !== 0 && (
+                                <div className={`hidden sm:block absolute -top-2.5 -right-2 text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shadow-sm ${
+                                    diff > 0
+                                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                                        : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
+                                }`}>
+                                    {calcMode === 'BY_GAMES' ? 'Net' : `${diff > 0 ? '+' : ''}${diff} ${unit}`}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Mục tiêu */}
+                        <div className="bg-zinc-950/50 px-3.5 py-3 rounded-xl border border-zinc-800 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center gap-2 sm:gap-1 min-w-0">
+                            <div className="text-[11px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider shrink-0">
+                                Mục tiêu
+                            </div>
+                            <div className="text-right sm:text-center min-w-0">
+                                <div className="text-sm sm:text-base font-extrabold text-yellow-400 leading-snug break-words">
+                                    {targetParts.main}
+                                </div>
+                                {targetParts.sub && (
+                                    <div className="text-xs font-semibold text-amber-300/80 mt-0.5">
+                                        {targetParts.sub}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
+                );
+            })()}
 
             {/* Chi tiết lũy tiến theo mốc sao Liên Quân nếu có */}
             {isAov && Array.isArray(effectiveStarBreakdown) && effectiveStarBreakdown.length > 0 && (
