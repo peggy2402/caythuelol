@@ -983,6 +983,55 @@ export class PublicService {
             ? matchHistorySettled.data
             : [];
 
+          // Nếu caller yêu cầu chi tiết trận (VD: modal Cập nhật trận đấu của Booster), lấy song song 10 trận gần nhất
+          let recentMatchDetails: any[] = [];
+          if (dto.includeMatchDetails && recentMatches.length > 0) {
+            const topIds = recentMatches.slice(0, 10);
+            const detailResults = await Promise.allSettled(
+              topIds.map((mId) =>
+                axios.get(
+                  `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/${encodeURIComponent(mId)}?api_key=${apiKey}`,
+                  { headers, timeout: 6000 },
+                ),
+              ),
+            );
+            recentMatchDetails = detailResults
+              .map((res, idx) => {
+                if (res.status !== 'fulfilled' || !res.value?.data?.info) return null;
+                const matchData = res.value.data;
+                const info = matchData.info;
+                const participants: any[] = Array.isArray(info.participants) ? info.participants : [];
+                const p = participants.find((item: any) => item?.puuid === accountData.puuid);
+                if (!p) return null;
+                const matchId = matchData.metadata?.matchId || topIds[idx];
+                const kills = Number(p.kills || 0);
+                const deaths = Number(p.deaths || 0);
+                const assists = Number(p.assists || 0);
+                const cs = Number(p.totalMinionsKilled || 0) + Number(p.neutralMinionsKilled || 0);
+                const qId = Number(info.queueId || 0);
+                const queueName =
+                  qId === 420 ? 'Đơn / Đôi' : qId === 440 ? 'Linh Hoạt' : qId === 450 ? 'ARAM' : 'Ranked';
+                return {
+                  matchId,
+                  champion: p.championName || 'Champion',
+                  agent: p.championName || 'Champion',
+                  result: p.win ? 'WIN' : 'LOSS',
+                  kda: `${kills}/${deaths}/${assists}`,
+                  kills,
+                  deaths,
+                  assists,
+                  cs,
+                  durationMinutes: Math.round(Number(info.gameDuration || 0) / 60),
+                  gameStart: new Date(info.gameStartTimestamp || info.gameCreation || Date.now()).toISOString(),
+                  queueId: qId,
+                  map: queueName,
+                  score: `${cs} CS`,
+                  detail: matchData,
+                };
+              })
+              .filter(Boolean);
+          }
+
           const rawSummonerLevel = summonerSettled?.data?.summonerLevel;
           const accountLevel =
             typeof rawSummonerLevel === 'number' && Number.isFinite(rawSummonerLevel)
@@ -1006,6 +1055,7 @@ export class PublicService {
             gameName: accountData.gameName,
             tagLine: accountData.tagLine,
             recentMatches,
+            recentMatchDetails,
           };
         }
       } catch (err: any) {

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle, Plus, Minus } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle, Plus, Minus, CheckSquare, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { getValorantTrackerUrl } from './orderHelpers';
 import AovHeroAutocomplete from './AovHeroAutocomplete';
@@ -46,6 +46,17 @@ interface MatchFormModalProps {
   }) => Promise<void> | void;
   onSaveAovCustomMatches?: (rows: AovCustomMatchRow[], sharedNote?: string) => Promise<void> | void;
   isQuickAddingAov?: boolean;
+  onBatchSaveMatches?: (
+    items: Array<{
+      matchId: string;
+      champion: string;
+      result: 'WIN' | 'LOSS';
+      lp_change: number;
+      reason?: string;
+      detail?: any;
+    }>
+  ) => Promise<void> | void;
+  isSubmittingBatch?: boolean;
 }
 
 export default function MatchFormModal({
@@ -67,12 +78,23 @@ export default function MatchFormModal({
   onQuickAddAovMatches,
   onSaveAovCustomMatches,
   isQuickAddingAov = false,
+  onBatchSaveMatches,
+  isSubmittingBatch = false,
 }: MatchFormModalProps) {
   const [showGuide, setShowGuide] = useState(false);
+  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
+  const [batchLpMap, setBatchLpMap] = useState<Record<string, string>>({});
   const [aovRows, setAovRows] = useState<AovCustomMatchRow[]>([
     { id: 'row-1', champion: '', result: 'WIN', stars: 1, starsInput: '+1' },
   ]);
   const [aovSharedNote, setAovSharedNote] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedBatchIds([]);
+      setBatchLpMap({});
+    }
+  }, [isOpen]);
 
   const formatStarText = (val: number) => (val > 0 ? `+${val}` : String(val));
 
@@ -319,142 +341,352 @@ export default function MatchFormModal({
               </button>
             </div>
 
-            <div className="bg-zinc-950/80 border border-white/5 rounded-xl p-2.5 space-y-1.5">
-              <div className="text-[11px] font-semibold text-zinc-400 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-zinc-200">
-                  <History className="w-3.5 h-3.5 text-blue-400" />
-                  Trận đấu gần đây ({queueBadge}): <strong className="text-blue-400">{recentMatches.length}</strong>
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onRefreshRecentMatches}
-                    title="Tải lại danh sách trận từ Riot"
-                    className="text-zinc-400 hover:text-blue-400 transition-colors p-0.5 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                  </button>
-                  <span className="text-[10px] text-zinc-500">Bấm để tự điền</span>
-                </div>
-              </div>
-              {recentMatchDetails && recentMatchDetails.length > 0 ? (
-                <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
-                  {recentMatchDetails.slice(0, 10).map((d) => {
-                    const isSelected = riotMatchId === d.matchId;
-                    const isAlreadyAdded = existingMatchIds.has(d.matchId);
-                    const isWin = d.result === 'WIN';
+            <div className="bg-zinc-950/80 border border-white/5 rounded-xl p-2.5 space-y-2">
+              {(() => {
+                const detailList = Array.isArray(recentMatchDetails) && recentMatchDetails.length > 0
+                  ? recentMatchDetails.slice(0, 10)
+                  : [];
+                const selectableIds = detailList.length > 0
+                  ? detailList.filter((d) => !existingMatchIds.has(d.matchId)).map((d) => d.matchId)
+                  : recentMatches.slice(0, 10).filter((mId) => !existingMatchIds.has(mId));
+                const allSelectableChecked =
+                  selectableIds.length > 0 &&
+                  selectableIds.every((id) => selectedBatchIds.includes(id));
 
-                    return (
-                      <div
-                        key={d.matchId}
-                        onClick={() => handleSelectMatch(d)}
-                        className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
-                          isAlreadyAdded
-                            ? 'bg-zinc-900/40 border-zinc-800/60 opacity-55 cursor-not-allowed'
-                            : isSelected
-                            ? 'bg-blue-950/40 border-blue-500 shadow-md shadow-blue-500/10 cursor-pointer'
-                            : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-850 cursor-pointer'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {/* Win/Loss Tag */}
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold tracking-wide shrink-0 ${
-                              isWin
-                                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                const toggleSelectMatchId = (mId: string) => {
+                  if (existingMatchIds.has(mId)) {
+                    toast.warning('Trận đấu này đã có trong danh sách, không thể thêm trùng!');
+                    return;
+                  }
+                  setSelectedBatchIds((prev) =>
+                    prev.includes(mId) ? prev.filter((id) => id !== mId) : [...prev, mId]
+                  );
+                };
+
+                const toggleSelectAll = () => {
+                  if (allSelectableChecked) {
+                    setSelectedBatchIds([]);
+                  } else {
+                    setSelectedBatchIds(selectableIds);
+                  }
+                };
+
+                const detailById = new Map<string, any>(
+                  detailList.map((d) => [d.matchId, d])
+                );
+
+                return (
+                  <>
+                    <div className="text-[11px] font-semibold text-zinc-400 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="flex items-center gap-1.5 text-zinc-200">
+                        <History className="w-3.5 h-3.5 text-blue-400" />
+                        Trận đấu gần đây ({queueBadge}): <strong className="text-blue-400">{recentMatches.length}</strong>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {onBatchSaveMatches && selectableIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={toggleSelectAll}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10.5px] font-bold transition-colors cursor-pointer ${
+                              allSelectableChecked
+                                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                                : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:border-blue-500/40 hover:text-white'
                             }`}
                           >
-                            {isWin ? 'THẮNG' : 'THUA'}
-                          </span>
-
-                          {/* Agent & Map & Score */}
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-white text-xs truncate">
-                                {d.agent}
-                              </span>
-                              <span className="text-[11px] text-zinc-400">
-                                {d.map}
-                              </span>
-                              <span className="text-[10px] font-mono px-1 rounded bg-zinc-800 text-zinc-300">
-                                {d.score}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-zinc-500 flex items-center gap-2 mt-0.5">
-                              <span>KDA: <strong className="text-zinc-400 font-mono">{d.kda || '--'}</strong></span>
-                              {d.durationMinutes > 0 && <span>• {d.durationMinutes} phút</span>}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Status / Time / Action */}
-                        <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                          <span className="text-[10px] text-zinc-400">
-                            {formatTimeAgo(d.gameStart)}
-                          </span>
-                          {isAlreadyAdded ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                              <CheckCircle2 size={10} />
-                              Đã nhập
+                            {allSelectableChecked ? (
+                              <CheckSquare className="w-3 h-3 text-blue-400" />
+                            ) : (
+                              <Square className="w-3 h-3 text-zinc-400" />
+                            )}
+                            <span>
+                              {allSelectableChecked
+                                ? 'Bỏ chọn tất cả'
+                                : `Chọn tất cả (${selectableIds.length})`}
                             </span>
-                          ) : isSelected ? (
-                            <span className="text-[10px] text-blue-400 font-bold bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-500/30">
-                              Đang chọn
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-zinc-500 hover:text-blue-400">
-                              Bấm để điền
-                            </span>
-                          )}
-                        </div>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={onRefreshRecentMatches}
+                          title="Tải lại danh sách trận từ Riot"
+                          className="text-zinc-400 hover:text-blue-400 transition-colors p-0.5 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : recentMatches.length > 0 ? (
-                /* Fallback cho LMHT hoặc khi chỉ có chuỗi match ID */
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                  {recentMatches.slice(0, 10).map((mId) => {
-                    const isAlreadyAdded = existingMatchIds.has(mId);
-                    return (
-                      <button
-                        key={mId}
-                        type="button"
-                        disabled={isAlreadyAdded}
-                        onClick={() => {
-                          if (isAlreadyAdded) {
-                            toast.warning('Trận đấu này đã có trong danh sách, không thể thêm trùng!');
-                            return;
-                          }
-                          setRiotMatchId(mId);
-                        }}
-                        className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors flex items-center gap-1 ${
-                          isAlreadyAdded
-                            ? 'bg-zinc-900/50 text-zinc-500 border-white/5 opacity-55 cursor-not-allowed'
-                            : riotMatchId === mId
-                            ? 'bg-blue-600/30 text-blue-300 border-blue-500/50 font-bold cursor-pointer'
-                            : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white cursor-pointer'
-                        }`}
-                      >
-                        {isAlreadyAdded && <CheckCircle2 size={10} className="text-emerald-400" />}
-                        <span>{mId}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-[11px] text-zinc-500 py-0.5 italic flex items-center justify-between">
-                  <span>Chưa có trận {queueBadge} gần đây của tài khoản này.</span>
-                  <button
-                    type="button"
-                    onClick={onRefreshRecentMatches}
-                    className="text-blue-400 hover:underline text-[10px] cursor-pointer"
-                  >
-                    Quét lại
-                  </button>
-                </div>
-              )}
+                    </div>
+
+                    {detailList.length > 0 ? (
+                      <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                        {detailList.map((d) => {
+                          const isSelectedSingle = riotMatchId === d.matchId;
+                          const isCheckedBatch = selectedBatchIds.includes(d.matchId);
+                          const isAlreadyAdded = existingMatchIds.has(d.matchId);
+                          const isWin = d.result === 'WIN';
+                          const heroName = d.champion || d.agent || 'Champion';
+
+                          return (
+                            <div
+                              key={d.matchId}
+                              onClick={() => {
+                                if (isAlreadyAdded) {
+                                  toast.warning('Trận đấu này đã có trong danh sách!');
+                                  return;
+                                }
+                                if (selectedBatchIds.length > 0 && onBatchSaveMatches) {
+                                  toggleSelectMatchId(d.matchId);
+                                } else {
+                                  handleSelectMatch(d);
+                                }
+                              }}
+                              className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 ${
+                                isAlreadyAdded
+                                  ? 'bg-zinc-900/40 border-zinc-800/60 opacity-55 cursor-not-allowed'
+                                  : isCheckedBatch || isSelectedSingle
+                                  ? 'bg-blue-950/40 border-blue-500/70 shadow-md shadow-blue-500/10 cursor-pointer'
+                                  : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/60 cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {onBatchSaveMatches && !isAlreadyAdded && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleSelectMatchId(d.matchId);
+                                    }}
+                                    className="text-zinc-400 hover:text-blue-400 shrink-0 cursor-pointer"
+                                    title="Tích chọn để lưu hàng loạt"
+                                  >
+                                    {isCheckedBatch ? (
+                                      <CheckSquare className="w-4 h-4 text-blue-400" />
+                                    ) : (
+                                      <Square className="w-4 h-4 text-zinc-600" />
+                                    )}
+                                  </button>
+                                )}
+
+                                {/* Win/Loss Tag */}
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold tracking-wide shrink-0 ${
+                                    isWin
+                                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                      : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                  }`}
+                                >
+                                  {isWin ? 'THẮNG' : 'THUA'}
+                                </span>
+
+                                {/* Champion/Agent & KDA & Match ID */}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-bold text-white text-xs truncate">
+                                      {heroName}
+                                    </span>
+                                    {d.kda && (
+                                      <span className="text-[10.5px] font-mono font-semibold text-cyan-300 bg-cyan-500/10 px-1.5 py-0.2 rounded">
+                                        {d.kda}
+                                      </span>
+                                    )}
+                                    {d.map && (
+                                      <span className="text-[10.5px] text-zinc-400 truncate">
+                                        {d.map}
+                                      </span>
+                                    )}
+                                    {d.score && (
+                                      <span className="text-[10px] font-mono px-1 rounded bg-zinc-800 text-zinc-300">
+                                        {d.score}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1.5 mt-0.5 font-mono truncate">
+                                    <span className="truncate">{d.matchId}</span>
+                                    {d.durationMinutes > 0 && <span>• {d.durationMinutes}p</span>}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Status / Time */}
+                              <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                                <span className="text-[10px] text-zinc-400 whitespace-nowrap">
+                                  {formatTimeAgo(d.gameStart)}
+                                </span>
+                                {isAlreadyAdded ? (
+                                  <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                                    <CheckCircle2 size={10} />
+                                    Đã nhập
+                                  </span>
+                                ) : isCheckedBatch ? (
+                                  <span className="text-[10px] text-blue-300 font-bold bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-500/30">
+                                    Đã tích
+                                  </span>
+                                ) : isSelectedSingle ? (
+                                  <span className="text-[10px] text-cyan-300 font-bold bg-cyan-500/15 px-1.5 py-0.5 rounded border border-cyan-500/30">
+                                    Đang chọn
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-zinc-500">Bấm chọn</span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : recentMatches.length > 0 ? (
+                      /* Fallback khi chỉ có danh sách chuỗi Match ID */
+                      <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                        {recentMatches.slice(0, 10).map((mId) => {
+                          const isAlreadyAdded = existingMatchIds.has(mId);
+                          const isCheckedBatch = selectedBatchIds.includes(mId);
+                          return (
+                            <button
+                              key={mId}
+                              type="button"
+                              disabled={isAlreadyAdded}
+                              onClick={() => {
+                                if (isAlreadyAdded) {
+                                  toast.warning('Trận đấu này đã có trong danh sách, không thể thêm trùng!');
+                                  return;
+                                }
+                                if (onBatchSaveMatches) {
+                                  toggleSelectMatchId(mId);
+                                } else {
+                                  setRiotMatchId(mId);
+                                }
+                              }}
+                              className={`text-[11px] font-mono px-2 py-1 rounded border transition-colors flex items-center gap-1.5 ${
+                                isAlreadyAdded
+                                  ? 'bg-zinc-900/50 text-zinc-500 border-white/5 opacity-55 cursor-not-allowed'
+                                  : isCheckedBatch || riotMatchId === mId
+                                  ? 'bg-blue-600/30 text-blue-300 border-blue-500/60 font-bold cursor-pointer'
+                                  : 'bg-zinc-900 text-zinc-300 border-white/5 hover:border-blue-500/30 hover:text-white cursor-pointer'
+                              }`}
+                            >
+                              {isAlreadyAdded ? (
+                                <CheckCircle2 size={11} className="text-emerald-400" />
+                              ) : isCheckedBatch ? (
+                                <CheckSquare size={11} className="text-blue-400" />
+                              ) : (
+                                <Square size={11} className="text-zinc-600" />
+                              )}
+                              <span>{mId}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-zinc-500 py-0.5 italic flex items-center justify-between">
+                        <span>Chưa có trận {queueBadge} gần đây của tài khoản này.</span>
+                        <button
+                          type="button"
+                          onClick={onRefreshRecentMatches}
+                          className="text-blue-400 hover:underline text-[10px] cursor-pointer"
+                        >
+                          Quét lại
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Thanh hành động lưu nhanh nhiều trận đã tích chọn */}
+                    {onBatchSaveMatches && selectedBatchIds.length > 0 && (
+                      <div className="pt-2 mt-1 border-t border-blue-500/25 space-y-2">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-blue-300">
+                            Đã tích chọn {selectedBatchIds.length} trận (nhập nhanh hàng loạt)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBatchIds([])}
+                            className="text-zinc-400 hover:text-white text-[10.5px] cursor-pointer"
+                          >
+                            Hủy chọn
+                          </button>
+                        </div>
+
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                          {selectedBatchIds.map((mId) => {
+                            const d = detailById.get(mId);
+                            const isWin = d ? d.result === 'WIN' : true;
+                            const label = d ? `${d.champion || d.agent} (${d.kda || ''})` : mId;
+                            return (
+                              <div
+                                key={`sel-${mId}`}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs"
+                              >
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold shrink-0 ${
+                                      isWin
+                                        ? 'bg-emerald-500/15 text-emerald-400'
+                                        : 'bg-rose-500/15 text-rose-400'
+                                    }`}
+                                  >
+                                    {isWin ? 'W' : 'L'}
+                                  </span>
+                                  <span className="text-zinc-200 font-semibold truncate">{label}</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    placeholder={isWin ? '+LP' : '-LP'}
+                                    value={batchLpMap[mId] ?? ''}
+                                    onChange={(e) => {
+                                      const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                                      setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
+                                    }}
+                                    className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
+                                  />
+                                  <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleSelectMatchId(mId)}
+                                    className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={isSubmittingBatch}
+                          onClick={async () => {
+                            const payload = selectedBatchIds.map((mId) => {
+                              const d = detailById.get(mId);
+                              const rawLp = parseInt(batchLpMap[mId] || '0', 10);
+                              return {
+                                matchId: mId,
+                                champion: d?.champion || d?.agent || '',
+                                result: (d?.result === 'LOSS' ? 'LOSS' : 'WIN') as 'WIN' | 'LOSS',
+                                lp_change: Number.isNaN(rawLp) ? 0 : rawLp,
+                                reason: d?.kda ? `KDA: ${d.kda}${d.score ? ` (${d.score})` : ''}` : '',
+                                detail: d?.detail || null,
+                              };
+                            });
+                            await onBatchSaveMatches(payload);
+                            setSelectedBatchIds([]);
+                            setBatchLpMap({});
+                          }}
+                          className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
+                        >
+                          {isSubmittingBatch ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Đang lưu {selectedBatchIds.length} trận...</span>
+                            </>
+                          ) : (
+                            <span>Lưu {selectedBatchIds.length} trận đã chọn</span>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {isValorant && order.details?.ingame_name && (
                 <div className="pt-1.5 border-t border-zinc-800/60 flex items-center justify-between text-[11px]">

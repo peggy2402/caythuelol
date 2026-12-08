@@ -469,6 +469,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           server: order.details?.server || (isValorant ? 'ap' : 'VN'),
           name: nameToCheck.trim(),
           queueType: isFlexOrder ? 'FLEX' : 'SOLO_DUO',
+          includeMatchDetails: true,
         }),
       });
       if (res.ok) {
@@ -1184,6 +1185,106 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       toast.error('Lỗi khi tải thông tin trận đấu');
     } finally {
       setIsFetchingRiotBatch(false);
+    }
+  };
+
+  // Lưu nhanh nhiều trận Riot (LMHT / Valorant) được tích chọn trực tiếp trong MatchFormModal
+  const handleSaveSelectedRiotMatches = async (
+    items: Array<{
+      matchId: string;
+      champion: string;
+      result: 'WIN' | 'LOSS';
+      lp_change: number;
+      reason?: string;
+      detail?: any;
+    }>
+  ) => {
+    if (!items || items.length === 0) return;
+    setIsSubmittingBatch(true);
+    try {
+      const orderGame = (
+        order?.snapshot?.gameCode ||
+        order?.details?.game ||
+        order?.details?.gameCode ||
+        'LOL'
+      ).toUpperCase();
+      const isValorant = orderGame.includes('VAL');
+      const server = order.details?.server || (isValorant ? 'ap' : 'VN');
+      const targetName =
+        order.details?.ingame_name || order.details?.account_username || ingameName;
+      const pointUnit = isValorant ? 'RR' : 'LP';
+
+      const invalidWin = items.find((m) => m.result === 'WIN' && Number(m.lp_change) < 0);
+      if (invalidWin) {
+        toast.error(
+          `Trận Thắng (${invalidWin.champion || invalidWin.matchId}) không thể có ${pointUnit} âm!`
+        );
+        return;
+      }
+
+      const hydrated = await Promise.all(
+        items.map(async (m) => {
+          let detail = m.detail || null;
+          let champion = m.champion;
+          let result: 'WIN' | 'LOSS' = m.result;
+          let reason = m.reason || '';
+
+          if (!detail && m.matchId) {
+            try {
+              const res = await fetch('/api/games/match', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  game: orderGame,
+                  matchId: m.matchId,
+                  server,
+                  targetName,
+                }),
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const p = data.participant;
+                detail = data.match || null;
+                if (p?.championName) champion = p.championName;
+                if (p) result = p.win ? 'WIN' : 'LOSS';
+                if (p && !reason) {
+                  reason = `KDA: ${p.kills}/${p.deaths}/${p.assists}`;
+                }
+              }
+            } catch {}
+          }
+
+          return {
+            matchId: m.matchId,
+            riotMatchId: m.matchId,
+            champion: champion || (isValorant ? 'Valorant Agent' : 'Champion'),
+            result,
+            lp_change: Number(m.lp_change) || 0,
+            reason,
+            mode: isValorant ? 'Competitive' : 'Rank Đơn/Đôi',
+            detail: sanitizeMatchDetailClient(detail),
+          };
+        })
+      );
+
+      const res = await fetch(`/api/orders/${order._id}/matches/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ matches: hydrated }),
+      });
+
+      if (res.ok) {
+        toast.success(`Đã thêm thành công ${hydrated.length} trận đấu!`);
+        setIsMatchModalOpen(false);
+        fetchOrder();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || err.error || 'Lỗi khi lưu danh sách trận đấu');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi lưu danh sách trận đấu');
+    } finally {
+      setIsSubmittingBatch(false);
     }
   };
 
@@ -2473,6 +2574,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         onQuickAddAovMatches={handleQuickAddAovMatches}
         onSaveAovCustomMatches={handleSaveAovCustomMatches}
         isQuickAddingAov={isQuickAddingAov}
+        onBatchSaveMatches={handleSaveSelectedRiotMatches}
+        isSubmittingBatch={isSubmittingBatch}
       />
 
       {/* Match Detail Modal */}
