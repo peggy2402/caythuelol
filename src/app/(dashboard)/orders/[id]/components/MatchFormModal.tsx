@@ -434,8 +434,8 @@ export default function MatchFormModal({
                     {detailList.length > 0 ? (
                       <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                         {detailList.map((d) => {
-                          const isSelectedSingle = riotMatchId === d.matchId;
                           const isCheckedBatch = selectedBatchIds.includes(d.matchId);
+                          const isSelectedSingle = !onBatchSaveMatches && riotMatchId === d.matchId;
                           const isAlreadyAdded = existingMatchIds.has(d.matchId);
                           const isWin = d.result === 'WIN';
                           const heroName = d.champion || d.agent || 'Champion';
@@ -448,8 +448,11 @@ export default function MatchFormModal({
                                   toast.warning('Trận đấu này đã có trong danh sách!');
                                   return;
                                 }
-                                if (selectedBatchIds.length > 0 && onBatchSaveMatches) {
+                                if (onBatchSaveMatches) {
                                   toggleSelectMatchId(d.matchId);
+                                  if (!isCheckedBatch) {
+                                    handleSelectMatch(d);
+                                  }
                                 } else {
                                   handleSelectMatch(d);
                                 }
@@ -464,21 +467,16 @@ export default function MatchFormModal({
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 {onBatchSaveMatches && !isAlreadyAdded && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      toggleSelectMatchId(d.matchId);
-                                    }}
-                                    className="text-zinc-400 hover:text-blue-400 shrink-0 cursor-pointer"
-                                    title="Tích chọn để lưu hàng loạt"
+                                  <span
+                                    className="text-zinc-400 shrink-0 pointer-events-none"
+                                    aria-hidden="true"
                                   >
                                     {isCheckedBatch ? (
                                       <CheckSquare className="w-4 h-4 text-blue-400" />
                                     ) : (
                                       <Square className="w-4 h-4 text-zinc-600" />
                                     )}
-                                  </button>
+                                  </span>
                                 )}
 
                                 {/* Win/Loss Tag */}
