@@ -5,12 +5,25 @@ import { PricingModule } from '../pricing/pricing.module';
 import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ChatModule } from '../chat/chat.module';
+import { OrderCheckoutService } from './services/order-checkout.service';
+import { OrderLifecycleService } from './services/order-lifecycle.service';
+import { OrderDisputeService } from './services/order-dispute.service';
+import { OrderMatchesService } from './services/order-matches.service';
+import { OrderSettlementService } from './services/order-settlement.service';
+import { OrderMismatchService } from './services/order-mismatch.service';
 
 @Module({
   imports: [PricingModule, LoyaltyModule, NotificationsModule, ChatModule],
   controllers: [OrdersController],
-  providers: [OrdersService],
+  providers: [
+    OrderCheckoutService,
+    OrderLifecycleService,
+    OrderDisputeService,
+    OrderMatchesService,
+    OrderSettlementService,
+    OrderMismatchService,
+    OrdersService,
+  ],
   exports: [OrdersService],
 })
 export class OrdersModule {}
-

@@ -1,0 +1,746 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
+import { InjectModel, InjectConnection } from '@nestjs/mongoose';
+import { Model, Types, Connection } from 'mongoose';
+
+import { IOrder, OrderStatus, SettlementStatus, IOrderSnapshot } from '../../../database/schemas/Order';
+import { IUser, UserRole } from '../../../database/schemas/User';
+import {
+  ITransaction,
+  TransactionType,
+  TransactionStatus,
+} from '../../../database/schemas/Transaction';
+import { MailService } from '../../../common/mail.service';
+import { DiscordService } from '../../../common/discord.service';
+import { PricingEngineService } from '../../pricing/pricing-engine.service';
+import { LoyaltyService } from '../../loyalty/loyalty.service';
+import { NotificationsService } from '../../notifications/notifications.service';
+import { ChatGateway } from '../../chat/chat.gateway';
+import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
+import {
+  AOV_RANK_LADDER,
+  matchAovLadderIndex,
+  calculateAovStarDifferencePricing,
+  isAovRankExceeded,
+} from '../../../common/aov.config';
+
+@Injectable()
+export class OrderCheckoutService {
+  private readonly logger = new Logger(OrderCheckoutService.name);
+
+  constructor(
+    @InjectModel('Order') private orderModel: Model<IOrder>,
+    @InjectModel('User') private userModel: Model<IUser>,
+    @InjectModel('Transaction') private transactionModel: Model<ITransaction>,
+    @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
+    @InjectConnection() private readonly connection: Connection,
+    private mailService: MailService,
+    private pricingEngine: PricingEngineService,
+    private loyaltyService: LoyaltyService,
+    private notificationsService: NotificationsService,
+    private chatGateway: ChatGateway,
+    private discordService: DiscordService,
+  ) {}
+
+  async checkout(userId: string, body: any) {
+    const serviceType = body.serviceType;
+    const boosterId = body.boosterId || body.booster_id || undefined;
+    const details =
+      body.details ||
+      (body.service_data
+        ? {
+            ...body.service_data,
+            game: body.game || body.service_data?.game || 'LOL',
+            account_info: body.account_credentials,
+            note: body.note,
+          }
+        : undefined);
+    const options = body.options || body.service_data?.addons || {};
+
+    const rawPricing = body.pricing || {};
+    const totalAmount = Number(
+      rawPricing.total_amount ??
+        rawPricing.final_price ??
+        rawPricing.original_price ??
+        body.total_amount ??
+        0,
+    );
+    const depositAmount = Number(rawPricing.deposit_amount ?? totalAmount);
+    const pricing = {
+      ...rawPricing,
+      total_amount: totalAmount,
+      deposit_amount: depositAmount,
+      deposit_percent:
+        rawPricing.deposit_percent ??
+        (totalAmount > 0 && depositAmount < totalAmount
+          ? Math.round((depositAmount / totalAmount) * 100)
+          : 100),
+      coupon_code: rawPricing.coupon_code || body.coupon_applied || undefined,
+    };
+
+    if (!serviceType || !details || totalAmount <= 0) {
+      throw new BadRequestException('Vui lòng cung cấp đầy đủ thông tin đơn hàng');
+    }
+
+    if (boosterId && boosterId === userId) {
+      throw new BadRequestException('Bạn không thể tự thuê chính mình!');
+    }
+
+    const session = await this.connection.startSession();
+    session.startTransaction();
+
+    try {
+      const user = await this.userModel.findById(userId).session(session);
+      if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+      const amountToDeduct = pricing.deposit_amount || pricing.total_amount;
+      if (user.wallet_balance < amountToDeduct) {
+        throw new BadRequestException({
+          statusCode: 400,
+          message: 'Số dư ví không đủ để thanh toán. Vui lòng nạp thêm tiền.',
+          insufficientBalance: true,
+          requiredAmount: amountToDeduct,
+          currentBalance: user.wallet_balance,
+          missingAmount: amountToDeduct - user.wallet_balance,
+        });
+      }
+
+      const customCode = 'BK-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+      const normalizedGameCode = (details?.game || body.game || 'LOL').toUpperCase();
+      const isUnitBasedService =
+        details?.pricingModel === 'UNIT_BASED' ||
+        ['NET_WINS', 'net-wins'].includes(serviceType) ||
+        Boolean(details?.is_point_boost);
+      const snapshotAddonsCost = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
+      const snapshotFeePercent = Number(pricing.platform_fee_percent || 0);
+
+      const orderSnapshot: IOrderSnapshot = {
+        gameCode: normalizedGameCode,
+        serviceSlug: serviceType,
+        pricingModel: isUnitBasedService ? 'UNIT_BASED' : 'FIXED_TRANSITION',
+        initialState: {
+          rankId: details?.current_rank_id || details?.current_rank,
+          rankLabel: details?.current_rank,
+          lp: parseInt(details?.current_lp ?? details?.start_lp) || 0,
+        },
+        targetState: {
+          rankId: details?.desired_rank_id || details?.desired_rank,
+          rankLabel: details?.desired_rank,
+          lp: parseInt(details?.target_lp ?? details?.desired_points) || 0,
+        },
+        unitPrice: Number(details?.unitPrice || details?.unit_price_per_lp || details?.rate || 1000),
+        unitLabel: details?.unit || (normalizedGameCode === 'VALORANT' ? 'RR' : 'LP'),
+        lpGainMultiplier: Number(details?.lp_gain_multiplier || 1) || 1,
+        platformFeePercent: snapshotFeePercent,
+        discountAmount: Number(pricing.discount_amount || 0),
+        addonsSnapshot:
+          snapshotAddonsCost > 0
+            ? [
+                {
+                  slug: 'addons_bundle',
+                  name: 'Tùy chọn mở rộng',
+                  pricingType: 'FIXED_AMOUNT',
+                  price: snapshotAddonsCost,
+                  calculationBase: 'BASE_PRICE',
+                  cost: snapshotAddonsCost,
+                },
+              ]
+            : [],
+        depositPercent: pricing.deposit_percent || (amountToDeduct >= pricing.total_amount ? 100 : 30),
+        estimatedAmount: pricing.total_amount,
+        depositAmount: amountToDeduct,
+        overTargetPolicySnapshot: {
+          allowOverTarget:
+            details?.allowOverTarget !== undefined
+              ? Boolean(details.allowOverTarget)
+              : isUnitBasedService && normalizedGameCode !== 'AOV',
+          maxOverTargetUnits:
+            parseInt(details?.maxOverTargetUnits) ||
+            (isUnitBasedService ? (normalizedGameCode === 'AOV' ? 0 : 25) : 0),
+          chargeOverTarget:
+            details?.chargeOverTarget !== undefined
+              ? Boolean(details.chargeOverTarget)
+              : isUnitBasedService && normalizedGameCode !== 'AOV',
+        },
+        createdAt: new Date(),
+      };
+
+      const validBoosterId =
+        boosterId && Types.ObjectId.isValid(boosterId)
+          ? new Types.ObjectId(boosterId)
+          : undefined;
+
+      const basePrice = Number(pricing.basePrice || pricing.base_price || 0);
+      const optionFees = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
+      const listedPrice = Number(pricing.listed_price || pricing.original_price || (basePrice + optionFees) || totalAmount);
+      const discountAmount = Number(pricing.discount_amount || 0);
+      let serviceFee = Number(pricing.service_fee || 0);
+
+      // Phân bổ tài chính và nguồn tài trợ Voucher
+      const rawCoupon = String(pricing.coupon_code || body.coupon_applied || '').trim().toUpperCase();
+      let fundingSource: 'PLATFORM' | 'BOOSTER' | 'SHARED' | null = pricing.funding_source || null;
+      let platformSubsidy = Number(pricing.platform_subsidy || 0);
+      let boosterDiscount = Number(pricing.booster_discount || 0);
+      let boosterEarnings = 0;
+
+      if (discountAmount > 0 || rawCoupon) {
+        if (!fundingSource) {
+          if (rawCoupon.startsWith('LRV-')) {
+            fundingSource = 'PLATFORM';
+          } else if (pricing.is_booster_coupon || body.is_booster_coupon) {
+            fundingSource = 'BOOSTER';
+          } else {
+            fundingSource = 'PLATFORM'; // Mặc định voucher hệ thống do Sàn tài trợ
+          }
+        }
+
+        if (fundingSource === 'PLATFORM') {
+          platformSubsidy = discountAmount;
+          boosterDiscount = 0;
+          // Sàn tài trợ 100% -> Thu nhập Booster được bảo toàn nguyên vẹn theo giá niêm yết!
+          boosterEarnings = listedPrice > 0 ? listedPrice : Math.max(0, totalAmount - serviceFee + discountAmount);
+        } else if (fundingSource === 'BOOSTER') {
+          platformSubsidy = 0;
+          boosterDiscount = discountAmount;
+          // Booster tự tài trợ -> Khấu trừ vào thu nhập của Booster
+          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : totalAmount) - boosterDiscount);
+        } else {
+          // SHARED
+          platformSubsidy = Number(pricing.platform_subsidy || 0);
+          boosterDiscount = Number(pricing.booster_discount || Math.max(0, discountAmount - platformSubsidy));
+          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : totalAmount) - boosterDiscount);
+        }
+      } else {
+        // Đơn không áp voucher
+        fundingSource = null;
+        platformSubsidy = 0;
+        boosterDiscount = 0;
+        if (serviceFee > 0) {
+          boosterEarnings = Math.max(0, totalAmount - serviceFee);
+        } else {
+          boosterEarnings = listedPrice > 0 ? listedPrice : totalAmount;
+        }
+      }
+
+      const boosterOrderValue = boosterEarnings;
+      const computedFeeBase = Math.max(0, totalAmount - serviceFee) || (basePrice + optionFees);
+      const resolvedPlatformFeePercent =
+        typeof pricing.platform_fee_percent === 'number' && pricing.platform_fee_percent >= 0
+          ? pricing.platform_fee_percent
+          : computedFeeBase > 0 && serviceFee > 0
+            ? Math.round((serviceFee / computedFeeBase) * 1000) / 10
+            : 0;
+
+      const newOrder = new this.orderModel({
+        orderCode: customCode,
+        customerId: user._id,
+        boosterId: validBoosterId,
+        serviceType,
+        status: OrderStatus.PAID,
+        pricing: {
+          ...pricing,
+          base_price: basePrice,
+          option_fees: optionFees,
+          addons_cost: optionFees,
+          service_amount: basePrice + optionFees,
+          service_fee: serviceFee,
+          platform_fee: serviceFee,
+          platform_fee_percent: resolvedPlatformFeePercent,
+          original_price: listedPrice,
+          listed_price: listedPrice,
+          deposit_amount: amountToDeduct,
+          remaining_amount: Math.max(0, totalAmount - amountToDeduct),
+          discount_amount: discountAmount,
+          funding_source: fundingSource,
+          platform_subsidy: platformSubsidy,
+          booster_discount: boosterDiscount,
+          booster_order_value: boosterOrderValue,
+          booster_earnings: boosterEarnings,
+          settlement_status: amountToDeduct >= totalAmount ? SettlementStatus.SETTLED : SettlementStatus.DEPOSIT_HELD,
+        },
+        payment: {
+          is_locked: true,
+          deposit_paid: true,
+          final_paid: amountToDeduct >= totalAmount,
+          booster_received_pending: false,
+        },
+        snapshot: orderSnapshot,
+        details,
+        options,
+        timeline: [
+          {
+            status: OrderStatus.PAID,
+            timestamp: new Date(),
+            actor: user._id,
+            note: 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
+          },
+        ],
+      });
+
+      await newOrder.save({ session });
+
+      if (pricing.coupon_code && String(pricing.coupon_code).toUpperCase().startsWith('LRV-')) {
+        await this.loyaltyService.markVoucherUsed(
+          userId,
+          pricing.coupon_code,
+          newOrder._id as Types.ObjectId,
+          session,
+        );
+      }
+
+      user.wallet_balance -= amountToDeduct;
+      await user.save({ session });
+
+      await this.transactionModel.create(
+        [
+          {
+            userId: user._id,
+            orderId: newOrder._id,
+            type: TransactionType.PAYMENT_HOLD,
+            amount: -amountToDeduct,
+            balanceAfter: user.wallet_balance,
+            status: TransactionStatus.SUCCESS,
+            description: amountToDeduct >= totalAmount
+              ? `Thanh toán trọn gói đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (100% Escrow)`
+              : `Đặt cọc đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (${orderSnapshot.depositPercent}% Escrow)`,
+            metadata: {
+              depositPercent: orderSnapshot.depositPercent,
+              depositAmount: amountToDeduct,
+              remainingAmount: Math.max(0, totalAmount - amountToDeduct),
+              totalAmount,
+            },
+          },
+        ],
+        { session },
+      );
+
+      await session.commitTransaction();
+
+      // Gửi thông báo In-App + Realtime cho cả Booster & Customer khi có đơn mới cần cày
+      const orderCodeDisplay = newOrder.orderCode || newOrder._id.toString().slice(-6).toUpperCase();
+      const gameCodeUpper = (orderSnapshot.gameCode || 'LOL').toUpperCase();
+      const gameNameMap: Record<string, string> = {
+        LOL: 'LMHT',
+        AOV: 'Liên Quân Mobile',
+        LIENQUAN: 'Liên Quân Mobile',
+        VALORANT: 'Valorant',
+        TFT: 'ĐTCL',
+        CS2: 'CS2',
+      };
+      const gameDisplay = gameNameMap[gameCodeUpper] || gameCodeUpper;
+      const routeText =
+        details?.current_rank && details?.desired_rank
+          ? ` (${details.current_rank} → ${details.desired_rank})`
+          : '';
+
+      // 1. Gửi Email thông báo đặt đơn thành công cho KHÁCH HÀNG (Customer)
+      if (user.email) {
+        this.mailService
+          .sendCustomerOrderSuccessNotification({
+            customerEmail: user.email,
+            customerName: user.username || 'Quý khách',
+            orderId: newOrder._id.toString(),
+            orderCode: orderCodeDisplay,
+            gameName: gameDisplay,
+            serviceName: (serviceType || '').replace(/_/g, ' ').replace(/-/g, ' ').toUpperCase(),
+            routeText,
+            totalPrice: totalAmount,
+          })
+          .catch((err) => {
+            this.logger.warn(`Không thể gửi email xác nhận đặt đơn cho khách ${user.email}: ${err?.message}`);
+          });
+      }
+
+      if (validBoosterId) {
+        this.userModel
+          .findById(validBoosterId)
+          .select('username email')
+          .lean()
+          .then(async (booster) => {
+            if (booster?.email) {
+              this.mailService.sendNewOrderNotification(
+                booster.email,
+                booster.username,
+                newOrder._id.toString(),
+                serviceType,
+                newOrder.pricing.booster_earnings || 0,
+              );
+            }
+
+            // 1. Thông báo cho Booster được chỉ định / ghép
+            await this.notificationsService.notifyUser({
+              userId: validBoosterId,
+              title: 'Bạn có đơn hàng mới cần cày!',
+              message: `Khách hàng @${user.username} vừa đặt đơn #${orderCodeDisplay} - ${gameDisplay}${routeText}. Vào Sàn Việc Làm để xác nhận nhận đơn ngay!`,
+              type: 'ORDER_UPDATE',
+              variant: 'info',
+              link: '/booster/jobs',
+            });
+            this.chatGateway.broadcastBoosterJobsUpdated(validBoosterId.toString());
+
+            // 2. Thông báo xác nhận cho Customer
+            await this.notificationsService.notifyUser({
+              userId: user._id,
+              title: 'Đặt đơn cày thuê thành công!',
+              message: `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được gửi tới Booster @${booster?.username || 'Booster'} và đang chờ xác nhận nhận đơn.`,
+              type: 'ORDER_UPDATE',
+              variant: 'success',
+              link: `/orders/${newOrder._id}`,
+            });
+          })
+          .catch(() => {});
+      } else {
+        // Đơn công khai lên Sàn việc làm: thông báo cho Customer và các Booster sẵn sàng nhận tựa game này
+        this.notificationsService
+          .notifyUser({
+            userId: user._id,
+            title: 'Đặt đơn cày thuê thành công!',
+            message: `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được đưa lên Sàn Việc Làm. Hệ thống sẽ báo ngay khi có Booster nhận đơn!`,
+            type: 'ORDER_UPDATE',
+            variant: 'success',
+            link: `/orders/${newOrder._id}`,
+          })
+          .catch(() => {});
+
+        this.userModel
+          .find({
+            role: UserRole.BOOSTER,
+            _id: { $ne: user._id },
+            'booster_info.isReady': { $ne: false },
+          })
+          .select('_id booster_info.service_settings.selectedGames')
+          .lean()
+          .then(async (boosters) => {
+            const normTarget = gameCodeUpper === 'LMHT' ? 'LOL' : gameCodeUpper === 'LIENQUAN' ? 'AOV' : gameCodeUpper;
+            const eligibleIds = boosters
+              .filter((b: any) => {
+                const selected: string[] = b.booster_info?.service_settings?.selectedGames || [];
+                if (!Array.isArray(selected) || selected.length === 0) return true;
+                return selected.some((g: any) => {
+                  const c = (typeof g === 'string' ? g : g?.gameCode || '').toUpperCase().trim();
+                  const nc = c === 'LMHT' ? 'LOL' : c === 'LIENQUAN' ? 'AOV' : c;
+                  return nc === normTarget;
+                });
+              })
+              .map((b: any) => b._id);
+
+            if (eligibleIds.length > 0) {
+              await this.notificationsService.notifyUsers(eligibleIds, {
+                title: 'Có đơn hàng mới đang chờ nhận!',
+                message: `Đơn #${orderCodeDisplay} - ${gameDisplay}${routeText} đang chờ trên Sàn Việc Làm. Vào nhận đơn ngay!`,
+                type: 'ORDER_UPDATE',
+                variant: 'info',
+                link: '/booster/jobs',
+              });
+            }
+            this.chatGateway.broadcastBoosterJobsUpdated();
+          })
+          .catch(() => {});
+      }
+
+      // Bắn thông báo đơn mới về Discord Admin
+      this.discordService.notifyNewOrder({
+        orderCode: orderCodeDisplay,
+        customerName: user.username,
+        game: gameDisplay,
+        serviceName: serviceType + routeText,
+        totalAmount,
+        depositAmount: amountToDeduct,
+      }).catch(() => {});
+
+      return {
+        success: true,
+        message: 'Đặt đơn hàng thành công!',
+        order: newOrder,
+      };
+    } catch (error) {
+      await session.abortTransaction();
+      throw error;
+    } finally {
+      session.endSession();
+    }
+  }
+
+  async listCustomerOrders(userId: string) {
+    const orders = await this.orderModel
+      .find({ customerId: new Types.ObjectId(userId) })
+      .populate('boosterId', 'username profile')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return { success: true, orders };
+  }
+
+  async getOrderDetails(orderId: string, userId: string, userRole?: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel
+      .findOne(filter)
+      .populate('customerId', 'username profile email')
+      .populate('boosterId', 'username profile email phoneNumber booster_info')
+      .lean();
+
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    const customerIdStr = (order.customerId as any)?._id?.toString() || order.customerId?.toString();
+    const boosterIdStr = (order.boosterId as any)?._id?.toString() || order.boosterId?.toString();
+    const uid = userId?.toString();
+
+    const isCustomer = Boolean(customerIdStr && uid && customerIdStr === uid);
+    const isBooster = Boolean(boosterIdStr && uid && boosterIdStr === uid);
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+
+    // KIỂM TRA PHÂN QUYỀN TRUY CẬP (ACCESS CONTROL):
+    if (!isCustomer && !isBooster && !isAdmin) {
+      // Nếu là đơn hàng ở trạng thái mở trong Chợ đơn hàng (chưa có booster nhận) và user là BOOSTER
+      const isAvailableInMarket = !boosterIdStr && ['PAID', 'PENDING_CONFIRM'].includes(order.status);
+      if (isAvailableInMarket && userRole === UserRole.BOOSTER) {
+        // Booster vãng lai xem đơn trong chợ: Ẩn thông tin tài khoản đăng nhập
+        if (order.details?.account_credentials) {
+          order.details.account_credentials = {
+            ...order.details.account_credentials,
+            password: '******',
+          };
+        }
+        if (order.details?.account_info) {
+          order.details.account_info = {
+            ...order.details.account_info,
+            password: '******',
+          };
+        }
+      } else {
+        throw new ForbiddenException(
+          'Bạn không có quyền truy cập đơn hàng này. Đơn hàng này thuộc về Khách hàng và Booster khác!'
+        );
+      }
+    }
+
+    let boosterProfile = null;
+    if (order.boosterId && (order.boosterId as any)._id) {
+      boosterProfile = await this.boosterProfileModel
+        .findOne({ userId: (order.boosterId as any)._id })
+        .lean();
+    }
+
+    return { 
+      success: true, 
+      order, 
+      boosterProfile,
+      viewerPermissions: {
+        isCustomer,
+        isBooster,
+        isAdmin,
+      }
+    };
+  }
+
+  async cancelOrder(orderId: string, userId: string, reason?: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (order.customerId.toString() !== userId) {
+      throw new ForbiddenException('Bạn không có quyền hủy đơn hàng này');
+    }
+
+    // Xác định xem đơn có đang bị Booster báo sự cố trước khi cày trận nào hay không
+    const boosterIdStr = (order.boosterId as any)?._id?.toString() || order.boosterId?.toString();
+    const lastDisputeEntry = Array.isArray(order.timeline)
+      ? [...order.timeline].reverse().find((t: any) => t.status === OrderStatus.DISPUTED)
+      : null;
+    const disputeOpenedByBooster =
+      order.dispute?.openedByRole === 'BOOSTER' ||
+      (boosterIdStr && order.dispute?.openedBy?.toString() === boosterIdStr) ||
+      (boosterIdStr && lastDisputeEntry?.actor?.toString() === boosterIdStr);
+    const hasPlayedAnyMatch = Array.isArray(order.match_history) && order.match_history.length > 0;
+    const wasCompletedOrPaidToBooster =
+      order.dispute?.previousStatus === OrderStatus.COMPLETED ||
+      Boolean(order.payment?.booster_released) ||
+      Boolean(order.payment?.booster_received_pending);
+
+    const canCancelDuringBoosterDispute =
+      order.status === OrderStatus.DISPUTED &&
+      disputeOpenedByBooster &&
+      !hasPlayedAnyMatch &&
+      !wasCompletedOrPaidToBooster;
+
+    if (!['PENDING_PAYMENT', 'PAID'].includes(order.status) && !canCancelDuringBoosterDispute) {
+      throw new BadRequestException(
+        order.status === OrderStatus.DISPUTED
+          ? 'Đơn hàng đã phát sinh trận đấu hoặc đang tranh chấp từ phía khách hàng, vui lòng chờ Admin phân xử.'
+          : 'Chỉ có thể hủy đơn hàng khi chưa có Booster nhận việc',
+      );
+    }
+
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    const refundAmount = Number(order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0);
+    const shouldRefund =
+      refundAmount > 0 &&
+      (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute);
+
+    // Hoàn lại tiền vào ví khách hàng
+    if (shouldRefund) {
+      user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
+      await user.save();
+
+      await this.transactionModel.create({
+        userId: user._id,
+        orderId: order._id,
+        type: TransactionType.REFUND,
+        amount: refundAmount,
+        balanceAfter: user.wallet_balance,
+        status: TransactionStatus.SUCCESS,
+        description: canCancelDuringBoosterDispute
+          ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
+          : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
+        metadata: {
+          orderId: order._id,
+          orderCode: order.orderCode,
+          reason: reason || 'Khách hàng tự hủy đơn',
+        },
+      });
+    }
+
+    order.status = OrderStatus.CANCELLED;
+    if (order.pricing) {
+      order.pricing.settlement_status = SettlementStatus.REFUNDED;
+    }
+    if (canCancelDuringBoosterDispute && order.dispute) {
+      order.dispute.status = 'RESOLVED';
+      order.dispute.adminNote =
+        (order.dispute.adminNote ? order.dispute.adminNote + ' | ' : '') +
+        'Khách hàng chủ động hủy đơn & nhận hoàn tiền 100% (đơn chưa cày trận nào)';
+    }
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.CANCELLED,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(userId),
+      note: canCancelDuringBoosterDispute
+        ? `Khách hàng chủ động hủy đơn sau báo cáo sự cố tài khoản từ Booster${reason ? `: ${reason}` : ''} — Đã hoàn 100% tiền về ví.`
+        : reason
+          ? `Khách hàng hủy đơn: ${reason}`
+          : 'Khách hàng đã hủy đơn và nhận lại 100% tiền thanh toán vào ví',
+    });
+
+    await order.save();
+
+    if (canCancelDuringBoosterDispute && order.boosterId) {
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.notificationsService
+        .notifyUser({
+          userId: order.boosterId,
+          title: `Đơn #${orderCodeDisplay} đã được khách hủy`,
+          message: `Khách hàng đã chủ động hủy đơn hàng #${orderCodeDisplay} sau báo cáo sự cố tài khoản của bạn. Khiếu nại đã được đóng tự động.`,
+          type: 'ORDER_UPDATE',
+          variant: 'info',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
+
+    return {
+      success: true,
+      message: 'Hủy đơn hàng thành công. 100% số tiền đã thanh toán đã được hoàn về ví của bạn.',
+      balance: user.wallet_balance,
+    };
+  }
+
+  async updateOrderAccount(orderId: string, userId: string, accountData: any) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (order.customerId.toString() !== userId) {
+      throw new ForbiddenException('Bạn không có quyền sửa thông tin đơn hàng này');
+    }
+
+    // Cho phép cập nhật tài khoản khi đơn chưa nhận (PENDING_PAYMENT/PAID),
+    // khi đơn mới được nhận nhưng chưa bắt đầu cày (APPROVED),
+    // hoặc khi đơn đang DISPUTED (ví dụ: Booster báo sai mật khẩu / 2FA)
+    const canEditAccount = ['PENDING_PAYMENT', 'PAID', 'APPROVED', 'DISPUTED'].includes(order.status);
+    if (!canEditAccount) {
+      throw new BadRequestException('Không thể cập nhật thông tin tài khoản ở trạng thái hiện tại của đơn hàng');
+    }
+
+    order.details = order.details || {};
+    order.details.account_info = {
+      platform: accountData.platform || order.details.account_info?.platform || 'Riot',
+      username: accountData.username !== undefined ? accountData.username : order.details.account_info?.username,
+      password: accountData.password !== undefined ? accountData.password : order.details.account_info?.password,
+    };
+    if (accountData.server) order.details.server = accountData.server;
+    if (accountData.note !== undefined) order.details.note = accountData.note;
+
+    const isDuringDispute = order.status === OrderStatus.DISPUTED;
+    if (isDuringDispute && order.dispute) {
+      order.dispute.customerUpdatedAccountAt = new Date();
+      order.markModified('dispute');
+    }
+
+    if (!order.timeline) order.timeline = [];
+    if (isDuringDispute || order.status === OrderStatus.APPROVED) {
+      order.timeline.push({
+        status: order.status,
+        timestamp: new Date(),
+        actor: new Types.ObjectId(userId),
+        note: isDuringDispute
+          ? 'Khách hàng đã cập nhật lại thông tin Tài khoản / Mật khẩu game mới để Booster kiểm tra đăng nhập.'
+          : 'Khách hàng đã cập nhật lại thông tin tài khoản game.',
+      });
+    }
+
+    order.markModified('details');
+    await order.save();
+
+    // Thông báo ngay cho Booster khi khách vừa cập nhật lại tài khoản trong lúc đơn đang gặp sự cố
+    if (isDuringDispute && order.boosterId) {
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.notificationsService
+        .notifyUser({
+          userId: order.boosterId,
+          title: `Khách đã cập nhật lại tài khoản - Đơn #${orderCodeDisplay}`,
+          message: `Khách hàng vừa cập nhật lại Tài khoản / Mật khẩu mới cho đơn #${orderCodeDisplay}. Vui lòng kiểm tra đăng nhập và bấm "Rút báo cáo & Tiếp tục cày" nếu đã vào game thành công!`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+    }
+
+    return {
+      success: true,
+      message: isDuringDispute
+        ? 'Đã cập nhật tài khoản mới và gửi thông báo cho Booster kiểm tra!'
+        : 'Cập nhật thông tin tài khoản game thành công!',
+      account_info: order.details.account_info,
+      customerUpdatedAccountAt: order.dispute?.customerUpdatedAccountAt || null,
+    };
+  }
+
+}
