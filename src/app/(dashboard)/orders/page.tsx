@@ -3,6 +3,7 @@ import BarLoader from '@/components/ui/BarLoader';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n';
+import Banner from '@/components/home/Banner';
 import Link from 'next/link';
 import {
   FileText, Loader2, Plus, Clock, CheckCircle2,
@@ -332,6 +333,8 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-5 animate-fade-in max-w-5xl mx-auto">
+      <Banner />
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">{t('orders')}</h1>

@@ -11,6 +11,7 @@ import BoostersFilterBar, {
   FavoriteFilterValue,
 } from '@/components/boosters/BoostersFilterBar';
 import BoostersPagination from '@/components/boosters/BoostersPagination';
+import Banner from '@/components/home/Banner';
 
 interface Booster {
   _id: string;
@@ -227,6 +228,9 @@ export default function BoostersPage() {
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        {/* 0. Banner Thông báo (chỉ hiển thị nếu Admin cấu hình cho /boosters hoặc *) */}
+        <Banner className="mb-6 sm:mb-8" />
+
         {/* 1. Hero & Lọc theo Tựa Game */}
         <BoostersHero
           selectedGame={selectedGame}

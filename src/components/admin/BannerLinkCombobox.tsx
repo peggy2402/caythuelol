@@ -18,6 +18,7 @@ import {
   HelpCircle,
   Wallet,
   FileText,
+  Globe,
 } from 'lucide-react';
 import GameLogo from '@/components/GameLogo';
 import { GAMES_CATALOG } from '@/lib/games';
@@ -29,6 +30,7 @@ interface RouteSuggestion {
   group: 'main' | 'game';
   gameId?: string;
   iconKey?:
+    | 'all'
     | 'home'
     | 'services'
     | 'boosters'
@@ -43,6 +45,20 @@ interface RouteSuggestion {
 }
 
 const MAIN_ROUTE_SUGGESTIONS: RouteSuggestion[] = [
+  {
+    path: '/',
+    label: 'Trang chủ LeoRank (Mặc định khi để trống)',
+    keywords: 'trang chu home mac dinh default',
+    group: 'main',
+    iconKey: 'home',
+  },
+  {
+    path: '*',
+    label: 'Tất cả các trang',
+    keywords: 'tat ca all moi trang toan bo',
+    group: 'main',
+    iconKey: 'all',
+  },
   {
     path: '/services',
     label: 'Dịch vụ (Tất cả tựa game)',
@@ -113,13 +129,6 @@ const MAIN_ROUTE_SUGGESTIONS: RouteSuggestion[] = [
     group: 'main',
     iconKey: 'help',
   },
-  {
-    path: '/',
-    label: 'Trang chủ LeoRank',
-    keywords: 'trang chu home',
-    group: 'main',
-    iconKey: 'home',
-  },
 ];
 
 function stripDiacritics(input: string): string {
@@ -138,6 +147,8 @@ function RouteIcon({ item }: { item: RouteSuggestion }) {
 
   const cls = 'w-3.5 h-3.5 text-cyan-400 shrink-0';
   switch (item.iconKey) {
+    case 'all':
+      return <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
     case 'home':
       return <Home className={cls} />;
     case 'services':
@@ -175,8 +186,10 @@ export default function BannerLinkCombobox({
   onChange,
 }: BannerLinkComboboxProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isHelpVisible, setIsHelpVisible] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const helpTriggerRef = useRef<HTMLSpanElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const allSuggestions = useMemo<RouteSuggestion[]>(() => {
@@ -233,8 +246,12 @@ export default function BannerLinkCombobox({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (containerRef.current && !containerRef.current.contains(target)) {
         setIsOpen(false);
+      }
+      if (helpTriggerRef.current && !helpTriggerRef.current.contains(target)) {
+        setIsHelpVisible(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -314,16 +331,120 @@ export default function BannerLinkCombobox({
   };
 
   return (
-    <div ref={containerRef} className={`relative ${isOpen ? 'z-40' : 'z-10'}`}>
-      <label className="flex items-center justify-between gap-2 text-xs text-zinc-500 mb-1">
+    <div
+      ref={containerRef}
+      className={`relative ${isOpen || isHelpVisible ? 'z-40' : 'z-10'}`}
+    >
+      {/* Bảng hướng dẫn chi tiết khi hover vào dấu hỏi (?) — tự co giãn vừa vặn từ Mobile 360px tới Desktop */}
+      {isHelpVisible && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute left-0 right-0 sm:left-auto sm:right-0 bottom-full mb-2 sm:w-[370px] max-w-[calc(100vw-2rem)] z-50 animate-in fade-in slide-in-from-bottom-1 duration-150"
+        >
+          <div className="rounded-xl border border-cyan-500/30 bg-zinc-950/98 backdrop-blur-xl shadow-2xl shadow-black/80 p-3 sm:p-3.5 space-y-2.5 text-left">
+            <div className="flex items-center gap-2 pb-2 border-b border-zinc-800/90">
+              <div className="w-6 h-6 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white leading-tight">
+                  Hướng dẫn dùng Trang hiển thị / Liên kết
+                </div>
+                <div className="text-[10.5px] text-zinc-400 leading-tight mt-0.5">
+                  Chọn trang muốn hiển thị Banner hoặc dán link ngoài
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-[11px] sm:text-xs leading-relaxed">
+              <div className="flex items-start gap-2">
+                <Home className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                <p className="text-zinc-300 min-w-0">
+                  <span className="font-semibold text-white">Để trống hoặc chọn </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-cyan-300 font-mono text-[10.5px]">/</code>
+                  <span>: Banner mặc định hiển thị ở </span>
+                  <span className="font-semibold text-cyan-300">Trang chủ</span>.
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <Globe className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
+                <p className="text-zinc-300 min-w-0">
+                  <span className="font-semibold text-white">Chọn </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-blue-300 font-mono text-[10.5px]">*</code>
+                  <span>: Hiển thị bộ banner này trên </span>
+                  <span className="font-semibold text-blue-300">tất cả các trang</span>.
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <Gamepad2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                <p className="text-zinc-300 min-w-0">
+                  <span className="font-semibold text-white">Chọn trang cụ thể </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-emerald-300 font-mono text-[10.5px]">/services</code>
+                  <span>, </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-emerald-300 font-mono text-[10.5px]">/vip</code>
+                  <span>...: Chỉ hiển thị đúng tại trang đó (gõ </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-cyan-300 font-mono text-[10.5px]">/</code>
+                  <span> để lọc nhanh).</span>
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2">
+                <ExternalLink className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-zinc-300 min-w-0">
+                  <span className="font-semibold text-white">Dán link ngoài </span>
+                  <code className="px-1 py-0.5 rounded bg-zinc-800 text-amber-300 font-mono text-[10.5px]">https://...</code>
+                  <span>: Hiện ở Trang chủ và mở </span>
+                  <span className="font-semibold text-amber-300">tab mới</span>
+                  <span> khi khách bấm vào banner.</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-cyan-500/[0.08] border border-cyan-500/20 px-2.5 py-2 text-[10.5px] sm:text-[11px] text-cyan-200/90 leading-relaxed">
+              <span className="font-bold text-cyan-300">Mẹo:</span> Muốn mỗi trang hiện ảnh khác nhau, bấm{' '}
+              <span className="font-semibold text-white">+ Thêm URL</span> ở góc trên để tạo Banner #2 rồi chọn trang riêng (VD: Banner #1 để trống cho Trang chủ, Banner #2 chọn{' '}
+              <code className="px-1 py-0.5 rounded bg-zinc-900/90 text-cyan-300 font-mono text-[10px]">/services</code>).
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 text-xs text-zinc-500 mb-1">
         <span className="inline-flex items-center gap-1.5 min-w-0">
           <Link2 className="w-3 h-3 shrink-0" />
-          <span className="truncate">Liên kết khi click (Optional)</span>
+          <span className="truncate">Trang hiển thị / Liên kết (Để trống = Trang chủ)</span>
         </span>
-        <span className="text-[10px] text-zinc-500 whitespace-nowrap shrink-0">
-          Bấm chọn hoặc gõ <code className="px-1 py-0.5 rounded bg-zinc-800 text-cyan-300 font-mono">/</code>
-        </span>
-      </label>
+        <div className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <span className="text-[10px] text-zinc-500">
+            Gõ <code className="px-1 py-0.5 rounded bg-zinc-800 text-cyan-300 font-mono">/</code> chọn trang
+          </span>
+          {/* Biểu tượng dấu hỏi (?) nằm bên phải, chỉ hiển thị hướng dẫn khi hover, không bấm được */}
+          <span
+            ref={helpTriggerRef}
+            aria-label="Hướng dẫn cách dùng ô Trang hiển thị và Liên kết"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') setIsHelpVisible(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') setIsHelpVisible(false);
+            }}
+            onTouchStart={() => setIsHelpVisible(true)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            className={`inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors cursor-help select-none shrink-0 ${
+              isHelpVisible
+                ? 'bg-cyan-500/20 text-cyan-300'
+                : 'text-zinc-400 hover:bg-cyan-500/10 hover:text-cyan-300'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4" />
+          </span>
+        </div>
+      </div>
 
       <div className="relative flex items-center">
         <input
@@ -337,7 +458,7 @@ export default function BannerLinkCombobox({
           }}
           onKeyDown={handleKeyDown}
           className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-3 pr-16 py-2 text-white text-sm focus:border-blue-500 outline-none transition-colors"
-          placeholder="Gõ / để chọn trang hoặc dán https://..."
+          placeholder="Để trống = Trang chủ (/), hoặc gõ / để chọn trang..."
           autoComplete="off"
         />
 

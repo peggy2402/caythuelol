@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
+import Banner from '@/components/home/Banner';
 import { Search, ChevronDown, BookOpen, Shield, CreditCard, Gamepad2, Award, Headphones, ArrowRight, MessageSquare, Zap } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import Link from 'next/link';
@@ -124,6 +125,8 @@ export default function HelpCenterPage() {
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-cyan-600/10 blur-[140px] rounded-full pointer-events-none" />
 
       <div className="max-w-4xl mx-auto px-6 pt-32 relative z-10">
+        <Banner className="mb-6 sm:mb-8" />
+
         <div className="mb-8 flex justify-start w-full">
           <BackButton />
         </div>

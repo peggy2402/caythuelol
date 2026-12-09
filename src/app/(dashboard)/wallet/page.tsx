@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n';
+import Banner from '@/components/home/Banner';
 import { toast } from 'sonner';
 import { socket } from '@/lib/socket';
 import confetti from 'canvas-confetti';
@@ -719,6 +720,8 @@ export default function WalletPage() {
 
   return (
     <div className="space-y-8">
+      <Banner />
+
       <div>
         <h1 className="text-3xl font-bold text-white mb-2">{t('walletTitle')}</h1>
         <p className="text-zinc-400">Quản lý số dư và lịch sử giao dịch của bạn.</p>

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
+import Banner from '@/components/home/Banner';
 import {
   Crown,
   Shield,
@@ -254,6 +255,8 @@ function VipPageContent() {
       <Navbar />
 
       <main className="relative pt-24 pb-28 px-4 sm:px-6 max-w-7xl mx-auto">
+        <Banner className="mb-6 sm:mb-8" />
+
         {/* Navigation & Breadcrumbs */}
         <div className="flex items-center justify-between gap-3 mb-6">
           <BackButton />

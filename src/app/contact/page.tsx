@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Navbar from '@/components/Navbar';
+import Banner from '@/components/home/Banner';
 import { Mail, Phone, MapPin, Send, Loader2, MessageSquare, ShieldCheck, Clock, MessageSquarePlus, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
@@ -59,6 +60,8 @@ export default function ContactPage() {
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-cyan-600/10 blur-[140px] rounded-full pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-6 pt-32 relative z-10">
+        <Banner className="mb-6 sm:mb-8" />
+
         <div className="mb-8">
           <BackButton />
         </div>

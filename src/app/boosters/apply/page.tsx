@@ -25,6 +25,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import Navbar from '@/components/Navbar';
+import Banner from '@/components/home/Banner';
 import { cn } from '@/lib/utils';
 import BankSelectModal from './bank-select-modal';
 
@@ -1379,6 +1380,7 @@ export default function BoosterApplyPage() {
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
       <div className="relative z-10 container mx-auto px-4 max-w-4xl">
+        <Banner className="mb-6 sm:mb-8" />
         
         {/* ========================================================================= */}
         {/* HERO HEADER SECTION                                                       */}

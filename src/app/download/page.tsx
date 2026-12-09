@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import Navbar from '@/components/Navbar';
+import Banner from '@/components/home/Banner';
 import BackButton from '@/components/BackButton';
 import MobileAppStoreBadges from '@/components/common/MobileAppStoreBadges';
 import ReleaseHistorySection, {
@@ -157,6 +158,8 @@ export default function DownloadDesktopPage() {
       <Navbar />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-24 pb-20 space-y-10">
+        <Banner />
+
         <div>
           <BackButton fallbackUrl="/" />
         </div>

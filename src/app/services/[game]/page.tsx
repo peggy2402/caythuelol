@@ -5,6 +5,7 @@ import BarLoader from '@/components/ui/BarLoader';
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
+import Banner from '@/components/home/Banner';
 import BackButton from '@/components/BackButton';
 import { Loader2 } from 'lucide-react';
 import { getGameById, GAMES_CATALOG, getServiceMeta, STANDARD_SERVICE_TEMPLATES } from '@/lib/games';
@@ -355,6 +356,8 @@ function GameServicesContent() {
       <Navbar />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20">
+        <Banner className="mb-6 sm:mb-8" />
+
         <div className="mb-6">
           <BackButton />
         </div>

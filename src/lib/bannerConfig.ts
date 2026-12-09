@@ -149,16 +149,58 @@ export function serializeBannerConfig(state: BannerConfigState): BannerConfigSta
   };
 }
 
+export function normalizeRoutePath(path: string): string {
+  const trimmed = (path || '').trim();
+  if (!trimmed) return '/';
+  if (trimmed === '*') return '*';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const withoutHashQuery = trimmed.split(/[?#]/)[0] || '/';
+  const withLeadingSlash = withoutHashQuery.startsWith('/')
+    ? withoutHashQuery
+    : `/${withoutHashQuery}`;
+  return withLeadingSlash.length > 1
+    ? withLeadingSlash.replace(/\/+$/, '').toLowerCase()
+    : '/';
+}
+
 /**
- * Trải phẳng toàn bộ URL Desktop/Mobile của các Banner thành danh sách slide hiển thị cho người dùng.
+ * Kiểm tra banner có được phép hiển thị tại `currentPathname` hay không:
+ * - Để trống (`""`) hoặc link ngoài (`https://...`): mặc định hiển thị ở Trang chủ (`/`).
+ * - `*`: hiển thị ở tất cả các trang.
+ * - Đường dẫn nội bộ (`/services`, `/boosters`, `/vip`, `/services/lol`...): hiển thị đúng tại trang đó.
  */
-export function getActiveBannerSlides(raw: any): BannerSlideItem[] {
+export function doesBannerMatchPathname(
+  rawLink: string,
+  currentPathname?: string
+): boolean {
+  if (!currentPathname) return true;
+  const current = normalizeRoutePath(currentPathname);
+  const trimmed = (rawLink || '').trim();
+
+  if (!trimmed || /^https?:\/\//i.test(trimmed)) {
+    return current === '/';
+  }
+
+  if (trimmed === '*') return true;
+
+  return current === normalizeRoutePath(trimmed);
+}
+
+/**
+ * Trải phẳng toàn bộ URL Desktop/Mobile của các Banner khớp với trang hiện tại thành danh sách slide.
+ */
+export function getActiveBannerSlides(
+  raw: any,
+  currentPathname?: string
+): BannerSlideItem[] {
   const normalized = normalizeBannerConfig(raw);
   if (!normalized.active) return [];
 
   const slides: BannerSlideItem[] = [];
 
   for (const group of normalized.items) {
+    if (!doesBannerMatchPathname(group.link, currentPathname)) continue;
+
     const desktopList = group.imageUrls.map((u) => u.trim()).filter(Boolean);
     const mobileList = group.mobileImageUrls.map((u) => u.trim()).filter(Boolean);
     const total = Math.max(desktopList.length, mobileList.length);

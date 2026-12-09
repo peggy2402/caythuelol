@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Star, Shield, Flame, ArrowRight, Gamepad2 } from 'lucide-react';
 import { useLanguage, Language } from '@/lib/i18n';
+import Banner from '@/components/home/Banner';
 
 const HERO_COPY: Record<
   Language,
@@ -150,14 +151,19 @@ export default function HeroSection() {
   const copy = useMemo(() => HERO_COPY[language] || HERO_COPY.vi, [language]);
 
   return (
-    <section className="relative pt-32 pb-16 md:pt-40 md:pb-24 overflow-hidden min-h-[85vh] flex items-center">
+    <section className="relative pt-24 pb-16 sm:pt-28 md:pt-32 md:pb-24 overflow-hidden min-h-[85vh] flex flex-col justify-center">
       {/* Interactive Parallax Ambient Lighting */}
       <motion.div
         style={{ y: yHeroGlow, opacity: opacityHero }}
         className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[400px] bg-cyan-500/10 blur-[130px] rounded-full pointer-events-none"
       />
 
-      <div className="container mx-auto px-6 relative z-10">
+      {/* Banner Thông báo mặc định ở Trang chủ (tự ẩn hoàn toàn nếu không cấu hình cho '/') */}
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <Banner className="mb-8 sm:mb-10" />
+      </div>
+
+      <div className="container mx-auto px-4 sm:px-6 relative z-10">
         <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
           {/* Top Trust Indicator Pill */}
           <motion.div

@@ -9,6 +9,7 @@ import BlogsHero from '@/components/blogs/BlogsHero';
 import FeaturedBlogCard from '@/components/blogs/FeaturedBlogCard';
 import BlogGridCard from '@/components/blogs/BlogGridCard';
 import BlogPagination from '@/components/blogs/BlogPagination';
+import Banner from '@/components/home/Banner';
 
 export default function BlogsPage() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -122,6 +123,8 @@ export default function BlogsPage() {
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <Banner className="mb-6 sm:mb-8" />
+
         {/* 1. Hero & Search */}
         <BlogsHero
           searchTerm={searchTerm}
