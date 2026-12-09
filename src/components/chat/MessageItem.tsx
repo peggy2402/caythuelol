@@ -41,8 +41,10 @@ interface MessageProps {
   isOnline?: boolean;
   partner?: any;
   orderContext?: {
+    game?: string;
     serviceType?: string;
     details?: any;
+    snapshot?: any;
   };
   onReact: (emoji: string) => void;
   onReply: () => void;
@@ -254,10 +256,24 @@ export default function MessageItem({
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Mục tiêu:</span>
-              <span className="text-cyan-300 font-semibold text-right">
+              <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
+              <span className="text-cyan-300 font-semibold text-right break-words">
                 {(() => {
-                  if (meta.targetDisplay) return meta.targetDisplay;
+                  const isPointOrOddStar = Boolean(
+                    meta.isOddStar ||
+                      orderContext?.details?.is_odd_star ||
+                      orderContext?.details?.is_point_boost ||
+                      orderContext?.details?.calc_mode === 'BY_LP' ||
+                      orderContext?.details?.calc_mode === 'BY_STAR' ||
+                      orderContext?.details?.segment,
+                  );
+                  const isStaleNetWinsLabel =
+                    typeof meta.targetDisplay === 'string' &&
+                    /^\+\d+\s*Trận thắng$/i.test(meta.targetDisplay.trim()) &&
+                    isPointOrOddStar;
+
+                  if (meta.targetDisplay && !isStaleNetWinsLabel) return meta.targetDisplay;
+
                   const isMatches = meta.serviceType === 'MATCHES' || meta.isMatches || orderContext?.serviceType === 'MATCHES' || orderContext?.details?.is_matches;
                   if (isMatches) {
                     const count = meta.matchCount || orderContext?.details?.match_count || orderContext?.details?.matches || 1;
@@ -269,6 +285,21 @@ export default function MessageItem({
                     const count = meta.placementMatches || orderContext?.details?.placement_matches || 5;
                     return `Cày ${count} trận phân hạng`;
                   }
+
+                  if (isPointOrOddStar) {
+                    const currRank = meta.currentRank || orderContext?.details?.current_rank;
+                    const desRank = meta.desiredRank || orderContext?.details?.desired_rank;
+                    const gameUpper = String(meta.game || orderContext?.game || orderContext?.details?.game || orderContext?.snapshot?.gameCode || 'LOL').toUpperCase();
+                    const unit = meta.unit || orderContext?.details?.unit || (['AOV', 'LIENQUAN', 'LQM'].includes(gameUpper) ? 'Sao' : ['VALORANT', 'VAL'].includes(gameUpper) ? 'RR' : 'LP');
+                    if ((meta.isOddStar || orderContext?.details?.is_odd_star) && currRank && desRank && currRank !== '—' && desRank !== '—') {
+                      const stars = Number(orderContext?.details?.gained_points || orderContext?.details?.num_games || 0);
+                      return stars > 0 ? `${currRank} → ${desRank} (+${stars} ${unit})` : `${currRank} → ${desRank}`;
+                    }
+                    const start = orderContext?.details?.start_lp ?? orderContext?.details?.current_points ?? 0;
+                    const target = orderContext?.details?.target_lp ?? orderContext?.details?.desired_points ?? (start + Number(orderContext?.details?.gained_points || 0));
+                    if (target > start) return `${start} ${unit} → ${target} ${unit}`;
+                  }
+
                   const curr = formatRankDisplayVi(meta.currentRank);
                   const des = formatRankDisplayVi(meta.desiredRank);
                   if (curr !== '—' && des !== '—') return `${curr} → ${des}`;
@@ -369,22 +400,56 @@ export default function MessageItem({
 
           <div className="space-y-1.5 text-[11px]">
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Hiện tại:</span>
-              <span className="text-white font-semibold">
+              <span className="text-zinc-500 shrink-0">Hiện tại:</span>
+              <span className="text-white font-semibold text-right break-words">
                 {(() => {
-                  const formatted = formatRankDisplayVi(meta.currentRank);
-                  if (/\d+\s*LP/i.test(formatted)) return formatted;
+                  const gameUpper = String(
+                    meta.game ||
+                      orderContext?.game ||
+                      orderContext?.details?.game ||
+                      orderContext?.snapshot?.gameCode ||
+                      'LOL',
+                  ).toUpperCase();
+                  const isAov =
+                    ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(gameUpper) ||
+                    /sao|★|tinh anh|chiến tướng|chiến thần/i.test(String(meta.currentRank || ''));
+                  const isValorant = ['VALORANT', 'VAL'].includes(gameUpper);
+                  const unit = meta.unit || orderContext?.details?.unit || (isAov ? 'Sao' : isValorant ? 'RR' : 'LP');
+
+                  const formatted = isValorant
+                    ? String(meta.currentRank || '—')
+                    : formatRankDisplayVi(meta.currentRank);
+                  if (/\d+\s*(lp|rr|sao|★)/i.test(formatted)) return formatted;
+                  if (isAov) {
+                    return meta.currentLp !== undefined && meta.currentLp !== null && Number(meta.currentLp) > 0
+                      ? `${formatted} (${meta.currentLp} Sao)`
+                      : formatted;
+                  }
                   return meta.currentLp !== undefined && meta.currentLp !== null
-                    ? `${formatted} (${meta.currentLp} LP)`
+                    ? `${formatted} (${meta.currentLp} ${unit})`
                     : formatted;
                 })()}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Mục tiêu:</span>
-              <span className="text-cyan-300 font-semibold text-right">
+              <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
+              <span className="text-cyan-300 font-semibold text-right break-words">
                 {(() => {
-                  if (meta.targetDisplay) return meta.targetDisplay;
+                  const isPointOrOddStar = Boolean(
+                    meta.isOddStar ||
+                      orderContext?.details?.is_odd_star ||
+                      orderContext?.details?.is_point_boost ||
+                      orderContext?.details?.calc_mode === 'BY_LP' ||
+                      orderContext?.details?.calc_mode === 'BY_STAR' ||
+                      orderContext?.details?.segment,
+                  );
+                  const isStaleNetWinsLabel =
+                    typeof meta.targetDisplay === 'string' &&
+                    /^\+\d+\s*Trận thắng$/i.test(meta.targetDisplay.trim()) &&
+                    isPointOrOddStar;
+
+                  if (meta.targetDisplay && !isStaleNetWinsLabel) return meta.targetDisplay;
+
                   const isMatches = meta.serviceType === 'MATCHES' || meta.isMatches || orderContext?.serviceType === 'MATCHES' || orderContext?.details?.is_matches;
                   if (isMatches) {
                     const count = meta.matchCount || orderContext?.details?.match_count || orderContext?.details?.matches || 1;
@@ -395,6 +460,19 @@ export default function MessageItem({
                   if (isPlacements) {
                     const count = meta.placementMatches || orderContext?.details?.placement_matches || 5;
                     return `Cày ${count} trận phân hạng`;
+                  }
+                  if (isPointOrOddStar) {
+                    const currRank = meta.currentRank || orderContext?.details?.current_rank;
+                    const desRank = meta.desiredRank || orderContext?.details?.desired_rank;
+                    const gameUpper = String(meta.game || orderContext?.game || orderContext?.details?.game || orderContext?.snapshot?.gameCode || 'LOL').toUpperCase();
+                    const unit = meta.unit || orderContext?.details?.unit || (['AOV', 'LIENQUAN', 'LQM'].includes(gameUpper) ? 'Sao' : ['VALORANT', 'VAL'].includes(gameUpper) ? 'RR' : 'LP');
+                    if ((meta.isOddStar || orderContext?.details?.is_odd_star) && currRank && desRank && currRank !== '—' && desRank !== '—') {
+                      const stars = Number(orderContext?.details?.gained_points || orderContext?.details?.num_games || 0);
+                      return stars > 0 ? `${desRank} (+${stars} ${unit})` : desRank;
+                    }
+                    const start = orderContext?.details?.start_lp ?? orderContext?.details?.current_points ?? 0;
+                    const target = orderContext?.details?.target_lp ?? orderContext?.details?.desired_points ?? (start + Number(orderContext?.details?.gained_points || 0));
+                    if (target > start) return `${start} ${unit} → ${target} ${unit}`;
                   }
                   const formattedDes = formatRankDisplayVi(meta.desiredRank);
                   if (formattedDes && formattedDes !== '—') return formattedDes;
@@ -477,7 +555,7 @@ export default function MessageItem({
 
         {/* Main Row: Avatar + Bubble + Floating Side Actions */}
         <div
-          className={`flex items-end gap-2 ${
+          className={`relative flex items-end gap-2 ${
             isMe ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
@@ -624,10 +702,14 @@ export default function MessageItem({
             )}
           </div>
 
-          {/* Side Hover Actions Pill */}
+          {/* Side Hover Actions Pill (nổi gọn góc trên cho thẻ Command rộng để không đè chữ, và canh biên trong khung chat để picker không bao giờ bị cắt) */}
           <div
             ref={reactionRef}
-            className={`relative self-center shrink-0 flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-800/90 px-1 py-0.5 shadow-lg backdrop-blur-md transition-opacity duration-150 ${
+            className={`${
+              message.type === 'COMMAND_RESULT'
+                ? `absolute -top-3 ${isMe ? 'right-10' : 'left-10'} z-20`
+                : 'static self-center shrink-0'
+            } flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1 py-0.5 shadow-lg backdrop-blur-md transition-opacity duration-150 ${
               showReactionPicker
                 ? 'opacity-100 pointer-events-auto'
                 : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
@@ -635,9 +717,11 @@ export default function MessageItem({
           >
             {showReactionPicker && (
               <div
-                className={`absolute bottom-full mb-1.5 ${
-                  isMe ? 'right-0' : 'left-0'
-                } z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1.5 py-1 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}
+                className={`absolute ${
+                  message.type === 'COMMAND_RESULT'
+                    ? `bottom-full mb-1.5 ${isMe ? 'right-0' : 'left-0'}`
+                    : `bottom-full mb-1.5 ${isMe ? 'right-9' : 'left-9'}`
+                } z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1.5 py-1 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 whitespace-nowrap`}
               >
                 {QUICK_REACTIONS.map((emoji) => (
                   <button

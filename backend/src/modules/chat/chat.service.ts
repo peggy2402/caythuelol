@@ -84,9 +84,23 @@ function formatServiceName(serviceType?: string, details?: any): string {
 function resolveOrderTargetDisplay(order: any): string {
   const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
   const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
+  const game = String(
+    order.details?.game ||
+      order.snapshot?.gameCode ||
+      order.details?.gameCode ||
+      order.game ||
+      'LOL',
+  ).toUpperCase();
+  const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(game);
+  const isValorant = ['VALORANT', 'VAL'].includes(game);
+
   if (isMatches) {
     const count = order.details?.match_count || order.details?.matches || order.details?.steps_count || 1;
-    const queue = order.details?.queue_type === 'FLEX' ? 'Linh hoạt' : 'Đơn / Đôi';
+    const queue = isValorant
+      ? 'Competitive'
+      : order.details?.queue_type === 'FLEX'
+        ? 'Linh hoạt'
+        : 'Đơn / Đôi';
     return `Cày ${count} trận (${queue})`;
   }
   if (isPlacements) {
@@ -94,8 +108,33 @@ function resolveOrderTargetDisplay(order: any): string {
     const prev = order.details?.previous_rank_label || order.details?.previous_season_rank;
     return `Cày ${count} trận phân hạng${prev ? ` (${prev})` : ''}`;
   }
+  if (order.details?.is_odd_star && order.details?.current_rank && order.details?.desired_rank) {
+    const stars = Number(order.details?.gained_points || order.details?.num_games || 0);
+    return stars > 0
+      ? `${order.details.current_rank} → ${order.details.desired_rank} (+${stars} Sao)`
+      : `${order.details.current_rank} → ${order.details.desired_rank}`;
+  }
+  const isPointBoost = Boolean(
+    order.details?.is_point_boost ||
+      order.details?.calc_mode === 'BY_LP' ||
+      order.details?.calc_mode === 'BY_STAR' ||
+      order.details?.segment,
+  );
+  if (isPointBoost) {
+    const unit = order.details?.unit || (isAov ? 'Sao' : isValorant ? 'RR' : 'LP');
+    const start = order.details?.start_lp ?? order.details?.current_points ?? order.details?.current_lp ?? 0;
+    const target =
+      order.details?.target_lp ??
+      order.details?.desired_points ??
+      order.details?.target_points ??
+      start + (Number(order.details?.gained_points) || 0);
+    return `${start} ${unit} → ${target} ${unit}`;
+  }
   if (order.serviceType === 'NET_WINS') {
-    return order.details?.num_games ? `+${order.details.num_games} Trận thắng` : `${order.details?.target_lp || 0} LP`;
+    const unit = order.details?.unit || (isAov ? 'Sao' : isValorant ? 'RR' : 'LP');
+    return order.details?.num_games
+      ? `+${order.details.num_games} Trận thắng`
+      : `${order.details?.target_lp || 0} ${unit}`;
   }
   const curr = order.details?.current_rank || order.snapshot?.initialState?.rankLabel;
   const des = order.details?.desired_rank || order.snapshot?.targetState?.rankLabel;
@@ -1062,13 +1101,30 @@ export class ChatService {
 
     const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
     const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
+    const game = String(
+      order.details?.game ||
+        order.snapshot?.gameCode ||
+        order.details?.gameCode ||
+        order.game ||
+        'LOL',
+    ).toUpperCase();
+    const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(game);
+    const isValorant = ['VALORANT', 'VAL'].includes(game);
+    const unit = order.details?.unit || (isAov ? 'Sao' : isValorant ? 'RR' : 'LP');
     const targetDisplay = resolveOrderTargetDisplay(order);
+
+    const hasUnitInCurrentRank = /\d+\s*(lp|rr|sao|★)/i.test(currentRank);
+    const currentRankSummary = hasUnitInCurrentRank
+      ? currentRank
+      : currentLp
+        ? `${currentRank} (${currentLp} ${unit})`
+        : currentRank;
 
     const summaryLines = [
       `Báo cáo tiến độ đơn #${orderCode}`,
       isMatches || isPlacements
-        ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRank}${currentLp ? ` - ${currentLp} LP` : ''})`
-        : `Rank hiện tại: ${currentRank} (${currentLp} LP) → Mục tiêu: ${targetDisplay}`,
+        ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRankSummary})`
+        : `Rank hiện tại: ${currentRankSummary} → Mục tiêu: ${targetDisplay}`,
       `Thành tích: ${wins} Thắng / ${losses} Thua (${winRate}% WR)`,
       ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
     ];
@@ -1079,6 +1135,9 @@ export class ChatService {
       metadata: {
         command: 'PROGRESS_REPORT',
         orderCode,
+        game,
+        unit,
+        isOddStar: Boolean(order.details?.is_odd_star),
         serviceType: order.serviceType,
         targetDisplay,
         isMatches: Boolean(isMatches),
