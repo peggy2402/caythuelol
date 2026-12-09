@@ -38,6 +38,7 @@ interface LpGainSectionProps {
   isAov: boolean;
   isMatches: boolean;
   isPlacements: boolean;
+  isLeveling?: boolean;
   isValorant: boolean;
   showGainTooltip: boolean;
   setShowGainTooltip: React.Dispatch<React.SetStateAction<boolean>>;
@@ -52,6 +53,7 @@ export function LpGainSection({
   isAov,
   isMatches,
   isPlacements,
+  isLeveling = false,
   isValorant,
   showGainTooltip,
   setShowGainTooltip,
@@ -60,7 +62,7 @@ export function LpGainSection({
   setLpGain,
   gainAnalysis = null,
 }: LpGainSectionProps) {
-  if (isPromotion || isAov || isMatches || isPlacements) {
+  if (isPromotion || isAov || isMatches || isPlacements || isLeveling) {
     return null;
   }
 

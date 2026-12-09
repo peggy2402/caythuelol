@@ -2872,6 +2872,7 @@ function ServiceBookingContent() {
                 isAov={isAov}
                 isMatches={isMatches}
                 isPlacements={isPlacements}
+                isLeveling={isLeveling}
                 isValorant={isValorant}
                 showGainTooltip={showGainTooltip}
                 setShowGainTooltip={setShowGainTooltip}
@@ -2886,6 +2887,7 @@ function ServiceBookingContent() {
                 isAov={isAov}
                 isMatches={isMatches}
                 isPlacements={isPlacements}
+                isLeveling={isLeveling}
                 queueType={queueType}
                 setQueueType={setQueueType}
                 currentServerObj={currentServerObj}

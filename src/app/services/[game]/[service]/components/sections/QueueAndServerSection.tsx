@@ -8,6 +8,7 @@ interface QueueAndServerSectionProps {
   isAov: boolean;
   isMatches: boolean;
   isPlacements: boolean;
+  isLeveling?: boolean;
   queueType: string;
   setQueueType: (q: string) => void;
   currentServerObj: LolServer;
@@ -19,6 +20,7 @@ export function QueueAndServerSection({
   isAov,
   isMatches,
   isPlacements,
+  isLeveling = false,
   queueType,
   setQueueType,
   currentServerObj,
@@ -29,8 +31,9 @@ export function QueueAndServerSection({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {/* Loại Hàng Đợi */}
+    <div className={`grid grid-cols-1 ${isLeveling ? '' : 'sm:grid-cols-2'} gap-4`}>
+      {/* Loại Hàng Đợi (Ẩn với gói Cày Cấp 1-30 vì tài khoản chưa mở khóa Đấu Xếp Hạng) */}
+      {!isLeveling && (
       <div>
         <label className="text-xs font-bold text-zinc-300 block mb-2">
           Loại xếp hạng <span className="text-red-500">*</span>
@@ -62,6 +65,7 @@ export function QueueAndServerSection({
           </button>
         </div>
       </div>
+      )}
 
       {/* Chọn Server (Modal Popup giữa màn hình) */}
       <div>
