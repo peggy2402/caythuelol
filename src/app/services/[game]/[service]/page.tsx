@@ -2293,31 +2293,10 @@ function ServiceBookingContent() {
     }
 
     if (isLeveling) {
-      const levelsCount = Math.max(0, desiredLevel - currentLevel);
-      const baseLevelingPrice = levelsCount * unitPrice;
-
-      let addonPercentage = 0;
-      let addonFlatFee = 0;
-      if (addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
-      if (addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
-      if (addons.specificChamps && specificChampsCfg.enabled) addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
-      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
-      if (addons.schedule && scheduleCfg.enabled) addonPercentage += (scheduleCfg.percent ?? 20) / 100;
-      if (addons.livestream && livestreamCfg.enabled) addonFlatFee += livestreamCfg.fee ?? 349000;
-
-      const percentageAddons = Math.round(baseLevelingPrice * addonPercentage);
-      const totalAddons = percentageAddons + addonFlatFee;
-      const total = baseLevelingPrice + totalAddons;
-      const ratio = effectiveDepositPercent / 100;
-
-      return {
-        basePrice: baseLevelingPrice,
-        stepsCount: levelsCount,
-        addonsCost: totalAddons,
-        totalPrice: total,
-        depositAmount: Math.round(total * ratio),
-        stepsBreakdown: [],
-      };
+      if (currentLevel < 1 || desiredLevel <= currentLevel || desiredLevel > levelingMaxCap) {
+        toast.error(`Vui lòng chọn lộ trình cấp độ hợp lệ (từ Level 1 đến Level ${levelingMaxCap})`);
+        return;
+      }
     }
 
     if (isMatches) {

@@ -467,12 +467,14 @@ export function OrderSummarySidebar({
 
             {!isValorant && !isAov && !isMatches && !isPlacements && (
               <>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Loại hàng đợi:</span>
-                  <span className="text-zinc-200">
-                    {queueType === 'SOLO_DUO' ? 'Đơn / Đôi' : 'Linh Hoạt'}
-                  </span>
-                </div>
+                {!isLeveling && (
+                  <div className="flex justify-between text-zinc-400">
+                    <span>Loại hàng đợi:</span>
+                    <span className="text-zinc-200">
+                      {queueType === 'SOLO_DUO' ? 'Đơn / Đôi' : 'Linh Hoạt'}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-zinc-400">
                   <span>Máy chủ (Server):</span>
                   <span className="text-zinc-200 flex items-center gap-1.5">
@@ -482,7 +484,7 @@ export function OrderSummarySidebar({
                 </div>
               </>
             )}
-            {!isPromotion && !isAov && !isMatches && !isPlacements && (
+            {!isPromotion && !isAov && !isMatches && !isPlacements && !isLeveling && (
               <div className="flex justify-between text-zinc-400">
                 <span>Điểm cộng / ván:</span>
                 <span className="text-zinc-200 flex items-center gap-1">
