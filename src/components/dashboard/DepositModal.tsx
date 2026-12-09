@@ -283,12 +283,59 @@ export default function DepositModal({
     // Chốt mốc server ngay lập tức khi mã QR xuất hiện
     checkDepositStatus();
 
-    // Lặp lại mỗi 1.5 giây để nhận biến động tức thì (dự phòng khi WebSocket ngắt)
+    // Chủ động kích hoạt đối soát SePay thời gian thực mỗi 4.5 giây (tránh phải đợi Cron 30s khi Webhook trễ)
+    const triggerActiveSepaySync = async () => {
+      if (hasTriggeredSuccessRef.current || !isMounted) return;
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch(`/api/wallet/sync-sepay?_t=${Date.now()}`, {
+          method: 'POST',
+          cache: 'no-store',
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok || !isMounted || hasTriggeredSuccessRef.current) return;
+        const data = await res.json();
+        const currentBal = Number(
+          data.balance ?? data.availableBalance ?? data.wallet?.balance ?? 0
+        );
+        const txList: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+        const latestSuccessDeposit = txList.find(
+          (tx: any) => tx?.type === 'DEPOSIT' && tx?.status === 'SUCCESS'
+        );
+        const isBalanceIncreased =
+          baselineInitializedRef.current && currentBal > initialBalanceRef.current;
+        const isNewDepositSuccess = Boolean(
+          baselineInitializedRef.current &&
+            latestSuccessDeposit?._id &&
+            latestSuccessDeposit._id !== baselineLatestDepositIdRef.current
+        );
+        if (isBalanceIncreased || isNewDepositSuccess) {
+          triggerSuccess(currentBal);
+        }
+      } catch {}
+    };
+
+    // Lặp lại mỗi 1.5 giây để đọc DB & mỗi 4.5 giây để kéo thẳng SePay
     const interval = setInterval(checkDepositStatus, 1500);
+    const syncInterval = setInterval(triggerActiveSepaySync, 4500);
+
+    // Khi khách chuyển khoản xong trên app ngân hàng và quay lại tab -> đồng bộ tức thì
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        triggerActiveSepaySync();
+        checkDepositStatus();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
+      clearInterval(syncInterval);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [isOpen, pendingTx, isWaitingForPayment, isSuccess]);
 
@@ -624,15 +671,43 @@ export default function DepositModal({
                 <div className="text-center pt-0.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (onSuccess && activeUser?.wallet_balance) {
-                        onSuccess(activeUser.wallet_balance);
+                    onClick={async () => {
+                      toast.info('Đang đồng bộ trực tiếp với ngân hàng...');
+                      try {
+                        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+                        const res = await fetch(`/api/wallet/sync-sepay?_t=${Date.now()}`, {
+                          method: 'POST',
+                          cache: 'no-store',
+                          credentials: 'include',
+                          headers: token ? { Authorization: `Bearer ${token}` } : {},
+                        });
+                        if (res.ok) {
+                          const data = await res.json();
+                          const currentBal = Number(
+                            data.balance ?? data.availableBalance ?? data.wallet?.balance ?? 0
+                          );
+                          const txList: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+                          const latestSuccessDeposit = txList.find(
+                            (tx: any) => tx?.type === 'DEPOSIT' && tx?.status === 'SUCCESS'
+                          );
+                          const isNewDeposit = Boolean(
+                            baselineInitializedRef.current &&
+                              latestSuccessDeposit?._id &&
+                              latestSuccessDeposit._id !== baselineLatestDepositIdRef.current
+                          );
+                          if (currentBal > initialBalanceRef.current || isNewDeposit) {
+                            triggerSuccess(currentBal);
+                            return;
+                          }
+                        }
+                        toast.warning('Ngân hàng chưa báo có giao dịch mới. Hệ thống vẫn đang tự quét mỗi vài giây!');
+                      } catch {
+                        toast.error('Lỗi kết nối khi kiểm tra giao dịch');
                       }
-                      toast.info('Đang kiểm tra biến động tài khoản...');
                     }}
-                    className="text-[11px] text-zinc-500 hover:text-zinc-300 inline-flex items-center gap-1 transition-colors"
+                    className="text-[11px] text-zinc-400 hover:text-zinc-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <RefreshCw className="w-3 h-3" /> Đã chuyển nhưng chưa thấy tiền?
+                    <RefreshCw className="w-3 h-3" /> Đã chuyển nhưng chưa thấy tiền? Bấm kiểm tra ngay
                   </button>
                 </div>
               </div>

@@ -254,13 +254,44 @@ export default function InsufficientBalanceModal({
       }
     };
 
-    // Kiểm tra ngay khi mở modal & lặp mỗi 1.5s giống DepositModal
+    // Kiểm tra ngay khi mở modal & lặp mỗi 1.5s + chủ động kéo SePay mỗi 4.5s (không phải chờ Cron 30s)
+    const triggerActiveSepaySync = async () => {
+      if (hasTriggeredSuccessRef.current || !isMounted) return;
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch(`/api/wallet/sync-sepay?_t=${Date.now()}`, {
+          method: 'POST',
+          cache: 'no-store',
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok || !isMounted || hasTriggeredSuccessRef.current) return;
+        const data = await res.json();
+        const currentBal = Number(
+          data.balance ?? data.availableBalance ?? data.wallet?.balance ?? data.wallet_balance ?? 0
+        );
+        const txs: any[] = Array.isArray(data.transactions) ? data.transactions : [];
+        const latestDepositTx = txs.find(
+          (t) => t?.type === 'DEPOSIT' && t?.status === 'SUCCESS'
+        );
+        const isNewDepositById =
+          baselineInitializedRef.current &&
+          Boolean(latestDepositTx?._id) &&
+          String(latestDepositTx._id) !== baselineLatestDepositIdRef.current;
+        if ((baselineInitializedRef.current && currentBal > initialBalanceRef.current) || isNewDepositById) {
+          triggerSuccess(currentBal);
+        }
+      } catch {}
+    };
+
     checkDepositStatus();
     const interval = setInterval(checkDepositStatus, 1500);
+    const syncInterval = setInterval(triggerActiveSepaySync, 4500);
 
     // Kiểm tra tức thì khi khách chuyển khoản xong trên app ngân hàng và quay lại tab
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
+        triggerActiveSepaySync();
         checkDepositStatus();
       }
     };
@@ -270,6 +301,7 @@ export default function InsufficientBalanceModal({
     return () => {
       isMounted = false;
       clearInterval(interval);
+      clearInterval(syncInterval);
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
@@ -299,10 +331,11 @@ export default function InsufficientBalanceModal({
 
   const handleManualCheck = async () => {
     setIsCheckingBalance(true);
-    toast.info('Đang kiểm tra biến động số dư...');
+    toast.info('Đang đồng bộ trực tiếp với ngân hàng...');
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch(`/api/wallet?page=1&limit=5&_t=${Date.now()}_${Math.random()}`, {
+      const res = await fetch(`/api/wallet/sync-sepay?_t=${Date.now()}`, {
+        method: 'POST',
         cache: 'no-store',
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},

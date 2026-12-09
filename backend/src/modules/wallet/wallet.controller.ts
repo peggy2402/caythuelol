@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { WalletService } from './wallet.service';
+import { WebhooksService } from '../webhooks/webhooks.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ReqUser } from '../../common/decorators/current-user.decorator';
 
@@ -17,7 +18,10 @@ import { ReqUser } from '../../common/decorators/current-user.decorator';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class WalletController {
-  constructor(private walletService: WalletService) {}
+  constructor(
+    private walletService: WalletService,
+    private webhooksService: WebhooksService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
@@ -48,6 +52,18 @@ export class WalletController {
     return this.walletService.confirmDeposit(user.userId, Number(amount || 0));
   }
 
+  @Post('sync-sepay')
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
+  @ApiOperation({ summary: 'Actively pull recent SePay bank transactions and return fresh wallet state' })
+  async syncSepay(@ReqUser() user: any) {
+    const syncResult = await this.webhooksService.syncRecentSepayTransactions('Wallet Active Sync');
+    const walletData = await this.walletService.getWallet(user.userId, 1, 10);
+    return {
+      ...walletData,
+      sync: syncResult,
+    };
+  }
+
   @Post('confirm')
   @ApiOperation({ summary: 'Create pending deposit transaction' })
   async confirmDeposit(@ReqUser() user: any, @Body('amount') amount: number) {
@@ -76,7 +92,10 @@ export class WalletController {
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class TransactionsController {
-  constructor(private walletService: WalletService) {}
+  constructor(
+    private walletService: WalletService,
+    private webhooksService: WebhooksService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Get transactions for current user (optionally filtered by orderId)' })

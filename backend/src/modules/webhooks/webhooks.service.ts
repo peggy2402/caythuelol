@@ -2,6 +2,7 @@ import { Injectable, Logger, UnauthorizedException, InternalServerErrorException
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as crypto from 'crypto';
+import axios from 'axios';
 import { ChatGateway } from '../chat/chat.gateway';
 import { DiscordService } from '../../common/discord.service';
 
@@ -964,6 +965,80 @@ export class WebhooksService {
       transactionId: tx._id,
       paymentStatus,
     };
+  }
+
+  private lastSepaySyncAt = 0;
+  private inFlightSepaySync: Promise<{ synced: boolean; processed: number }> | null = null;
+
+  /**
+   * Đồng bộ tức thì giao dịch SePay mới nhất (có throttle 4 giây + chống gọi trùng song song).
+   * Giúp nhận tiền trong ~2-5 giây kể cả khi Webhook SePay bị trễ hoặc chưa bắn về.
+   */
+  async syncRecentSepayTransactions(
+    source = 'Active Sync',
+  ): Promise<{ synced: boolean; processed: number }> {
+    const accessToken = (process.env.SEPAY_ACCESS_TOKEN || process.env.SEPAY_API_KEY)?.trim();
+    if (!accessToken) {
+      return { synced: false, processed: 0 };
+    }
+
+    const now = Date.now();
+    if (this.inFlightSepaySync) {
+      return this.inFlightSepaySync;
+    }
+    if (now - this.lastSepaySyncAt < 4000) {
+      return { synced: false, processed: 0 };
+    }
+
+    this.lastSepaySyncAt = now;
+    this.inFlightSepaySync = (async () => {
+      let processed = 0;
+      try {
+        const response = await axios.get('https://my.sepay.vn/userapi/transactions/list?limit=15', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: 8000,
+        });
+        const transactions = response.data?.messages || response.data?.transactions || [];
+        if (Array.isArray(transactions) && transactions.length > 0) {
+          for (const item of transactions) {
+            const transferType = item.transfer_type === 'in' || item.amount_in > 0 ? 'in' : 'out';
+            const transferAmount = Number(
+              item.amount_in || item.transfer_amount || item.transferAmount || 0,
+            );
+            if (transferType === 'in' && transferAmount > 0) {
+              const normalizedData: SePayWebhookData = {
+                id: Number(item.id),
+                gateway: item.gateway || 'Bank',
+                transactionDate:
+                  item.transaction_date || item.transactionDate || new Date().toISOString(),
+                accountNumber: item.account_number || item.accountNumber || '',
+                subAccount: item.sub_account || item.subAccount || null,
+                code: item.code || null,
+                transferType: 'in',
+                transferAmount,
+                content: item.transaction_content || item.content || item.transferContent || '',
+                referenceCode: item.reference_number || item.referenceCode || '',
+                description: item.description || '',
+              };
+              const result = await this.processDepositTransaction(normalizedData, {
+                ip: `127.0.0.1 (${source})`,
+              });
+              if (result?.success && !(result as any)?.duplicate) {
+                processed += 1;
+              }
+            }
+          }
+        }
+        return { synced: true, processed };
+      } catch (err: any) {
+        this.logger.warn(`⚠️ [${source}] SePay sync failed: ${err?.message}`);
+        return { synced: false, processed };
+      } finally {
+        this.inFlightSepaySync = null;
+      }
+    })();
+
+    return this.inFlightSepaySync;
   }
 
   private escapeRegex(str: string): string {
