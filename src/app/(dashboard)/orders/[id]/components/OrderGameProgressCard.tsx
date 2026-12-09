@@ -71,7 +71,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           </span>
         </div>
 
-        {order.details?.ingame_name && isRiotGame && (
+        {order.details?.ingame_name && isRiotGame && !isCoachingOrder && (
           <button
             onClick={handleCheckAndSaveRank}
             disabled={isCheckingRank}
@@ -529,7 +529,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
               {order.details?.ingame_name || 'Chưa cập nhật'}
             </span>
           </div>
-          {order.details?.ingame_name && isRiotGame && (
+          {order.details?.ingame_name && isRiotGame && !isCoachingOrder && (
             (gameCode.includes('VAL')) ? (
               <a
                 href={getValorantTrackerUrl(order.details.ingame_name)}

@@ -125,6 +125,28 @@ export class DiscordService {
   }
 
   /**
+   * Tự động xóa phòng Voice Coaching trên Server Discord khi đơn đã hoàn thành hoặc bị hủy
+   */
+  async deleteCoachingRoom(voiceChannelId?: string): Promise<boolean> {
+    if (!voiceChannelId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    if (!botToken) return false;
+
+    try {
+      await axios.delete(`https://discord.com/api/v10/channels/${voiceChannelId}`, {
+        headers: { Authorization: `Bot ${botToken}` },
+        timeout: 6000,
+      });
+      this.logger.log(`Auto-deleted Discord Coaching voice channel ${voiceChannelId}`);
+      return true;
+    } catch (err: any) {
+      this.logger.warn(`Failed to delete Discord Coaching channel ${voiceChannelId}: ${err?.message}`);
+      return false;
+    }
+  }
+
+  /**
    * Gửi Embed tùy biến tới Discord Webhook (An toàn 100%, không bao giờ throw lỗi làm gãy luồng chính)
    * Hỗ trợ định tuyến theo từng Kênh riêng biệt (BOOSTERS, ORDERS, DISPUTES, DEFAULT)
    */

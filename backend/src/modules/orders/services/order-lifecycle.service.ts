@@ -557,6 +557,13 @@ export class OrderLifecycleService {
 
         await order.save({ session });
 
+        // Tự động dọn dẹp phòng Voice Discord nếu là đơn Coaching đã tạo phòng
+        if (order.details?.discord_voice_channel_id) {
+          this.discordService
+            .deleteCoachingRoom(order.details.discord_voice_channel_id)
+            .catch(() => {});
+        }
+
         // Cộng điểm tích lũy cho Customer khi đơn hàng hoàn thành có phát sinh giá trị thực tế (1.000đ = 1 điểm)
         if (actualTotal > 0) {
           await this.loyaltyService.awardOrderPoints(
@@ -589,6 +596,13 @@ export class OrderLifecycleService {
         });
 
         await order.save({ session });
+
+        // Tự động dọn dẹp phòng Voice Discord nếu là đơn Coaching đã tạo phòng
+        if (order.details?.discord_voice_channel_id) {
+          this.discordService
+            .deleteCoachingRoom(order.details.discord_voice_channel_id)
+            .catch(() => {});
+        }
 
         // Gửi thông báo cho Customer yêu cầu thanh toán phần còn lại
         const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();

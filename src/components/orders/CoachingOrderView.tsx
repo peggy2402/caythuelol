@@ -320,8 +320,29 @@ export default function CoachingOrderView({
                                             <span>Vào phòng Voice Discord</span>
                                         </a>
                                     )}
+                                    <a
+                                        href={(() => {
+                                            const pad = (n: number) => String(n).padStart(2, '0');
+                                            const fmt = (d: Date) =>
+                                                `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+                                            const endAt = new Date(
+                                                scheduledDateObj.getTime() + Math.max(1, Number(hours || 1)) * 60 * 60 * 1000,
+                                            );
+                                            const title = `[LEORANK] Coaching 1-1 ${gameDisplay} - #${orderCodeDisplay}`;
+                                            const desc = `Hình thức: ${resolvedCoachingLabel}${details?.discord_id ? ` | Discord: ${details.discord_id}` : ''}${details?.discord_invite_url ? ` | Phòng Voice: ${details.discord_invite_url}` : ''}`;
+                                            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}`;
+                                        })()}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title="Thêm nhanh vào Google Calendar (Android / PC) để tự nhắc trước giờ học"
+                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors shrink-0"
+                                    >
+                                        <Calendar className="w-3.5 h-3.5" />
+                                        <span>+ Google Calendar</span>
+                                    </a>
                                     <button
                                         type="button"
+                                        title="Tải file lịch chuẩn cho iPhone (Apple Calendar) / Android để tự đổ chuông trước 30p & 10p"
                                         onClick={() =>
                                             downloadCoachingIcs({
                                                 orderCode: orderCodeDisplay,
@@ -335,7 +356,7 @@ export default function CoachingOrderView({
                                         className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer shrink-0"
                                     >
                                         <Download className="w-3.5 h-3.5" />
-                                        <span>Tải lịch báo thức (.ics)</span>
+                                        <span>Lịch iOS / .ics</span>
                                     </button>
                                 </div>
                             )}

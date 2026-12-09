@@ -489,7 +489,10 @@ export default function OrderDisputeBanner({
             onClick={() => onUpdateStatus('IN_PROGRESS')}
             className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-blue-500/25"
           >
-            <Play className="w-4 h-4" /> Bắt đầu cày
+            <Play className="w-4 h-4" />{' '}
+            {order.serviceType === 'COACHING' || order.details?.is_coaching
+              ? 'Bắt đầu buổi Coaching'
+              : 'Bắt đầu cày'}
           </button>
         )}
         {isBooster && order.status === 'IN_PROGRESS' && !isAwaitingRemainingPayment && (
@@ -547,7 +550,9 @@ export default function OrderDisputeBanner({
                 {isBooster
                   ? isAwaitingRemainingPayment
                     ? 'Báo lỗi / Khiếu nại chưa thanh toán'
-                    : 'Báo sự cố tài khoản / Không thể cày'
+                    : order.serviceType === 'COACHING' || order.details?.is_coaching
+                      ? 'Báo sự cố buổi Coaching'
+                      : 'Báo sự cố tài khoản / Không thể cày'
                   : 'Báo lỗi / Có vấn đề'}
               </span>
             </button>
