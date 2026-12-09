@@ -990,8 +990,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       }
     }
 
-    // Validate Queue trước khi lưu nếu có dữ liệu chi tiết
-    if (!editingMatchId && fetchedMatchData) {
+    // Validate Queue trước khi lưu nếu có dữ liệu chi tiết (Bỏ qua cho đơn Cày Cấp Độ vì acc chưa mở khóa Rank)
+    const isLevelingOrder = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
+    if (!editingMatchId && fetchedMatchData && !isLevelingOrder) {
       if (!isValorant && fetchedMatchData.info?.queueId !== undefined) {
         const matchQueueId = Number(fetchedMatchData.info.queueId);
         if (isSoloDuoOrder && matchQueueId !== 420) {
@@ -1376,8 +1377,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
             } catch (e) { }
           }
 
-          // Kiểm tra tính hợp lệ của chế độ trận đấu
-          if (!isValorant && detail?.info?.queueId !== undefined) {
+          // Kiểm tra tính hợp lệ của chế độ trận đấu (Bỏ qua cho đơn Cày Cấp Độ vì chơi Đấu Thường / ARAM / Đấu Máy)
+          const isLevelingOrderBulk = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
+          if (!isLevelingOrderBulk && !isValorant && detail?.info?.queueId !== undefined) {
             const qId = Number(detail.info.queueId);
             if (isSoloDuoOrder && qId !== 420) {
               invalidQueueMatches.push({ matchId: m.matchId, queueName: getLolQueueName(qId) });
@@ -1963,12 +1965,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         );
       }
 
-      // VALIDATE QUEUE MODE: Kiểm tra khớp chế độ Đơn / Đôi hoặc Linh Hoạt
+      // VALIDATE QUEUE MODE: Kiểm tra khớp chế độ Đơn / Đôi hoặc Linh Hoạt (Bỏ qua cho đơn Cày Cấp Độ)
+      const isLevelingFetch = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
       const rawQueue = String(order?.details?.queueType || order?.details?.queue_type || order?.serviceType || '').toUpperCase();
       const isFlexOrder = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
       const isSoloDuoOrder = !isFlexOrder;
 
-      if (!isValorant && data.match?.info?.queueId !== undefined) {
+      if (!isLevelingFetch && !isValorant && data.match?.info?.queueId !== undefined) {
         const matchQueueId = Number(data.match.info.queueId);
         const actualQueueName = getLolQueueName(matchQueueId);
 
@@ -1991,7 +1994,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         }
       }
 
-      if (isValorant) {
+      if (!isLevelingFetch && isValorant) {
         const mode = (data.match?.metadata?.mode || data.match?.mode || '').toLowerCase();
         if (mode && mode !== 'competitive') {
           setFetchedMatchData(null);

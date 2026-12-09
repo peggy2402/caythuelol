@@ -1981,11 +1981,12 @@ export class OrdersService {
       throw new ForbiddenException('Chỉ Booster phụ trách hoặc Quản trị viên mới được thêm trận đấu');
     }
 
+    const isLevelingService = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
     const orderQueue = (order.details?.queue_type || order.details?.queueType || 'SOLO_DUO').toUpperCase();
-    const isSoloDuo = ['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(orderQueue);
-    const isFlex = ['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(orderQueue);
+    const isSoloDuo = !isLevelingService && ['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(orderQueue);
+    const isFlex = !isLevelingService && ['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(orderQueue);
 
-    if (body.detail?.info?.queueId) {
+    if (!isLevelingService && body.detail?.info?.queueId) {
       const qId = Number(body.detail.info.queueId);
       if (isSoloDuo && qId !== 420) {
         throw new BadRequestException('Vui lòng điền đúng ID trận đấu thuộc Chế độ Đơn / Đôi (Trận đấu này thuộc Chế độ Linh hoạt hoặc Đấu thường)');
@@ -2125,9 +2126,10 @@ export class OrdersService {
       throw new ForbiddenException('Chỉ Booster phụ trách hoặc Quản trị viên mới được thêm trận đấu');
     }
 
+    const isLevelingService = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
     const orderQueue = (order.details?.queue_type || order.details?.queueType || 'SOLO_DUO').toUpperCase();
-    const isSoloDuo = ['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(orderQueue);
-    const isFlex = ['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(orderQueue);
+    const isSoloDuo = !isLevelingService && ['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(orderQueue);
+    const isFlex = !isLevelingService && ['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(orderQueue);
 
     if (!Array.isArray(order.match_history)) {
       order.match_history = [];
@@ -2187,7 +2189,7 @@ export class OrdersService {
         seenBatchRiotIds.add(riotId);
       }
 
-      if (m.detail?.info?.queueId) {
+      if (!isLevelingService && m.detail?.info?.queueId) {
         const qId = Number(m.detail.info.queueId);
         if (isSoloDuo && qId !== 420) {
           throw new BadRequestException(`Trận đấu ${riotId} không thuộc Chế độ Đơn / Đôi. Vui lòng chỉ thêm các trận Đơn / Đôi.`);
@@ -2208,7 +2210,7 @@ export class OrdersService {
 
       const newMatch: any = {
         match_id: new Types.ObjectId().toString(),
-        mode: m.mode || 'Rank Đơn/Đôi',
+        mode: m.mode || (isLevelingService ? 'Cày cấp độ' : 'Rank Đơn/Đôi'),
         champion: m.champion || 'League Champion',
         result: m.result === 'LOSS' || lp < 0 ? 'LOSS' : 'WIN',
         lp_change: lp,
