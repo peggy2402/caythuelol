@@ -29,14 +29,13 @@ export const ALL_SUPPORTED_GAMES = [
 interface BoostersHeroProps {
   selectedGame: string;
   onSelectGame: (gameId: string) => void;
-  totalBoosters: number;
+  totalBoosters?: number;
   gameCounts?: Record<string, number>;
 }
 
 export default function BoostersHero({
   selectedGame,
   onSelectGame,
-  totalBoosters,
   gameCounts = {},
 }: BoostersHeroProps) {
   const { t } = useLanguage();
@@ -47,6 +46,9 @@ export default function BoostersHero({
     const count = gameCounts[game.id] || 0;
     return count > 0;
   });
+
+  // Số tựa game hiện đang có Booster (hiển thị trên badge nút "Tất cả")
+  const activeGamesCount = Math.max(0, displayBranches.length - 1);
 
   return (
     <div className="mb-6 sm:mb-8">
@@ -77,7 +79,7 @@ export default function BoostersHero({
           <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 lg:justify-end overflow-x-auto no-scrollbar pb-1 sm:pb-0 -mx-1 px-1">
             {displayBranches.map((game) => {
               const isSelected = selectedGame === game.id;
-              const count = game.id === 'ALL' ? totalBoosters : (gameCounts[game.id] || 0);
+              const count = game.id === 'ALL' ? activeGamesCount : (gameCounts[game.id] || 0);
 
               return (
                 <button
