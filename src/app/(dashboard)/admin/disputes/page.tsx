@@ -38,6 +38,68 @@ import {
   getOrderGameAndServiceMeta,
 } from '@/lib/disputeConstants';
 
+function formatRelativeTimeVi(tsMs: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - tsMs) / 1000));
+  if (diffSec < 60) return 'vừa xong';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} giờ trước`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 7) return `${diffDay} ngày trước`;
+  const diffWeek = Math.floor(diffDay / 7);
+  if (diffDay < 30) return `${diffWeek} tuần trước`;
+  const diffMonth = Math.floor(diffDay / 30);
+  return `${diffMonth} tháng trước`;
+}
+
+function parseTimestampMs(raw: any): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  let ts = typeof raw === 'number' ? raw : new Date(raw).getTime();
+  if (!Number.isFinite(ts) || ts <= 0) return null;
+  if (ts < 1e12) ts *= 1000;
+  return ts;
+}
+
+function resolveDisputeMatchAudit(match: any, orderCreatedMs: number | null) {
+  const apiStartMs =
+    parseTimestampMs(match?.detail?.info?.gameCreation) ??
+    parseTimestampMs(match?.detail?.info?.gameEndTimestamp) ??
+    parseTimestampMs(match?.detail?.metadata?.game_start) ??
+    parseTimestampMs(match?.detail?.metadata?.game_start_patched) ??
+    parseTimestampMs(match?.gameStart);
+  const uploadedMs = parseTimestampMs(match?.timestamp);
+  const effectiveMs = apiStartMs ?? uploadedMs;
+  const isApiTimestamp = Boolean(apiStartMs);
+  const isBeforeOrder = Boolean(
+    effectiveMs && orderCreatedMs && effectiveMs < orderCreatedMs - 5 * 60 * 1000,
+  );
+  const matchId = String(
+    match?.riotMatchId ||
+      match?.matchId ||
+      match?.detail?.metadata?.matchId ||
+      match?.detail?.metadata?.matchid ||
+      '',
+  ).trim();
+
+  return {
+    effectiveMs,
+    isApiTimestamp,
+    isBeforeOrder,
+    matchId,
+    formattedTime: effectiveMs
+      ? new Date(effectiveMs).toLocaleString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : null,
+    relativeTime: effectiveMs ? formatRelativeTimeVi(effectiveMs) : null,
+  };
+}
+
 interface Dispute {
   _id: string;
   orderCode?: string;
@@ -899,6 +961,15 @@ export default function AdminDisputesPage() {
                       <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold border ${progressBadgeClass}`}>
                         {progressLabel}
                       </span>
+                      <Link
+                        href={`/orders/${selectedDispute.orderCode || selectedDispute._id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-bold bg-zinc-800/90 hover:bg-zinc-700 text-cyan-300 border border-zinc-700 transition-colors"
+                      >
+                        <span>Xem đơn</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </Link>
                     </div>
                     <p className="text-xs text-zinc-400 mt-0.5">
                       Dịch vụ: <strong className="text-zinc-200">{gameService.serviceLabel}</strong>
@@ -984,39 +1055,178 @@ export default function AdminDisputesPage() {
                       </>
                     )}
 
-                    {/* Lịch sử trận đấu */}
-                    <div className="pt-2 border-t border-zinc-800/80">
-                      <span className="text-[11px] font-bold text-zinc-400 uppercase block mb-1.5">
-                        Lịch sử trận đấu đã cập nhật ({selectedDispute.match_history?.length || 0})
-                      </span>
-                      {selectedDispute.match_history && selectedDispute.match_history.length > 0 ? (
-                        <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-                          {selectedDispute.match_history.map((m: any, idx: number) => (
-                            <div
-                              key={idx}
-                              className="p-2 rounded-lg bg-black/40 border border-zinc-800 text-xs flex items-center justify-between"
-                            >
-                              <span
-                                className={`font-black ${
-                                  m.result === 'WIN' ? 'text-emerald-400' : 'text-rose-400'
-                                }`}
-                              >
-                                {m.result}
+                    {/* Lịch sử trận đấu (Đa tựa game & Đa dịch vụ + Đối chiếu Timestamp) */}
+                    {(() => {
+                      const orderCreatedMs = parseTimestampMs(selectedDispute.createdAt);
+                      const matches = Array.isArray(selectedDispute.match_history)
+                        ? selectedDispute.match_history
+                        : [];
+                      const auditedMatches = matches.map((m: any) => ({
+                        match: m,
+                        audit: resolveDisputeMatchAudit(m, orderCreatedMs),
+                      }));
+                      const preOrderCount = auditedMatches.filter((x) => x.audit.isBeforeOrder).length;
+                      const isAovGame = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(
+                        gameService.gameCode,
+                      );
+                      const isValGame = gameService.gameCode === 'VALORANT';
+                      const pointUnit =
+                        selectedDispute.details?.unit || (isAovGame ? 'Sao' : isValGame ? 'RR' : 'LP');
+                      const isLevelingSvc =
+                        selectedDispute.serviceType === 'LEVELING' ||
+                        Boolean(selectedDispute.details?.is_leveling);
+                      const isPlacementsSvc =
+                        selectedDispute.serviceType === 'PLACEMENTS' ||
+                        Boolean(selectedDispute.details?.is_placements);
+                      const isMatchesSvc =
+                        selectedDispute.serviceType === 'MATCHES' ||
+                        Boolean(selectedDispute.details?.is_matches);
+
+                      return (
+                        <div className="pt-2 border-t border-zinc-800/80 space-y-2">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-bold text-zinc-400 uppercase">
+                              Lịch sử trận đấu đã cập nhật ({matches.length})
+                            </span>
+                            {preOrderCount > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/45 text-[10px] font-extrabold text-rose-300">
+                                <AlertTriangle className="w-3 h-3 text-rose-400 shrink-0" />
+                                {preOrderCount} trận trước khi tạo đơn
                               </span>
-                              <span className="text-zinc-300 font-semibold">{m.champion}</span>
-                              <span className="font-mono text-zinc-400">
-                                {m.lp_change >= 0 ? `+${m.lp_change}` : m.lp_change}{' '}
-                                {gameService.gameCode === 'VALORANT' ? 'RR' : 'LP'}
+                            )}
+                          </div>
+
+                          {preOrderCount > 0 && (
+                            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[11px] text-rose-200 flex items-start gap-2 leading-relaxed">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                              <span>
+                                Phát hiện <strong className="text-white">{preOrderCount} trận đấu</strong> diễn ra{' '}
+                                <strong className="text-rose-300">TRƯỚC thời điểm tạo đơn</strong> (
+                                <span className="font-mono text-white">
+                                  {orderCreatedMs
+                                    ? new Date(orderCreatedMs).toLocaleString('vi-VN')
+                                    : 'N/A'}
+                                </span>
+                                ). Vui lòng kiểm tra kỹ dấu hiệu nộp trận cũ / gian lận!
                               </span>
                             </div>
-                          ))}
+                          )}
+
+                          {auditedMatches.length > 0 ? (
+                            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                              {auditedMatches.map(({ match: m, audit }, idx: number) => {
+                                const lpVal = Number(m.lp_change ?? 0);
+                                const showDelta =
+                                  !isLevelingSvc &&
+                                  !isPlacementsSvc &&
+                                  !(isMatchesSvc && lpVal === 0);
+
+                                return (
+                                  <div
+                                    key={m.match_id || m._id || idx}
+                                    className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
+                                      audit.isBeforeOrder
+                                        ? 'bg-rose-950/30 border-rose-500/50'
+                                        : 'bg-black/45 border-zinc-800'
+                                    }`}
+                                  >
+                                    {/* Dòng 1: Kết quả + Tướng/Đặc vụ + Điểm */}
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+                                            m.result === 'WIN'
+                                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                              : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                          }`}
+                                        >
+                                          {m.result === 'WIN' ? 'THẮNG' : 'THUA'}
+                                        </span>
+                                        <span className="text-white font-bold truncate">
+                                          {m.champion || 'N/A'}
+                                        </span>
+                                        {m.mode && (
+                                          <span className="text-[10px] text-zinc-500 truncate hidden sm:inline">
+                                            · {m.mode}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {showDelta && (
+                                        <span
+                                          className={`font-mono font-bold text-[11px] shrink-0 ${
+                                            lpVal > 0
+                                              ? 'text-emerald-400'
+                                              : lpVal < 0
+                                                ? 'text-rose-400'
+                                                : 'text-zinc-400'
+                                          }`}
+                                        >
+                                          {lpVal >= 0 ? `+${lpVal}` : lpVal} {pointUnit}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Dòng 2: Timestamp đối chiếu + Match ID + Cảnh báo trước đơn */}
+                                    <div className="flex items-center justify-between gap-2 flex-wrap text-[10.5px] text-zinc-400">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
+                                        {audit.formattedTime ? (
+                                          <>
+                                            <span className="font-mono text-zinc-200">
+                                              {audit.formattedTime}
+                                            </span>
+                                            {audit.relativeTime && (
+                                              <span
+                                                className={
+                                                  audit.isBeforeOrder
+                                                    ? 'text-rose-300 font-bold'
+                                                    : 'text-zinc-500'
+                                                }
+                                              >
+                                                ({audit.relativeTime})
+                                              </span>
+                                            )}
+                                            <span
+                                              className={`px-1.5 py-0.2 rounded text-[9.5px] font-semibold border ${
+                                                audit.isApiTimestamp
+                                                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
+                                                  : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                                              }`}
+                                            >
+                                              {audit.isApiTimestamp ? 'Giờ trận API' : 'Giờ nhập tay'}
+                                            </span>
+                                          </>
+                                        ) : (
+                                          <span className="italic text-zinc-500">Không có thời gian</span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex items-center gap-1.5">
+                                        {audit.matchId && (
+                                          <span className="font-mono text-[10px] text-zinc-500">
+                                            {audit.matchId}
+                                          </span>
+                                        )}
+                                        {audit.isBeforeOrder && (
+                                          <span className="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/50 text-rose-200 font-extrabold text-[9.5px] uppercase whitespace-nowrap">
+                                            Trước khi tạo đơn
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="p-3.5 rounded-xl border border-dashed border-zinc-800 text-center text-xs text-zinc-500">
+                              Chưa có trận đấu nào được ghi nhận (0 trận).
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <div className="p-3.5 rounded-xl border border-dashed border-zinc-800 text-center text-xs text-zinc-500">
-                          Chưa có trận đấu nào được ghi nhận (0 trận).
-                        </div>
-                      )}
-                    </div>
+                      );
+                    })()}
                   </div>
 
                   {/* CỘT PHẢI: PHÍA KHÁCH HÀNG */}
@@ -1031,40 +1241,81 @@ export default function AdminDisputesPage() {
                       </span>
                     </div>
 
-                    {/* Mục tiêu đơn hàng */}
-                    <div className="p-3 rounded-xl bg-black/40 border border-blue-500/20 space-y-1">
-                      <span className="text-[11px] text-zinc-400 block font-medium">
-                        {selectedDispute.serviceType === 'MATCHES' || selectedDispute.details?.is_matches
-                          ? 'Mục tiêu cày trận khách đặt:'
-                          : 'Lộ trình cày rank khách đặt:'}
-                      </span>
-                      {selectedDispute.serviceType === 'MATCHES' || selectedDispute.details?.is_matches ? (
-                        <div className="flex items-center gap-2 text-sm font-bold text-white">
-                          <span>
-                            Cày {selectedDispute.details?.match_count || selectedDispute.details?.matches || 1} Trận
+                    {/* Mục tiêu đơn hàng (Hỗ trợ đầy đủ mọi tựa game & mọi loại dịch vụ) */}
+                    {(() => {
+                      const d = selectedDispute.details || {};
+                      const svc = selectedDispute.serviceType;
+                      const isLeveling = svc === 'LEVELING' || Boolean(d.is_leveling);
+                      const isMatches = svc === 'MATCHES' || Boolean(d.is_matches);
+                      const isPlacements = svc === 'PLACEMENTS' || Boolean(d.is_placements);
+                      const isPointBoost = Boolean(
+                        d.is_point_boost || d.calc_mode === 'BY_LP' || d.calc_mode === 'BY_STAR',
+                      );
+                      const matchesArr = Array.isArray(selectedDispute.match_history)
+                        ? selectedDispute.match_history
+                        : [];
+                      const winsCount = matchesArr.filter((m: any) => m.result === 'WIN').length;
+
+                      return (
+                        <div className="p-3 rounded-xl bg-black/40 border border-blue-500/20 space-y-1">
+                          <span className="text-[11px] text-zinc-400 block font-medium">
+                            {isLeveling
+                              ? 'Mục tiêu cày cấp độ khách đặt:'
+                              : isMatches
+                                ? 'Mục tiêu cày số trận thắng khách đặt:'
+                                : isPlacements
+                                  ? 'Mục tiêu phân hạng đầu mùa:'
+                                  : isPointBoost
+                                    ? 'Mục tiêu cày điểm / sao khách đặt:'
+                                    : 'Lộ trình cày rank khách đặt:'}
                           </span>
-                          <span className="text-xs font-normal text-zinc-400">
-                            (Rank: <strong className="text-blue-400">{selectedDispute.details?.current_rank || 'N/A'}</strong>)
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2 text-sm font-bold text-white">
-                          <span>
-                            {selectedDispute.mismatch_info?.declaredRank ||
-                              selectedDispute.details?.current_rank ||
-                              'Không rõ'}
-                          </span>
-                          {(selectedDispute.mismatch_info?.targetRank || selectedDispute.details?.desired_rank) && (
-                            <>
+                          {isLeveling ? (
+                            <div className="flex items-center gap-2 flex-wrap text-sm font-bold text-white">
+                              <span className="font-mono">Lv. {d.current_level ?? 1}</span>
                               <ArrowRight className="w-4 h-4 text-zinc-500" />
-                              <span className="text-blue-400">
-                                {selectedDispute.mismatch_info?.targetRank || selectedDispute.details?.desired_rank}
+                              <span className="font-mono text-emerald-400">Lv. {d.desired_level ?? 30}</span>
+                              <span className="text-xs font-normal text-zinc-400">
+                                (Hiện tại: <strong className="text-cyan-300 font-mono">Lv. {d.current_level_progress ?? d.current_level ?? 1}</strong>)
                               </span>
-                            </>
+                            </div>
+                          ) : isMatches ? (
+                            <div className="flex items-center gap-2 flex-wrap text-sm font-bold text-white">
+                              <span>
+                                Cày {d.match_count || d.matches || 1} Trận Thắng
+                              </span>
+                              <span className="text-xs font-normal text-zinc-400">
+                                (Đã thắng: <strong className="text-emerald-400 font-mono">{winsCount}/{d.match_count || d.matches || 1}</strong>
+                                {d.current_rank ? <> · Rank: <strong className="text-blue-400">{d.current_rank}</strong></> : null})
+                              </span>
+                            </div>
+                          ) : isPlacements ? (
+                            <div className="flex items-center gap-2 flex-wrap text-sm font-bold text-white">
+                              <span>{d.placement_matches || d.matches || 5} Trận Phân Hạng</span>
+                              <span className="text-xs font-normal text-zinc-400">
+                                (Đã đánh: <strong className="text-cyan-300 font-mono">{matchesArr.length}/{d.placement_matches || d.matches || 5}</strong>)
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 flex-wrap text-sm font-bold text-white">
+                              <span>
+                                {selectedDispute.mismatch_info?.declaredRank ||
+                                  d.start_rank ||
+                                  d.current_rank ||
+                                  'Không rõ'}
+                              </span>
+                              {(selectedDispute.mismatch_info?.targetRank || d.desired_rank) && (
+                                <>
+                                  <ArrowRight className="w-4 h-4 text-zinc-500" />
+                                  <span className="text-blue-400">
+                                    {selectedDispute.mismatch_info?.targetRank || d.desired_rank}
+                                  </span>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
+                      );
+                    })()}
 
                     {/* Nếu Customer là người khiếu nại, hiển thị nội dung khiếu nại ở cột phải */}
                     {openerRole !== 'BOOSTER' && (
@@ -1091,18 +1342,27 @@ export default function AdminDisputesPage() {
                       </div>
                     )}
 
-                    {/* Thời gian & Email */}
-                    <div className="p-3 rounded-xl bg-black/40 border border-zinc-800 text-xs text-zinc-400 space-y-1">
-                      <div>
-                        Thời điểm mở sự cố:{' '}
-                        <strong className="text-zinc-200">
+                    {/* Thời gian đối chiếu & Email */}
+                    <div className="p-3 rounded-xl bg-black/40 border border-zinc-800 text-xs text-zinc-400 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span>Thời điểm tạo đơn:</span>
+                        <strong className="text-cyan-300 font-mono">
+                          {selectedDispute.createdAt
+                            ? new Date(selectedDispute.createdAt).toLocaleString('vi-VN')
+                            : 'N/A'}
+                        </strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span>Thời điểm mở sự cố:</span>
+                        <strong className="text-zinc-200 font-mono">
                           {new Date(
                             selectedDispute.dispute?.createdAt || selectedDispute.updatedAt
                           ).toLocaleString('vi-VN')}
                         </strong>
                       </div>
-                      <div>
-                        Email khách hàng: <span className="text-zinc-300">{selectedDispute.customerId?.email}</span>
+                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-zinc-800/80">
+                        <span>Email khách hàng:</span>
+                        <span className="text-zinc-300 truncate">{selectedDispute.customerId?.email}</span>
                       </div>
                     </div>
                   </div>
