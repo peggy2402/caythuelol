@@ -126,8 +126,9 @@ export const getBoosterGameEntries = (booster: any): Array<{ code: string; label
     : [];
   const selectedGameSet = new Set(selectedGames.map((g) => normalizeGameKey(g)).filter(Boolean));
 
-  // 1. Nguồn chuẩn duy nhất khi Booster đã cấu hình trong Quản lý dịch vụ:
-  // Chỉ lấy các game có ít nhất 1 dịch vụ đang hoạt động (isActive !== false)
+  // Nguồn chuẩn duy nhất (đồng bộ 100% với bộ lọc Backend /api/boosters?game=...):
+  // CHỈ hiển thị tựa game mà Booster đã cấu hình và đang BẬT ít nhất 1 dịch vụ (isActive !== false).
+  // Không hiển thị các game mới chỉ tick chọn hoặc game mặc định khi chưa có dịch vụ hoạt động.
   if (Array.isArray(customServices) && customServices.length > 0) {
     customServices
       .filter((s: any) => {
@@ -141,32 +142,6 @@ export const getBoosterGameEntries = (booster: any): Array<{ code: string; label
         return true;
       })
       .forEach((s: any) => pushGame(s.gameCode || s.game || 'LOL'));
-
-    // Nếu Booster đã cấu hình customServices thì KHÔNG trộn thêm các game chưa cấu hình từ booster.games / main_games
-    return entries;
-  }
-
-  // 2. Fallback cho Booster cũ chưa có customServices nhưng đã có danh sách dịch vụ legacy
-  const hasLegacyServices =
-    (Array.isArray(booster.services) && booster.services.length > 0) ||
-    (Array.isArray(booster.booster_info?.services) && booster.booster_info.services.length > 0) ||
-    (Array.isArray(serviceSettings?.enabledServices) && serviceSettings.enabledServices.length > 0);
-
-  if (hasLegacyServices || !serviceSettings) {
-    if (Array.isArray(booster.games) && booster.games.length > 0) {
-      booster.games.forEach((g: any) => {
-        const code = g?.gameCode || g?.game;
-        if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(code))) return;
-        pushGame(code);
-      });
-    }
-
-    if (entries.length === 0 && Array.isArray(booster.booster_info?.main_games) && booster.booster_info.main_games.length > 0) {
-      booster.booster_info.main_games.forEach((c: string) => {
-        if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(c))) return;
-        pushGame(c);
-      });
-    }
   }
 
   return entries;
