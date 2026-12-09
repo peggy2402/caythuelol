@@ -240,6 +240,32 @@ export class OrderDisputeService {
         .catch(() => {});
     }
 
+    // Bắn thông báo (Notification Bell + Realtime Toast) cho toàn bộ Admin & Staff phụ trách Tranh chấp
+    this.userModel
+      .find({
+        $or: [
+          { role: UserRole.ADMIN },
+          { role: UserRole.STAFF, staffPermissions: 'disputes' },
+        ],
+      })
+      .select('_id')
+      .lean()
+      .then((admins) => {
+        const adminIds = admins
+          .map((a: any) => a._id)
+          .filter((id: any) => String(id) !== String(userId));
+        if (adminIds.length === 0) return;
+        const roleLabel = openedByRole === 'BOOSTER' ? 'Booster báo sự cố' : 'Khách hàng khiếu nại';
+        return this.notificationsService.notifyUsers(adminIds, {
+          title: `${roleLabel} - Đơn #${orderCodeDisplay}`,
+          message: `${category ? `[${category}] ` : ''}${reason}`,
+          type: 'ORDER_UPDATE',
+          variant: 'warning',
+          link: '/admin/disputes',
+        });
+      })
+      .catch(() => {});
+
     // Bắn thông báo khiếu nại về Discord Admin
     this.userModel
       .findById(userId)

@@ -246,6 +246,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         // Cập nhật danh sách thông báo
         prependRealtimeNotification(data);
+
+        // Nếu là thông báo dành cho Admin (Tranh chấp / Rút tiền / Duyệt Booster), đồng bộ ngay badge Sidebar
+        if (typeof data?.link === 'string' && data.link.startsWith('/admin/')) {
+          window.dispatchEvent(new CustomEvent('admin-badges-updated'));
+        }
       };
 
       const handleBoosterJobsSocket = () => {

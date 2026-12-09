@@ -328,6 +328,7 @@ export default function AdminDisputesPage() {
         setResolveModal((prev) => ({ ...prev, isOpen: false }));
         setSelectedDispute(null);
         fetchDisputes();
+        window.dispatchEvent(new CustomEvent('admin-badges-updated'));
       } else {
         toast.error(data.message || 'Thao tác phân xử thất bại');
       }

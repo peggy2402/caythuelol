@@ -211,6 +211,8 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
   const [showResignModal, setShowResignModal] = useState(false);
   const [jobsCount, setJobsCount] = useState<number>(0);
   const [pendingBoostersCount, setPendingBoostersCount] = useState<number>(0);
+  const [pendingDisputesCount, setPendingDisputesCount] = useState<number>(0);
+  const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState<number>(0);
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
     ops: true,
     finance: true,
@@ -277,38 +279,85 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
     };
   }, [user?.role]);
 
-  // Lấy số lượng hồ sơ Booster đang chờ duyệt cho Admin / Staff
+  // Lấy số lượng hồ sơ Booster, Tranh chấp và Rút tiền đang chờ duyệt cho Admin / Staff
   useEffect(() => {
     if (user?.role !== 'ADMIN' && user?.role !== 'STAFF') return;
 
     let isMounted = true;
-    const fetchPendingBoosters = async () => {
+    const fetchAdminBadges = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('/api/admin/boosters?tab=applications', {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && Array.isArray(data.applications) && isMounted) {
-            const count = data.applications.filter((a: any) => a.status === 'pending').length;
-            setPendingBoostersCount(count);
-          }
+        const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+        const staffPerms: string[] = Array.isArray(user?.staffPermissions) ? user.staffPermissions : [];
+        const isAdmin = user?.role === 'ADMIN';
+
+        const tasks: Array<Promise<void>> = [];
+
+        if (isAdmin || staffPerms.includes('boosters')) {
+          tasks.push(
+            fetch('/api/admin/boosters?tab=applications', { headers })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (data?.success && Array.isArray(data.applications) && isMounted) {
+                  setPendingBoostersCount(
+                    data.applications.filter((a: any) => a.status === 'pending').length,
+                  );
+                }
+              })
+              .catch(() => {}),
+          );
         }
+
+        if (isAdmin || staffPerms.includes('disputes')) {
+          tasks.push(
+            fetch('/api/admin/disputes?status=PENDING', { headers })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (isMounted && data) {
+                  const count = Array.isArray(data.disputes) ? data.disputes.length : 0;
+                  setPendingDisputesCount(count);
+                }
+              })
+              .catch(() => {}),
+          );
+        }
+
+        if (isAdmin || staffPerms.includes('withdrawals')) {
+          tasks.push(
+            fetch('/api/admin/withdrawals?status=PENDING&limit=1', { headers })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (isMounted && data) {
+                  const count =
+                    typeof data.pagination?.total === 'number'
+                      ? data.pagination.total
+                      : Array.isArray(data.withdrawals)
+                        ? data.withdrawals.length
+                        : 0;
+                  setPendingWithdrawalsCount(count);
+                }
+              })
+              .catch(() => {}),
+          );
+        }
+
+        await Promise.allSettled(tasks);
       } catch {}
     };
 
-    fetchPendingBoosters();
+    fetchAdminBadges();
 
-    const interval = setInterval(fetchPendingBoosters, 25000);
-    window.addEventListener('focus', fetchPendingBoosters);
+    const interval = setInterval(fetchAdminBadges, 25000);
+    window.addEventListener('focus', fetchAdminBadges);
+    window.addEventListener('admin-badges-updated', fetchAdminBadges);
 
     return () => {
       isMounted = false;
       clearInterval(interval);
-      window.removeEventListener('focus', fetchPendingBoosters);
+      window.removeEventListener('focus', fetchAdminBadges);
+      window.removeEventListener('admin-badges-updated', fetchAdminBadges);
     };
-  }, [user?.role]);
+  }, [user?.role, user?.staffPermissions]);
 
   const handleResign = async () => {
     try {
@@ -449,7 +498,17 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                     />
                   )}
                   {staffPerms.includes('users') && <SidebarNavItem compact href="/admin/users" icon={Users} label={t('manageCustomers')} pathname={pathname} onLinkClick={onLinkClick} />}
-                  {staffPerms.includes('disputes') && <SidebarNavItem compact href="/admin/disputes" icon={AlertTriangle} label="Quản lý Tranh chấp" pathname={pathname} onLinkClick={onLinkClick} />}
+                  {staffPerms.includes('disputes') && (
+                    <SidebarNavItem
+                      compact
+                      href="/admin/disputes"
+                      icon={AlertTriangle}
+                      label="Quản lý Tranh chấp"
+                      badge={pendingDisputesCount > 0 ? pendingDisputesCount : undefined}
+                      pathname={pathname}
+                      onLinkClick={onLinkClick}
+                    />
+                  )}
                 </SidebarNavFolder>
               )}
 
@@ -458,12 +517,23 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                   folderKey="finance"
                   title="Tài Chính & Kế Toán"
                   icon={DollarSign}
+                  badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
                   isOpen={!!openFolders.finance}
                   hasActiveChild={isFolderActive('finance')}
                   onToggle={toggleFolder}
                 >
                   {staffPerms.includes('transactions') && <SidebarNavItem compact href="/admin/transactions" icon={CreditCard} label={t('manageTransactions')} pathname={pathname} onLinkClick={onLinkClick} />}
-                  {staffPerms.includes('withdrawals') && <SidebarNavItem compact href="/admin/withdrawals" icon={Wallet} label="Quản lý Rút tiền" pathname={pathname} onLinkClick={onLinkClick} />}
+                  {staffPerms.includes('withdrawals') && (
+                    <SidebarNavItem
+                      compact
+                      href="/admin/withdrawals"
+                      icon={Wallet}
+                      label="Quản lý Rút tiền"
+                      badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
+                      pathname={pathname}
+                      onLinkClick={onLinkClick}
+                    />
+                  )}
                   {staffPerms.includes('deposits') && <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc" pathname={pathname} onLinkClick={onLinkClick} />}
                 </SidebarNavFolder>
               )}
@@ -517,7 +587,11 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               folderKey="ops"
               title="Vận Hành & Đơn Hàng"
               icon={ClipboardList}
-              badge={pendingBoostersCount > 0 ? pendingBoostersCount : undefined}
+              badge={
+                pendingBoostersCount + pendingDisputesCount > 0
+                  ? pendingBoostersCount + pendingDisputesCount
+                  : undefined
+              }
               isOpen={!!openFolders.ops}
               hasActiveChild={isFolderActive('ops')}
               onToggle={toggleFolder}
@@ -533,7 +607,15 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                 onLinkClick={onLinkClick}
               />
               <SidebarNavItem compact href="/admin/users" icon={Users} label={t('manageCustomers')} pathname={pathname} onLinkClick={onLinkClick} />
-              <SidebarNavItem compact href="/admin/disputes" icon={AlertTriangle} label="Quản lý Tranh chấp" pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem
+                compact
+                href="/admin/disputes"
+                icon={AlertTriangle}
+                label="Quản lý Tranh chấp"
+                badge={pendingDisputesCount > 0 ? pendingDisputesCount : undefined}
+                pathname={pathname}
+                onLinkClick={onLinkClick}
+              />
             </SidebarNavFolder>
 
             {/* Folder 2: Tài chính & Kế toán */}
@@ -541,12 +623,21 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               folderKey="finance"
               title="Tài Chính & Kế Toán"
               icon={DollarSign}
+              badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
               isOpen={!!openFolders.finance}
               hasActiveChild={isFolderActive('finance')}
               onToggle={toggleFolder}
             >
               <SidebarNavItem compact href="/admin/transactions" icon={CreditCard} label={t('manageTransactions')} pathname={pathname} onLinkClick={onLinkClick} />
-              <SidebarNavItem compact href="/admin/withdrawals" icon={Wallet} label="Quản lý Rút tiền" pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem
+                compact
+                href="/admin/withdrawals"
+                icon={Wallet}
+                label="Quản lý Rút tiền"
+                badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
+                pathname={pathname}
+                onLinkClick={onLinkClick}
+              />
               <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc & Nạp" pathname={pathname} onLinkClick={onLinkClick} />
             </SidebarNavFolder>
 

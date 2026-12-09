@@ -3,8 +3,9 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as crypto from 'crypto';
 import { DiscordService } from '../../common/discord.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
-import { IUser } from '../../database/schemas/User';
+import { IUser, UserRole } from '../../database/schemas/User';
 import {
   ITransaction,
   TransactionType,
@@ -21,6 +22,7 @@ export class WalletService {
     @InjectModel('Withdrawal') private withdrawalModel: Model<IWithdrawal>,
     @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
     private readonly discordService: DiscordService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async getWallet(userId: string, page = 1, limit = 10, type?: string, status?: string, search?: string) {
@@ -247,6 +249,31 @@ export class WalletService {
         bankInfo,
       },
     });
+
+    // Bắn thông báo (Notification Bell + Realtime Toast) cho toàn bộ Admin & Staff phụ trách Rút tiền
+    this.userModel
+      .find({
+        $or: [
+          { role: UserRole.ADMIN },
+          { role: UserRole.STAFF, staffPermissions: 'withdrawals' },
+        ],
+      })
+      .select('_id')
+      .lean()
+      .then((admins) => {
+        const adminIds = admins
+          .map((a: any) => a._id)
+          .filter((id: any) => String(id) !== String(userId));
+        if (adminIds.length === 0) return;
+        return this.notificationsService.notifyUsers(adminIds, {
+          title: `Yêu cầu rút tiền mới (${amount.toLocaleString('vi-VN')} đ)`,
+          message: `${user.username} yêu cầu rút ${amount.toLocaleString('vi-VN')} đ (thực nhận ${netAmount.toLocaleString('vi-VN')} đ) về ${bankInfo.bankName} - ${bankInfo.accountNumber}.`,
+          type: 'PAYMENT',
+          variant: 'info',
+          link: '/admin/withdrawals',
+        });
+      })
+      .catch(() => {});
 
     // Bắn thông báo yêu cầu rút tiền về Discord Admin
     this.discordService.notifyWithdrawalRequest({

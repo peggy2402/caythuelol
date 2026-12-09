@@ -164,6 +164,7 @@ export default function AdminWithdrawalsPage() {
         toast.success('Đã duyệt yêu cầu rút tiền thành công');
         setApproveModal({ isOpen: false, withdrawal: null, submitting: false });
         fetchWithdrawals(currentPage, limit);
+        window.dispatchEvent(new CustomEvent('admin-badges-updated'));
       } else {
         toast.error('Thao tác thất bại');
         setApproveModal((prev) => ({ ...prev, submitting: false }));
@@ -198,6 +199,7 @@ export default function AdminWithdrawalsPage() {
         toast.success('Đã từ chối rút tiền và hoàn tiền về ví cho người dùng');
         setRejectModal({ isOpen: false, withdrawal: null, reason: '', submitting: false });
         fetchWithdrawals(currentPage, limit);
+        window.dispatchEvent(new CustomEvent('admin-badges-updated'));
       } else {
         const data = await res.json().catch(() => ({}));
         toast.error(data.message || 'Thao tác thất bại');
