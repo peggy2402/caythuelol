@@ -50,6 +50,19 @@ export default function AdminSettingsPage() {
   const [riotApiKey, setRiotApiKey] = useState('');
   // State cho Valorant HenrikDev API Key
   const [valorantApiKey, setValorantApiKey] = useState('');
+  // State cho Discord Bot & Webhooks (Lưu mã hóa trong DB, không cần sửa .env)
+  const [discordConfig, setDiscordConfig] = useState({
+    botToken: '',
+    guildId: '',
+    coachingCategoryId: '',
+    webhookUrl: '',
+    webhookOrders: '',
+    webhookDisputes: '',
+    webhookBoosters: '',
+  });
+  const [showDiscordToken, setShowDiscordToken] = useState(false);
+  const [testingDiscord, setTestingDiscord] = useState(false);
+  const [showDiscordWebhooks, setShowDiscordWebhooks] = useState(false);
   // State cho tài khoản ngân hàng Admin
   const [adminBankInfo, setAdminBankInfo] = useState<{
     bankName: string;
@@ -88,10 +101,11 @@ export default function AdminSettingsPage() {
 
   const fetchSettings = async () => {
     try {
-      const [res, resRiot, resValorant] = await Promise.all([
+      const [res, resRiot, resValorant, resDiscord] = await Promise.all([
         fetch('/api/admin/settings'),
         fetch('/api/admin/settings/riot'),
-        fetch('/api/admin/settings/valorant')
+        fetch('/api/admin/settings/valorant'),
+        fetch('/api/admin/settings/discord')
       ]);
 
       if (res.ok) {
@@ -154,6 +168,19 @@ export default function AdminSettingsPage() {
         const dataValorant = await resValorant.json();
         if (dataValorant.apiKey) setValorantApiKey(dataValorant.apiKey);
       }
+
+      if (resDiscord.ok) {
+        const dataDiscord = await resDiscord.json();
+        setDiscordConfig({
+          botToken: dataDiscord.botToken || '',
+          guildId: dataDiscord.guildId || '',
+          coachingCategoryId: dataDiscord.coachingCategoryId || '',
+          webhookUrl: dataDiscord.webhookUrl || '',
+          webhookOrders: dataDiscord.webhookOrders || '',
+          webhookDisputes: dataDiscord.webhookDisputes || '',
+          webhookBoosters: dataDiscord.webhookBoosters || '',
+        });
+      }
     } catch (error) {
       console.error(error);
       toast.error('Lỗi tải cài đặt');
@@ -208,6 +235,11 @@ export default function AdminSettingsPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ apiKey: valorantApiKey })
+        }),
+        fetch('/api/admin/settings/discord', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(discordConfig)
         })
       ]);
       toast.success('Đã lưu tất cả cài đặt');
@@ -611,6 +643,163 @@ export default function AdminSettingsPage() {
                         Đăng ký API Key tại <a href="https://henrikdev.xyz" target="_blank" rel="noreferrer" className="text-rose-400 hover:underline">henrikdev.xyz</a> để hệ thống tự động nhận diện Rank Valorant.
                     </p>
                 </div>
+            </div>
+          </div>
+
+          {/* Discord Bot & Webhook Automation (Coaching Voice Room & Admin Alerts) */}
+          <div className="bg-zinc-900 border border-indigo-500/30 rounded-2xl p-6 hover:border-indigo-500/50 transition-colors">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-indigo-500/15 rounded-xl text-indigo-400 border border-indigo-500/30">
+                  <Key className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">Discord Bot &amp; Webhook (LEORANK)</h3>
+                  <p className="text-xs sm:text-sm text-zinc-400">
+                    Lưu mã hóa trực tiếp trong DB — không cần chỉnh file <code className="text-indigo-300">.env</code> hay redeploy server.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={testingDiscord}
+                onClick={async () => {
+                  setTestingDiscord(true);
+                  try {
+                    const res = await fetch('/api/admin/settings/discord/test', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        botToken: discordConfig.botToken,
+                        guildId: discordConfig.guildId,
+                      }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                      throw new Error(data.message || 'Kiểm tra kết nối thất bại');
+                    }
+                    toast.success(data.message || 'Kết nối Discord Bot thành công!');
+                  } catch (err: any) {
+                    toast.error(err.message || 'Không thể kết nối Discord Bot');
+                  } finally {
+                    setTestingDiscord(false);
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {testingDiscord && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Kiểm tra kết nối Bot</span>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs text-zinc-400 font-semibold">
+                    DISCORD_BOT_TOKEN <span className="text-emerald-400 font-normal">(Mã hóa AES)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowDiscordToken((v) => !v)}
+                    className="text-[11px] text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    {showDiscordToken ? 'Ẩn token' : 'Hiện token'}
+                  </button>
+                </div>
+                <input
+                  type={showDiscordToken ? 'text' : 'password'}
+                  value={discordConfig.botToken}
+                  onChange={(e) => setDiscordConfig((prev) => ({ ...prev, botToken: e.target.value }))}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
+                  placeholder="Dán Bot Token từ Discord Developer Portal..."
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-400 font-semibold mb-1">
+                    DISCORD_GUILD_ID (Server ID)
+                  </label>
+                  <input
+                    type="text"
+                    value={discordConfig.guildId}
+                    onChange={(e) => setDiscordConfig((prev) => ({ ...prev, guildId: e.target.value }))}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
+                    placeholder="VD: 1234567890123456789"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 font-semibold mb-1">
+                    DISCORD_COACHING_CATEGORY_ID <span className="text-zinc-500 font-normal">(Tùy chọn)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={discordConfig.coachingCategoryId}
+                    onChange={(e) =>
+                      setDiscordConfig((prev) => ({ ...prev, coachingCategoryId: e.target.value }))
+                    }
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
+                    placeholder="ID Category COACHING 1-1"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-zinc-800/80">
+                <button
+                  type="button"
+                  onClick={() => setShowDiscordWebhooks((v) => !v)}
+                  className="text-xs font-bold text-indigo-300 hover:text-indigo-200 cursor-pointer"
+                >
+                  {showDiscordWebhooks
+                    ? '▾ Ẩn cấu hình Discord Webhooks (Thông báo Admin)'
+                    : '▸ Mở cấu hình Discord Webhooks (Thông báo Đơn hàng / Tranh chấp / Booster)'}
+                </button>
+
+                {showDiscordWebhooks && (
+                  <div className="mt-3 space-y-3">
+                    <div>
+                      <label className="block text-[11px] text-zinc-400 mb-1">Webhook Mặc định (DISCORD_WEBHOOK_URL)</label>
+                      <input
+                        type="text"
+                        value={discordConfig.webhookUrl}
+                        onChange={(e) => setDiscordConfig((prev) => ({ ...prev, webhookUrl: e.target.value }))}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                        placeholder="https://discord.com/api/webhooks/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-400 mb-1">Webhook Đơn hàng (DISCORD_WEBHOOK_ORDERS)</label>
+                      <input
+                        type="text"
+                        value={discordConfig.webhookOrders}
+                        onChange={(e) => setDiscordConfig((prev) => ({ ...prev, webhookOrders: e.target.value }))}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                        placeholder="https://discord.com/api/webhooks/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-400 mb-1">Webhook Tranh chấp (DISCORD_WEBHOOK_DISPUTES)</label>
+                      <input
+                        type="text"
+                        value={discordConfig.webhookDisputes}
+                        onChange={(e) => setDiscordConfig((prev) => ({ ...prev, webhookDisputes: e.target.value }))}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                        placeholder="https://discord.com/api/webhooks/..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-400 mb-1">Webhook Duyệt Booster (DISCORD_WEBHOOK_BOOSTERS)</label>
+                      <input
+                        type="text"
+                        value={discordConfig.webhookBoosters}
+                        onChange={(e) => setDiscordConfig((prev) => ({ ...prev, webhookBoosters: e.target.value }))}
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                        placeholder="https://discord.com/api/webhooks/..."
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

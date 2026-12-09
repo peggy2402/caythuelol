@@ -511,6 +511,40 @@ export class AdminController {
     return res;
   }
 
+  @Roles(UserRole.ADMIN)
+  @Get('settings/discord')
+  @ApiOperation({ summary: 'Lấy cấu hình Discord Bot & Webhook hiện tại (Admin)' })
+  async getDiscordConfig(): Promise<any> {
+    return this.adminService.getDiscordConfig();
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('settings/discord')
+  @ApiOperation({ summary: 'Lưu cấu hình Discord Bot & Webhook vào DB (Admin)' })
+  async saveDiscordConfig(
+    @Body() body: any,
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminService.saveDiscordConfig(body);
+    if (admin?.userId) {
+      this.adminService.createAuditLog({
+        actorId: admin.userId,
+        action: 'UPDATE_DISCORD_CONFIG',
+        description: 'Cập nhật cấu hình Discord Bot & Webhook',
+        ipAddress: getClientIp(req),
+      }).catch(() => {});
+    }
+    return res;
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('settings/discord/test')
+  @ApiOperation({ summary: 'Kiểm tra kết nối Discord Bot & Server ID (Admin)' })
+  async testDiscordBotConnection(@Body() body?: { botToken?: string; guildId?: string }): Promise<any> {
+    return this.adminService.testDiscordBotConnection(body);
+  }
+
   // --- QUẢN LÝ NHÂN VIÊN (STAFF & PERMISSIONS) ---
 
   @Roles(UserRole.ADMIN)

@@ -308,23 +308,36 @@ export default function CoachingOrderView({
                             </div>
 
                             {scheduleStatus === 'CONFIRMED' && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        downloadCoachingIcs({
-                                            orderCode: orderCodeDisplay,
-                                            gameName: gameDisplay,
-                                            coachingLabel: resolvedCoachingLabel,
-                                            startAt: scheduledDateObj,
-                                            hours: Number(hours || 1),
-                                            discordId: details?.discord_id,
-                                        })
-                                    }
-                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer shrink-0"
-                                >
-                                    <Download className="w-3.5 h-3.5" />
-                                    <span>Tải lịch báo thức (.ics)</span>
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                    {details?.discord_invite_url && (
+                                        <a
+                                            href={details.discord_invite_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25"
+                                        >
+                                            <MessageSquare className="w-3.5 h-3.5" />
+                                            <span>Vào phòng Voice Discord</span>
+                                        </a>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            downloadCoachingIcs({
+                                                orderCode: orderCodeDisplay,
+                                                gameName: gameDisplay,
+                                                coachingLabel: resolvedCoachingLabel,
+                                                startAt: scheduledDateObj,
+                                                hours: Number(hours || 1),
+                                                discordId: details?.discord_id,
+                                            })
+                                        }
+                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer shrink-0"
+                                    >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>Tải lịch báo thức (.ics)</span>
+                                    </button>
+                                </div>
                             )}
                         </div>
 

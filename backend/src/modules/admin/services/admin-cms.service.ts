@@ -22,6 +22,7 @@ import {
 } from '../../../database/schemas/OperatingExpense';
 import { getClientIp } from '../../../common/utils/ip.util';
 import { encryptSecret, decryptSecret } from '../../../common/utils/crypto.util';
+import axios from 'axios';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { MailService } from '../../../common/mail.service';
@@ -222,6 +223,130 @@ export class AdminCmsService {
       { upsert: true, new: true },
     );
     return { success: true, apiKey: trimmed };
+  }
+
+  // 9.2 Cấu hình Discord Bot & Webhook (Lưu mã hóa trong DB, không cần sửa .env hay redeploy)
+  async getDiscordConfig(): Promise<any> {
+    const keys = [
+      'DISCORD_BOT_TOKEN',
+      'DISCORD_GUILD_ID',
+      'DISCORD_COACHING_CATEGORY_ID',
+      'DISCORD_WEBHOOK_URL',
+      'DISCORD_WEBHOOK_ORDERS',
+      'DISCORD_WEBHOOK_DISPUTES',
+      'DISCORD_WEBHOOK_BOOSTERS',
+    ];
+    const rows = await this.settingModel.find({ key: { $in: keys } }).lean();
+    const map = new Map<string, string>();
+    for (const r of rows) {
+      map.set(r.key, typeof r.value === 'string' ? r.value : '');
+    }
+
+    const getDecrypted = (key: string, envKey: string) => {
+      const dbVal = map.get(key);
+      if (dbVal) return decryptSecret(dbVal);
+      return (process.env[envKey] || '').trim();
+    };
+
+    return {
+      botToken: getDecrypted('DISCORD_BOT_TOKEN', 'DISCORD_BOT_TOKEN'),
+      guildId: (map.get('DISCORD_GUILD_ID') || process.env.DISCORD_GUILD_ID || '').trim(),
+      coachingCategoryId: (
+        map.get('DISCORD_COACHING_CATEGORY_ID') ||
+        process.env.DISCORD_COACHING_CATEGORY_ID ||
+        ''
+      ).trim(),
+      webhookUrl: getDecrypted('DISCORD_WEBHOOK_URL', 'DISCORD_WEBHOOK_URL'),
+      webhookOrders: getDecrypted('DISCORD_WEBHOOK_ORDERS', 'DISCORD_WEBHOOK_ORDERS'),
+      webhookDisputes: getDecrypted('DISCORD_WEBHOOK_DISPUTES', 'DISCORD_WEBHOOK_DISPUTES'),
+      webhookBoosters: getDecrypted('DISCORD_WEBHOOK_BOOSTERS', 'DISCORD_WEBHOOK_BOOSTERS'),
+    };
+  }
+
+  async saveDiscordConfig(dto: {
+    botToken?: string;
+    guildId?: string;
+    coachingCategoryId?: string;
+    webhookUrl?: string;
+    webhookOrders?: string;
+    webhookDisputes?: string;
+    webhookBoosters?: string;
+  }): Promise<any> {
+    const upsertKey = async (key: string, rawVal: string | undefined, encrypt: boolean, desc: string) => {
+      if (rawVal === undefined) return;
+      const trimmed = String(rawVal).trim();
+      const stored = trimmed && encrypt ? encryptSecret(trimmed) : trimmed;
+      await this.settingModel.findOneAndUpdate(
+        { key },
+        { $set: { value: stored, description: desc } },
+        { upsert: true, new: true },
+      );
+    };
+
+    await Promise.all([
+      upsertKey('DISCORD_BOT_TOKEN', dto.botToken, true, 'Discord Bot Token (Encrypted)'),
+      upsertKey('DISCORD_GUILD_ID', dto.guildId, false, 'Discord Server (Guild) ID'),
+      upsertKey(
+        'DISCORD_COACHING_CATEGORY_ID',
+        dto.coachingCategoryId,
+        false,
+        'Discord Coaching Category Channel ID',
+      ),
+      upsertKey('DISCORD_WEBHOOK_URL', dto.webhookUrl, true, 'Discord Default Webhook URL (Encrypted)'),
+      upsertKey('DISCORD_WEBHOOK_ORDERS', dto.webhookOrders, true, 'Discord Orders Webhook URL (Encrypted)'),
+      upsertKey('DISCORD_WEBHOOK_DISPUTES', dto.webhookDisputes, true, 'Discord Disputes Webhook URL (Encrypted)'),
+      upsertKey('DISCORD_WEBHOOK_BOOSTERS', dto.webhookBoosters, true, 'Discord Boosters Webhook URL (Encrypted)'),
+    ]);
+
+    return { success: true, message: 'Đã lưu cấu hình Discord Bot & Webhook thành công!' };
+  }
+
+  async testDiscordBotConnection(dto?: { botToken?: string; guildId?: string }): Promise<any> {
+    const saved = await this.getDiscordConfig();
+    const token = (dto?.botToken ?? saved.botToken ?? '').trim();
+    const guildId = (dto?.guildId ?? saved.guildId ?? '').trim();
+
+    if (!token) {
+      throw new BadRequestException('Vui lòng nhập DISCORD_BOT_TOKEN trước khi kiểm tra kết nối');
+    }
+
+    const headers = { Authorization: `Bot ${token}` };
+    try {
+      const meRes = await axios.get('https://discord.com/api/v10/users/@me', {
+        headers,
+        timeout: 6000,
+      });
+      const botTag = meRes.data?.username || 'LEORANK Bot';
+
+      let guildName: string | null = null;
+      if (guildId) {
+        const guildRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}`, {
+          headers,
+          timeout: 6000,
+        });
+        guildName = guildRes.data?.name || guildId;
+      }
+
+      return {
+        success: true,
+        botUsername: botTag,
+        guildName,
+        message: guildName
+          ? `Kết nối thành công! Bot "${botTag}" đã sẵn sàng trên Server "${guildName}".`
+          : `Kết nối Bot "${botTag}" thành công! (Hãy điền thêm Server ID để bật tự tạo phòng Coaching).`,
+      };
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 401) {
+        throw new BadRequestException('DISCORD_BOT_TOKEN không hợp lệ hoặc đã bị thu hồi.');
+      }
+      if (status === 403 || status === 404) {
+        throw new BadRequestException(
+          'Bot chưa được mời vào Server ID này hoặc sai DISCORD_GUILD_ID.',
+        );
+      }
+      throw new BadRequestException(`Không thể kết nối Discord API: ${err?.message || 'Lỗi mạng'}`);
+    }
   }
 
   // 10. Phí rút tiền & Phí sàn

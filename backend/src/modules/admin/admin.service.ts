@@ -223,6 +223,18 @@ export class AdminService {
     return this.cmsService.saveValorantKey(...args);
   }
 
+  getDiscordConfig(...args: Parameters<AdminCmsService['getDiscordConfig']>) {
+    return this.cmsService.getDiscordConfig(...args);
+  }
+
+  saveDiscordConfig(...args: Parameters<AdminCmsService['saveDiscordConfig']>) {
+    return this.cmsService.saveDiscordConfig(...args);
+  }
+
+  testDiscordBotConnection(...args: Parameters<AdminCmsService['testDiscordBotConnection']>) {
+    return this.cmsService.testDiscordBotConnection(...args);
+  }
+
   getWithdrawFee(...args: Parameters<AdminCmsService['getWithdrawFee']>) {
     return this.cmsService.getWithdrawFee(...args);
   }

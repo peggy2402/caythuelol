@@ -693,6 +693,22 @@ export class OrderMatchesService {
       details.reminded_60m = false;
       details.reminded_15m = false;
 
+      // Tự động tạo phòng Voice riêng trên Server Discord LEORANK nếu đã cấu hình Bot trong /admin/settings
+      if (!details.discord_invite_url) {
+        const room = await this.discordService
+          .createCoachingRoom({
+            orderCode,
+            gameName,
+            customerName: customerObj?.username,
+            boosterName: boosterObj?.username,
+          })
+          .catch(() => null);
+        if (room?.inviteUrl) {
+          details.discord_voice_channel_id = room.voiceChannelId;
+          details.discord_invite_url = room.inviteUrl;
+        }
+      }
+
       order.details = details;
       order.markModified('details');
       await order.save();

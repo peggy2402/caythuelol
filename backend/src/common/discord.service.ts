@@ -1,21 +1,127 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import axios from 'axios';
+import { ISystemSetting } from '../database/schemas/SystemSetting';
+import { decryptSecret } from './utils/crypto.util';
 
 @Injectable()
 export class DiscordService {
   private readonly logger = new Logger(DiscordService.name);
+  private configCache: { data: Record<string, string>; expiresAt: number } | null = null;
 
-  private getWebhookUrl(channel?: 'DEFAULT' | 'BOOSTERS' | 'ORDERS' | 'DISPUTES'): string | undefined {
+  constructor(
+    @Optional() @InjectModel('SystemSetting') private settingModel?: Model<ISystemSetting>,
+  ) {}
+
+  private async loadDiscordSettings(): Promise<Record<string, string>> {
+    const now = Date.now();
+    if (this.configCache && this.configCache.expiresAt > now) {
+      return this.configCache.data;
+    }
+
+    const result: Record<string, string> = {
+      DISCORD_BOT_TOKEN: (process.env.DISCORD_BOT_TOKEN || '').trim(),
+      DISCORD_GUILD_ID: (process.env.DISCORD_GUILD_ID || '').trim(),
+      DISCORD_COACHING_CATEGORY_ID: (process.env.DISCORD_COACHING_CATEGORY_ID || '').trim(),
+      DISCORD_WEBHOOK_URL: (process.env.DISCORD_WEBHOOK_URL || '').trim(),
+      DISCORD_WEBHOOK_ORDERS: (process.env.DISCORD_WEBHOOK_ORDERS || '').trim(),
+      DISCORD_WEBHOOK_DISPUTES: (process.env.DISCORD_WEBHOOK_DISPUTES || '').trim(),
+      DISCORD_WEBHOOK_BOOSTERS: (process.env.DISCORD_WEBHOOK_BOOSTERS || '').trim(),
+    };
+
+    if (this.settingModel) {
+      try {
+        const rows = await this.settingModel
+          .find({ key: { $in: Object.keys(result) } })
+          .lean();
+        for (const row of rows) {
+          const raw = typeof row?.value === 'string' ? row.value.trim() : '';
+          if (!raw) continue;
+          const isEncrypted =
+            row.key === 'DISCORD_BOT_TOKEN' || row.key.startsWith('DISCORD_WEBHOOK_');
+          result[row.key] = isEncrypted ? decryptSecret(raw) : raw;
+        }
+      } catch {
+        // Fallback to process.env
+      }
+    }
+
+    this.configCache = { data: result, expiresAt: now + 30_000 };
+    return result;
+  }
+
+  private async getWebhookUrl(
+    channel?: 'DEFAULT' | 'BOOSTERS' | 'ORDERS' | 'DISPUTES',
+  ): Promise<string | undefined> {
+    const cfg = await this.loadDiscordSettings();
     if (channel === 'BOOSTERS') {
-      return (process.env.DISCORD_WEBHOOK_BOOSTERS || process.env.DISCORD_WEBHOOK_URL)?.trim();
+      return (cfg.DISCORD_WEBHOOK_BOOSTERS || cfg.DISCORD_WEBHOOK_URL || undefined);
     }
     if (channel === 'ORDERS') {
-      return (process.env.DISCORD_WEBHOOK_ORDERS || process.env.DISCORD_WEBHOOK_URL)?.trim();
+      return (cfg.DISCORD_WEBHOOK_ORDERS || cfg.DISCORD_WEBHOOK_URL || undefined);
     }
     if (channel === 'DISPUTES') {
-      return (process.env.DISCORD_WEBHOOK_DISPUTES || process.env.DISCORD_WEBHOOK_URL)?.trim();
+      return (cfg.DISCORD_WEBHOOK_DISPUTES || cfg.DISCORD_WEBHOOK_URL || undefined);
     }
-    return process.env.DISCORD_WEBHOOK_URL?.trim();
+    return cfg.DISCORD_WEBHOOK_URL || undefined;
+  }
+
+  /**
+   * Tự động tạo phòng Voice Coaching riêng trên Server Discord LEORANK + tạo link mời trực tiếp
+   * Đọc DISCORD_BOT_TOKEN & DISCORD_GUILD_ID trực tiếp từ DB (/admin/settings) hoặc .env
+   */
+  async createCoachingRoom(params: {
+    orderCode: string;
+    gameName: string;
+    customerName?: string;
+    boosterName?: string;
+  }): Promise<{ voiceChannelId: string; inviteUrl: string } | null> {
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    const categoryId = cfg.DISCORD_COACHING_CATEGORY_ID;
+
+    if (!botToken || !guildId) return null;
+
+    const headers = {
+      Authorization: `Bot ${botToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    try {
+      const channelName = `Coaching #${params.orderCode} (${params.gameName})`.slice(0, 90);
+      const createRes = await axios.post(
+        `https://discord.com/api/v10/guilds/${guildId}/channels`,
+        {
+          name: channelName,
+          type: 2, // GUILD_VOICE
+          user_limit: 4,
+          ...(categoryId ? { parent_id: categoryId } : {}),
+        },
+        { headers, timeout: 6000 },
+      );
+
+      const voiceChannelId = createRes.data?.id;
+      if (!voiceChannelId) return null;
+
+      const inviteRes = await axios.post(
+        `https://discord.com/api/v10/channels/${voiceChannelId}/invites`,
+        {
+          max_age: 7 * 24 * 3600, // 7 ngày
+          max_uses: 10,
+          unique: true,
+        },
+        { headers, timeout: 6000 },
+      );
+
+      const inviteCode = inviteRes.data?.code;
+      const inviteUrl = inviteCode ? `https://discord.gg/${inviteCode}` : '';
+      return { voiceChannelId, inviteUrl };
+    } catch (err: any) {
+      this.logger.warn(`Failed to auto-create Discord Coaching room #${params.orderCode}: ${err?.message}`);
+      return null;
+    }
   }
 
   /**
@@ -26,7 +132,7 @@ export class DiscordService {
     embed: Record<string, any>,
     channel: 'DEFAULT' | 'BOOSTERS' | 'ORDERS' | 'DISPUTES' = 'DEFAULT',
   ): Promise<boolean> {
-    const webhookUrl = this.getWebhookUrl(channel);
+    const webhookUrl = await this.getWebhookUrl(channel);
     if (!webhookUrl) return false;
 
     const payload = {
