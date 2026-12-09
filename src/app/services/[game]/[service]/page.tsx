@@ -1625,21 +1625,6 @@ function ServiceBookingContent() {
     } = accountInfo;
 
     // 0. DỊCH VỤ CÀY CẤP ĐỘ (LEVELING): Kiểm tra TRƯỚC guard mở khóa Xếp Hạng (chỉ nhận Level < 30 LMHT / < 20 Valorant)
-    if (isCoaching) {
-      const hours = Math.max(1, coachingHours);
-      const baseCoachingPrice = hours * unitPrice;
-      const ratio = effectiveDepositPercent / 100;
-
-      return {
-        basePrice: baseCoachingPrice,
-        stepsCount: hours,
-        addonsCost: 0,
-        totalPrice: baseCoachingPrice,
-        depositAmount: Math.round(baseCoachingPrice * ratio),
-        stepsBreakdown: [],
-      };
-    }
-
     if (isLeveling) {
       if (typeof accountLevel === 'number' && Number.isFinite(accountLevel)) {
         if (accountLevel >= levelingMaxCap) {
@@ -2228,22 +2213,7 @@ function ServiceBookingContent() {
       }
 
       // Gói Cày Cấp Độ (Leveling): chỉ áp dụng cho tài khoản < Level 30 (LMHT) / < Level 20 (Valorant)
-      if (isCoaching) {
-      const hours = Math.max(1, coachingHours);
-      const baseCoachingPrice = hours * unitPrice;
-      const ratio = effectiveDepositPercent / 100;
-
-      return {
-        basePrice: baseCoachingPrice,
-        stepsCount: hours,
-        addonsCost: 0,
-        totalPrice: baseCoachingPrice,
-        depositAmount: Math.round(baseCoachingPrice * ratio),
-        stepsBreakdown: [],
-      };
-    }
-
-    if (isLeveling) {
+      if (isLeveling) {
         if (
           typeof checkedAccount.accountLevel === 'number' &&
           checkedAccount.accountLevel >= levelingMaxCap
@@ -2371,21 +2341,6 @@ function ServiceBookingContent() {
           return;
         }
       }
-    }
-
-    if (isCoaching) {
-      const hours = Math.max(1, coachingHours);
-      const baseCoachingPrice = hours * unitPrice;
-      const ratio = effectiveDepositPercent / 100;
-
-      return {
-        basePrice: baseCoachingPrice,
-        stepsCount: hours,
-        addonsCost: 0,
-        totalPrice: baseCoachingPrice,
-        depositAmount: Math.round(baseCoachingPrice * ratio),
-        stepsBreakdown: [],
-      };
     }
 
     if (isLeveling) {

@@ -430,7 +430,7 @@ export function CoachingBoostSection({
                 type="text"
                 value={discordId}
                 onChange={(e) => setDiscordId(e.target.value)}
-                placeholder="VD: player_vn hoặc username#1234"
+                placeholder="VD: _haruharuki (Tên đăng nhập Discord)"
                 className="w-full bg-zinc-900 border border-zinc-700 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
               />
             </div>
