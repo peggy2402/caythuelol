@@ -260,14 +260,32 @@ export class RiotLookupService {
           const matchHistoryUrl = `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/by-puuid/${accountData.puuid}/ids?start=0&count=20${queueQuery}&api_key=${apiKey}`;
 
           // Gọi song song League-V4, Summoner-V4 (lấy summonerLevel) & Match-V5
+          let summonerNotFound = false;
           const [leagueRes, summonerSettled, matchHistorySettled] = await Promise.all([
             axios.get(leagueUrl, { headers }),
-            axios.get(summonerUrl, { headers }).catch(() => null),
+            axios.get(summonerUrl, { headers }).catch((sErr: any) => {
+              if (sErr?.response?.status === 404) {
+                summonerNotFound = true;
+              }
+              return null;
+            }),
             axios.get(matchHistoryUrl, { headers }).catch((mErr: any) => {
               console.warn('[Riot Match History Error]:', mErr.message);
               return null;
             }),
           ]);
+
+          // Nếu Riot Account tồn tại (VD: acc chỉ chơi Valorant hoặc ở cụm máy chủ khác) nhưng KHÔNG có hồ sơ Summoner LMHT tại server này -> báo lỗi rõ ràng thay vì giả định Unranked
+          if (summonerNotFound) {
+            const msg = `Tài khoản Riot "${accountData.gameName}#${accountData.tagLine}" chưa có hồ sơ Liên Minh Huyền Thoại tại máy chủ ${server.toUpperCase()} (có thể tài khoản chỉ chơi Valorant hoặc thuộc cụm máy chủ khác). Vui lòng kiểm tra lại đúng tựa game & máy chủ!`;
+            return {
+              success: false,
+              isMock: false,
+              code: 'LOL_PROFILE_NOT_FOUND',
+              message: msg,
+              mockReason: msg,
+            };
+          }
 
           const rawLeagues = leagueRes.data || [];
           const baseLeagues = rawLeagues.length > 0 ? rawLeagues : [
