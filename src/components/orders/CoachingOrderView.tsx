@@ -1,9 +1,76 @@
 'use client';
 
-import { BrainCircuit, Clock, Video, ShieldCheck, Save, Loader2, MessageSquare, Gamepad2, FileText, CheckSquare, Square } from 'lucide-react';
-import { useState } from 'react';
+import {
+  BrainCircuit,
+  Clock,
+  Video,
+  ShieldCheck,
+  Save,
+  Loader2,
+  MessageSquare,
+  Gamepad2,
+  FileText,
+  CheckSquare,
+  Square,
+  Calendar,
+  CalendarClock,
+  CheckCircle2,
+  AlertTriangle,
+  Download,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import CoachingTimeline from '@/components/orders/CoachingTimeline';
+
+function downloadCoachingIcs(params: {
+  orderCode: string;
+  gameName: string;
+  coachingLabel: string;
+  startAt: Date;
+  hours: number;
+  discordId?: string;
+}) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const fmt = (d: Date) =>
+    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  const endAt = new Date(params.startAt.getTime() + Math.max(1, params.hours) * 60 * 60 * 1000);
+  const url = typeof window !== 'undefined' ? window.location.href : 'https://www.leorank.site';
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//LEORANK//Coaching Scheduler//VI',
+    'BEGIN:VEVENT',
+    `UID:leorank-coaching-${params.orderCode}-${params.startAt.getTime()}@leorank.site`,
+    `DTSTAMP:${fmt(new Date())}`,
+    `DTSTART:${fmt(params.startAt)}`,
+    `DTEND:${fmt(endAt)}`,
+    `SUMMARY:[LEORANK] Coaching 1-1 ${params.gameName} - #${params.orderCode}`,
+    `DESCRIPTION:Hinh thuc: ${params.coachingLabel}${params.discordId ? ` | Discord: ${params.discordId}` : ''} | Link: ${url}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT30M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:Buoi Coaching #${params.orderCode} bat dau sau 30 phut!`,
+    'END:VALARM',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT10M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:Buoi Coaching #${params.orderCode} bat dau sau 10 phut!`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([lines], { type: 'text/calendar;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `leorank-coaching-${params.orderCode}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
 
 interface CoachingOrderViewProps {
   order: any;
@@ -22,13 +89,18 @@ export default function CoachingOrderView({
   onUpdateVodLink,
   isUpdatingVod
 }: CoachingOrderViewProps) {
-  const { details } = order;
+  const [liveDetails, setLiveDetails] = useState<any>(order.details || {});
+  useEffect(() => {
+    setLiveDetails(order.details || {});
+  }, [order.details]);
+
+  const details = liveDetails;
   const { coaching_type, coaching_type_label, hours, unit, coaching_goals } = details || {};
   const COACHING_TYPE_LABELS: Record<string, string> = {
     LIVE_COACHING: 'Kèm Trực Tiếp (Live)',
     VOD_REVIEW: 'Phân Tích Replay (VOD)',
     DUO_COACHING: 'Thực Chiến Cùng Coach',
-    CUSTOM_ROADMAP: 'Giáo Án Leo Rank 1-1',
+    CUSTOM_ROADMAP: 'Soi Hồ Sơ & Sửa Lỗi Tổng Thể (OP.GG / Tracker)',
   };
   const resolvedCoachingLabel =
     coaching_type_label || COACHING_TYPE_LABELS[coaching_type] || coaching_type || 'Coaching 1-1';
@@ -36,6 +108,84 @@ export default function CoachingOrderView({
 
   const [scheduleState, setScheduleState] = useState(details.schedule || []);
   const [isUpdatingSchedule, setIsUpdatingSchedule] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState<string>(() => {
+    const base = details?.scheduled_start_at
+      ? new Date(details.scheduled_start_at)
+      : new Date(Date.now() + 2 * 60 * 60 * 1000);
+    return base.toISOString().split('T')[0];
+  });
+  const [rescheduleTime, setRescheduleTime] = useState<string>('20:00');
+  const [rescheduleReason, setRescheduleReason] = useState<string>('');
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const runCoachingAction = async (payload: {
+    action: 'confirm_schedule' | 'propose_reschedule' | 'accept_reschedule' | 'checkin';
+    proposedStartAt?: string;
+    reason?: string;
+  }) => {
+    setActionLoading(payload.action);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/orders/${order._id}/coaching-action`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Không thể cập nhật lịch Coaching');
+      }
+      if (data.details) {
+        setLiveDetails(data.details);
+      }
+      toast.success(data.message || 'Đã cập nhật lịch Coaching thành công!');
+      if (payload.action === 'propose_reschedule') {
+        setRescheduleModalOpen(false);
+        setRescheduleReason('');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Lỗi khi thao tác lịch Coaching');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleSubmitReschedule = () => {
+    if (!rescheduleDate || !rescheduleTime) {
+      toast.error('Vui lòng chọn ngày và giờ đề xuất mới');
+      return;
+    }
+    const iso = new Date(`${rescheduleDate}T${rescheduleTime}:00+07:00`).toISOString();
+    runCoachingAction({
+      action: 'propose_reschedule',
+      proposedStartAt: iso,
+      reason: rescheduleReason.trim(),
+    });
+  };
+
+  const scheduledDateObj = details?.scheduled_start_at ? new Date(details.scheduled_start_at) : null;
+  const scheduledStartMs =
+    scheduledDateObj && !Number.isNaN(scheduledDateObj.getTime()) ? scheduledDateObj.getTime() : null;
+  const scheduleStatus: string = details?.schedule_status || (scheduledStartMs ? 'PENDING_CONFIRM' : 'UNSET');
+  const pendingReschedule = details?.pending_reschedule || null;
+  const rescheduleCount = Number(details?.reschedule_count || 0);
+  const canCheckIn = Boolean(scheduledStartMs && nowMs >= scheduledStartMs - 30 * 60 * 1000);
+  const isPastGracePeriod = Boolean(scheduledStartMs && nowMs >= scheduledStartMs + 15 * 60 * 1000);
+  const myCheckedIn = isBooster ? Boolean(details?.booster_checkin_at) : Boolean(details?.customer_checkin_at);
+  const otherCheckedIn = isBooster ? Boolean(details?.customer_checkin_at) : Boolean(details?.booster_checkin_at);
+  const isActiveOrder = ['PAID', 'APPROVED', 'IN_PROGRESS'].includes(order.status);
+  const orderCodeDisplay = order.orderCode || order._id?.slice(-6)?.toUpperCase() || 'COACH';
+  const gameDisplay = String(details?.game || order.snapshot?.gameCode || 'LOL').toUpperCase();
 
   const toggleSession = async (index: number) => {
     if (!isBooster) return;
@@ -100,6 +250,226 @@ export default function CoachingOrderView({
                                 {goal}
                             </span>
                         ))}
+                    </div>
+                )}
+
+                {/* Lịch Bắt Đầu, Điểm Danh Check-in & Đổi Lịch (Chống bùng kèo / No-Show) */}
+                {scheduledDateObj && scheduledStartMs && (
+                    <div className="mt-6 p-4 rounded-2xl bg-zinc-950/80 border border-sky-500/25 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+                            <div className="flex items-center gap-2">
+                                <CalendarClock className="w-4 h-4 text-sky-400 shrink-0" />
+                                <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-200">
+                                    Lịch Hẹn &amp; Điểm Danh Coaching
+                                </span>
+                            </div>
+                            <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                                    scheduleStatus === 'CONFIRMED'
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                        : scheduleStatus === 'PENDING_RESCHEDULE'
+                                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                          : 'bg-sky-500/15 text-sky-300 border-sky-500/35'
+                                }`}
+                            >
+                                {scheduleStatus === 'CONFIRMED'
+                                    ? 'Đã chốt lịch chính thức'
+                                    : scheduleStatus === 'PENDING_RESCHEDULE'
+                                      ? 'Chờ xác nhận đổi lịch'
+                                      : 'Chờ Coach xác nhận lịch'}
+                            </span>
+                        </div>
+
+                        {/* Thời gian bắt đầu & nút tải file .ics */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1">
+                                <div className="text-[11px] text-zinc-400">Thời gian bắt đầu (GMT+7):</div>
+                                <div className="text-base sm:text-lg font-black text-white font-mono">
+                                    {scheduledDateObj.toLocaleString('vi-VN', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        day: '2-digit',
+                                        month: '2-digit',
+                                        year: 'numeric',
+                                    })}
+                                </div>
+                                <div className="text-[11px] text-zinc-400">
+                                    {scheduledStartMs > nowMs
+                                        ? (() => {
+                                              const diffMin = Math.ceil((scheduledStartMs - nowMs) / 60000);
+                                              const h = Math.floor(diffMin / 60);
+                                              const m = diffMin % 60;
+                                              return h > 0 ? `Còn ${h} giờ ${m} phút nữa bắt đầu` : `Còn ${m} phút nữa bắt đầu`;
+                                          })()
+                                        : isPastGracePeriod
+                                          ? 'Đã quá giờ bắt đầu hơn 15 phút'
+                                          : 'Đang trong khung giờ bắt đầu (thời gian chờ 15 phút)'}
+                                </div>
+                            </div>
+
+                            {scheduleStatus === 'CONFIRMED' && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        downloadCoachingIcs({
+                                            orderCode: orderCodeDisplay,
+                                            gameName: gameDisplay,
+                                            coachingLabel: resolvedCoachingLabel,
+                                            startAt: scheduledDateObj,
+                                            hours: Number(hours || 1),
+                                            discordId: details?.discord_id,
+                                        })
+                                    }
+                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer shrink-0"
+                                >
+                                    <Download className="w-3.5 h-3.5" />
+                                    <span>Tải lịch báo thức (.ics)</span>
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Yêu cầu đổi lịch đang chờ duyệt */}
+                        {scheduleStatus === 'PENDING_RESCHEDULE' && pendingReschedule?.proposedStartAt && (
+                            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2.5">
+                                <div className="flex items-start gap-2 text-xs text-amber-200">
+                                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                    <div className="space-y-1">
+                                        <div>
+                                            <strong>{pendingReschedule.proposedBy === 'BOOSTER' ? 'Coach' : 'Học viên'}</strong> đề xuất đổi sang:{' '}
+                                            <span className="font-mono font-bold text-white">
+                                                {new Date(pendingReschedule.proposedStartAt).toLocaleString('vi-VN', {
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                    day: '2-digit',
+                                                    month: '2-digit',
+                                                    year: 'numeric',
+                                                })}
+                                            </span>
+                                            {pendingReschedule.isUrgent && (
+                                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">
+                                                    Báo gấp &lt; 2h
+                                                </span>
+                                            )}
+                                        </div>
+                                        {pendingReschedule.reason && (
+                                            <div className="text-[11px] text-amber-100/80">
+                                                Lý do: {pendingReschedule.reason}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {isActiveOrder &&
+                                    ((pendingReschedule.proposedBy === 'BOOSTER' && !isBooster) ||
+                                        (pendingReschedule.proposedBy === 'CUSTOMER' && isBooster)) && (
+                                        <div className="flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={Boolean(actionLoading)}
+                                                onClick={() => runCoachingAction({ action: 'accept_reschedule' })}
+                                                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                            >
+                                                {actionLoading === 'accept_reschedule' ? (
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                ) : (
+                                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                                )}
+                                                <span>Đồng ý lịch mới</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setRescheduleModalOpen(true)}
+                                                className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer"
+                                            >
+                                                Đề xuất giờ khác
+                                            </button>
+                                        </div>
+                                    )}
+                            </div>
+                        )}
+
+                        {/* Trạng thái Điểm danh Check-in của 2 bên */}
+                        {scheduleStatus === 'CONFIRMED' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.customer_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                    <span className="font-semibold">Học viên:</span>
+                                    <span className="font-mono text-[11px] font-bold">
+                                        {details?.customer_checkin_at
+                                            ? `Đã sẵn sàng (${new Date(details.customer_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                            : 'Chưa điểm danh'}
+                                    </span>
+                                </div>
+                                <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.booster_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                    <span className="font-semibold">Coach:</span>
+                                    <span className="font-mono text-[11px] font-bold">
+                                        {details?.booster_checkin_at
+                                            ? `Đã sẵn sàng (${new Date(details.booster_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                            : 'Chưa điểm danh'}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Cảnh báo No-Show sau 15 phút */}
+                        {scheduleStatus === 'CONFIRMED' && isPastGracePeriod && myCheckedIn && !otherCheckedIn && (
+                            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[11.5px] text-rose-200 flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                                <span>
+                                    Đã quá 15 phút mà {isBooster ? 'Học viên' : 'Coach'} chưa điểm danh. Bạn đã có bằng chứng check-in đúng giờ — có thể đề xuất đổi lịch hoặc bấm <strong>Khiếu nại / Báo sự cố</strong> ở đầu trang để Admin xử lý Escrow.
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Thanh hành động chính */}
+                        {isActiveOrder && (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                                {scheduleStatus === 'PENDING_CONFIRM' && isBooster && (
+                                    <button
+                                        type="button"
+                                        disabled={Boolean(actionLoading)}
+                                        onClick={() => runCoachingAction({ action: 'confirm_schedule' })}
+                                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
+                                    >
+                                        {actionLoading === 'confirm_schedule' ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <CheckCircle2 className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>Chấp nhận &amp; Chốt lịch này</span>
+                                    </button>
+                                )}
+
+                                {scheduleStatus === 'CONFIRMED' && !myCheckedIn && (
+                                    <button
+                                        type="button"
+                                        disabled={!canCheckIn || Boolean(actionLoading)}
+                                        onClick={() => runCoachingAction({ action: 'checkin' })}
+                                        title={canCheckIn ? 'Xác nhận bạn đã sẵn sàng vào buổi học' : 'Mở trước giờ học 30 phút'}
+                                        className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                                    >
+                                        {actionLoading === 'checkin' ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <UserCheck className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>
+                                            {canCheckIn ? 'Điểm danh sẵn sàng (Check-in)' : 'Check-in (mở trước 30 phút)'}
+                                        </span>
+                                    </button>
+                                )}
+
+                                {rescheduleCount < 2 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setRescheduleModalOpen(true)}
+                                        className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 hover:text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                    >
+                                        <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                                        <span>Đề xuất đổi lịch ({rescheduleCount}/2)</span>
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -259,6 +629,91 @@ export default function CoachingOrderView({
                 Buổi Coaching sẽ được thực hiện bởi Booster có kinh nghiệm, giúp bạn cải thiện kỹ năng và tư duy chiến thuật một cách hiệu quả.
             </p>
         </div>
+
+        {/* Custom Dark Gaming Modal Đề Xuất Đổi Lịch */}
+        {rescheduleModalOpen && (
+            <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+                onClick={() => !actionLoading && setRescheduleModalOpen(false)}
+            >
+                <div
+                    className="w-full max-w-md rounded-2xl bg-zinc-950 border border-zinc-800 p-5 shadow-2xl space-y-4"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                <CalendarClock className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h4 className="text-sm font-extrabold text-white">Đề Xuất Đổi Lịch Coaching</h4>
+                                <p className="text-[11px] text-zinc-400">Miễn phí khi báo trước ≥ 2 giờ (tối đa 2 lần/đơn)</p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setRescheduleModalOpen(false)}
+                            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label className="text-xs font-bold text-zinc-300 block mb-1">Ngày mới</label>
+                            <input
+                                type="date"
+                                value={rescheduleDate}
+                                min={new Date().toISOString().split('T')[0]}
+                                onChange={(e) => setRescheduleDate(e.target.value)}
+                                className="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white outline-none [color-scheme:dark]"
+                            />
+                        </div>
+                        <div>
+                            <label className="text-xs font-bold text-zinc-300 block mb-1">Giờ mới (GMT+7)</label>
+                            <input
+                                type="time"
+                                value={rescheduleTime}
+                                onChange={(e) => setRescheduleTime(e.target.value)}
+                                className="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none [color-scheme:dark]"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="text-xs font-bold text-zinc-300 block mb-1">Lý do đổi lịch</label>
+                        <textarea
+                            rows={2}
+                            value={rescheduleReason}
+                            onChange={(e) => setRescheduleReason(e.target.value)}
+                            placeholder="VD: Mình có việc đột xuất, xin phép dời sang 21h tối mai..."
+                            className="w-full bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none resize-none"
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2">
+                        <button
+                            type="button"
+                            disabled={Boolean(actionLoading)}
+                            onClick={() => setRescheduleModalOpen(false)}
+                            className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                            Hủy
+                        </button>
+                        <button
+                            type="button"
+                            disabled={Boolean(actionLoading)}
+                            onClick={handleSubmitReschedule}
+                            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                            {actionLoading === 'propose_reschedule' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                            <span>Gửi đề xuất đổi lịch</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
     </div>
   );
 }

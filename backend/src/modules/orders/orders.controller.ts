@@ -263,6 +263,21 @@ export class OrdersController {
     return this.ordersService.updateOrderSchedule(id, user.userId, schedule, user.role);
   }
 
+  @Post(':id/coaching-action')
+  @ApiOperation({ summary: 'Confirm, reschedule, or check in to a 1-on-1 Coaching session' })
+  async handleCoachingAction(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+    @Body()
+    body: {
+      action: 'confirm_schedule' | 'propose_reschedule' | 'accept_reschedule' | 'checkin';
+      proposedStartAt?: string;
+      reason?: string;
+    },
+  ) {
+    return this.ordersService.handleCoachingAction(id, user.userId, body, user.role);
+  }
+
   @Post(':id/pay-remaining')
   @ApiOperation({ summary: 'Customer pays the remaining balance (e.g. 60%) to complete settlement and release escrow funds' })
   async payRemaining(

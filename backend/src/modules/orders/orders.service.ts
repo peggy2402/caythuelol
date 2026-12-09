@@ -152,6 +152,19 @@ export class OrdersService {
     return this.matchesService.updateOrderSchedule(orderId, userId, schedule, userRole);
   }
 
+  handleCoachingAction(
+    orderId: string,
+    userId: string,
+    body: {
+      action: 'confirm_schedule' | 'propose_reschedule' | 'accept_reschedule' | 'checkin';
+      proposedStartAt?: string;
+      reason?: string;
+    },
+    userRole?: string,
+  ) {
+    return this.matchesService.handleCoachingAction(orderId, userId, body, userRole);
+  }
+
   // --- Settlement & Refunds ---
   payRemaining(orderId: string, customerId: string) {
     return this.settlementService.payRemaining(orderId, customerId);

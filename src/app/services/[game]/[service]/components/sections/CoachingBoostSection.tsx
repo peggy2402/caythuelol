@@ -49,8 +49,8 @@ export const COACHING_MODES: CoachingModeOption[] = [
   },
   {
     id: 'CUSTOM_ROADMAP',
-    label: 'Giáo Án Leo Rank 1-1',
-    shortDesc: 'Đánh giá hồ sơ tài khoản, bể tướng/đặc vụ & thiết kế lộ trình tập luyện cá nhân hóa.',
+    label: 'Soi Hồ Sơ & Sửa Lỗi Tổng Thể (OP.GG / Tracker)',
+    shortDesc: 'Coach kiểm tra 20 trận gần nhất trên OP.GG / Tracker.gg, chỉ ra lỗi hay mắc và chốt bể tướng/đặc vụ tủ + bài tập cải thiện.',
   },
 ];
 
@@ -114,6 +114,10 @@ interface CoachingBoostSectionProps {
   setSelectedGoals: (goals: string[]) => void;
   orderNote: string;
   setOrderNote: (note: string) => void;
+  coachingDate: string;
+  setCoachingDate: (date: string) => void;
+  coachingTime: string;
+  setCoachingTime: (time: string) => void;
   currentServerObj: any;
   setIsServerModalOpen: (open: boolean) => void;
 }
@@ -137,6 +141,10 @@ export function CoachingBoostSection({
   setSelectedGoals,
   orderNote,
   setOrderNote,
+  coachingDate,
+  setCoachingDate,
+  coachingTime,
+  setCoachingTime,
   currentServerObj,
   setIsServerModalOpen,
 }: CoachingBoostSectionProps) {
@@ -354,7 +362,52 @@ export function CoachingBoostSection({
         </div>
       </div>
 
-      {/* 4. Thông tin liên hệ Coaching (Discord + Riot ID / Ingame + VOD Link) */}
+      {/* 4. Chọn Ngày & Giờ Bắt Đầu Dự Kiến (Bắt buộc) */}
+      <div id="coaching-schedule-box" className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-sky-500/25 space-y-3.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>Lịch Bắt Đầu Buổi Học Dự Kiến</span>
+              <span className="text-rose-500">*</span>
+            </h3>
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              Sau khi Coach chốt lịch, hệ thống sẽ gửi file lịch báo thức (.ics) qua Email &amp; nhắc trước 60 phút / 15 phút. Đổi lịch miễn phí trước 2 giờ.
+            </p>
+          </div>
+          <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 whitespace-nowrap">
+            GMT+7 (Việt Nam)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className="text-xs font-bold text-zinc-300 block mb-1.5">
+              Ngày học dự kiến <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={coachingDate}
+              min={new Date().toISOString().split('T')[0]}
+              onChange={(e) => setCoachingDate(e.target.value)}
+              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white outline-none transition-colors [color-scheme:dark]"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-zinc-300 block mb-1.5">
+              Giờ bắt đầu <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="time"
+              value={coachingTime}
+              onChange={(e) => setCoachingTime(e.target.value)}
+              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white outline-none transition-colors font-mono [color-scheme:dark]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Thông tin liên hệ Coaching (Discord + Riot ID / Ingame + VOD Link) */}
       <div id="coaching-contact-box" className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
         <div>
           <h3 className="text-sm font-extrabold text-white flex items-center gap-2">

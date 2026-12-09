@@ -4,6 +4,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import axios from 'axios';
 import { WebhooksService, SePayWebhookData } from '../webhooks/webhooks.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../../common/mail.service';
 
 import { IUser } from '../../database/schemas/User';
 import { IOrder, OrderStatus } from '../../database/schemas/Order';
@@ -34,6 +36,8 @@ export class CronService {
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
     private readonly webhooksService: WebhooksService,
+    private readonly notificationsService: NotificationsService,
+    private readonly mailService: MailService,
   ) {}
 
   // 1. Quét nợ và tự động khóa tài khoản mỗi ngày lúc nửa đêm
@@ -435,6 +439,98 @@ export class CronService {
       }
     } catch (err: any) {
       this.logger.error('❌ [Cron] Lỗi khi tự động giải ngân Escrow:', err.message);
+    }
+  }
+
+  // Nhắc lịch buổi Coaching 1-1 tự động trước 60 phút và trước 15 phút (Email + Bell Notification Realtime)
+  @Cron('*/5 * * * *')
+  async sendCoachingReminders() {
+    try {
+      const now = Date.now();
+      const orders = await this.orderModel
+        .find({
+          serviceType: 'COACHING',
+          status: { $in: [OrderStatus.PAID, OrderStatus.APPROVED, OrderStatus.IN_PROGRESS] },
+          'details.schedule_status': 'CONFIRMED',
+          'details.scheduled_start_at': { $exists: true, $ne: null },
+        })
+        .populate('customerId', 'username email')
+        .populate('boosterId', 'username email');
+
+      for (const order of orders) {
+        const details: any = order.details || {};
+        const startAt = new Date(details.scheduled_start_at);
+        if (Number.isNaN(startAt.getTime())) continue;
+
+        const diffMin = (startAt.getTime() - now) / (60 * 1000);
+        if (diffMin < -5 || diffMin > 65) continue;
+
+        let targetMinutes: 60 | 15 | null = null;
+        if (diffMin <= 18 && diffMin >= -5 && !details.reminded_15m) {
+          targetMinutes = 15;
+        } else if (diffMin <= 63 && diffMin > 18 && !details.reminded_60m) {
+          targetMinutes = 60;
+        }
+        if (!targetMinutes) continue;
+
+        const orderCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+        const gameName = String(details.game || order.snapshot?.gameCode || 'LOL').toUpperCase();
+        const coachingLabel =
+          details.coaching_type_label || details.coaching_type || 'Huấn Luyện Coaching 1-1';
+        const customerObj: any = order.customerId;
+        const boosterObj: any = order.boosterId;
+        const userIds = [customerObj?._id, boosterObj?._id].filter(Boolean);
+
+        // Đánh dấu đã gửi trước để tránh trùng lặp
+        if (targetMinutes === 15) {
+          details.reminded_15m = true;
+        } else {
+          details.reminded_60m = true;
+        }
+        order.details = details;
+        order.markModified('details');
+        await order.save();
+
+        // 1. Gửi Bell Notification + Socket Toast Realtime cho cả 2 bên
+        if (userIds.length > 0) {
+          this.notificationsService
+            .notifyUsers(userIds, {
+              title: `Nhắc lịch Coaching #${orderCode} (còn ${targetMinutes} phút)`,
+              message:
+                targetMinutes === 15
+                  ? `Buổi Coaching ${gameName} bắt đầu sau 15 phút! Hãy vào đơn hàng bấm Điểm danh sẵn sàng và kết nối Discord ngay.`
+                  : `Buổi Coaching ${gameName} (${coachingLabel}) sẽ bắt đầu sau 60 phút. Hãy chuẩn bị sẵn sàng nhé!`,
+              type: 'ORDER_UPDATE',
+              variant: targetMinutes === 15 ? 'warning' : 'info',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
+
+        // 2. Gửi Email nhắc lịch cho cả Học viên và Coach
+        const recipients = [
+          { email: customerObj?.email, name: customerObj?.username || 'Học viên' },
+          { email: boosterObj?.email, name: boosterObj?.username || 'Coach' },
+        ].filter((r) => Boolean(r.email));
+
+        for (const r of recipients) {
+          this.mailService
+            .sendCoachingReminderEmail({
+              to: r.email,
+              recipientName: r.name,
+              orderCode,
+              orderId: order._id.toString(),
+              gameName,
+              coachingLabel,
+              startAt,
+              minutesLeft: targetMinutes,
+              discordId: details.discord_id,
+            })
+            .catch(() => {});
+        }
+      }
+    } catch (err: any) {
+      this.logger.error('[Cron] Lỗi khi nhắc lịch Coaching:', err.message);
     }
   }
 }

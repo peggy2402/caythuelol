@@ -211,6 +211,11 @@ function ServiceBookingContent() {
   const [coachingRiotId, setCoachingRiotId] = useState<string>('');
   const [coachingVodLink, setCoachingVodLink] = useState<string>('');
   const [coachingGoals, setCoachingGoals] = useState<string[]>([]);
+  const [coachingDate, setCoachingDate] = useState<string>(() => {
+    const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    return d.toISOString().split('T')[0];
+  });
+  const [coachingTime, setCoachingTime] = useState<string>('20:00');
 
   // States cho Cày Theo Số Trận (Matches: 1 - 10 trận)
   const [matchCount, setMatchCount] = useState<number>(() => {
@@ -2405,6 +2410,19 @@ function ServiceBookingContent() {
     }
 
     if (isCoaching) {
+      if (!coachingDate || !coachingTime) {
+        toast.error('Vui lòng chọn Ngày và Giờ bắt đầu buổi Coaching dự kiến!');
+        const schEl = document.getElementById('coaching-schedule-box');
+        if (schEl) schEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      const scheduledIso = new Date(`${coachingDate}T${coachingTime}:00+07:00`);
+      if (Number.isNaN(scheduledIso.getTime()) || scheduledIso.getTime() < Date.now() + 10 * 60 * 1000) {
+        toast.error('Thời gian bắt đầu buổi Coaching phải sau thời điểm hiện tại ít nhất 10 phút!');
+        const schEl = document.getElementById('coaching-schedule-box');
+        if (schEl) schEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       if (!discordId.trim()) {
         toast.error('Vui lòng nhập Discord ID để Coach liên hệ gọi Voice & chia sẻ màn hình!');
         const contactEl = document.getElementById('coaching-contact-box');
@@ -2547,6 +2565,9 @@ function ServiceBookingContent() {
             ingame_name: coachingRiotId.trim() || null,
             vod_link: coachingVodLink.trim() || null,
             coaching_goals: coachingGoals,
+            scheduled_start_at: new Date(`${coachingDate}T${coachingTime}:00+07:00`).toISOString(),
+            schedule_status: 'PENDING_CONFIRM',
+            reschedule_count: 0,
             server,
             note: orderNote.trim() || null,
           }
@@ -2914,6 +2935,10 @@ function ServiceBookingContent() {
                   setSelectedGoals={setCoachingGoals}
                   orderNote={orderNote}
                   setOrderNote={setOrderNote}
+                  coachingDate={coachingDate}
+                  setCoachingDate={setCoachingDate}
+                  coachingTime={coachingTime}
+                  setCoachingTime={setCoachingTime}
                   currentServerObj={currentServerObj}
                   setIsServerModalOpen={setIsServerModalOpen}
                 />

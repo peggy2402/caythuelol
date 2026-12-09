@@ -24,7 +24,12 @@ export class MailService {
     });
   }
 
-  async sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  async sendEmail(
+    to: string,
+    subject: string,
+    html: string,
+    attachments?: Array<{ filename: string; content: string | Buffer; contentType?: string }>,
+  ): Promise<boolean> {
     // 1. Ưu tiên gửi qua Resend HTTPS API (Siêu nhanh <200ms, không bị block/delay cổng SMTP)
     if (this.resend && process.env.RESEND_API_KEY) {
       try {
@@ -34,6 +39,14 @@ export class MailService {
           to: [to],
           subject,
           html,
+          ...(attachments && attachments.length > 0
+            ? {
+                attachments: attachments.map((a) => ({
+                  filename: a.filename,
+                  content: typeof a.content === 'string' ? Buffer.from(a.content, 'utf8') : a.content,
+                })),
+              }
+            : {}),
         });
 
         if (!error && data?.id) {
@@ -59,6 +72,7 @@ export class MailService {
         to,
         subject,
         html,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
       });
       this.logger.log(`Email successfully sent via Gmail SMTP to ${to}`);
       return true;
@@ -66,6 +80,107 @@ export class MailService {
       this.logger.error(`Error sending email to ${to}:`, error);
       return false;
     }
+  }
+
+  async sendCoachingScheduleEmail(params: {
+    to: string;
+    recipientName: string;
+    orderCode: string;
+    orderId: string;
+    gameName: string;
+    coachingLabel: string;
+    startAt: Date;
+    hours: number;
+    unit: string;
+    discordId?: string;
+    icsContent: string;
+    isRescheduled?: boolean;
+  }): Promise<boolean> {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const orderUrl = `${frontendUrl}/orders/${params.orderCode || params.orderId}`;
+    const timeStr = params.startAt.toLocaleString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    const subject = params.isRescheduled
+      ? `[LEORANK] Lịch Coaching #${params.orderCode} đã được cập nhật (${timeStr})`
+      : `[LEORANK] Đã chốt lịch Coaching #${params.orderCode} (${timeStr})`;
+
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#09090b; color:#f4f4f5; padding:24px; border-radius:16px; max-width:560px; margin:0 auto; border:1px solid #27272a;">
+        <h2 style="color:#38bdf8; margin:0 0 12px 0;">${params.isRescheduled ? 'Lịch Coaching 1-1 đã được cập nhật' : 'Lịch Coaching 1-1 đã được xác nhận'}</h2>
+        <p style="color:#d4d4d8; font-size:14px; line-height:1.6;">Xin chào <strong>${params.recipientName}</strong>,</p>
+        <p style="color:#d4d4d8; font-size:14px; line-height:1.6;">
+          Buổi huấn luyện Coaching 1-1 cho đơn <strong>#${params.orderCode}</strong> đã được khóa lịch chính thức:
+        </p>
+        <div style="background:#18181b; border:1px solid #27272a; border-radius:12px; padding:16px; margin:16px 0; font-size:13px; line-height:1.8;">
+          <div><strong>Tựa game:</strong> ${params.gameName}</div>
+          <div><strong>Hình thức:</strong> ${params.coachingLabel}</div>
+          <div><strong>Thời gian bắt đầu:</strong> <span style="color:#34d399; font-weight:700;">${timeStr} (GMT+7)</span></div>
+          <div><strong>Thời lượng:</strong> ${params.hours} ${params.unit}</div>
+          ${params.discordId ? `<div><strong>Discord ID:</strong> <code>${params.discordId}</code></div>` : ''}
+        </div>
+        <p style="color:#a1a1aa; font-size:13px; line-height:1.6;">
+          File lịch <strong>leorank-coaching.ics</strong> đã được đính kèm trong email này. Hãy mở file và chọn <strong>Thêm vào Lịch (Google Calendar / Apple Calendar)</strong> để điện thoại tự động đổ chuông báo thức trước 30 phút và 10 phút!
+        </p>
+        <div style="margin-top:20px;">
+          <a href="${orderUrl}" style="display:inline-block; background:#2563eb; color:#ffffff; text-decoration:none; font-weight:700; padding:12px 20px; border-radius:10px; font-size:13px;">Mở đơn hàng &amp; Điểm danh →</a>
+        </div>
+      </div>
+    `;
+
+    return this.sendEmail(params.to, subject, html, [
+      {
+        filename: `leorank-coaching-${params.orderCode}.ics`,
+        content: params.icsContent,
+        contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
+      },
+    ]);
+  }
+
+  async sendCoachingReminderEmail(params: {
+    to: string;
+    recipientName: string;
+    orderCode: string;
+    orderId: string;
+    gameName: string;
+    coachingLabel: string;
+    startAt: Date;
+    minutesLeft: number;
+    discordId?: string;
+  }): Promise<boolean> {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const orderUrl = `${frontendUrl}/orders/${params.orderCode || params.orderId}`;
+    const timeStr = params.startAt.toLocaleString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    const subject = `[NHẮC LỊCH] Buổi Coaching #${params.orderCode} bắt đầu sau ${params.minutesLeft} phút!`;
+    const html = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#09090b; color:#f4f4f5; padding:24px; border-radius:16px; max-width:560px; margin:0 auto; border:1px solid #f59e0b55;">
+        <h2 style="color:#fbbf24; margin:0 0 12px 0;">Buổi Coaching bắt đầu sau ${params.minutesLeft} phút!</h2>
+        <p style="color:#d4d4d8; font-size:14px; line-height:1.6;">Xin chào <strong>${params.recipientName}</strong>,</p>
+        <p style="color:#d4d4d8; font-size:14px; line-height:1.6;">
+          Buổi Coaching 1-1 <strong>${params.gameName}</strong> (${params.coachingLabel}) của đơn <strong>#${params.orderCode}</strong> sẽ bắt đầu lúc <strong>${timeStr} (GMT+7)</strong>.
+        </p>
+        ${params.discordId ? `<p style="color:#a5b4fc; font-size:13px;">Discord ID liên hệ: <strong>${params.discordId}</strong></p>` : ''}
+        <p style="color:#a1a1aa; font-size:13px; line-height:1.6;">
+          Vui lòng truy cập trang đơn hàng để bấm <strong>Điểm danh sẵn sàng (Check-in)</strong> và kết nối Discord đúng giờ (thời gian chờ tối đa 15 phút).
+        </p>
+        <div style="margin-top:20px;">
+          <a href="${orderUrl}" style="display:inline-block; background:#10b981; color:#ffffff; text-decoration:none; font-weight:700; padding:12px 20px; border-radius:10px; font-size:13px;">Vào Điểm Danh Ngay →</a>
+        </div>
+      </div>
+    `;
+    return this.sendEmail(params.to, subject, html);
   }
 
   async sendOtpEmail(to: string, otp: string, type: 'VERIFICATION' | 'PASSWORD_RESET' | 'CHANGE_EMAIL'): Promise<boolean> {

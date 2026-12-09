@@ -22,6 +22,7 @@ import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
+import { buildCoachingIcsContent } from '../../../common/utils/ics.util';
 import {
   AOV_RANK_LADDER,
   matchAovLadderIndex,
@@ -581,6 +582,296 @@ export class OrderMatchesService {
       schedule,
       details: order.details,
     };
+  }
+
+  /**
+   * Quản lý vòng đời lịch Coaching 1-1:
+   * - confirm_schedule: Coach xác nhận giờ học -> gửi Email kèm file .ics + thông báo
+   * - propose_reschedule: Một bên đề xuất đổi lịch (miễn phí trước 2h, tối đa 2 lần)
+   * - accept_reschedule: Bên còn lại đồng ý đổi lịch -> gửi lại Email .ics mới & reset nhắc lịch
+   * - checkin: Điểm danh sẵn sàng trước giờ học (mở trước 30 phút) để chống No-Show
+   */
+  async handleCoachingAction(
+    orderId: string,
+    userId: string,
+    body: {
+      action: 'confirm_schedule' | 'propose_reschedule' | 'accept_reschedule' | 'checkin';
+      proposedStartAt?: string;
+      reason?: string;
+    },
+    userRole?: string,
+  ) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel
+      .findOne(filter)
+      .populate('customerId', 'username email')
+      .populate('boosterId', 'username email');
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+    if (order.serviceType !== 'COACHING' && !order.details?.is_coaching) {
+      throw new BadRequestException('Thao tác này chỉ áp dụng cho đơn Huấn Luyện Coaching 1-1');
+    }
+
+    const customerObj: any = order.customerId;
+    const boosterObj: any = order.boosterId;
+    const customerIdStr = String(customerObj?._id || order.customerId || '');
+    const boosterIdStr = String(boosterObj?._id || order.boosterId || '');
+    const isCustomer = customerIdStr === String(userId);
+    const isBooster = Boolean(boosterIdStr) && boosterIdStr === String(userId);
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+
+    if (!isCustomer && !isBooster && !isAdmin) {
+      throw new ForbiddenException('Bạn không có quyền thao tác lịch Coaching của đơn này');
+    }
+
+    const details = { ...(order.details || {}) };
+    const orderCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    const gameName = String(details.game || order.snapshot?.gameCode || 'LOL').toUpperCase();
+    const coachingLabel =
+      details.coaching_type_label || details.coaching_type || 'Huấn Luyện Coaching 1-1';
+    const hours = Number(details.hours || details.steps_count || 1);
+    const unit = details.unit || 'Giờ';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const orderUrl = `${frontendUrl}/orders/${orderCode}`;
+
+    const sendIcsToBoth = async (startAt: Date, isRescheduled: boolean) => {
+      const icsContent = buildCoachingIcsContent({
+        orderCode,
+        gameName,
+        coachingLabel,
+        startAt,
+        durationMinutes: Math.max(60, hours * 60),
+        discordId: details.discord_id,
+        orderUrl,
+      });
+
+      const recipients = [
+        { email: customerObj?.email, name: customerObj?.username || 'Học viên' },
+        { email: boosterObj?.email, name: boosterObj?.username || 'Coach' },
+      ].filter((r) => Boolean(r.email));
+
+      await Promise.allSettled(
+        recipients.map((r) =>
+          this.mailService.sendCoachingScheduleEmail({
+            to: r.email,
+            recipientName: r.name,
+            orderCode,
+            orderId: order._id.toString(),
+            gameName,
+            coachingLabel,
+            startAt,
+            hours,
+            unit,
+            discordId: details.discord_id,
+            icsContent,
+            isRescheduled,
+          }),
+        ),
+      );
+    };
+
+    if (body.action === 'confirm_schedule') {
+      if (!isBooster && !isAdmin) {
+        throw new ForbiddenException('Chỉ Coach phụ trách hoặc Admin mới có thể xác nhận chốt lịch');
+      }
+      if (!details.scheduled_start_at) {
+        throw new BadRequestException('Đơn hàng chưa có thời gian bắt đầu dự kiến');
+      }
+      const startAt = new Date(details.scheduled_start_at);
+      if (Number.isNaN(startAt.getTime())) {
+        throw new BadRequestException('Thời gian bắt đầu không hợp lệ');
+      }
+
+      details.schedule_status = 'CONFIRMED';
+      details.schedule_confirmed_at = new Date().toISOString();
+      details.pending_reschedule = null;
+      details.reminded_60m = false;
+      details.reminded_15m = false;
+
+      order.details = details;
+      order.markModified('details');
+      await order.save();
+
+      sendIcsToBoth(startAt, false).catch(() => {});
+
+      const timeDisplay = startAt.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+      if (customerIdStr) {
+        this.notificationsService
+          .notifyUser({
+            userId: customerIdStr,
+            title: `Coach đã chốt lịch Coaching #${orderCode}`,
+            message: `Lịch học bắt đầu lúc ${timeDisplay}. File lịch báo thức (.ics) đã được gửi vào Email của bạn.`,
+            type: 'ORDER_UPDATE',
+            variant: 'success',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+
+      return {
+        success: true,
+        message: 'Đã xác nhận chốt lịch Coaching và gửi file báo thức (.ics) qua Email cho cả 2 bên!',
+        details: order.details,
+      };
+    }
+
+    if (body.action === 'propose_reschedule') {
+      if (!body.proposedStartAt) {
+        throw new BadRequestException('Vui lòng chọn thời gian đổi lịch mới');
+      }
+      const nextDate = new Date(body.proposedStartAt);
+      if (Number.isNaN(nextDate.getTime()) || nextDate.getTime() < Date.now() + 10 * 60 * 1000) {
+        throw new BadRequestException('Thời gian đề xuất mới phải sau hiện tại ít nhất 10 phút');
+      }
+
+      const currentCount = Number(details.reschedule_count || 0);
+      if (currentCount >= 2 && !isAdmin) {
+        throw new BadRequestException('Đơn hàng đã đạt tối đa 2 lần đổi lịch. Vui lòng liên hệ hỗ trợ nếu có sự cố đặc biệt.');
+      }
+
+      const prevStartMs = details.scheduled_start_at
+        ? new Date(details.scheduled_start_at).getTime()
+        : null;
+      const isUrgent = Boolean(prevStartMs && prevStartMs - Date.now() < 2 * 60 * 60 * 1000);
+      const proposedBy = isBooster ? 'BOOSTER' : 'CUSTOMER';
+
+      details.schedule_status = 'PENDING_RESCHEDULE';
+      details.pending_reschedule = {
+        proposedStartAt: nextDate.toISOString(),
+        proposedBy,
+        reason: String(body.reason || '').trim() || 'Bận đột xuất, đề xuất đổi sang khung giờ khác',
+        isUrgent,
+        proposedAt: new Date().toISOString(),
+      };
+
+      order.details = details;
+      order.markModified('details');
+      await order.save();
+
+      const targetUserId = isBooster ? customerIdStr : boosterIdStr;
+      const actorLabel = isBooster ? 'Coach' : 'Học viên';
+      const timeDisplay = nextDate.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+      if (targetUserId) {
+        this.notificationsService
+          .notifyUser({
+            userId: targetUserId,
+            title: `${actorLabel} đề xuất đổi lịch Coaching #${orderCode}`,
+            message: `Đề xuất chuyển sang ${timeDisplay}${details.pending_reschedule.reason ? ` — Lý do: ${details.pending_reschedule.reason}` : ''}. Vui lòng vào xác nhận.`,
+            type: 'ORDER_UPDATE',
+            variant: 'warning',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+
+      return {
+        success: true,
+        message: 'Đã gửi đề xuất đổi lịch mới, chờ bên còn lại xác nhận!',
+        details: order.details,
+      };
+    }
+
+    if (body.action === 'accept_reschedule') {
+      const pending = details.pending_reschedule;
+      if (!pending || !pending.proposedStartAt) {
+        throw new BadRequestException('Không có yêu cầu đổi lịch nào đang chờ duyệt');
+      }
+      if (!isAdmin) {
+        if (pending.proposedBy === 'BOOSTER' && !isCustomer) {
+          throw new ForbiddenException('Chờ Học viên xác nhận lịch đề xuất này');
+        }
+        if (pending.proposedBy === 'CUSTOMER' && !isBooster) {
+          throw new ForbiddenException('Chờ Coach xác nhận lịch đề xuất này');
+        }
+      }
+
+      const nextDate = new Date(pending.proposedStartAt);
+      details.scheduled_start_at = nextDate.toISOString();
+      details.schedule_status = 'CONFIRMED';
+      details.schedule_confirmed_at = new Date().toISOString();
+      details.reschedule_count = Number(details.reschedule_count || 0) + 1;
+      details.pending_reschedule = null;
+      details.reminded_60m = false;
+      details.reminded_15m = false;
+      details.customer_checkin_at = null;
+      details.booster_checkin_at = null;
+
+      order.details = details;
+      order.markModified('details');
+      await order.save();
+
+      sendIcsToBoth(nextDate, true).catch(() => {});
+
+      const targetUserId = isBooster ? customerIdStr : boosterIdStr;
+      const timeDisplay = nextDate.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+      if (targetUserId) {
+        this.notificationsService
+          .notifyUser({
+            userId: targetUserId,
+            title: `Đã chốt lịch Coaching mới #${orderCode}`,
+            message: `Lịch học mới được xác nhận lúc ${timeDisplay}. File lịch (.ics) mới đã được gửi vào Email.`,
+            type: 'ORDER_UPDATE',
+            variant: 'success',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+
+      return {
+        success: true,
+        message: 'Đã đồng ý đổi lịch và gửi file lịch báo thức (.ics) mới qua Email!',
+        details: order.details,
+      };
+    }
+
+    if (body.action === 'checkin') {
+      if (!details.scheduled_start_at) {
+        throw new BadRequestException('Chưa có lịch học để điểm danh');
+      }
+      const startMs = new Date(details.scheduled_start_at).getTime();
+      if (Date.now() < startMs - 30 * 60 * 1000 && !isAdmin) {
+        throw new BadRequestException('Cổng Điểm danh sẵn sàng mở trước giờ học 30 phút!');
+      }
+
+      const nowIso = new Date().toISOString();
+      if (isBooster) {
+        details.booster_checkin_at = nowIso;
+      } else if (isCustomer) {
+        details.customer_checkin_at = nowIso;
+      }
+
+      order.details = details;
+      order.markModified('details');
+      await order.save();
+
+      const targetUserId = isBooster ? customerIdStr : boosterIdStr;
+      const actorLabel = isBooster ? 'Coach' : 'Học viên';
+      if (targetUserId) {
+        this.notificationsService
+          .notifyUser({
+            userId: targetUserId,
+            title: `${actorLabel} đã điểm danh sẵn sàng #${orderCode}`,
+            message: `${actorLabel} đã check-in sẵn sàng cho buổi Coaching 1-1. Hãy kết nối Discord ngay!`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          })
+          .catch(() => {});
+      }
+
+      return {
+        success: true,
+        message: 'Điểm danh sẵn sàng thành công! Hệ thống đã thông báo cho bên còn lại.',
+        details: order.details,
+      };
+    }
+
+    throw new BadRequestException('Hành động Coaching không hợp lệ');
   }
 
 
