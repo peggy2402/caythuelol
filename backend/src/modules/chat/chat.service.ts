@@ -82,6 +82,14 @@ function formatServiceName(serviceType?: string, details?: any): string {
 }
 
 function resolveOrderTargetDisplay(order: any): string {
+  const isLeveling = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
+  if (isLeveling) {
+    const startLv = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
+    const targetLv = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
+    const needed = Math.max(1, targetLv - startLv);
+    return `Lv. ${startLv} → Lv. ${targetLv} (+${needed} cấp)`;
+  }
+
   const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
   const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
   const game = String(
@@ -537,17 +545,27 @@ export class ChatService {
     ).toUpperCase();
     const server = order.details?.server || 'VN';
 
+    const isLeveling = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
     const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
     const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
     const targetDisplay = resolveOrderTargetDisplay(order);
     const serviceName = formatServiceName(order.serviceType, order.details);
+
+    const startLevel = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
+    const targetLevel = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
+    const currentLevel = Math.max(startLevel, Number(order.details?.current_level_progress ?? startLevel));
+    const totalLevels = Math.max(1, targetLevel - startLevel);
+    const gainedLevels = Math.max(0, currentLevel - startLevel);
+    const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
 
     const summaryLines = [
       `Đơn hàng #${code} (${game} - ${server})`,
       `Dịch vụ: ${serviceName}`,
       `Trạng thái: ${statusLabel}`,
       `Mục tiêu: ${targetDisplay}`,
-      `Trận đã đấu: ${wins}W / ${losses}L (${matches.length} trận)`,
+      isLeveling
+        ? `Tiến độ: Lv. ${currentLevel} / Lv. ${targetLevel} (+${gainedLevels}/${totalLevels} cấp • ${levelPercent}%)`
+        : `Trận đã đấu: ${wins}W / ${losses}L (${matches.length} trận)`,
     ];
 
     const populated = await this.saveAndBroadcastMessage(order, userId, {
@@ -558,6 +576,17 @@ export class ChatService {
         orderCode: code,
         serviceType: order.serviceType,
         targetDisplay,
+        isLeveling,
+        ...(isLeveling
+          ? {
+              startLevel,
+              currentLevel,
+              targetLevel,
+              gainedLevels,
+              totalLevels,
+              levelPercent,
+            }
+          : {}),
         isMatches: Boolean(isMatches),
         isPlacements: Boolean(isPlacements),
         matchCount: order.details?.match_count || order.details?.matches || 1,
@@ -1099,6 +1128,7 @@ export class ChatService {
       lpChange: Number(m.lp_change ?? 0),
     }));
 
+    const isLeveling = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
     const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
     const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
     const game = String(
@@ -1113,6 +1143,13 @@ export class ChatService {
     const unit = order.details?.unit || (isAov ? 'Sao' : isValorant ? 'RR' : 'LP');
     const targetDisplay = resolveOrderTargetDisplay(order);
 
+    const startLevel = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
+    const targetLevel = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
+    const currentLevel = Math.max(startLevel, Number(order.details?.current_level_progress ?? startLevel));
+    const totalLevels = Math.max(1, targetLevel - startLevel);
+    const gainedLevels = Math.max(0, currentLevel - startLevel);
+    const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
+
     const hasUnitInCurrentRank = /\d+\s*(lp|rr|sao|★)/i.test(currentRank);
     const currentRankSummary = hasUnitInCurrentRank
       ? currentRank
@@ -1120,14 +1157,21 @@ export class ChatService {
         ? `${currentRank} (${currentLp} ${unit})`
         : currentRank;
 
-    const summaryLines = [
-      `Báo cáo tiến độ đơn #${orderCode}`,
-      isMatches || isPlacements
-        ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRankSummary})`
-        : `Rank hiện tại: ${currentRankSummary} → Mục tiêu: ${targetDisplay}`,
-      `Thành tích: ${wins} Thắng / ${losses} Thua (${winRate}% WR)`,
-      ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
-    ];
+    const summaryLines = isLeveling
+      ? [
+          `Báo cáo tiến độ Cày Cấp Độ #${orderCode}`,
+          `Cấp độ hiện tại: Lv. ${currentLevel} → Mục tiêu: Lv. ${targetLevel}`,
+          `Tiến độ: +${gainedLevels} / ${totalLevels} cấp (${levelPercent}%) • ${totalMatches} trận`,
+          ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
+        ]
+      : [
+          `Báo cáo tiến độ đơn #${orderCode}`,
+          isMatches || isPlacements
+            ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRankSummary})`
+            : `Rank hiện tại: ${currentRankSummary} → Mục tiêu: ${targetDisplay}`,
+          `Thành tích: ${wins} Thắng / ${losses} Thua (${winRate}% WR)`,
+          ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
+        ];
 
     const populated = await this.saveAndBroadcastMessage(order, userId, {
       content: summaryLines.join('\n'),
@@ -1140,6 +1184,17 @@ export class ChatService {
         isOddStar: Boolean(order.details?.is_odd_star),
         serviceType: order.serviceType,
         targetDisplay,
+        isLeveling,
+        ...(isLeveling
+          ? {
+              startLevel,
+              currentLevel,
+              targetLevel,
+              gainedLevels,
+              totalLevels,
+              levelPercent,
+            }
+          : {}),
         isMatches: Boolean(isMatches),
         isPlacements: Boolean(isPlacements),
         matchCount: order.details?.match_count || order.details?.matches || 1,

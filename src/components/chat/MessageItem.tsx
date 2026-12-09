@@ -230,6 +230,19 @@ export default function MessageItem({
     }
 
     if (commandType === 'ORDER_INFO') {
+      const isLeveling = Boolean(
+        meta.isLeveling ||
+          meta.serviceType === 'LEVELING' ||
+          orderContext?.serviceType === 'LEVELING' ||
+          orderContext?.details?.is_leveling,
+      );
+      const startLv = Number(meta.startLevel ?? orderContext?.details?.current_level ?? orderContext?.details?.start_level ?? 1);
+      const targetLv = Number(meta.targetLevel ?? orderContext?.details?.desired_level ?? orderContext?.details?.target_level ?? 30);
+      const currentLv = Math.max(startLv, Number(meta.currentLevel ?? orderContext?.details?.current_level_progress ?? startLv));
+      const totalLevels = Math.max(1, targetLv - startLv);
+      const gainedLevels = Math.max(0, currentLv - startLv);
+      const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
+
       return (
         <div
           className={`${commandCardWidth} rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs`}
@@ -261,6 +274,9 @@ export default function MessageItem({
               <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
               <span className="text-cyan-300 font-semibold text-right break-words">
                 {(() => {
+                  if (isLeveling) {
+                    return `Lv. ${startLv} → Lv. ${targetLv}`;
+                  }
                   const isPointOrOddStar = Boolean(
                     meta.isOddStar ||
                       orderContext?.details?.is_odd_star ||
@@ -311,14 +327,23 @@ export default function MessageItem({
                 })()}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Trận đã đấu:</span>
-              <span className="font-mono font-bold">
-                <span className="text-emerald-400">{meta.wins || 0}W</span>
-                <span className="text-zinc-500"> / </span>
-                <span className="text-rose-400">{meta.losses || 0}L</span>
-              </span>
-            </div>
+            {isLeveling ? (
+              <div className="flex justify-between gap-2">
+                <span className="text-zinc-500">Tiến độ:</span>
+                <span className="font-mono font-bold text-emerald-400">
+                  Lv. {currentLv} / {targetLv} ({levelPercent}%)
+                </span>
+              </div>
+            ) : (
+              <div className="flex justify-between gap-2">
+                <span className="text-zinc-500">Trận đã đấu:</span>
+                <span className="font-mono font-bold">
+                  <span className="text-emerald-400">{meta.wins || 0}W</span>
+                  <span className="text-zinc-500"> / </span>
+                  <span className="text-rose-400">{meta.losses || 0}L</span>
+                </span>
+              </div>
+            )}
           </div>
         </div>
       );
@@ -383,7 +408,18 @@ export default function MessageItem({
 
     if (commandType === 'PROGRESS_REPORT') {
       const winRate = Number(meta.winRate || 0);
-      const recentMatches = Array.isArray(meta.recentMatches) ? meta.recentMatches : [];
+      const isLeveling = Boolean(
+        meta.isLeveling ||
+          meta.serviceType === 'LEVELING' ||
+          orderContext?.serviceType === 'LEVELING' ||
+          orderContext?.details?.is_leveling,
+      );
+      const startLv = Number(meta.startLevel ?? orderContext?.details?.current_level ?? orderContext?.details?.start_level ?? 1);
+      const targetLv = Number(meta.targetLevel ?? orderContext?.details?.desired_level ?? orderContext?.details?.target_level ?? 30);
+      const currentLv = Math.max(startLv, Number(meta.currentLevel ?? orderContext?.details?.current_level_progress ?? startLv));
+      const totalLevels = Math.max(1, targetLv - startLv);
+      const gainedLevels = Math.max(0, currentLv - startLv);
+      const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
 
       return (
         <div
@@ -393,10 +429,10 @@ export default function MessageItem({
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-zinc-800/80">
             <span className="inline-flex items-center gap-1.5 font-bold text-emerald-400">
               <BarChart3 size={13} />
-              Báo cáo tiến độ
+              {isLeveling ? 'Báo cáo tiến độ Cấp độ' : 'Báo cáo tiến độ'}
             </span>
-            <span className="text-[10px] font-mono text-zinc-400">
-              {winRate}% WR
+            <span className={`text-[10px] font-mono ${isLeveling ? 'text-emerald-400 font-bold' : 'text-zinc-400'}`}>
+              {isLeveling ? `${levelPercent}%` : `${winRate}% WR`}
             </span>
           </div>
 
@@ -404,7 +440,9 @@ export default function MessageItem({
             <div className="flex justify-between gap-2">
               <span className="text-zinc-500 shrink-0">Hiện tại:</span>
               <span className="text-white font-semibold text-right break-words">
-                {(() => {
+                {isLeveling
+                  ? `Lv. ${currentLv}`
+                  : (() => {
                   const gameUpper = String(
                     meta.game ||
                       orderContext?.game ||
@@ -436,7 +474,9 @@ export default function MessageItem({
             <div className="flex justify-between gap-2">
               <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
               <span className="text-cyan-300 font-semibold text-right break-words">
-                {(() => {
+                {isLeveling
+                  ? `Lv. ${targetLv}`
+                  : (() => {
                   const isPointOrOddStar = Boolean(
                     meta.isOddStar ||
                       orderContext?.details?.is_odd_star ||
@@ -482,22 +522,41 @@ export default function MessageItem({
                 })()}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Thành tích:</span>
-              <span className="font-mono font-bold">
-                <span className="text-emerald-400">{meta.wins || 0}W</span>
-                <span className="text-zinc-500"> - </span>
-                <span className="text-rose-400">{meta.losses || 0}L</span>
-              </span>
-            </div>
+            {isLeveling ? (
+              <>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500">Đã cày:</span>
+                  <span className="font-mono font-bold text-emerald-400">
+                    +{gainedLevels} / {totalLevels} cấp
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden mt-1">
+                  <div
+                    className="h-full bg-emerald-500 rounded-full transition-all"
+                    style={{ width: `${levelPercent}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500">Thành tích:</span>
+                  <span className="font-mono font-bold">
+                    <span className="text-emerald-400">{meta.wins || 0}W</span>
+                    <span className="text-zinc-500"> - </span>
+                    <span className="text-rose-400">{meta.losses || 0}L</span>
+                  </span>
+                </div>
 
-            {meta.totalMatches > 0 && (
-              <div className="w-full h-1.5 rounded-full bg-rose-500/30 overflow-hidden mt-1">
-                <div
-                  className="h-full bg-emerald-500 rounded-full transition-all"
-                  style={{ width: `${Math.min(100, Math.max(0, winRate))}%` }}
-                />
-              </div>
+                {meta.totalMatches > 0 && (
+                  <div className="w-full h-1.5 rounded-full bg-rose-500/30 overflow-hidden mt-1">
+                    <div
+                      className="h-full bg-emerald-500 rounded-full transition-all"
+                      style={{ width: `${Math.min(100, Math.max(0, winRate))}%` }}
+                    />
+                  </div>
+                )}
+              </>
             )}
 
             {meta.note && (
