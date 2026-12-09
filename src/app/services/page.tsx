@@ -83,7 +83,7 @@ export default function ServicesHubPage() {
   const isExpanded = displayCount >= filteredGames.length;
 
   return (
-    <div className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip pt-28 pb-32">
+    <div className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip pt-20 sm:pt-28 pb-24 sm:pb-32">
       <Navbar />
 
       {/* Dynamic Ambient Background Glows */}
@@ -91,9 +91,9 @@ export default function ServicesHubPage() {
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-cyan-600/15 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
+      <main className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6">
         {/* 0. Promotional Banner (Cấu hình từ Admin Settings -> banner_config) */}
-        <Banner className="mb-6 sm:mb-8" />
+        <Banner className="mb-4 sm:mb-8" />
 
         {/* 1. Hero & Filters */}
         <ServicesHero

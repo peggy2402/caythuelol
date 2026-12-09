@@ -41,7 +41,7 @@ export default function Banner({ className = '' }: BannerProps) {
 
   const bannerFrame = (
     <div
-      className={`group relative w-full h-28 sm:h-36 md:h-44 rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-cyan-500/40 overflow-hidden shadow-2xl shadow-black/40 transition-all ${className}`}
+      className={`group relative w-full h-24 sm:h-36 md:h-44 rounded-xl sm:rounded-2xl bg-zinc-900/90 border border-zinc-800/90 hover:border-cyan-500/40 overflow-hidden shadow-2xl shadow-black/40 transition-all ${className}`}
     >
       <picture className="block w-full h-full">
         {banner.mobileImageUrl && (
@@ -62,9 +62,9 @@ export default function Banner({ className = '' }: BannerProps) {
           setIsVisible(false);
         }}
         aria-label="Đóng banner"
-        className="absolute top-2.5 right-2.5 z-10 p-1.5 bg-black/65 hover:bg-black/85 backdrop-blur-md border border-white/10 rounded-full text-zinc-200 hover:text-white transition-colors cursor-pointer"
+        className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-10 p-1 sm:p-1.5 bg-black/45 hover:bg-black/80 backdrop-blur-md border border-white/15 rounded-full text-zinc-200 hover:text-white transition-colors cursor-pointer"
       >
-        <X className="w-4 h-4" />
+        <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>
     </div>
   );

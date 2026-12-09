@@ -74,29 +74,30 @@ export default function ServicesHero({
   };
 
   return (
-    <div className="text-center max-w-4xl mx-auto mb-12 sm:mb-16">
-      <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-5 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.2)]">
-        <ShieldCheck className="w-4 h-4 text-cyan-400" />
-        <span>LeoRank Esports Services • Bảo Chứng 100% Escrow</span>
+    <div className="text-center max-w-4xl mx-auto mb-6 sm:mb-14">
+      <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-3.5 sm:mb-5 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.2)] whitespace-nowrap max-w-full">
+        <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-400 shrink-0" />
+        <span className="sm:hidden">LeoRank • Bảo Chứng 100% Escrow</span>
+        <span className="hidden sm:inline">LeoRank Esports Services • Bảo Chứng 100% Escrow</span>
       </div>
 
-      <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white mb-4 tracking-tight uppercase">
+      <h1 className="text-[26px] leading-[1.15] sm:text-5xl md:text-6xl font-black text-white mb-2.5 sm:mb-4 tracking-tight uppercase">
         Trung Tâm Dịch Vụ <br />
         <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 bg-clip-text text-transparent">
           Cày Thuê Đa Game Chuyên Nghiệp
         </span>
       </h1>
 
-      <p className="text-zinc-400 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mb-8">
+      <p className="text-zinc-400 text-xs sm:text-base leading-relaxed max-w-2xl mx-auto mb-5 sm:mb-8 px-1 sm:px-0">
         Chọn tựa game của bạn để khám phá danh sách gói dịch vụ chi tiết, bảng giá niêm yết minh bạch và bảng xếp hạng Booster Thách Đấu sẵn sàng nhận đơn.
       </p>
 
       {/* Search Bar */}
-      <div ref={containerRef} className="relative max-w-lg mx-auto mb-8 z-30 text-left">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
+      <div ref={containerRef} className="relative max-w-lg mx-auto mb-4 sm:mb-7 z-30 text-left">
+        <Search className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 z-10 w-4 h-4 text-zinc-400 pointer-events-none" />
         <input
           type="text"
-          placeholder="Tìm kiếm tựa game (LMHT, Valorant, ĐTCL, Liên Quân, Tốc Chiến...)"
+          placeholder="Tìm game (LMHT, Valorant, Liên Quân...)"
           value={searchTerm}
           onFocus={() => setIsDropdownOpen(true)}
           onChange={(e) => {
@@ -104,13 +105,14 @@ export default function ServicesHero({
             setIsDropdownOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl pl-11 pr-10 py-3.5 text-sm text-white placeholder-zinc-500 focus:border-cyan-500 outline-none transition-colors shadow-2xl backdrop-blur-xl"
+          className="w-full bg-zinc-900/90 border border-zinc-800 rounded-2xl pl-10 sm:pl-11 pr-10 py-3 sm:py-3.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-cyan-500 outline-none transition-colors shadow-2xl backdrop-blur-xl"
         />
         {searchTerm && (
           <button
             type="button"
             onClick={() => setSearchTerm('')}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+            aria-label="Xóa từ khóa tìm kiếm"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 z-10 p-1 text-zinc-400 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,22 +132,23 @@ export default function ServicesHero({
         />
       </div>
 
-      {/* Category Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* Category Filter Tabs (1 hàng cuộn ngang mượt trên Mobile, wrap căn giữa trên Tablet/Desktop) */}
+      <div className="flex items-center sm:justify-center gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap no-scrollbar py-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
         {CATEGORIES.map((cat) => {
           const isSelected = selectedCategory === cat.id;
           const TabIcon = cat.icon;
           return (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.35)] scale-105'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_16px_rgba(6,182,212,0.35)] sm:scale-105'
                   : 'bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
               }`}
             >
-              <TabIcon className="w-3.5 h-3.5" />
+              <TabIcon className="w-3.5 h-3.5 shrink-0" />
               <span>{cat.label}</span>
             </button>
           );
