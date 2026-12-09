@@ -193,10 +193,12 @@ export default function MessageItem({
   const renderCommandCard = () => {
     const meta = message.metadata || {};
 
+    const commandCardWidth = isMaximized ? 'w-[280px] max-w-full' : 'w-full max-w-[236px]';
+
     if (commandType === 'TIP') {
       return (
         <div
-          className="w-[235px] sm:w-[250px] rounded-2xl border border-amber-500/40 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-950 p-3 shadow-lg"
+          className={`${commandCardWidth} rounded-2xl border border-amber-500/40 bg-gradient-to-br from-amber-500/15 via-zinc-900 to-zinc-950 p-3 shadow-lg`}
           title={timeAgo}
         >
           <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -230,15 +232,15 @@ export default function MessageItem({
     if (commandType === 'ORDER_INFO') {
       return (
         <div
-          className="w-[240px] sm:w-[260px] rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs"
+          className={`${commandCardWidth} rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs`}
           title={timeAgo}
         >
-          <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-zinc-800/80">
-            <span className="inline-flex items-center gap-1.5 font-bold text-blue-400">
-              <FileText size={13} />
+          <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-zinc-800/80">
+            <span className="inline-flex items-center gap-1 font-bold text-blue-400 whitespace-nowrap shrink-0 text-[11px]">
+              <FileText size={12} className="shrink-0" />
               Đơn #{meta.orderCode}
             </span>
-            <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-[10px] font-semibold text-blue-300 truncate max-w-[115px]">
+            <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-[10px] font-semibold text-blue-300 truncate min-w-0">
               {meta.statusLabel || meta.status}
             </span>
           </div>
@@ -358,7 +360,7 @@ export default function MessageItem({
 
       return (
         <div
-          className={`w-[235px] sm:w-[255px] rounded-2xl border ${cfg.border} bg-gradient-to-br ${cfg.bg} p-3 shadow-lg`}
+          className={`${commandCardWidth} rounded-2xl border ${cfg.border} bg-gradient-to-br ${cfg.bg} p-3 shadow-lg`}
           title={timeAgo}
         >
           <div className={`flex items-center gap-1.5 text-xs font-bold ${cfg.badge}`}>
@@ -385,7 +387,7 @@ export default function MessageItem({
 
       return (
         <div
-          className="w-[240px] sm:w-[260px] rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs"
+          className={`${commandCardWidth} rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs`}
           title={timeAgo}
         >
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-zinc-800/80">
@@ -553,9 +555,9 @@ export default function MessageItem({
           </div>
         )}
 
-        {/* Main Row: Avatar + Bubble + Floating Side Actions */}
+        {/* Main Row: Avatar + Bubble + Floating Side Actions (Messenger style) */}
         <div
-          className={`relative flex items-end gap-2 ${
+          className={`relative flex items-end gap-1.5 ${
             isMe ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
@@ -591,11 +593,15 @@ export default function MessageItem({
             )}
           </div>
 
-          {/* Bubble Column */}
+          {/* Bubble Column (chừa đúng khoảng trống cho 3 nút hành động kiểu Messenger bên cạnh để không bao giờ tràn/đè) */}
           <div
-            className={`flex flex-col min-w-0 max-w-[74%] ${
-              isMe ? 'items-end' : 'items-start'
-            }`}
+            className={`flex flex-col min-w-0 ${
+              message.type === 'COMMAND_RESULT'
+                ? isMaximized
+                  ? 'max-w-[300px]'
+                  : 'flex-1 max-w-[calc(100%-116px)]'
+                : 'max-w-[calc(100%-116px)]'
+            } ${isMe ? 'items-end' : 'items-start'}`}
           >
             {/* Reply Context */}
             {message.replyTo && (
@@ -702,14 +708,12 @@ export default function MessageItem({
             )}
           </div>
 
-          {/* Side Hover Actions Pill (nổi gọn góc trên cho thẻ Command rộng để không đè chữ, và canh biên trong khung chat để picker không bao giờ bị cắt) */}
+          {/* Side Hover Actions (Kiểu Messenger: 3 nút tròn xếp ngang gọn bên trái tin của mình / bên phải tin đối phương, luôn nằm cùng 1 hàng, không tràn xuống) */}
           <div
             ref={reactionRef}
-            className={`${
-              message.type === 'COMMAND_RESULT'
-                ? `absolute -top-3 ${isMe ? 'right-10' : 'left-10'} z-20`
-                : 'static self-center shrink-0'
-            } flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1 py-0.5 shadow-lg backdrop-blur-md transition-opacity duration-150 ${
+            className={`static self-center shrink-0 flex flex-nowrap items-center gap-1 transition-opacity duration-150 ${
+              isMe ? 'flex-row-reverse' : 'flex-row'
+            } ${
               showReactionPicker
                 ? 'opacity-100 pointer-events-auto'
                 : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
@@ -717,11 +721,9 @@ export default function MessageItem({
           >
             {showReactionPicker && (
               <div
-                className={`absolute ${
-                  message.type === 'COMMAND_RESULT'
-                    ? `bottom-full mb-1.5 ${isMe ? 'right-0' : 'left-0'}`
-                    : `bottom-full mb-1.5 ${isMe ? 'right-9' : 'left-9'}`
-                } z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1.5 py-1 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 whitespace-nowrap`}
+                className={`absolute bottom-full mb-1.5 ${
+                  isMe ? 'right-9' : 'left-9'
+                } z-30 flex flex-nowrap items-center gap-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 px-1.5 py-1 shadow-xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 whitespace-nowrap`}
               >
                 {QUICK_REACTIONS.map((emoji) => (
                   <button
@@ -731,7 +733,7 @@ export default function MessageItem({
                       onReact(emoji);
                       setShowReactionPicker(false);
                     }}
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-zinc-800 hover:scale-125 transition-all cursor-pointer"
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-sm hover:bg-zinc-800 hover:scale-125 transition-all cursor-pointer shrink-0"
                   >
                     {emoji}
                   </button>
@@ -742,7 +744,7 @@ export default function MessageItem({
             <button
               type="button"
               onClick={() => setShowReactionPicker((prev) => !prev)}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-yellow-400 hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="w-6 h-6 rounded-full bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-yellow-400 shadow-sm transition-all cursor-pointer shrink-0"
               title="Thả cảm xúc"
               aria-label="Thả cảm xúc"
             >
@@ -752,7 +754,7 @@ export default function MessageItem({
             <button
               type="button"
               onClick={onReply}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-blue-400 hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="w-6 h-6 rounded-full bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-blue-400 shadow-sm transition-all cursor-pointer shrink-0"
               title="Trả lời"
               aria-label="Trả lời"
             >
@@ -763,7 +765,7 @@ export default function MessageItem({
               <button
                 type="button"
                 onClick={onDelete}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                className="w-6 h-6 rounded-full bg-zinc-800/90 hover:bg-red-500/20 border border-white/10 hover:border-red-500/30 flex items-center justify-center text-zinc-300 hover:text-red-400 shadow-sm transition-all cursor-pointer shrink-0"
                 title="Thu hồi tin nhắn"
                 aria-label="Thu hồi tin nhắn"
               >
