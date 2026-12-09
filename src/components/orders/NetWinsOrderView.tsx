@@ -1,4 +1,4 @@
-'use client';
+    'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, TrendingUp, DollarSign, Info, AlertTriangle, Wallet, RefreshCcw } from 'lucide-react';
@@ -166,9 +166,21 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
     }
 
     // 4. TÍNH GIÁ GỐC THỰC TẾ (actualBasePrice) THEO TIẾN ĐỘ THỰC TẾ — ĐỒNG BỘ 100% VỚI BACKEND PRICING ENGINE
+    // Hỗ trợ chính sách "Trần tràn 1 trận chốt cuối" (Single-Match Spillover Cap: tối đa +25 LP/RR cho LMHT/Valorant, 0 cho Sao Liên Quân)
     let rawGainedLp = 0;
     let effectiveCurrentLp = current;
     let isNegativeOrZeroProgress = false;
+    let overTargetBilled = 0;
+    let overTargetIgnored = 0;
+
+    const overTargetPolicy = order?.snapshot?.overTargetPolicySnapshot;
+    const allowOverTarget =
+      overTargetPolicy?.allowOverTarget !== undefined && overTargetPolicy?.chargeOverTarget !== undefined
+        ? Boolean(overTargetPolicy.allowOverTarget && overTargetPolicy.chargeOverTarget)
+        : !isAov && calcMode === 'BY_LP';
+    const maxOverTargetUnits = allowOverTarget
+      ? Math.max(0, Number(overTargetPolicy?.maxOverTargetUnits ?? (isAov ? 0 : 25)))
+      : 0;
 
     if (calcMode === 'BY_LP') {
         const totalLpChange = match_history?.reduce((sum: number, m: any) => sum + (Number(m.lp_change) || 0), 0) || 0;
@@ -180,9 +192,28 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         if (gained <= 0) {
             isNegativeOrZeroProgress = true;
             actualBasePrice = 0;
+        } else if (gained <= targetDiff) {
+            actualBasePrice = gained * (unit_price_per_lp || 0);
         } else {
-            const billableUnits = Math.min(gained, targetDiff);
-            actualBasePrice = billableUnits * (unit_price_per_lp || 0);
+            // Vượt mục tiêu: chỉ tính tràn cho ĐÚNG trận đầu tiên chạm mốc >= targetDiff, tối đa +maxOverTargetUnits
+            let eligibleTotalUnits = targetDiff;
+            if (allowOverTarget && maxOverTargetUnits > 0) {
+                let firstCrossedDelta = gained;
+                if (Array.isArray(match_history) && match_history.length > 0) {
+                    let running = 0;
+                    for (const m of match_history) {
+                        running += Number(m?.lp_change) || 0;
+                        if (running >= targetDiff) {
+                            firstCrossedDelta = running;
+                            break;
+                        }
+                    }
+                }
+                eligibleTotalUnits = Math.min(gained, firstCrossedDelta, targetDiff + maxOverTargetUnits);
+            }
+            overTargetBilled = Math.max(0, eligibleTotalUnits - targetDiff);
+            overTargetIgnored = Math.max(0, gained - eligibleTotalUnits);
+            actualBasePrice = eligibleTotalUnits * (unit_price_per_lp || 0);
         }
         progressText = `${gained > 0 ? '+' : ''}${gained} / ${targetDiff} ${unit}`;
         progressPercent = gained <= 0 ? 0 : Math.min(100, Math.round((gained / targetDiff) * 100));
@@ -335,6 +366,10 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
         effectiveCurrentLp,
         progressText,
         progressPercent,
+        overTargetBilled,
+        overTargetIgnored,
+        maxOverTargetUnits,
+        allowOverTarget,
         status,
         isLowEarnings: boosterActualTotal <= 0,
     };
@@ -402,19 +437,44 @@ export default function NetWinsOrderView({ order, isBooster, isCustomer, onPayRe
             </div>
 
             {calcMode === 'BY_LP' && settlement.rawGainedLp > Math.max(1, gained_target || (target_lp - start_lp)) && (
-                <div className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                <div className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-300 leading-relaxed">
                     <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
-                    <span>
-                        Đã cày vượt mục tiêu{' '}
-                        <strong className="text-white">
-                            +{settlement.rawGainedLp - Math.max(1, gained_target || (target_lp - start_lp))} {unit}
-                        </strong>
-                        . Hệ thống chỉ quyết toán tối đa đúng mốc đơn gốc (
-                        <strong className="text-white">
-                            {Math.max(1, gained_target || (target_lp - start_lp))} {unit}
-                        </strong>
-                        ) để đảm bảo không phát sinh thêm chi phí ngoài thỏa thuận.
-                    </span>
+                    <div className="space-y-1">
+                        {settlement.allowOverTarget && settlement.maxOverTargetUnits > 0 ? (
+                            <>
+                                <div>
+                                    Trận chốt cuối vượt mục tiêu{' '}
+                                    <strong className="text-white">
+                                        +{settlement.overTargetBilled} {unit}
+                                    </strong>{' '}
+                                    (nằm trong biên độ tràn 1 trận cuối tối đa{' '}
+                                    <strong className="text-cyan-300">+{settlement.maxOverTargetUnits} {unit}</strong> — tính theo đúng đơn giá gốc).
+                                    {settlement.overTargetIgnored > 0 && (
+                                        <span className="text-amber-300">
+                                            {' '}Phần vượt trần hoặc cày thêm sau khi đạt 100% (+{settlement.overTargetIgnored} {unit}) không tính phí.
+                                        </span>
+                                    )}
+                                </div>
+                                {isBooster && !isCompleted && (
+                                    <div className="text-[11px] text-amber-300 font-semibold">
+                                        Đã đạt 100% mục tiêu — vui lòng dừng cày và bấm &quot;Báo cáo hoàn thành&quot; (các trận đánh thêm sẽ không được tính phí).
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <span>
+                                Đã cày vượt mục tiêu{' '}
+                                <strong className="text-white">
+                                    +{settlement.rawGainedLp - Math.max(1, gained_target || (target_lp - start_lp))} {unit}
+                                </strong>
+                                . Hệ thống chỉ quyết toán tối đa đúng mốc đơn gốc (
+                                <strong className="text-white">
+                                    {Math.max(1, gained_target || (target_lp - start_lp))} {unit}
+                                </strong>
+                                ) để đảm bảo không phát sinh thêm chi phí ngoài thỏa thuận.
+                            </span>
+                        )}
+                    </div>
                 </div>
             )}
 

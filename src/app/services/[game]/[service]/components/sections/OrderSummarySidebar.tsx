@@ -685,6 +685,13 @@ export function OrderSummarySidebar({
             <Shield size={11} className="text-emerald-400 shrink-0" />
             <span>Hoàn tiền 100% nếu không hoàn thành đúng tiến độ.</span>
           </div>
+
+          {isPointBoost && !isAov && (
+            <div className="text-[10.5px] text-zinc-400 text-center bg-zinc-900/70 border border-white/5 rounded-lg px-2.5 py-1.5 leading-relaxed">
+              Trận chốt cuối có thể vượt mốc tối đa{' '}
+              <strong className="text-cyan-300">+25 {pointUnit}</strong> (tính theo đơn giá gốc); hệ thống chặn tính phí nếu cày thêm sau khi đã đạt 100%.
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -162,7 +162,7 @@ export class OrdersService {
               : isUnitBasedService && normalizedGameCode !== 'AOV',
           maxOverTargetUnits:
             parseInt(details?.maxOverTargetUnits) ||
-            (isUnitBasedService ? (normalizedGameCode === 'VALORANT' ? 30 : 35) : 0),
+            (isUnitBasedService ? (normalizedGameCode === 'AOV' ? 0 : 25) : 0),
           chargeOverTarget:
             details?.chargeOverTarget !== undefined
               ? Boolean(details.chargeOverTarget)
@@ -969,9 +969,42 @@ export class OrdersService {
 
       // 1. Áp dụng Pricing Engine tính toán Settlement chính xác theo Snapshot
       if (order.snapshot) {
+        const rawReportedLp =
+          resultData?.actualLP !== undefined
+            ? parseInt(resultData.actualLP)
+            : parseInt(order.details?.current_lp || order.details?.target_lp);
+
+        // Chống lạm dụng cày thêm sau khi đã chạm mốc 100%:
+        // Chỉ cho phép tính tràn (Single-Match Spillover) của ĐÚNG trận đầu tiên đẩy tiến độ từ < target lên >= target (và chặn trần tối đa maxOverTargetUnits).
+        let effectiveSettledLp = rawReportedLp;
+        const initialSnapLp = Number(order.snapshot.initialState?.lp ?? 0);
+        const targetSnapLp = Number(order.snapshot.targetState?.lp ?? 0);
+        const targetSnapDelta = Math.max(1, targetSnapLp - initialSnapLp);
+        const historyArr = Array.isArray(order.match_history) ? order.match_history : [];
+
+        if (
+          String(order.snapshot.pricingModel || '').toUpperCase() === 'UNIT_BASED' &&
+          historyArr.length > 0 &&
+          targetSnapDelta > 0
+        ) {
+          let runningDelta = 0;
+          let firstCrossedDelta: number | null = null;
+          for (const m of historyArr) {
+            const lpDelta = Number((m as any)?.lp_change) || 0;
+            runningDelta += lpDelta;
+            if (firstCrossedDelta === null && runningDelta >= targetSnapDelta) {
+              firstCrossedDelta = runningDelta;
+            }
+          }
+          if (firstCrossedDelta !== null && runningDelta > firstCrossedDelta) {
+            // Booster đã cố tình đánh thêm trận sau khi chạm mốc 100% -> khóa tối đa tại trận chốt đầu tiên
+            effectiveSettledLp = initialSnapLp + Math.min(runningDelta, firstCrossedDelta);
+          }
+        }
+
         const actualState = {
           rankId: resultData?.actualRank || order.details?.current_rank,
-          lp: resultData?.actualLP !== undefined ? parseInt(resultData.actualLP) : parseInt(order.details?.current_lp || order.details?.target_lp),
+          lp: effectiveSettledLp,
           reportedAt: new Date(),
           note: resultData?.note,
         };
