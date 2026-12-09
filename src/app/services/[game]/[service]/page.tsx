@@ -1584,6 +1584,30 @@ function ServiceBookingContent() {
       lastSeasonRank,
     } = accountInfo;
 
+    // 0. DỊCH VỤ CÀY CẤP ĐỘ (LEVELING): Kiểm tra TRƯỚC guard mở khóa Xếp Hạng (chỉ nhận Level < 30 LMHT / < 20 Valorant)
+    if (isLeveling) {
+      if (typeof accountLevel === 'number' && Number.isFinite(accountLevel)) {
+        if (accountLevel >= levelingMaxCap) {
+          const errMsg = `Tài khoản ${fullName} hiện đã đạt Level ${accountLevel} (≥ Level ${levelingMaxCap}) — đã mở khóa Đấu Xếp Hạng! Vui lòng chuyển sang gói Phân Hạng hoặc Cày Rank.`;
+          setAccountCheckError(errMsg);
+          if (!isSilent) {
+            toast.warning(`Tài khoản đã đạt Level ${accountLevel} (≥ ${levelingMaxCap}), không cần dùng gói Cày Cấp 1–${levelingMaxCap}!`);
+          }
+          return;
+        }
+        const safeStartLevel = Math.max(1, Math.min(levelingMaxCap - 1, Math.floor(accountLevel)));
+        setAccountCheckError('');
+        setCurrentLevel(safeStartLevel);
+        setDesiredLevel((prev) => (prev <= safeStartLevel ? levelingMaxCap : Math.min(levelingMaxCap, prev)));
+        if (!isSilent) {
+          toast.success(`Đã nhận diện ${fullName} (Level ${safeStartLevel}). Đủ điều kiện Cày Cấp lên Level ${levelingMaxCap}!`);
+        }
+      } else {
+        setAccountCheckError('');
+      }
+      return;
+    }
+
     const reqLevel = minRankedLevel || (isValorant ? 20 : 30);
     if (typeof accountLevel === 'number' && Number.isFinite(accountLevel) && accountLevel < reqLevel) {
       const errMsg = `Tài khoản ${fullName} hiện mới đạt Level ${accountLevel} (chưa mở khóa Xếp Hạng, yêu cầu Level ${reqLevel}). Vui lòng sử dụng gói Cày Cấp ${reqLevel} trước!`;
@@ -1615,30 +1639,6 @@ function ServiceBookingContent() {
         if (!isSilent) {
           toast.warning(`Tài khoản đã phân hạng xong (${cleanRankDisplay}). Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`);
         }
-      }
-      return;
-    }
-
-    // 0.25 DỊCH VỤ CÀY CẤP ĐỘ (LEVELING): Chỉ áp dụng tài khoản dưới Level 30 (LMHT) / dưới Level 20 (Valorant)
-    if (isLeveling) {
-      if (typeof accountLevel === 'number' && Number.isFinite(accountLevel)) {
-        if (accountLevel >= levelingMaxCap) {
-          const errMsg = `Tài khoản ${fullName} hiện đã đạt Level ${accountLevel} (≥ Level ${levelingMaxCap}) — đã mở khóa Đấu Xếp Hạng! Vui lòng chuyển sang gói Phân Hạng hoặc Cày Rank.`;
-          setAccountCheckError(errMsg);
-          if (!isSilent) {
-            toast.warning(`Tài khoản đã đạt Level ${accountLevel} (≥ ${levelingMaxCap}), không cần dùng gói Cày Cấp 1–${levelingMaxCap}!`);
-          }
-          return;
-        }
-        const safeStartLevel = Math.max(1, Math.min(levelingMaxCap - 1, Math.floor(accountLevel)));
-        setAccountCheckError('');
-        setCurrentLevel(safeStartLevel);
-        setDesiredLevel((prev) => (prev <= safeStartLevel ? levelingMaxCap : Math.min(levelingMaxCap, prev)));
-        if (!isSilent) {
-          toast.success(`Đã nhận diện ${fullName} (Level ${safeStartLevel}). Đủ điều kiện Cày Cấp lên Level ${levelingMaxCap}!`);
-        }
-      } else {
-        setAccountCheckError('');
       }
       return;
     }
