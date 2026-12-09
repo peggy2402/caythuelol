@@ -151,6 +151,21 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   // UI States
   const [activeTab, setActiveTab] = useState<'INFO' | 'PROGRESS'>('INFO');
+  const [highlightAccountCard, setHighlightAccountCard] = useState(false);
+
+  const handleJumpToAccountCard = () => {
+    setActiveTab('INFO');
+    setHighlightAccountCard(true);
+    setTimeout(() => {
+      const el = document.getElementById('order-account-card');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 80);
+    setTimeout(() => {
+      setHighlightAccountCard(false);
+    }, 4500);
+  };
 
   // State đóng/mở từng game trong thẻ "Hồ sơ Game & Dịch vụ cung cấp"
   const [collapsedGames, setCollapsedGames] = useState<Record<string, boolean>>({});
@@ -2399,6 +2414,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               onUpdateStatus={handleUpdateStatus}
               onWithdrawDispute={handleWithdrawDispute}
               isWithdrawingDispute={isWithdrawingDispute}
+              onJumpToAccountCard={handleJumpToAccountCard}
             />
           </div>
 
@@ -2453,6 +2469,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       showPassword={showPassword}
                       setShowPassword={setShowPassword}
                       onOpenEditAccount={() => setIsEditAccountModalOpen(true)}
+                      isHighlighted={highlightAccountCard}
+                      accountUpdatedAt={order.status === 'DISPUTED' ? order.dispute?.customerUpdatedAccountAt : null}
                     />
 
                     <OrderServiceCard

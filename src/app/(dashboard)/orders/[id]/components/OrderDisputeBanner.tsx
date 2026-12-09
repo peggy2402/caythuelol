@@ -21,6 +21,7 @@ import {
   MessageSquareWarning,
   Info,
   Scale,
+  ArrowDown,
 } from 'lucide-react';
 import { isApiVerifiedGame } from './orderHelpers';
 import {
@@ -48,6 +49,7 @@ interface OrderDisputeBannerProps {
   onUpdateStatus: (targetStatus: string) => void;
   onWithdrawDispute?: () => Promise<void> | void;
   isWithdrawingDispute?: boolean;
+  onJumpToAccountCard?: () => void;
 }
 
 export default function OrderDisputeBanner({
@@ -69,6 +71,7 @@ export default function OrderDisputeBanner({
   onUpdateStatus,
   onWithdrawDispute,
   isWithdrawingDispute = false,
+  onJumpToAccountCard,
 }: OrderDisputeBannerProps) {
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
@@ -220,21 +223,35 @@ export default function OrderDisputeBanner({
 
           {/* Banner báo hiệu Khách hàng vừa cập nhật lại tài khoản mới */}
           {order.dispute?.customerUpdatedAccountAt && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <div className="leading-relaxed">
-                <strong className="text-emerald-300 font-bold">
-                  Khách hàng vừa cập nhật lại Tài khoản / Mật khẩu mới
-                </strong>{' '}
-                lúc{' '}
-                <span className="font-mono font-bold text-white">
-                  {format(new Date(order.dispute.customerUpdatedAccountAt), 'HH:mm dd/MM/yyyy')}
-                </span>
-                .{' '}
-                {isBooster
-                  ? 'Vui lòng kiểm tra đăng nhập game và bấm "Rút báo cáo & Tiếp tục cày" bên dưới nếu đã đăng nhập thành công!'
-                  : 'Hệ thống đã thông báo cho Booster kiểm tra tài khoản mới của bạn.'}
+            <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div className="leading-relaxed">
+                  <strong className="text-emerald-300 font-bold">
+                    Khách hàng vừa cập nhật lại Tài khoản / Mật khẩu mới
+                  </strong>{' '}
+                  lúc{' '}
+                  <span className="font-mono font-bold text-white">
+                    {format(new Date(order.dispute.customerUpdatedAccountAt), 'HH:mm dd/MM/yyyy')}
+                  </span>
+                  .{' '}
+                  {isBooster
+                    ? 'Vui lòng kiểm tra đăng nhập game và bấm "Rút báo cáo & Tiếp tục cày" bên dưới nếu đã đăng nhập thành công!'
+                    : 'Hệ thống đã thông báo cho Booster kiểm tra tài khoản mới của bạn.'}
+                </div>
               </div>
+
+              {isBooster && onJumpToAccountCard && (
+                <button
+                  type="button"
+                  onClick={onJumpToAccountCard}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-400/50 text-amber-200 hover:text-white text-xs font-bold transition-all shadow-[0_0_16px_rgba(245,158,11,0.25)] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span>Xem Tài khoản mới</span>
+                  <ArrowDown className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                </button>
+              )}
             </div>
           )}
 

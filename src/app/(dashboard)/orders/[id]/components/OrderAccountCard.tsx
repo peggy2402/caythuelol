@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Shield, Pencil, Eye, EyeOff, Lock, Globe } from 'lucide-react';
+import { format } from 'date-fns';
+import { Shield, Pencil, Eye, EyeOff, Lock, Globe, Sparkles } from 'lucide-react';
 import { ProviderLogo } from '@/app/services/[game]/[service]/components/ProviderLogo';
 import ServerFlag from '@/components/ServerFlag';
 import { getServerByCode } from '@/lib/servers';
@@ -26,6 +27,8 @@ interface OrderAccountCardProps {
   showPassword: boolean;
   setShowPassword: (show: boolean) => void;
   onOpenEditAccount: () => void;
+  isHighlighted?: boolean;
+  accountUpdatedAt?: string | Date | null;
 }
 
 export default function OrderAccountCard({
@@ -34,6 +37,8 @@ export default function OrderAccountCard({
   showPassword,
   setShowPassword,
   onOpenEditAccount,
+  isHighlighted = false,
+  accountUpdatedAt,
 }: OrderAccountCardProps) {
   const username =
     order.details?.account_info?.username ||
@@ -57,12 +62,30 @@ export default function OrderAccountCard({
   const rawServer = order.details?.server || '';
   const serverObj = getServerByCode(rawServer, orderGame);
 
+  const hasFreshUpdate = Boolean(accountUpdatedAt);
+  const showGoldenGlow = Boolean(isHighlighted || hasFreshUpdate);
+  const updatedTimeLabel = (() => {
+    if (!accountUpdatedAt) return null;
+    const d = new Date(accountUpdatedAt);
+    return Number.isNaN(d.getTime()) ? null : format(d, 'HH:mm dd/MM');
+  })();
+
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-zinc-400 uppercase flex items-center gap-2">
-          <Shield className="w-4 h-4 text-emerald-400" /> Tài khoản Game
-        </h3>
+    <div id="order-account-card" className="scroll-mt-28">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className={`text-sm font-bold uppercase flex items-center gap-2 ${showGoldenGlow ? 'text-amber-300' : 'text-zinc-400'}`}>
+            <Shield className={`w-4 h-4 ${showGoldenGlow ? 'text-amber-400' : 'text-emerald-400'}`} />
+            <span>Tài khoản Game</span>
+          </h3>
+          {showGoldenGlow && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold shadow-[0_0_12px_rgba(245,158,11,0.3)] whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
+              <Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+              <span>{updatedTimeLabel ? `Mới cập nhật lúc ${updatedTimeLabel}` : 'Tài khoản vừa thay đổi'}</span>
+            </span>
+          )}
+        </div>
         {isCustomer && ['PENDING_PAYMENT', 'PAID'].includes(order.status) && (
           <button
             onClick={onOpenEditAccount}
@@ -73,7 +96,15 @@ export default function OrderAccountCard({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl border transition-all duration-500 ${
+          isHighlighted
+            ? 'bg-amber-950/30 border-amber-400 ring-2 ring-amber-400/70 shadow-[0_0_38px_rgba(245,158,11,0.4)]'
+            : hasFreshUpdate
+              ? 'bg-amber-950/15 border-amber-500/60 ring-1 ring-amber-400/35 shadow-[0_0_24px_rgba(245,158,11,0.2)]'
+              : 'bg-zinc-950 border-zinc-800'
+        }`}
+      >
         <div>
           <span className="text-xs text-zinc-500 block mb-1">Nền tảng / Loại tài khoản</span>
           <div className="inline-flex items-center gap-2">
@@ -83,14 +114,22 @@ export default function OrderAccountCard({
             <span className="font-semibold text-white text-sm">{platformLabel}</span>
           </div>
         </div>
-        <div>
-          <span className="text-xs text-zinc-500 block mb-1">Tên tài khoản / Đăng nhập</span>
-          <span className="font-mono text-cyan-300 font-bold text-sm">{username}</span>
+        <div className={showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}>
+          <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
+            Tên tài khoản / Đăng nhập
+          </span>
+          <span className={`font-mono font-bold text-sm ${showGoldenGlow ? 'text-amber-200' : 'text-cyan-300'}`}>
+            {username}
+          </span>
         </div>
-        <div>
-          <span className="text-xs text-zinc-500 block mb-1">Mật khẩu</span>
+        <div className={showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}>
+          <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
+            Mật khẩu
+          </span>
           <div className="font-mono text-white flex items-center gap-2">
-            <span>{showPassword ? rawPassword || '••••••••' : '••••••••'}</span>
+            <span className={showGoldenGlow ? 'text-amber-100 font-bold' : ''}>
+              {showPassword ? rawPassword || '••••••••' : '••••••••'}
+            </span>
             {rawPassword ? (
               <button
                 onClick={() => setShowPassword(!showPassword)}
