@@ -82,6 +82,14 @@ function formatServiceName(serviceType?: string, details?: any): string {
 }
 
 function resolveOrderTargetDisplay(order: any): string {
+  const isCoaching = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+  if (isCoaching) {
+    const hours = Number(order.details?.hours || order.details?.steps_count || 1);
+    const unit = order.details?.unit || 'Giờ';
+    const label = order.details?.coaching_type_label || order.details?.coaching_type || 'Coaching 1-1';
+    return `${hours} ${unit} (${label})`;
+  }
+
   const isLeveling = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
   if (isLeveling) {
     const startLv = Number(order.details?.current_level ?? order.details?.start_level ?? 1);

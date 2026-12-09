@@ -28,6 +28,11 @@ interface OrderSummarySidebarProps {
   currentLevel?: number;
   desiredLevel?: number;
   levelingMaxCap?: number;
+  isCoaching?: boolean;
+  coachingTypeLabel?: string;
+  coachingHours?: number;
+  coachingUnit?: string;
+  discordId?: string;
   isPointBoost: boolean;
   isAov: boolean;
   isValorant: boolean;
@@ -91,6 +96,11 @@ export function OrderSummarySidebar({
   currentLevel = 1,
   desiredLevel = 30,
   levelingMaxCap = 30,
+  isCoaching = false,
+  coachingTypeLabel = 'Kèm Trực Tiếp (Live)',
+  coachingHours = 2,
+  coachingUnit = 'Giờ',
+  discordId = '',
   isPointBoost,
   isAov,
   isValorant,
@@ -166,7 +176,9 @@ export function OrderSummarySidebar({
           <div className="p-5 pb-3.5 border-b border-white/5 flex items-center justify-between shrink-0 bg-zinc-900/60">
             <h3 className="text-base font-extrabold text-white flex items-center justify-between w-full">
               <span>
-                {isPromotion
+                {isCoaching
+                  ? 'Tóm Tắt Huấn Luyện Coaching 1-1'
+                  : isPromotion
                   ? 'Tóm Tắt Chuỗi Thăng Hạng'
                   : isLeveling
                   ? `Tóm Tắt Cày Cấp 1–${levelingMaxCap}`
@@ -181,7 +193,9 @@ export function OrderSummarySidebar({
                   : 'Tóm Tắt Đơn Cày Rank'}
               </span>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                {isPromotion
+                {isCoaching
+                  ? `${coachingHours} ${coachingUnit}`
+                  : isPromotion
                   ? 'Chuỗi Thăng Hạng'
                   : isLeveling
                   ? `+${Math.max(0, desiredLevel - currentLevel)} cấp độ`
@@ -200,7 +214,45 @@ export function OrderSummarySidebar({
           <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin scrollbar-thumb-zinc-700/60 scrollbar-track-transparent">
             {/* Chi tiết lộ trình */}
             <div className="p-3.5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-2 text-xs">
-            {isPromotion ? (
+            {isCoaching ? (
+              <>
+                <div className="flex justify-between gap-2 text-zinc-300">
+                  <span>Hình thức:</span>
+                  <span className="font-bold text-sky-300 text-right">{coachingTypeLabel}</span>
+                </div>
+                <div className="flex justify-between gap-2 text-zinc-400">
+                  <span>Thời lượng:</span>
+                  <span className="font-bold text-white font-mono">
+                    {coachingHours} {coachingUnit}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 text-zinc-400">
+                  <span>Đơn giá:</span>
+                  <span className="font-mono text-zinc-200">
+                    {unitPrice.toLocaleString('vi-VN')} đ / {coachingUnit}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 text-zinc-400">
+                  <span>Máy chủ (Server):</span>
+                  <span className="text-zinc-200 flex items-center gap-1.5">
+                    <ServerFlag code={currentServerObj.code} size="sm" />
+                    <span>{currentServerObj.name} ({currentServerObj.code})</span>
+                  </span>
+                </div>
+                {discordId.trim() && (
+                  <div className="flex justify-between gap-2 text-zinc-400">
+                    <span>Discord ID:</span>
+                    <span className="font-mono font-bold text-indigo-300 truncate max-w-[170px]">
+                      {discordId.trim()}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-2 text-zinc-400">
+                  <span>Bảo mật:</span>
+                  <span className="font-semibold text-emerald-400">Không cần mật khẩu game</span>
+                </div>
+              </>
+            ) : isPromotion ? (
               <>
                 <div className="flex justify-between text-zinc-300">
                   <span>Chuỗi thăng hạng:</span>
@@ -465,7 +517,7 @@ export function OrderSummarySidebar({
               </div>
             )}
 
-            {!isValorant && !isAov && !isMatches && !isPlacements && (
+            {!isCoaching && !isValorant && !isAov && !isMatches && !isPlacements && (
               <>
                 {!isLeveling && (
                   <div className="flex justify-between text-zinc-400">
@@ -484,7 +536,7 @@ export function OrderSummarySidebar({
                 </div>
               </>
             )}
-            {!isPromotion && !isAov && !isMatches && !isPlacements && !isLeveling && (
+            {!isCoaching && !isPromotion && !isAov && !isMatches && !isPlacements && !isLeveling && (
               <div className="flex justify-between text-zinc-400">
                 <span>Điểm cộng / ván:</span>
                 <span className="text-zinc-200 flex items-center gap-1">
@@ -495,15 +547,17 @@ export function OrderSummarySidebar({
                 </span>
               </div>
             )}
-            <div className="flex justify-between text-zinc-400">
-              <span>Loại tài khoản:</span>
-              <span className="text-zinc-200 flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded flex items-center justify-center shrink-0 overflow-hidden">
-                  <ProviderLogo provider={accountType} className="w-4 h-4 object-contain" />
+            {!isCoaching && (
+              <div className="flex justify-between text-zinc-400">
+                <span>Loại tài khoản:</span>
+                <span className="text-zinc-200 flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded flex items-center justify-center shrink-0 overflow-hidden">
+                    <ProviderLogo provider={accountType} className="w-4 h-4 object-contain" />
+                  </span>
+                  <span>{currentAccountTypeObj.name}</span>
                 </span>
-                <span>{currentAccountTypeObj.name}</span>
-              </span>
-            </div>
+              </div>
+            )}
 
             {addons.schedule && (
               <div className="flex justify-between items-start text-zinc-400 pt-2 border-t border-zinc-800/80">

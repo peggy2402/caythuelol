@@ -61,6 +61,62 @@ export default function OrderAccountCard({
   const orderGame = order.details?.game || order.snapshot?.gameCode || order.service_id?.game;
   const rawServer = order.details?.server || '';
   const serverObj = getServerByCode(rawServer, orderGame);
+  const isCoachingOrder = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+
+  if (isCoachingOrder) {
+    const discordVal = order.details?.discord_id || username || 'Chưa cập nhật';
+    const riotOrIngame = order.details?.riot_id || order.details?.ingame_name || 'Chưa cung cấp';
+    return (
+      <div id="order-account-card" className="scroll-mt-28">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="text-sm font-bold text-zinc-400 uppercase flex items-center gap-2">
+            <Shield className="w-4 h-4 text-sky-400" />
+            <span>Thông tin kết nối Coaching</span>
+          </h3>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            Không yêu cầu mật khẩu game
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+          <div>
+            <span className="text-xs text-zinc-500 block mb-1">Discord ID (Voice &amp; Share Screen)</span>
+            <span className="font-mono text-indigo-300 font-bold text-sm select-all">{discordVal}</span>
+          </div>
+          <div>
+            <span className="text-xs text-zinc-500 block mb-1">Riot ID / Tên Ingame học viên</span>
+            <span className="font-mono text-cyan-300 font-bold text-sm select-all">{riotOrIngame}</span>
+          </div>
+          <div>
+            <span className="text-xs text-zinc-500 block mb-1">Máy chủ (Server)</span>
+            {serverObj ? (
+              <div className="inline-flex items-center gap-2">
+                <ServerFlag code={serverObj.code} size="sm" />
+                <span className="font-semibold text-white text-sm">
+                  {serverObj.name} ({serverObj.code})
+                </span>
+              </div>
+            ) : (
+              <span className="font-semibold text-white text-sm">{rawServer || 'VN'}</span>
+            )}
+          </div>
+          {order.details?.vod_link && (
+            <div>
+              <span className="text-xs text-zinc-500 block mb-1">Link VOD / Replay</span>
+              <a
+                href={order.details.vod_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-mono text-sky-400 hover:underline break-all"
+              >
+                {order.details.vod_link}
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const hasFreshUpdate = Boolean(accountUpdatedAt);
   const showGoldenGlow = Boolean(isHighlighted || hasFreshUpdate);

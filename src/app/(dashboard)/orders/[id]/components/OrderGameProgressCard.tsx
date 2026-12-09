@@ -44,6 +44,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   const gameMeta = getGameMeta(gameCode);
   const serviceName = formatServiceName(order.serviceType || order.snapshot?.serviceSlug);
   const isLevelingOrder = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
+  const isCoachingOrder = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-4">
@@ -51,7 +52,11 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
         <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
           <Trophy className="w-4 h-4 text-yellow-500 shrink-0" />
           <h3 className="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide leading-snug">
-            {isLevelingOrder ? 'Hồ sơ Game & Lộ trình Cày Cấp Độ' : 'Hồ sơ Game & Lộ trình Cày Rank'}
+            {isCoachingOrder
+              ? 'Hồ sơ & Lộ trình Huấn Luyện Coaching 1-1'
+              : isLevelingOrder
+                ? 'Hồ sơ Game & Lộ trình Cày Cấp Độ'
+                : 'Hồ sơ Game & Lộ trình Cày Rank'}
           </h3>
           <span
             className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold uppercase border whitespace-nowrap shrink-0"
@@ -78,9 +83,56 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
         )}
       </div>
 
-      {/* Rank / Match / Level Progression Display */}
+      {/* Rank / Match / Level / Coaching Progression Display */}
       <div className="bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {isLevelingOrder ? (() => {
+        {isCoachingOrder ? (() => {
+          const hours = Number(order.details?.hours || order.details?.steps_count || 1);
+          const unit = order.details?.unit || 'Giờ';
+          const modeLabel =
+            order.details?.coaching_type_label ||
+            order.details?.coaching_type ||
+            'Kèm Trực Tiếp (Live)';
+          const scheduleArr = Array.isArray(order.details?.schedule) ? order.details.schedule : [];
+          const completedSessions = scheduleArr.filter((s: any) => s?.isCompleted).length;
+
+          return (
+            <>
+              <div className="space-y-1.5">
+                <span className="text-xs text-zinc-500 block">Mục tiêu Huấn Luyện Coaching 1-1:</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xl sm:text-2xl font-black text-white">
+                    {hours} {unit}
+                  </span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                    {modeLabel}
+                  </span>
+                </div>
+                <div className="text-xs text-zinc-400 flex items-center gap-2 flex-wrap">
+                  {order.details?.discord_id && (
+                    <span>
+                      Discord:{' '}
+                      <strong className="text-indigo-300 font-mono">{order.details.discord_id}</strong>
+                    </span>
+                  )}
+                  {scheduleArr.length > 0 && (
+                    <span>
+                      · Tiến độ buổi học:{' '}
+                      <strong className="text-emerald-400 font-mono">
+                        {completedSessions}/{scheduleArr.length}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="text-right text-xs text-zinc-400 bg-zinc-900/60 px-3 py-2.5 rounded-lg border border-zinc-800 shrink-0">
+                <div>Hình thức: <span className="text-sky-300 font-bold">Coaching 1-1</span></div>
+                <div>Thời lượng: <span className="text-white font-bold font-mono">{hours} {unit}</span></div>
+                <div>Mật khẩu: <span className="text-emerald-400 font-semibold">Không yêu cầu</span></div>
+              </div>
+            </>
+          );
+        })() : isLevelingOrder ? (() => {
           const startLv = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
           const targetLv = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
           const currentLv = Math.max(startLv, Number(order.details?.current_level_progress ?? startLv));
@@ -250,7 +302,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           </div>
         )}
 
-        {!isLevelingOrder && liveLeagueInfo && ((Number(liveLeagueInfo.wins) || 0) + (Number(liveLeagueInfo.losses) || 0) > 0) && (
+        {!isLevelingOrder && !isCoachingOrder && liveLeagueInfo && ((Number(liveLeagueInfo.wins) || 0) + (Number(liveLeagueInfo.losses) || 0) > 0) && (
           <div className="text-right text-xs text-zinc-400 bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800">
             <div>Thắng: <span className="text-green-400 font-bold">{liveLeagueInfo.wins}</span></div>
             <div>Thua: <span className="text-red-400 font-bold">{liveLeagueInfo.losses}</span></div>
@@ -260,7 +312,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
       </div>
 
       {/* Booster Input Area */}
-      {isBooster && ['IN_PROGRESS', 'APPROVED'].includes(order.status) && (
+      {isBooster && !isCoachingOrder && ['IN_PROGRESS', 'APPROVED'].includes(order.status) && (
         <div className="pt-3 border-t border-zinc-800">
           {isRiotGame ? (
             <>

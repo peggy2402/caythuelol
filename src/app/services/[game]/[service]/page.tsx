@@ -111,6 +111,11 @@ import { BoosterSelectModal } from './components/modals/BoosterSelectModal';
 import { BoosterSelectionSection } from './components/sections/BoosterSelectionSection';
 import { RiotAccountCheckerSection } from './components/sections/RiotAccountCheckerSection';
 import { LevelingBoostSection } from './components/sections/LevelingBoostSection';
+import {
+  CoachingBoostSection,
+  COACHING_MODES,
+  CoachingTypeKey,
+} from './components/sections/CoachingBoostSection';
 import { PointAndStarBoostSection } from './components/sections/PointAndStarBoostSection';
 import { PromotionSeriesSection } from './components/sections/PromotionSeriesSection';
 import { MatchesBoostSection } from './components/sections/MatchesBoostSection';
@@ -156,11 +161,13 @@ function ServiceBookingContent() {
   const isPlacements = serviceSlug === 'placements';
   const isPromotion = serviceSlug === 'promotion';
   const isLeveling = serviceSlug === 'leveling';
+  const isCoaching = serviceSlug === 'coaching';
   const levelingMaxCap = isValorant ? 20 : 30;
   const isBasePointBoost =
     !isMatches &&
     !isPlacements &&
     !isLeveling &&
+    !isCoaching &&
     (serviceSlug === 'net-wins' ||
       serviceDef.pricingType === 'PER_UNIT' ||
       (serviceDef.pricingType as string) === 'TIER_PER_POINT');
@@ -193,6 +200,17 @@ function ServiceBookingContent() {
     return 1;
   });
   const [desiredLevel, setDesiredLevel] = useState<number>(levelingMaxCap);
+
+  // States cho Huấn Luyện Coaching 1-1 (Đa tựa game)
+  const [coachingType, setCoachingType] = useState<CoachingTypeKey>('LIVE_COACHING');
+  const [coachingHours, setCoachingHours] = useState<number>(() => {
+    const qHours = Number(searchParams.get('hours'));
+    return Number.isFinite(qHours) && qHours >= 1 && qHours <= 20 ? Math.floor(qHours) : 2;
+  });
+  const [discordId, setDiscordId] = useState<string>('');
+  const [coachingRiotId, setCoachingRiotId] = useState<string>('');
+  const [coachingVodLink, setCoachingVodLink] = useState<string>('');
+  const [coachingGoals, setCoachingGoals] = useState<string[]>([]);
 
   // States cho Cày Theo Số Trận (Matches: 1 - 10 trận)
   const [matchCount, setMatchCount] = useState<number>(() => {
@@ -273,7 +291,7 @@ function ServiceBookingContent() {
   }, [isPointBoost, isAov, isSelectedAovHighStar, aovOddStarsToAdd, currentPoints, desiredPoints]);
 
   // States cho Chuỗi Thăng Hạng & Cày Rank
-  const isRankBoost = !isPointBoost && !isPromotion && !isMatches && !isPlacements && !isLeveling;
+  const isRankBoost = !isPointBoost && !isPromotion && !isMatches && !isPlacements && !isLeveling && !isCoaching;
   const isRiotGame = ['lol', 'valorant', 'tft'].includes((game.id || '').toLowerCase());
 
   // Tra cứu / Kiểm tra thông tin tài khoản Riot (Rank & LP)
@@ -1173,6 +1191,21 @@ function ServiceBookingContent() {
       };
     }
 
+    if (isCoaching) {
+      const hours = Math.max(1, coachingHours);
+      const baseCoachingPrice = hours * unitPrice;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCoachingPrice,
+        stepsCount: hours,
+        addonsCost: 0,
+        totalPrice: baseCoachingPrice,
+        depositAmount: Math.round(baseCoachingPrice * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isLeveling) {
       const levelsCount = Math.max(0, desiredLevel - currentLevel);
       const baseLevelingPrice = levelsCount * unitPrice;
@@ -1327,6 +1360,8 @@ function ServiceBookingContent() {
     isPromotion,
     selectedPromo,
     isLeveling,
+    isCoaching,
+    coachingHours,
     currentLevel,
     desiredLevel,
     matchingBoosterService,
@@ -1585,6 +1620,21 @@ function ServiceBookingContent() {
     } = accountInfo;
 
     // 0. DỊCH VỤ CÀY CẤP ĐỘ (LEVELING): Kiểm tra TRƯỚC guard mở khóa Xếp Hạng (chỉ nhận Level < 30 LMHT / < 20 Valorant)
+    if (isCoaching) {
+      const hours = Math.max(1, coachingHours);
+      const baseCoachingPrice = hours * unitPrice;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCoachingPrice,
+        stepsCount: hours,
+        addonsCost: 0,
+        totalPrice: baseCoachingPrice,
+        depositAmount: Math.round(baseCoachingPrice * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isLeveling) {
       if (typeof accountLevel === 'number' && Number.isFinite(accountLevel)) {
         if (accountLevel >= levelingMaxCap) {
@@ -2173,7 +2223,22 @@ function ServiceBookingContent() {
       }
 
       // Gói Cày Cấp Độ (Leveling): chỉ áp dụng cho tài khoản < Level 30 (LMHT) / < Level 20 (Valorant)
-      if (isLeveling) {
+      if (isCoaching) {
+      const hours = Math.max(1, coachingHours);
+      const baseCoachingPrice = hours * unitPrice;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCoachingPrice,
+        stepsCount: hours,
+        addonsCost: 0,
+        totalPrice: baseCoachingPrice,
+        depositAmount: Math.round(baseCoachingPrice * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
+    if (isLeveling) {
         if (
           typeof checkedAccount.accountLevel === 'number' &&
           checkedAccount.accountLevel >= levelingMaxCap
@@ -2303,6 +2368,21 @@ function ServiceBookingContent() {
       }
     }
 
+    if (isCoaching) {
+      const hours = Math.max(1, coachingHours);
+      const baseCoachingPrice = hours * unitPrice;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCoachingPrice,
+        stepsCount: hours,
+        addonsCost: 0,
+        totalPrice: baseCoachingPrice,
+        depositAmount: Math.round(baseCoachingPrice * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isLeveling) {
       if (currentLevel < 1 || desiredLevel <= currentLevel || desiredLevel > levelingMaxCap) {
         toast.error(`Vui lòng chọn lộ trình cấp độ hợp lệ (từ Level 1 đến Level ${levelingMaxCap})`);
@@ -2324,7 +2404,20 @@ function ServiceBookingContent() {
       }
     }
 
-    if (!ingameAccount.trim() || !ingamePassword.trim()) {
+    if (isCoaching) {
+      if (!discordId.trim()) {
+        toast.error('Vui lòng nhập Discord ID để Coach liên hệ gọi Voice & chia sẻ màn hình!');
+        const contactEl = document.getElementById('coaching-contact-box');
+        if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (coachingHours < 1 || coachingHours > 20) {
+        toast.error('Thời lượng Coaching phải từ 1 đến 20 đơn vị');
+        return;
+      }
+    }
+
+    if (!isCoaching && (!ingameAccount.trim() || !ingamePassword.trim())) {
       toast.error('Vui lòng điền đầy đủ tài khoản và mật khẩu in-game');
       return;
     }
@@ -2438,7 +2531,26 @@ function ServiceBookingContent() {
           deposit_percent: effectiveDepositPercent,
           coupon_code: appliedCoupon ? appliedCoupon.code : null,
         },
-        service_data: isPromotion
+        service_data: isCoaching
+          ? {
+            is_coaching: true,
+            service_name: 'Huấn Luyện Coaching 1-1',
+            coaching_type: coachingType,
+            coaching_type_label:
+              COACHING_MODES.find((m) => m.id === coachingType)?.label || 'Kèm Trực Tiếp (Live)',
+            hours: coachingHours,
+            unit: matchingBoosterService?.unitName || 'Giờ',
+            unit_price: unitPrice,
+            steps_count: coachingHours,
+            discord_id: discordId.trim(),
+            riot_id: coachingRiotId.trim() || null,
+            ingame_name: coachingRiotId.trim() || null,
+            vod_link: coachingVodLink.trim() || null,
+            coaching_goals: coachingGoals,
+            server,
+            note: orderNote.trim() || null,
+          }
+          : isPromotion
           ? {
             is_promotion: true,
             promo_from: selectedPromo.fromLabel,
@@ -2584,11 +2696,17 @@ function ServiceBookingContent() {
               ingame_name: checkedAccount?.riotId || null,
               steps_count: calculation.stepsCount,
             },
-        account_credentials: {
-          platform: accountType,
-          username: ingameAccount.trim(),
-          password: ingamePassword.trim(),
-        },
+        account_credentials: isCoaching
+          ? {
+            platform: 'DISCORD',
+            username: discordId.trim(),
+            password: '',
+          }
+          : {
+            platform: accountType,
+            username: ingameAccount.trim(),
+            password: ingamePassword.trim(),
+          },
         coupon_applied: appliedCoupon ? appliedCoupon.code : null,
         note: orderNote.trim(),
       };
@@ -2776,6 +2894,29 @@ function ServiceBookingContent() {
                   valorantTop1Player={valorantLeaderboardMeta.top1Player}
                   activePointRange={valorantActiveRange}
                 />
+              ) : isCoaching ? (
+                <CoachingBoostSection
+                  gameCode={game.id}
+                  gameName={game.name}
+                  coachingType={coachingType}
+                  setCoachingType={setCoachingType}
+                  coachingHours={coachingHours}
+                  setCoachingHours={setCoachingHours}
+                  coachingUnit={matchingBoosterService?.unitName || 'Giờ'}
+                  unitPrice={unitPrice}
+                  discordId={discordId}
+                  setDiscordId={setDiscordId}
+                  coachingRiotId={coachingRiotId}
+                  setCoachingRiotId={setCoachingRiotId}
+                  coachingVodLink={coachingVodLink}
+                  setCoachingVodLink={setCoachingVodLink}
+                  selectedGoals={coachingGoals}
+                  setSelectedGoals={setCoachingGoals}
+                  orderNote={orderNote}
+                  setOrderNote={setOrderNote}
+                  currentServerObj={currentServerObj}
+                  setIsServerModalOpen={setIsServerModalOpen}
+                />
               ) : isLeveling ? (
                 <LevelingBoostSection
                   isLeveling={isLeveling}
@@ -2857,66 +2998,70 @@ function ServiceBookingContent() {
                 />
               )}
 
-              <LpGainSection
-                isPromotion={isPromotion}
-                isAov={isAov}
-                isMatches={isMatches}
-                isPlacements={isPlacements}
-                isLeveling={isLeveling}
-                isValorant={isValorant}
-                showGainTooltip={showGainTooltip}
-                setShowGainTooltip={setShowGainTooltip}
-                activeGainOptions={activeGainOptions}
-                lpGain={lpGain}
-                setLpGain={handleSelectLpGain}
-                gainAnalysis={checkedAccount?.gainAnalysis || null}
-              />
+              {!isCoaching && (
+                <>
+                  <LpGainSection
+                    isPromotion={isPromotion}
+                    isAov={isAov}
+                    isMatches={isMatches}
+                    isPlacements={isPlacements}
+                    isLeveling={isLeveling}
+                    isValorant={isValorant}
+                    showGainTooltip={showGainTooltip}
+                    setShowGainTooltip={setShowGainTooltip}
+                    activeGainOptions={activeGainOptions}
+                    lpGain={lpGain}
+                    setLpGain={handleSelectLpGain}
+                    gainAnalysis={checkedAccount?.gainAnalysis || null}
+                  />
 
-              <QueueAndServerSection
-                isValorant={isValorant}
-                isAov={isAov}
-                isMatches={isMatches}
-                isPlacements={isPlacements}
-                isLeveling={isLeveling}
-                queueType={queueType}
-                setQueueType={setQueueType}
-                currentServerObj={currentServerObj}
-                setIsServerModalOpen={setIsServerModalOpen}
-              />
+                  <QueueAndServerSection
+                    isValorant={isValorant}
+                    isAov={isAov}
+                    isMatches={isMatches}
+                    isPlacements={isPlacements}
+                    isLeveling={isLeveling}
+                    queueType={queueType}
+                    setQueueType={setQueueType}
+                    currentServerObj={currentServerObj}
+                    setIsServerModalOpen={setIsServerModalOpen}
+                  />
 
-              <AddonsAndRolesSection
-                addons={addons}
-                setAddons={setAddons}
-                scheduleCfg={scheduleCfg}
-                specificRoleCfg={specificRoleCfg}
-                specificChampsCfg={specificChampsCfg}
-                livestreamCfg={livestreamCfg}
-                flashCfg={flashCfg}
-                duoCfg={duoCfg}
-                mobaLanes={mobaLanes}
-                handleToggleLane={handleToggleLane}
-                assignedBooster={assignedBooster}
-                onRerollBooster={handleRandomRerollBooster}
-                onOpenChampionModal={() => setIsChampionModalOpen(true)}
-                championsList={championsList}
-                boosterChampions={boosterChampions}
-                isValorant={isValorant}
-                isAov={isAov}
-              />
+                  <AddonsAndRolesSection
+                    addons={addons}
+                    setAddons={setAddons}
+                    scheduleCfg={scheduleCfg}
+                    specificRoleCfg={specificRoleCfg}
+                    specificChampsCfg={specificChampsCfg}
+                    livestreamCfg={livestreamCfg}
+                    flashCfg={flashCfg}
+                    duoCfg={duoCfg}
+                    mobaLanes={mobaLanes}
+                    handleToggleLane={handleToggleLane}
+                    assignedBooster={assignedBooster}
+                    onRerollBooster={handleRandomRerollBooster}
+                    onOpenChampionModal={() => setIsChampionModalOpen(true)}
+                    championsList={championsList}
+                    boosterChampions={boosterChampions}
+                    isValorant={isValorant}
+                    isAov={isAov}
+                  />
 
-              <AccountCredentialsSection
-                accountType={accountType}
-                onSelectAccountType={(typeId) => setAccountType(typeId)}
-                activeAccountTypes={activeAccountTypes}
-                currentAccountTypeObj={currentAccountTypeObj}
-                isAov={isAov}
-                ingameAccount={ingameAccount}
-                setIngameAccount={setIngameAccount}
-                ingamePassword={ingamePassword}
-                setIngamePassword={setIngamePassword}
-                orderNote={orderNote}
-                setOrderNote={setOrderNote}
-              />
+                  <AccountCredentialsSection
+                    accountType={accountType}
+                    onSelectAccountType={(typeId) => setAccountType(typeId)}
+                    activeAccountTypes={activeAccountTypes}
+                    currentAccountTypeObj={currentAccountTypeObj}
+                    isAov={isAov}
+                    ingameAccount={ingameAccount}
+                    setIngameAccount={setIngameAccount}
+                    ingamePassword={ingamePassword}
+                    setIngamePassword={setIngamePassword}
+                    orderNote={orderNote}
+                    setOrderNote={setOrderNote}
+                  />
+                </>
+              )}
             </div>
           </div>
 
@@ -2929,6 +3074,13 @@ function ServiceBookingContent() {
             currentLevel={currentLevel}
             desiredLevel={desiredLevel}
             levelingMaxCap={levelingMaxCap}
+            isCoaching={isCoaching}
+            coachingTypeLabel={
+              COACHING_MODES.find((m) => m.id === coachingType)?.label || 'Kèm Trực Tiếp (Live)'
+            }
+            coachingHours={coachingHours}
+            coachingUnit={matchingBoosterService?.unitName || 'Giờ'}
+            discordId={discordId}
             isPointBoost={isPointBoost}
             isAov={isAov}
             isValorant={isValorant}

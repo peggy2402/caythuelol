@@ -23,7 +23,16 @@ export default function CoachingOrderView({
   isUpdatingVod
 }: CoachingOrderViewProps) {
   const { details } = order;
-  const { coaching_type, hours } = details || {};
+  const { coaching_type, coaching_type_label, hours, unit, coaching_goals } = details || {};
+  const COACHING_TYPE_LABELS: Record<string, string> = {
+    LIVE_COACHING: 'Kèm Trực Tiếp (Live)',
+    VOD_REVIEW: 'Phân Tích Replay (VOD)',
+    DUO_COACHING: 'Thực Chiến Cùng Coach',
+    CUSTOM_ROADMAP: 'Giáo Án Leo Rank 1-1',
+  };
+  const resolvedCoachingLabel =
+    coaching_type_label || COACHING_TYPE_LABELS[coaching_type] || coaching_type || 'Coaching 1-1';
+  const resolvedUnit = unit || 'Giờ';
 
   const [scheduleState, setScheduleState] = useState(details.schedule || []);
   const [isUpdatingSchedule, setIsUpdatingSchedule] = useState(false);
@@ -69,17 +78,30 @@ export default function CoachingOrderView({
                     <div className="bg-zinc-950/50 p-4 rounded-xl border border-zinc-800">
                         <div className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1">Loại hình Coaching</div>
                         <div className="text-base font-bold text-white">
-                            {coaching_type || 'Chưa xác định'}
+                            {resolvedCoachingLabel}
                         </div>
                     </div>
                     <div className="bg-zinc-950/50 p-4 rounded-xl border border-zinc-800">
                         <div className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mb-1">Thời lượng</div>
                         <div className="text-base font-bold text-white flex items-center gap-2">
                             <Clock size={16} className="text-sky-400" />
-                            {hours || 'N/A'} Giờ
+                            {hours || 'N/A'} {resolvedUnit}
                         </div>
                     </div>
                 </div>
+
+                {Array.isArray(coaching_goals) && coaching_goals.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                        {coaching_goals.map((goal: string, idx: number) => (
+                            <span
+                                key={idx}
+                                className="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/25 text-[11px] font-semibold text-sky-300"
+                            >
+                                {goal}
+                            </span>
+                        ))}
+                    </div>
+                )}
 
                 {/* Additional Info Section */}
                 <div className="mt-6 p-4 bg-zinc-950/50 rounded-xl border border-zinc-800 space-y-3">
