@@ -2308,9 +2308,17 @@ export class OrdersService {
     }
 
     if (Array.isArray(order.match_history)) {
-      order.match_history = order.match_history.filter(
-        (m: any) => String((m as any)._id) !== String(matchId) && m.match_id !== String(matchId),
-      );
+      if (String(matchId || '').trim().toUpperCase() === 'ALL') {
+        order.match_history = [];
+        if (order.details && order.details.start_lp !== undefined) {
+          order.details.current_lp = order.details.start_lp;
+          order.markModified('details');
+        }
+      } else {
+        order.match_history = order.match_history.filter(
+          (m: any) => String((m as any)._id) !== String(matchId) && m.match_id !== String(matchId),
+        );
+      }
       order.markModified('match_history');
       await order.save();
     }

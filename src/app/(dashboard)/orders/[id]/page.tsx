@@ -484,9 +484,9 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     } catch (e) { }
   };
 
-  // Tự động tải trận gần nhất khớp chế độ khi mở modal thêm trận
+  // Tự động tải trận gần nhất khớp chế độ (kèm chi tiết W/L, Tướng, KDA) khi mở modal thêm trận
   useEffect(() => {
-    if ((isMatchModalOpen || isBatchModalOpen) && recentMatches.length === 0) {
+    if ((isMatchModalOpen || isBatchModalOpen) && recentMatchDetails.length === 0) {
       fetchRecentMatchesForOrder();
     }
   }, [isMatchModalOpen, isBatchModalOpen]);
@@ -1058,6 +1058,26 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       },
       loading: false,
     });
+  };
+
+  // Xóa toàn bộ lịch sử trận đấu của đơn hàng (chỉ Booster đang cày hoặc Admin)
+  const handleDeleteAllMatches = async () => {
+    if (!order?._id) return;
+    try {
+      const res = await fetch(`/api/orders/${order._id}/matches?matchId=ALL`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        toast.success('Đã xóa toàn bộ lịch sử trận đấu!');
+        fetchOrder();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.message || err.error || 'Không thể xóa danh sách trận đấu');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi xóa danh sách trận đấu');
+    }
   };
 
   const handleConfirmDeleteMatch = async () => {
@@ -2395,6 +2415,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     onViewMatchDetail={handleViewMatchDetail}
                     onEditMatch={handleEditMatch}
                     onPromptDeleteMatch={handlePromptDeleteMatch}
+                    onDeleteAllMatches={handleDeleteAllMatches}
                     onOpenBatchModal={() => setIsBatchModalOpen(true)}
                     onQuickAddAovMatches={handleQuickAddAovMatches}
                     isQuickAddingAov={isQuickAddingAov}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Eye,
@@ -14,6 +15,7 @@ import {
   Gamepad2,
   TrendingUp,
   TrendingDown,
+  AlertTriangle,
 } from 'lucide-react';
 import { getValorantTrackerUrl, getLolOpggUrl } from './orderHelpers';
 import {
@@ -30,6 +32,7 @@ interface OrderMatchHistoryListProps {
   onViewMatchDetail: (match: any) => void;
   onEditMatch: (match: any) => void;
   onPromptDeleteMatch: (match: any) => void;
+  onDeleteAllMatches?: () => Promise<void> | void;
   onOpenBatchModal: () => void;
   onOpenAddMatchModal: () => void;
   onQuickAddAovMatches?: (payload: {
@@ -50,6 +53,7 @@ export default function OrderMatchHistoryList({
   onViewMatchDetail,
   onEditMatch,
   onPromptDeleteMatch,
+  onDeleteAllMatches,
   onOpenBatchModal,
   onOpenAddMatchModal,
   onQuickAddAovMatches,
@@ -85,6 +89,17 @@ export default function OrderMatchHistoryList({
   const isLol = gameCode === 'LOL' || gameCode === 'LMHT' || gameCode.includes('LEAGUE');
 
   const [valAgentsMap, setValAgentsMap] = useState<Record<string, string>>({});
+  const [isDeleteAllModalOpen, setIsDeleteAllModalOpen] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
+
+  useEffect(() => {
+    if (!isDeleteAllModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isDeletingAll) setIsDeleteAllModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDeleteAllModalOpen, isDeletingAll]);
 
   useEffect(() => {
     if (!isValorant) return;
@@ -325,16 +340,98 @@ export default function OrderMatchHistoryList({
 
       {/* Match Count Header */}
       {totalMatches > 0 && (
-        <div className="flex items-center justify-between text-xs text-zinc-400 px-1 pt-1">
+        <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-zinc-400 px-1 pt-1">
           <span className="font-semibold uppercase tracking-wider text-zinc-500">
             Lịch sử trận đấu ({totalMatches} trận)
           </span>
           <div className="flex items-center gap-3 font-mono font-bold">
             <span className="text-emerald-400">{totalWins} Thắng</span>
             <span className="text-rose-400">{totalLosses} Thua</span>
+            {canBoosterEditMatches && onDeleteAllMatches && (
+              <button
+                type="button"
+                onClick={() => setIsDeleteAllModalOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/25 font-sans font-bold text-[11px] transition-colors cursor-pointer"
+                title="Xóa toàn bộ lịch sử trận đấu"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Xóa tất cả</span>
+              </button>
+            )}
           </div>
         </div>
       )}
+
+      {/* Custom Dark Gaming Confirm Modal — Xóa tất cả trận đấu */}
+      {isDeleteAllModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
+            onClick={() => {
+              if (!isDeletingAll) setIsDeleteAllModalOpen(false);
+            }}
+          >
+            <div
+              className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-200 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-base font-extrabold text-white">
+                    Xác nhận xóa tất cả trận đấu?
+                  </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Hành động này sẽ xóa toàn bộ{' '}
+                    <strong className="text-rose-300">{totalMatches} trận đấu</strong> đang hiển thị trong lịch sử đơn hàng và đặt lại tiến độ trận về ban đầu. Bạn không thể hoàn tác thao tác này.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={isDeletingAll}
+                  onClick={() => setIsDeleteAllModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingAll}
+                  onClick={async () => {
+                    if (!onDeleteAllMatches) return;
+                    setIsDeletingAll(true);
+                    try {
+                      await onDeleteAllMatches();
+                      setIsDeleteAllModalOpen(false);
+                    } finally {
+                      setIsDeletingAll(false);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-lg shadow-rose-600/25 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {isDeletingAll ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Đang xóa...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa tất cả ({totalMatches} trận)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Match History List */}
       <div className="space-y-2.5">

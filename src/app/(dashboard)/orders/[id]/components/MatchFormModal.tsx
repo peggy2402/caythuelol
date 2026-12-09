@@ -606,7 +606,8 @@ export default function MatchFormModal({
                         <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                           {selectedBatchIds.map((mId) => {
                             const d = detailById.get(mId);
-                            const isWin = d ? d.result === 'WIN' : true;
+                            const hasKnownResult = Boolean(d && (d.result === 'WIN' || d.result === 'LOSS'));
+                            const isWin = d?.result === 'WIN';
                             const label = d ? `${d.champion || d.agent} (${d.kda || ''})` : mId;
                             return (
                               <div
@@ -616,12 +617,14 @@ export default function MatchFormModal({
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span
                                     className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold shrink-0 ${
-                                      isWin
-                                        ? 'bg-emerald-500/15 text-emerald-400'
-                                        : 'bg-rose-500/15 text-rose-400'
+                                      !hasKnownResult
+                                        ? 'bg-zinc-800 text-zinc-400'
+                                        : isWin
+                                          ? 'bg-emerald-500/15 text-emerald-400'
+                                          : 'bg-rose-500/15 text-rose-400'
                                     }`}
                                   >
-                                    {isWin ? 'W' : 'L'}
+                                    {!hasKnownResult ? '?' : isWin ? 'W' : 'L'}
                                   </span>
                                   <span className="text-zinc-200 font-semibold truncate">{label}</span>
                                 </div>
@@ -629,7 +632,7 @@ export default function MatchFormModal({
                                   <input
                                     type="text"
                                     inputMode="numeric"
-                                    placeholder={isWin ? '+LP' : '-LP'}
+                                    placeholder={!hasKnownResult ? '±LP' : isWin ? '+LP' : '-LP'}
                                     value={batchLpMap[mId] ?? ''}
                                     onChange={(e) => {
                                       const cleaned = e.target.value.replace(/[^0-9+-]/g, '');

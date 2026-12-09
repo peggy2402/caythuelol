@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsString, IsOptional, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RiotPlayerLookupDto {
@@ -136,6 +136,15 @@ export class GamePlayerLookupDto extends RiotPlayerLookupDto {
   @IsString()
   @IsOptional()
   game?: string;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Nếu true, trả kèm danh sách chi tiết 10 trận gần nhất (Tướng, Thắng/Thua, KDA, thời gian)',
+    default: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  includeMatchDetails?: boolean;
 }
 
 export class GameMatchLookupDto extends RiotMatchLookupDto {
