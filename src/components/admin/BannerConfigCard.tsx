@@ -7,8 +7,8 @@ import {
   Trash2,
   ChevronUp,
   ChevronDown,
-  Link2,
 } from 'lucide-react';
+import BannerLinkCombobox from '@/components/admin/BannerLinkCombobox';
 import {
   BannerConfigState,
   BannerGroupItem,
@@ -184,7 +184,7 @@ export default function BannerConfigCard({
   );
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 hover:border-zinc-700 transition-colors">
+    <div className="relative z-20 bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 hover:border-zinc-700 transition-colors">
       <div className="flex items-center gap-3 mb-5 sm:mb-6">
         <div className="p-2.5 sm:p-3 bg-blue-500/10 rounded-xl text-blue-500 border border-blue-500/20 shrink-0">
           <ImageIcon className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -420,20 +420,11 @@ export default function BannerConfigCard({
                   </div>
                 </div>
 
-                {/* Liên kết khi click */}
-                <div>
-                  <label className="flex items-center gap-1.5 text-xs text-zinc-500 mb-1">
-                    <Link2 className="w-3 h-3 shrink-0" />
-                    <span>Liên kết khi click (Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={group.link}
-                    onChange={(e) => handleUpdateLink(groupIdx, e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                    placeholder="/services"
-                  />
-                </div>
+                {/* Liên kết khi click (có gợi ý trang khi bấm vào hoặc gõ "/") */}
+                <BannerLinkCombobox
+                  value={group.link}
+                  onChange={(nextLink) => handleUpdateLink(groupIdx, nextLink)}
+                />
               </div>
             );
           })}
