@@ -1473,8 +1473,15 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         const maxAllowed = Number(order?.details?.match_count || order?.details?.placement_matches || order?.details?.matches || order?.details?.steps_count || order?.details?.num_games || (isMatchesBatch ? 10 : 5));
         if (isMatchesBatch) {
           const currentWins = (order?.match_history || []).filter((m: any) => m.result === 'WIN').length;
-          if (currentWins >= maxAllowed) {
+          const remainingWins = Math.max(0, maxAllowed - currentWins);
+          const incomingWins = matchesToSave.filter((m: any) => m.result === 'WIN').length;
+          if (remainingWins === 0) {
             toast.error(`Đơn hàng đã đạt đủ ${maxAllowed}/${maxAllowed} trận thắng! Không cần thêm trận mới.`);
+            setIsSubmittingBatch(false);
+            return;
+          }
+          if (incomingWins > remainingWins) {
+            toast.error(`Đơn hàng chỉ còn thiếu ${remainingWins} trận thắng nữa là đủ ${maxAllowed} trận thắng (bạn đang chọn ${incomingWins} trận thắng)!`);
             setIsSubmittingBatch(false);
             return;
           }

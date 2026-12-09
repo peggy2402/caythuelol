@@ -2241,11 +2241,32 @@ export class OrdersService {
         order.details?.num_games ||
         (isMatchesService ? 10 : 5)
       );
-      const remainingAllowed = maxAllowed - order.match_history.length;
-      if (newMatchesToAdd.length > remainingAllowed) {
-        throw new BadRequestException(
-          `Đơn hàng chỉ còn thiếu ${remainingAllowed} trận nữa là hoàn thành ${maxAllowed} trận theo yêu cầu. Bạn đang chọn thêm ${newMatchesToAdd.length} trận.`
-        );
+      if (isMatchesService) {
+        const currentWins = order.match_history.filter((m: any) => m.result === 'WIN').length;
+        const newWins = newMatchesToAdd.filter((m: any) => m.result === 'WIN').length;
+        const remainingWins = Math.max(0, maxAllowed - currentWins);
+        if (remainingWins === 0) {
+          throw new BadRequestException(
+            `Đơn hàng đã đạt đủ ${currentWins}/${maxAllowed} trận thắng theo cam kết. Bạn có thể báo cáo hoàn thành!`
+          );
+        }
+        if (newWins > remainingWins) {
+          throw new BadRequestException(
+            `Đơn hàng chỉ còn thiếu ${remainingWins} trận thắng nữa là đủ ${maxAllowed} trận thắng theo yêu cầu (bạn đang chọn thêm ${newWins} trận thắng).`
+          );
+        }
+      } else {
+        const remainingAllowed = Math.max(0, maxAllowed - order.match_history.length);
+        if (remainingAllowed === 0) {
+          throw new BadRequestException(
+            `Đơn hàng đã đủ ${maxAllowed}/${maxAllowed} trận phân hạng theo yêu cầu.`
+          );
+        }
+        if (newMatchesToAdd.length > remainingAllowed) {
+          throw new BadRequestException(
+            `Đơn hàng chỉ còn thiếu ${remainingAllowed} trận phân hạng nữa là hoàn thành ${maxAllowed} trận theo yêu cầu (bạn đang chọn thêm ${newMatchesToAdd.length} trận).`
+          );
+        }
       }
     }
 
