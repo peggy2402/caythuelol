@@ -1895,6 +1895,17 @@ function ServiceBookingContent() {
         setServer(data.region.trim().toUpperCase());
       }
 
+      // Tự động chuyển sang máy chủ LMHT thực tế nếu hệ thống dò thấy tài khoản thuộc cụm server khác
+      if (!isValorant && typeof data.detectedServer === 'string' && data.detectedServer.trim()) {
+        const nextServer = data.detectedServer.trim().toUpperCase();
+        if (nextServer !== server.toUpperCase()) {
+          setServer(nextServer);
+          if (!isSilent && data.serverAutoDetected) {
+            toast.info(`Đã tự động chuyển sang máy chủ ${nextServer} khớp với tài khoản Riot của bạn!`);
+          }
+        }
+      }
+
       if (isValorant && Number(data.leaderboardTop1RR) >= 550) {
         setValorantMaxRR(effectiveMaxRR);
         setValorantLeaderboardMeta((prev) => ({

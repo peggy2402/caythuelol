@@ -259,10 +259,15 @@ export class RiotLookupService {
           }
           const matchHistoryUrl = `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/by-puuid/${accountData.puuid}/ids?start=0&count=20${queueQuery}&api_key=${apiKey}`;
 
+          let activeServer = server.toUpperCase();
+          let activePlatformId = platformId;
+          let activeMatchRegion = matchRegion;
+          let serverAutoDetected = false;
+
           // Gọi song song League-V4, Summoner-V4 (lấy summonerLevel) & Match-V5
           let summonerNotFound = false;
-          const [leagueRes, summonerSettled, matchHistorySettled] = await Promise.all([
-            axios.get(leagueUrl, { headers }),
+          let [leagueRes, summonerSettled, matchHistorySettled] = await Promise.all([
+            axios.get(leagueUrl, { headers }).catch(() => ({ data: [] })),
             axios.get(summonerUrl, { headers }).catch((sErr: any) => {
               if (sErr?.response?.status === 404) {
                 summonerNotFound = true;
@@ -275,16 +280,63 @@ export class RiotLookupService {
             }),
           ]);
 
-          // Nếu Riot Account tồn tại (VD: acc chỉ chơi Valorant hoặc ở cụm máy chủ khác) nhưng KHÔNG có hồ sơ Summoner LMHT tại server này -> báo lỗi rõ ràng thay vì giả định Unranked
+          // Tự động dò sang các cụm máy chủ LMHT phổ biến khác nếu server đang chọn trả về 404
           if (summonerNotFound) {
-            const msg = `Tài khoản Riot "${accountData.gameName}#${accountData.tagLine}" chưa có hồ sơ Liên Minh Huyền Thoại tại máy chủ ${server.toUpperCase()} (có thể tài khoản chỉ chơi Valorant hoặc thuộc cụm máy chủ khác). Vui lòng kiểm tra lại đúng tựa game & máy chủ!`;
-            return {
-              success: false,
-              isMock: false,
-              code: 'LOL_PROFILE_NOT_FOUND',
-              message: msg,
-              mockReason: msg,
-            };
+            const PROBE_SERVERS: Array<{ code: string; platform: string }> = [
+              { code: 'VN', platform: 'VN2' },
+              { code: 'TW', platform: 'TW2' },
+              { code: 'SG', platform: 'SG2' },
+              { code: 'KR', platform: 'KR' },
+              { code: 'JP', platform: 'JP1' },
+              { code: 'NA', platform: 'NA1' },
+              { code: 'EUW', platform: 'EUW1' },
+              { code: 'OC', platform: 'OC1' },
+              { code: 'TH', platform: 'TH2' },
+              { code: 'PH', platform: 'PH2' },
+            ].filter((s) => s.platform !== platformId);
+
+            const probeResults = await Promise.allSettled(
+              PROBE_SERVERS.map((s) =>
+                axios
+                  .get(
+                    `https://${s.platform.toLowerCase()}.api.riotgames.com/lol/summoner/v4/summoners/by-puuid/${accountData.puuid}?api_key=${apiKey}`,
+                    { headers, timeout: 3000 },
+                  )
+                  .then((res) => ({ ...s, res })),
+              ),
+            );
+
+            const matchedProbe = probeResults.find(
+              (r): r is PromiseFulfilledResult<{ code: string; platform: string; res: any }> =>
+                r.status === 'fulfilled' &&
+                typeof r.value?.res?.data?.summonerLevel === 'number',
+            );
+
+            if (matchedProbe) {
+              activeServer = matchedProbe.value.code;
+              activePlatformId = matchedProbe.value.platform;
+              activeMatchRegion = PLATFORM_TO_MATCH_REGION[activePlatformId] || 'sea';
+              summonerSettled = matchedProbe.value.res;
+              serverAutoDetected = true;
+
+              const retryLeagueUrl = `https://${activePlatformId.toLowerCase()}.api.riotgames.com/lol/league/v4/entries/by-puuid/${accountData.puuid}?api_key=${apiKey}`;
+              const retryMatchUrl = `https://${activeMatchRegion}.api.riotgames.com/lol/match/v5/matches/by-puuid/${accountData.puuid}/ids?start=0&count=20${queueQuery}&api_key=${apiKey}`;
+              const [retryLeagueRes, retryMatchRes] = await Promise.all([
+                axios.get(retryLeagueUrl, { headers }).catch(() => ({ data: [] })),
+                axios.get(retryMatchUrl, { headers }).catch(() => null),
+              ]);
+              leagueRes = retryLeagueRes;
+              matchHistorySettled = retryMatchRes;
+            } else {
+              const msg = `Tài khoản Riot "${accountData.gameName}#${accountData.tagLine}" chưa từng tạo hồ sơ Liên Minh Huyền Thoại trên bất kỳ máy chủ nào (tài khoản này chỉ chơi Valorant hoặc tựa game Riot khác).`;
+              return {
+                success: false,
+                isMock: false,
+                code: 'LOL_PROFILE_NOT_FOUND',
+                message: msg,
+                mockReason: msg,
+              };
+            }
           }
 
           const rawLeagues = leagueRes.data || [];
@@ -314,7 +366,7 @@ export class RiotLookupService {
             const detailResults = await Promise.allSettled(
               topIds.map((mId) =>
                 axios.get(
-                  `https://${matchRegion}.api.riotgames.com/lol/match/v5/matches/${encodeURIComponent(mId)}?api_key=${apiKey}`,
+                  `https://${activeMatchRegion}.api.riotgames.com/lol/match/v5/matches/${encodeURIComponent(mId)}?api_key=${apiKey}`,
                   { headers, timeout: 6000 },
                 ),
               ),
@@ -391,6 +443,8 @@ export class RiotLookupService {
             gainAnalysis: primaryLeague?.gainAnalysis || this.estimateLolLeagueGain(null),
             accountLevel,
             minRankedLevel: 30,
+            detectedServer: activeServer,
+            serverAutoDetected,
             puuid: accountData.puuid,
             gameName: accountData.gameName,
             tagLine: accountData.tagLine,
