@@ -831,58 +831,116 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 </div>
               )}
 
-              {/* TRƯỜNG HỢP 5: CÀY CẤP ĐỘ (LEVELING) */}
-              {formData.serviceType === 'leveling' && (
-                <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-blue-950/20 border border-blue-500/20 text-xs text-zinc-300">
-                    <div className="flex items-center gap-2 font-bold text-blue-300 mb-1">
-                      <Users size={15} />
-                      <span>Cày Cấp Độ Tài Khoản (Từ Cấp Này ➔ Cấp Khác)</span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Khách hàng chọn cấp độ bắt đầu và cấp độ đích. Giá được tính tự động theo số cấp chênh lệch.
-                    </p>
-                  </div>
+              {/* TRƯỜNG HỢP 5: CÀY CẤP ĐỘ (LEVELING — ĐA TỰA GAME: LMHT 1-30 / VALORANT 1-20) */}
+              {formData.serviceType === 'leveling' && (() => {
+                const isValLeveling = (formData.gameCode || '').toUpperCase() === 'VALORANT';
+                const maxLv = isValLeveling ? 20 : 30;
+                const defaultSuggested = isValLeveling ? 15000 : 10000;
+                const quickPrices = isValLeveling
+                  ? [10000, 15000, 20000, 25000]
+                  : [8000, 10000, 12000, 15000];
+                const sampleRanges = isValLeveling
+                  ? [
+                      { label: 'Lv. 1 → 20 (19 cấp)', levels: 19 },
+                      { label: 'Lv. 10 → 20 (10 cấp)', levels: 10 },
+                    ]
+                  : [
+                      { label: 'Lv. 1 → 30 (29 cấp)', levels: 29 },
+                      { label: 'Lv. 15 → 30 (15 cấp)', levels: 15 },
+                      { label: 'Lv. 20 → 30 (10 cấp)', levels: 10 },
+                    ];
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">Đơn Vị Tính</label>
-                      <input
-                        type="text"
-                        value={formData.unitName || 'Cấp độ'}
-                        onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
-                      />
+                return (
+                  <div className="space-y-4">
+                    <div className="p-3.5 rounded-xl bg-blue-950/20 border border-blue-500/20 text-xs text-zinc-300">
+                      <div className="flex items-center gap-2 font-bold text-blue-300 mb-1">
+                        <Users size={15} />
+                        <span>
+                          {isValLeveling
+                            ? 'Cày Cấp Độ 1–20 Mở Khóa Competitive (Valorant)'
+                            : 'Cày Cấp Độ 1–30 Mở Khóa Đấu Xếp Hạng (LMHT)'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 leading-relaxed">
+                        Hệ thống tự động kiểm tra Level thực tế từ Riot API (chỉ nhận tài khoản dưới{' '}
+                        <strong className="text-white">Level {maxLv}</strong>). Giá được tính tự động theo số cấp chênh lệch (Level hiện tại → Level mục tiêu).
+                      </p>
                     </div>
-                    <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
-                        Đơn Giá / 1 Cấp Độ (VNĐ)
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        placeholder="VD: 10000"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
-                    </div>
-                  </div>
 
-                  {formData.price > 0 && (
-                    <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-300 flex items-center justify-between">
-                      <span>Ví dụ cày từ Cấp 1 lên 30 (29 cấp):</span>
-                      <span className="font-mono font-bold text-emerald-400 text-xs">
-                        {new Intl.NumberFormat('vi-VN').format((formData.price || 0) * 29)} đ
-                      </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
+                          Đơn Vị Tính
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.unitName || 'Cấp độ'}
+                          onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
+                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
+                          Đơn Giá / 1 Cấp Độ (VNĐ)
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          placeholder={`VD: ${defaultSuggested}`}
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs"
+                        />
+                      </div>
                     </div>
-                  )}
-                </div>
-              )}
+
+                    {/* Mức giá gợi ý nhanh */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 mr-1">Gợi ý nhanh:</span>
+                      {quickPrices.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() =>
+                            setFormData({
+                              ...formData,
+                              unitName: formData.unitName || 'Cấp độ',
+                              price: p,
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                            formData.price === p
+                              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                              : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                          }`}
+                        >
+                          {p.toLocaleString('vi-VN')}đ/cấp
+                        </button>
+                      ))}
+                    </div>
+
+                    {formData.price > 0 && (
+                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-[11px]">
+                        <div className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">
+                          Bảng giá ước tính theo mốc cấp độ
+                        </div>
+                        {sampleRanges.map((r) => (
+                          <div key={r.label} className="flex items-center justify-between text-zinc-300">
+                            <span>{r.label}:</span>
+                            <span className="font-mono font-bold text-emerald-400 text-xs">
+                              {new Intl.NumberFormat('vi-VN').format((formData.price || 0) * r.levels)} đ
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* TRƯỜNG HỢP 6: PHÂN HẠNG ĐẦU MÙA (PLACEMENTS) */}
               {formData.serviceType === 'placements' && (

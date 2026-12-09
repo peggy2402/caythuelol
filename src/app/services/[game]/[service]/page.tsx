@@ -110,6 +110,7 @@ import aovHeroesFallback from '@/lib/aov_heroes.json';
 import { BoosterSelectModal } from './components/modals/BoosterSelectModal';
 import { BoosterSelectionSection } from './components/sections/BoosterSelectionSection';
 import { RiotAccountCheckerSection } from './components/sections/RiotAccountCheckerSection';
+import { LevelingBoostSection } from './components/sections/LevelingBoostSection';
 import { PointAndStarBoostSection } from './components/sections/PointAndStarBoostSection';
 import { PromotionSeriesSection } from './components/sections/PromotionSeriesSection';
 import { MatchesBoostSection } from './components/sections/MatchesBoostSection';
@@ -154,9 +155,12 @@ function ServiceBookingContent() {
   const isMatches = serviceSlug === 'matches';
   const isPlacements = serviceSlug === 'placements';
   const isPromotion = serviceSlug === 'promotion';
+  const isLeveling = serviceSlug === 'leveling';
+  const levelingMaxCap = isValorant ? 20 : 30;
   const isBasePointBoost =
     !isMatches &&
     !isPlacements &&
+    !isLeveling &&
     (serviceSlug === 'net-wins' ||
       serviceDef.pricingType === 'PER_UNIT' ||
       (serviceDef.pricingType as string) === 'TIER_PER_POINT');
@@ -179,6 +183,16 @@ function ServiceBookingContent() {
   const [lpGain, setLpGain] = useState<string>('20_24');
   const [queueType, setQueueType] = useState<string>(searchParams.get('queueType') || 'SOLO_DUO');
   const [server, setServer] = useState<string>('VN');
+
+  // States cho Cày Cấp Độ (Leveling: LMHT 1-30, Valorant 1-20)
+  const [currentLevel, setCurrentLevel] = useState<number>(() => {
+    const qLevel = Number(searchParams.get('level'));
+    if (Number.isFinite(qLevel) && qLevel >= 1 && qLevel < levelingMaxCap) {
+      return Math.floor(qLevel);
+    }
+    return 1;
+  });
+  const [desiredLevel, setDesiredLevel] = useState<number>(levelingMaxCap);
 
   // States cho Cày Theo Số Trận (Matches: 1 - 10 trận)
   const [matchCount, setMatchCount] = useState<number>(() => {
@@ -259,7 +273,7 @@ function ServiceBookingContent() {
   }, [isPointBoost, isAov, isSelectedAovHighStar, aovOddStarsToAdd, currentPoints, desiredPoints]);
 
   // States cho Chuỗi Thăng Hạng & Cày Rank
-  const isRankBoost = !isPointBoost && !isPromotion && !isMatches && !isPlacements;
+  const isRankBoost = !isPointBoost && !isPromotion && !isMatches && !isPlacements && !isLeveling;
   const isRiotGame = ['lol', 'valorant', 'tft'].includes((game.id || '').toLowerCase());
 
   // Tra cứu / Kiểm tra thông tin tài khoản Riot (Rank & LP)
@@ -1159,6 +1173,34 @@ function ServiceBookingContent() {
       };
     }
 
+    if (isLeveling) {
+      const levelsCount = Math.max(0, desiredLevel - currentLevel);
+      const baseLevelingPrice = levelsCount * unitPrice;
+
+      let addonPercentage = 0;
+      let addonFlatFee = 0;
+      if (addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
+      if (addons.specificChamps && specificChampsCfg.enabled) addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
+      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
+      if (addons.schedule && scheduleCfg.enabled) addonPercentage += (scheduleCfg.percent ?? 20) / 100;
+      if (addons.livestream && livestreamCfg.enabled) addonFlatFee += livestreamCfg.fee ?? 349000;
+
+      const percentageAddons = Math.round(baseLevelingPrice * addonPercentage);
+      const totalAddons = percentageAddons + addonFlatFee;
+      const total = baseLevelingPrice + totalAddons;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseLevelingPrice,
+        stepsCount: levelsCount,
+        addonsCost: totalAddons,
+        totalPrice: total,
+        depositAmount: Math.round(total * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isMatches) {
       const baseMatchesPrice = matchCount * unitPrice;
 
@@ -1284,6 +1326,9 @@ function ServiceBookingContent() {
     boosterAddonsConfig,
     isPromotion,
     selectedPromo,
+    isLeveling,
+    currentLevel,
+    desiredLevel,
     matchingBoosterService,
   ]);
 
@@ -1570,6 +1615,30 @@ function ServiceBookingContent() {
         if (!isSilent) {
           toast.warning(`Tài khoản đã phân hạng xong (${cleanRankDisplay}). Vui lòng chuyển sang gói Cày Cấp Bậc Rank!`);
         }
+      }
+      return;
+    }
+
+    // 0.25 DỊCH VỤ CÀY CẤP ĐỘ (LEVELING): Chỉ áp dụng tài khoản dưới Level 30 (LMHT) / dưới Level 20 (Valorant)
+    if (isLeveling) {
+      if (typeof accountLevel === 'number' && Number.isFinite(accountLevel)) {
+        if (accountLevel >= levelingMaxCap) {
+          const errMsg = `Tài khoản ${fullName} hiện đã đạt Level ${accountLevel} (≥ Level ${levelingMaxCap}) — đã mở khóa Đấu Xếp Hạng! Vui lòng chuyển sang gói Phân Hạng hoặc Cày Rank.`;
+          setAccountCheckError(errMsg);
+          if (!isSilent) {
+            toast.warning(`Tài khoản đã đạt Level ${accountLevel} (≥ ${levelingMaxCap}), không cần dùng gói Cày Cấp 1–${levelingMaxCap}!`);
+          }
+          return;
+        }
+        const safeStartLevel = Math.max(1, Math.min(levelingMaxCap - 1, Math.floor(accountLevel)));
+        setAccountCheckError('');
+        setCurrentLevel(safeStartLevel);
+        setDesiredLevel((prev) => (prev <= safeStartLevel ? levelingMaxCap : Math.min(levelingMaxCap, prev)));
+        if (!isSilent) {
+          toast.success(`Đã nhận diện ${fullName} (Level ${safeStartLevel}). Đủ điều kiện Cày Cấp lên Level ${levelingMaxCap}!`);
+        }
+      } else {
+        setAccountCheckError('');
       }
       return;
     }
@@ -2082,7 +2151,7 @@ function ServiceBookingContent() {
     }
 
     // BẮT BUỘC: Kiểm tra & xác thực thông tin tài khoản Riot trước khi đặt hàng
-    if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || isPromotion || serviceSlug === 'net-wins')) {
+    if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || isPromotion || isLeveling || serviceSlug === 'net-wins')) {
       if (!checkedAccount) {
         toast.error('Vui lòng kiểm tra và xác thực thông tin tài khoản Riot (Ingame # Tagline) trước khi đặt hàng!');
         const checkEl = document.getElementById('riot-account-check-box');
@@ -2092,14 +2161,29 @@ function ServiceBookingContent() {
         return;
       }
 
-      // Chặn mọi gói Ranked (Cày Rank, Cày Điểm, Phân Hạng) nếu tài khoản chưa đạt Level 20 (Valorant) / Level 30 (LMHT)
-      if (isCheckedAccountUnderLevel) {
-        toast.error(
-          `Tài khoản ${checkedAccount.riotId} hiện đang ở Level ${checkedAccount.accountLevel} (yêu cầu tối thiểu Level ${minRequiredRankedLevel} để mở khóa Đấu Xếp Hạng). Vui lòng chuyển sang gói Cày Cấp ${minRequiredRankedLevel}!`
-        );
-        const checkEl = document.getElementById('riot-account-check-box');
-        if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
+      // Gói Cày Cấp Độ (Leveling): chỉ áp dụng cho tài khoản < Level 30 (LMHT) / < Level 20 (Valorant)
+      if (isLeveling) {
+        if (
+          typeof checkedAccount.accountLevel === 'number' &&
+          checkedAccount.accountLevel >= levelingMaxCap
+        ) {
+          toast.error(
+            `Tài khoản ${checkedAccount.riotId} hiện đã đạt Level ${checkedAccount.accountLevel} (≥ Level ${levelingMaxCap}) — đã mở khóa Đấu Xếp Hạng. Vui lòng chuyển sang gói Phân Hạng hoặc Cày Rank!`
+          );
+          const checkEl = document.getElementById('riot-account-check-box');
+          if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+      } else {
+        // Chặn mọi gói Ranked (Cày Rank, Cày Điểm, Phân Hạng, Thăng Hạng) nếu tài khoản chưa đạt Level 20 (Valorant) / Level 30 (LMHT)
+        if (isCheckedAccountUnderLevel) {
+          toast.error(
+            `Tài khoản ${checkedAccount.riotId} hiện đang ở Level ${checkedAccount.accountLevel} (yêu cầu tối thiểu Level ${minRequiredRankedLevel} để mở khóa Đấu Xếp Hạng). Vui lòng chuyển sang gói Cày Cấp ${minRequiredRankedLevel}!`
+          );
+          const checkEl = document.getElementById('riot-account-check-box');
+          if (checkEl) checkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
       }
 
       // Gói Phân Hạng: chỉ áp dụng khi tài khoản chưa có Rank mùa này
@@ -2112,8 +2196,8 @@ function ServiceBookingContent() {
         return;
       }
 
-      // Chặn đặt đơn Cày Rank / Cày Điểm nếu tài khoản đang Unrated / Unranked (chưa đánh phân hạng mùa này)
-      if (!isPlacements && isCheckedAccountUnranked) {
+      // Chặn đặt đơn Cày Rank / Cày Điểm / Thăng Hạng nếu tài khoản đang Unrated / Unranked (chưa đánh phân hạng mùa này)
+      if (!isPlacements && !isLeveling && isCheckedAccountUnranked) {
         toast.error(
           `Tài khoản ${checkedAccount.riotId} hiện chưa có Rank (${isValorant ? 'Unrated' : 'Unranked'}). Vui lòng chuyển sang gói Phân Hạng (5 Trận) hoặc kiểm tra lại đúng game / máy chủ!`
         );
@@ -2206,6 +2290,34 @@ function ServiceBookingContent() {
           return;
         }
       }
+    }
+
+    if (isLeveling) {
+      const levelsCount = Math.max(0, desiredLevel - currentLevel);
+      const baseLevelingPrice = levelsCount * unitPrice;
+
+      let addonPercentage = 0;
+      let addonFlatFee = 0;
+      if (addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
+      if (addons.specificChamps && specificChampsCfg.enabled) addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
+      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
+      if (addons.schedule && scheduleCfg.enabled) addonPercentage += (scheduleCfg.percent ?? 20) / 100;
+      if (addons.livestream && livestreamCfg.enabled) addonFlatFee += livestreamCfg.fee ?? 349000;
+
+      const percentageAddons = Math.round(baseLevelingPrice * addonPercentage);
+      const totalAddons = percentageAddons + addonFlatFee;
+      const total = baseLevelingPrice + totalAddons;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseLevelingPrice,
+        stepsCount: levelsCount,
+        addonsCost: totalAddons,
+        totalPrice: total,
+        depositAmount: Math.round(total * ratio),
+        stepsBreakdown: [],
+      };
     }
 
     if (isMatches) {
@@ -2357,6 +2469,22 @@ function ServiceBookingContent() {
             current_lp: checkedAccount ? Number(checkedAccount.lp ?? 0) : 0,
             start_lp: checkedAccount ? Number(checkedAccount.lp ?? 0) : 0,
           }
+          : isLeveling
+            ? {
+              is_leveling: true,
+              service_name: isValorant ? 'Cày Cấp 20 Mở Khóa Rank' : 'Cày Cấp Độ 1-30',
+              current_level: currentLevel,
+              desired_level: desiredLevel,
+              target_level: desiredLevel,
+              levels_count: Math.max(1, desiredLevel - currentLevel),
+              steps_count: Math.max(1, desiredLevel - currentLevel),
+              unit_price: unitPrice,
+              server,
+              addons: resolvedAddons,
+              roles: resolvedRoles,
+              selectedRoles: resolvedRoles,
+              ingame_name: checkedAccount?.riotId || null,
+            }
           : isMatches
             ? {
               is_matches: true,
@@ -2606,6 +2734,7 @@ function ServiceBookingContent() {
                 isPointBoost={isPointBoost}
                 isPlacements={isPlacements}
                 isPromotion={isPromotion}
+                isLeveling={isLeveling}
                 serviceSlug={serviceSlug}
                 accountCheckInput={accountCheckInput}
                 setAccountCheckInput={setAccountCheckInput}
@@ -2656,6 +2785,19 @@ function ServiceBookingContent() {
                   valorantLeaderboardSource={valorantLeaderboardMeta.source}
                   valorantTop1Player={valorantLeaderboardMeta.top1Player}
                   activePointRange={valorantActiveRange}
+                />
+              ) : isLeveling ? (
+                <LevelingBoostSection
+                  isLeveling={isLeveling}
+                  isValorant={isValorant}
+                  isRiotGame={isRiotGame}
+                  currentLevel={currentLevel}
+                  setCurrentLevel={setCurrentLevel}
+                  desiredLevel={desiredLevel}
+                  setDesiredLevel={setDesiredLevel}
+                  maxLevel={levelingMaxCap}
+                  unitPrice={unitPrice}
+                  checkedAccount={checkedAccount}
                 />
               ) : isPromotion ? (
                 <PromotionSeriesSection
@@ -2791,6 +2933,10 @@ function ServiceBookingContent() {
             isPromotion={isPromotion}
             isMatches={isMatches}
             isPlacements={isPlacements}
+            isLeveling={isLeveling}
+            currentLevel={currentLevel}
+            desiredLevel={desiredLevel}
+            levelingMaxCap={levelingMaxCap}
             isPointBoost={isPointBoost}
             isAov={isAov}
             isValorant={isValorant}

@@ -24,6 +24,10 @@ interface OrderSummarySidebarProps {
   isPromotion: boolean;
   isMatches: boolean;
   isPlacements: boolean;
+  isLeveling?: boolean;
+  currentLevel?: number;
+  desiredLevel?: number;
+  levelingMaxCap?: number;
   isPointBoost: boolean;
   isAov: boolean;
   isValorant: boolean;
@@ -83,6 +87,10 @@ export function OrderSummarySidebar({
   isPromotion,
   isMatches,
   isPlacements,
+  isLeveling = false,
+  currentLevel = 1,
+  desiredLevel = 30,
+  levelingMaxCap = 30,
   isPointBoost,
   isAov,
   isValorant,
@@ -145,7 +153,7 @@ export function OrderSummarySidebar({
     (isPlacements && (placementMatches < 1 || placementMatches > 5));
 
   const submitButtonLabel =
-    isRiotGame && (isRankBoost || isPointBoost || serviceSlug === 'net-wins') && !checkedAccount
+    isRiotGame && (isRankBoost || isPointBoost || isPromotion || isLeveling || serviceSlug === 'net-wins') && !checkedAccount
       ? 'Cần Kiểm Tra Riot *'
       : 'Đặt Cày Ngay';
 
@@ -160,6 +168,8 @@ export function OrderSummarySidebar({
               <span>
                 {isPromotion
                   ? 'Tóm Tắt Chuỗi Thăng Hạng'
+                  : isLeveling
+                  ? `Tóm Tắt Cày Cấp 1–${levelingMaxCap}`
                   : isMatches
                   ? 'Tóm Tắt Đơn Cày Trận Thắng'
                   : isPlacements
@@ -173,6 +183,8 @@ export function OrderSummarySidebar({
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
                 {isPromotion
                   ? 'Chuỗi Thăng Hạng'
+                  : isLeveling
+                  ? `+${Math.max(0, desiredLevel - currentLevel)} cấp độ`
                   : isMatches
                   ? `${matchCount} trận thắng`
                   : isPlacements
@@ -205,6 +217,37 @@ export function OrderSummarySidebar({
                 <div className="flex justify-between text-zinc-400">
                   <span>Cam kết:</span>
                   <span className="font-medium text-emerald-400">Đạt {selectedPromo.toLabel} an toàn</span>
+                </div>
+              </>
+            ) : isLeveling ? (
+              <>
+                <div className="flex justify-between text-zinc-300">
+                  <span>Lộ trình cấp độ:</span>
+                  <span className="font-bold text-white font-mono flex items-center gap-1.5">
+                    <span className="text-zinc-300">Lv. {currentLevel}</span>
+                    <span className="text-cyan-400">→</span>
+                    <span className="text-emerald-400">Lv. {desiredLevel}</span>
+                  </span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>Số cấp cần cày:</span>
+                  <span className="font-bold text-amber-300 font-mono">
+                    +{Math.max(0, desiredLevel - currentLevel)} cấp
+                  </span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>Đơn giá / cấp:</span>
+                  <span className="font-mono text-zinc-200">
+                    {unitPrice.toLocaleString('vi-VN')} đ / cấp
+                  </span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>Mục tiêu:</span>
+                  <span className="font-medium text-emerald-400">
+                    {desiredLevel >= levelingMaxCap
+                      ? `Mở khóa Đấu Xếp Hạng (Lv. ${levelingMaxCap})`
+                      : `Đạt Level ${desiredLevel} (Cày tay 100%)`}
+                  </span>
                 </div>
               </>
             ) : isMatches ? (
