@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
+  Shield,
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
@@ -398,20 +399,24 @@ export function RiotAccountCheckerSection({
           >
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-black/60 border border-white/10 flex items-center justify-center p-1 relative shadow-inner shrink-0">
-                <img
-                  src={getRankImage(game.id, { tier: checkedAccount.tier, division: checkedAccount.rank })}
-                  alt={formatAccountRankDisplay(checkedAccount)}
-                  onError={(e) => {
-                    const fallback =
-                      isValorant
-                        ? '/images/valorant/Iron_1_Rank.png'
-                        : '/images/ranks/master.png';
-                    if (e.currentTarget.src !== window.location.origin + fallback) {
-                      e.currentTarget.src = fallback;
-                    }
-                  }}
-                  className="w-10 h-10 object-contain drop-shadow"
-                />
+                {isUnranked ? (
+                  <Shield className="w-6 h-6 text-zinc-400" />
+                ) : (
+                  <img
+                    src={getRankImage(game.id, { tier: checkedAccount.tier, division: checkedAccount.rank })}
+                    alt={formatAccountRankDisplay(checkedAccount)}
+                    onError={(e) => {
+                      const fallback =
+                        isValorant
+                          ? '/images/valorant/Iron_1_Rank.png'
+                          : '/images/ranks/iron.png';
+                      if (e.currentTarget.src !== window.location.origin + fallback) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
+                    className="w-10 h-10 object-contain drop-shadow"
+                  />
+                )}
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -430,18 +435,24 @@ export function RiotAccountCheckerSection({
                       Lv. {checkedAccount.accountLevel}
                     </span>
                   )}
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
-                    {checkedAccount.queueName}
-                  </span>
+                  {!isLeveling && (
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                      {checkedAccount.queueName}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-xs text-zinc-400 flex-wrap">
-                  <span className="font-bold text-amber-400">
+                  <span className={`font-bold ${isUnranked ? 'text-zinc-300' : 'text-amber-400'}`}>
                     {formatAccountRankDisplay(checkedAccount)}
                   </span>
-                  <span>•</span>
-                  <span className="font-mono text-cyan-400 font-bold">
-                    {checkedAccount.lp} {unitLabel}
-                  </span>
+                  {!isUnranked && (
+                    <>
+                      <span>•</span>
+                      <span className="font-mono text-cyan-400 font-bold">
+                        {checkedAccount.lp} {unitLabel}
+                      </span>
+                    </>
+                  )}
                   {checkedAccount.wins + checkedAccount.losses > 0 && (
                     <>
                       <span>•</span>
@@ -476,7 +487,7 @@ export function RiotAccountCheckerSection({
                   <AlertTriangle size={14} className="shrink-0" />
                   <span>
                     {isLeveling
-                      ? `Đã đạt Level ${checkedAccount.accountLevel ?? minRankedLevel}+ (Đã mở khóa Rank)`
+                      ? `Đã đạt Level ${checkedAccount.accountLevel ?? `${minRankedLevel}+`} (Đã mở khóa Rank)`
                       : isUnderRankedLevel
                         ? `Chưa mở khóa Xếp Hạng (Lv. ${checkedAccount.accountLevel}/${minRankedLevel})`
                         : isPlacements && !isUnranked
@@ -601,8 +612,8 @@ export function RiotAccountCheckerSection({
             </div>
           )}
 
-          {/* BANNER ĐIỀU HƯỚNG UX UNRATED / UNRANKED (Chỉ hiện khi ĐỦ LEVEL ở gói Rank Boost / Point Boost) */}
-          {!isUnderRankedLevel && !isPlacements && isUnranked && (
+          {/* BANNER ĐIỀU HƯỚNG UX UNRATED / UNRANKED (Chỉ hiện khi ĐỦ LEVEL ở gói Rank Boost / Point Boost / Promotion, KHÔNG lặp ở Leveling & Placements) */}
+          {!isUnderRankedLevel && !isPlacements && !isLeveling && isUnranked && (
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/40 via-amber-900/20 to-zinc-950 border border-amber-500/40 text-amber-200 text-xs space-y-3">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle size={18} className="text-amber-400 shrink-0 mt-0.5" />
