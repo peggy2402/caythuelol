@@ -3,8 +3,14 @@ import BarLoader from '@/components/ui/BarLoader';
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Save, Settings, DollarSign, Loader2, AlertTriangle, Image as ImageIcon, Power, Key, RefreshCw, Landmark, Check, ChevronsUpDown, Search, FileText, ArrowRightLeft, Clock } from 'lucide-react';
+import { Save, Settings, DollarSign, Loader2, AlertTriangle, Power, Key, RefreshCw, Landmark, Check, ChevronsUpDown, Search, FileText, ArrowRightLeft, Clock } from 'lucide-react';
 import SystemOptimizationBanner from '@/components/admin/SystemOptimizationBanner';
+import BannerConfigCard from '@/components/admin/BannerConfigCard';
+import {
+  BannerConfigState,
+  normalizeBannerConfig,
+  serializeBannerConfig,
+} from '@/lib/bannerConfig';
 
 interface SystemSetting {
   _id: string;
@@ -36,13 +42,10 @@ export default function AdminSettingsPage() {
   const [withdrawalLockHours, setWithdrawalLockHours] = useState<number>(24);
   // State cho Bảo trì
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
-  // State cho Banner (hỗ trợ ảnh riêng cho Desktop & Mobile)
-  const [bannerConfig, setBannerConfig] = useState({
-    imageUrl: '',
-    mobileImageUrl: '',
-    link: '',
-    active: false,
-  });
+  // State cho Banner (hỗ trợ nhiều URL & ảnh riêng cho Desktop / Mobile)
+  const [bannerConfig, setBannerConfig] = useState<BannerConfigState>(() =>
+    normalizeBannerConfig(null)
+  );
   // State cho Riot API Key
   const [riotApiKey, setRiotApiKey] = useState('');
   // State cho Valorant HenrikDev API Key
@@ -111,16 +114,10 @@ export default function AdminSettingsPage() {
           const mm = data.find((s: SystemSetting) => s.key === 'maintenance_mode');
           if (mm) setMaintenanceMode(Boolean(mm.value));
 
-          // Tìm setting banner
+          // Tìm setting banner (tự động tương thích dữ liệu cũ 1 URL và dữ liệu mới nhiều URL)
           const bc = data.find((s: SystemSetting) => s.key === 'banner_config');
           if (bc) {
-            const val = bc.value || {};
-            setBannerConfig({
-              imageUrl: val.imageUrl || '',
-              mobileImageUrl: val.mobileImageUrl || '',
-              link: val.link || '',
-              active: Boolean(val.active),
-            });
+            setBannerConfig(normalizeBannerConfig(bc.value));
           }
 
           const abi = data.find((s: SystemSetting) => s.key === 'ADMIN_BANK_INFO');
@@ -183,7 +180,11 @@ export default function AdminSettingsPage() {
         saveSetting('withdraw_fee', withdrawFee, 'Phí rút tiền cố định (VND)'),
         saveSetting('WITHDRAWAL_LOCK_HOURS', withdrawalLockHours, 'Thời gian (giờ) tạm giữ tiền sau khi hoàn thành đơn'),
         saveSetting('maintenance_mode', maintenanceMode, 'Chế độ bảo trì hệ thống'),
-        saveSetting('banner_config', bannerConfig, 'Cấu hình Banner trang chủ'),
+        saveSetting(
+          'banner_config',
+          serializeBannerConfig(bannerConfig),
+          'Cấu hình Banner trang chủ (hỗ trợ nhiều URL)'
+        ),
         saveSetting(
           'ADMIN_BANK_INFO',
           {
@@ -552,65 +553,8 @@ export default function AdminSettingsPage() {
             {maintenanceMode && <p className="text-xs text-red-400 mt-2">Lưu ý: Người dùng sẽ không thể truy cập Dashboard khi bật chế độ này.</p>}
           </div>
 
-          {/* Banner Config */}
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 transition-colors">
-            <div className="flex items-center gap-3 mb-6">
-                <div className="p-3 bg-blue-500/10 rounded-xl text-blue-500 border border-blue-500/20">
-                    <ImageIcon className="w-6 h-6" />
-                </div>
-                <div>
-                    <h3 className="text-lg font-bold text-white">Banner Thông báo</h3>
-                    <p className="text-sm text-zinc-400">Hiển thị banner quảng cáo/thông báo ở trang chủ.</p>
-                </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-zinc-300">Hiển thị Banner</span>
-                <button 
-                  onClick={() => setBannerConfig({...bannerConfig, active: !bannerConfig.active})}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${bannerConfig.active ? 'bg-blue-500' : 'bg-zinc-700'}`}
-                >
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${bannerConfig.active ? 'translate-x-6' : 'translate-x-1'}`} />
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-xs text-zinc-500 mb-1">
-                  Ảnh Banner Desktop (Khuyên dùng: 1920 × 280 px hoặc 2464 × 352 px)
-                </label>
-                <input 
-                  type="text" 
-                  value={bannerConfig.imageUrl}
-                  onChange={(e) => setBannerConfig({...bannerConfig, imageUrl: e.target.value})}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                  placeholder="https://example.com/banner-desktop.jpg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-500 mb-1">
-                  Ảnh Banner Mobile (Tùy chọn • Khuyên dùng: 800 × 260 px — bỏ trống sẽ tự dùng ảnh Desktop)
-                </label>
-                <input 
-                  type="text" 
-                  value={bannerConfig.mobileImageUrl}
-                  onChange={(e) => setBannerConfig({...bannerConfig, mobileImageUrl: e.target.value})}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                  placeholder="https://example.com/banner-mobile.jpg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-zinc-500 mb-1">Liên kết khi click (Optional)</label>
-                <input 
-                  type="text" 
-                  value={bannerConfig.link}
-                  onChange={(e) => setBannerConfig({...bannerConfig, link: e.target.value})}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-blue-500 outline-none"
-                  placeholder="/services"
-                />
-              </div>
-            </div>
-          </div>
+          {/* Banner Config (Hỗ trợ thêm nhiều URL Banner) */}
+          <BannerConfigCard value={bannerConfig} onChange={setBannerConfig} />
 
           {/* Riot API Key */}
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 transition-colors">
