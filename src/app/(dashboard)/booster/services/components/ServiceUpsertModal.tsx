@@ -283,7 +283,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     {formData.name}
                   </div>
                   <div className="text-xs text-zinc-400 mt-0.5">
-                    Thiết lập mức giá cụ thể cho từng bậc rank hoặc đơn giá sao của gói dịch vụ này.
+                    {formData.serviceType === 'leveling'
+                      ? 'Thiết lập đơn giá cho mỗi cấp độ (Level) của gói dịch vụ này.'
+                      : 'Thiết lập mức giá cụ thể cho từng bậc rank hoặc đơn giá sao của gói dịch vụ này.'}
                   </div>
                 </div>
                 {formData.serviceType === 'rank-boost' && (
@@ -872,12 +874,12 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
                           Đơn Vị Tính
                         </label>
-                        <input
-                          type="text"
-                          value={formData.unitName || 'Cấp độ'}
-                          onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
-                        />
+                        <div className="w-full bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 text-cyan-300 font-bold text-xs flex items-center justify-between">
+                          <span>Cấp độ (Level)</span>
+                          <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">
+                            Cố định
+                          </span>
+                        </div>
                       </div>
                       <div>
                         <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
@@ -891,7 +893,11 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           value={formData.price || ''}
                           onChange={(e) => {
                             const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                            setFormData({
+                              ...formData,
+                              unitName: 'Cấp độ',
+                              price: clean ? parseInt(clean, 10) : 0,
+                            });
                           }}
                           className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs"
                         />
@@ -908,7 +914,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           onClick={() =>
                             setFormData({
                               ...formData,
-                              unitName: formData.unitName || 'Cấp độ',
+                              unitName: 'Cấp độ',
                               price: p,
                             })
                           }
