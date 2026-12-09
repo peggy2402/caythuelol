@@ -1073,17 +1073,17 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="space-y-2">
                       {getPlacementTiers(formData.gameCode || activeGameCode || 'LOL').map((tier) => {
                         const overrideVal =
                           formData.stepOverrides?.[tier.id] ?? tier.defaultPrice;
                         return (
                           <div
                             key={tier.id}
-                            className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-purple-500/40 transition-colors gap-3"
+                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800/90 hover:border-purple-500/40 transition-colors gap-3"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-black/50 border border-white/5 flex items-center justify-center p-1 shrink-0">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="w-9 h-9 rounded-xl bg-black/50 border border-white/5 flex items-center justify-center p-1 shrink-0">
                                 {tier.icon ? (
                                   <img
                                     src={tier.icon}
@@ -1091,15 +1091,15 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                     className="w-full h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.5)]"
                                   />
                                 ) : (
-                                  <Shield className="w-5 h-5 text-cyan-400" />
+                                  <Shield className="w-4 h-4 text-cyan-400" />
                                 )}
                               </div>
-                              <div className="min-w-0">
-                                <div className="font-extrabold text-white text-xs sm:text-sm">
+                              <div className="min-w-0 flex-1">
+                                <div className="font-extrabold text-white text-xs sm:text-sm leading-snug truncate">
                                   {tier.id === 'UNRANKED' ? tier.name : `Rank ${tier.name}`}
                                 </div>
-                                <div className="text-[10px] text-zinc-400 font-mono mt-0.5">
-                                  Gói 5 trận:{' '}
+                                <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                                  <span>Gói 5 trận:</span>
                                   <span className="text-purple-400 font-bold font-mono">
                                     {(overrideVal * 5).toLocaleString('vi-VN')} đ
                                   </span>
@@ -1107,13 +1107,13 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               </div>
                             </div>
 
-                            <div className="relative w-36 shrink-0">
+                            <div className="relative w-36 sm:w-40 shrink-0">
                               <input
                                 type="text"
                                 inputMode="numeric"
                                 pattern="[0-9]*"
-                                value={overrideVal || ''}
-                                placeholder="VD: 30000"
+                                value={overrideVal ? overrideVal.toLocaleString('vi-VN') : ''}
+                                placeholder="30.000"
                                 onChange={(e) => {
                                   const clean = e.target.value
                                     .replace(/\D/g, '')
@@ -1132,7 +1132,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                     stepOverrides: steps,
                                   });
                                 }}
-                                className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-14 pl-3 py-2 text-xs sm:text-sm text-white font-mono font-bold text-right outline-none focus:border-purple-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-14 pl-3 py-2 text-xs sm:text-sm text-white font-mono font-bold text-right outline-none focus:border-purple-500 transition-colors"
                               />
                               <span className="text-[11px] font-bold text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
                                 đ/trận
