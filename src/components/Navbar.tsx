@@ -527,17 +527,6 @@ export default function Navbar() {
               <NavLink href="/boosters" label={t('boosters')} />
               <NavLink href="/vip" label={t('vipMember')} />
               <NavLink href="/blogs" label={t('blog')} />
-              <button
-                type="button"
-                onClick={handleScrollToContact}
-                suppressHydrationWarning
-                className="relative group text-zinc-400 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <span>
-                  {t('contact')}
-                  <span className="absolute left-0 -bottom-1 h-[2px] bg-blue-500 transition-all w-0 group-hover:w-full" />
-                </span>
-              </button>
               <Link
                 href="/download"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition whitespace-nowrap shrink-0"
@@ -804,19 +793,8 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile & Tablet Contact Quick Action + Notification Bell + Avatar + Hamburger Button */}
+          {/* Mobile & Tablet Notification Bell + Avatar + Hamburger Button */}
           <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
-            {/* Tablet (md -> xl): Nút Liên hệ nhanh gọn trên thanh header */}
-            <button
-              type="button"
-              onClick={handleScrollToContact}
-              suppressHydrationWarning
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
-            >
-              <Headphones className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span>{t('contact')}</span>
-            </button>
-
             {user && (
               <>
                 {/* Mobile (< md): Bấm icon Bell chuyển thẳng tới trang /notifications riêng có nút Back */}
@@ -1046,16 +1024,8 @@ export default function Navbar() {
                         </>
                       )}
 
-                      {/* Nút Liên hệ & Tải App (chung cho mọi vai trò trên Mobile/iOS/Tablet) */}
+                      {/* Nút Tải App (chung cho mọi vai trò trên Mobile/iOS/Tablet) */}
                       <div className="pt-2 mt-2 border-t border-white/10 space-y-1.5">
-                        <button
-                          type="button"
-                          onClick={handleScrollToContact}
-                          className="flex w-full items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium text-zinc-200 cursor-pointer touch-manipulation"
-                        >
-                          <Headphones className="h-4 w-4 text-cyan-400 shrink-0" />
-                          <span>{t('contact')}</span>
-                        </button>
                         <Link
                           href="/download"
                           onClick={closeMobileMenu}
@@ -1083,15 +1053,6 @@ export default function Navbar() {
                       <Link href="/boosters" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('boosters')}</Link>
                       <Link href="/vip" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400">{t('vipMember')}</Link>
                       <Link href="/blogs" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('blog')}</Link>
-                      <button
-                        type="button"
-                        onClick={handleScrollToContact}
-                        suppressHydrationWarning
-                        className="flex w-full items-center gap-2.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium text-zinc-200 cursor-pointer touch-manipulation"
-                      >
-                        <Headphones className="h-4 w-4 text-cyan-400 shrink-0" />
-                        <span>{t('contact')}</span>
-                      </button>
                       <Link
                         href="/download"
                         onClick={closeMobileMenu}
