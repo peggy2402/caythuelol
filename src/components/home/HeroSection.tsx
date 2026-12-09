@@ -159,7 +159,7 @@ export default function HeroSection() {
       />
 
       {/* Banner Thông báo mặc định ở Trang chủ (tự ẩn hoàn toàn nếu không cấu hình cho '/') */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+      <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
         <Banner className="mb-8 sm:mb-10" />
       </div>
 

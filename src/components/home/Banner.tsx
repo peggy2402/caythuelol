@@ -14,33 +14,78 @@ interface BannerProps {
   className?: string;
 }
 
+interface SlideDimensions {
+  naturalWidth: number;
+  naturalHeight: number;
+  ratio: number;
+}
+
 const AUTO_SLIDE_INTERVAL_MS = 5000;
 const SLIDE_DURATION_MS = 500;
 
-function computeAdaptiveHeight(containerWidth: number, aspectRatio?: number): number | undefined {
-  if (!containerWidth || !aspectRatio || !Number.isFinite(aspectRatio) || aspectRatio <= 0) {
-    return undefined;
+/**
+ * Tính kích thước khung Banner khớp chính xác tỉ lệ gốc của ảnh:
+ * - Mở rộng ngang tối đa trong vùng chứa mà KHÔNG phóng quá độ phân giải gốc (chống vỡ/nhòe ảnh).
+ * - Khớp đúng tỉ lệ rộng × cao nên KHÔNG cắt mất ảnh và KHÔNG tạo viền thừa 2 bên.
+ */
+function computeFrameSize(
+  outerWidth: number,
+  viewportHeight: number,
+  dims?: SlideDimensions
+): { width: number; height: number } | null {
+  if (!outerWidth || !dims || !dims.ratio || !Number.isFinite(dims.ratio)) {
+    return null;
   }
 
-  const rawHeight = containerWidth / aspectRatio;
+  const vh = viewportHeight > 0 ? viewportHeight : 900;
 
-  if (containerWidth < 640) {
-    return Math.round(Math.min(280, Math.max(88, rawHeight)));
+  // Giới hạn chiều cao theo kích thước màn hình để banner rộng đẹp mà vẫn cân đối bố cục trang
+  let maxHeight: number;
+  if (outerWidth < 640) {
+    maxHeight = Math.min(260, Math.round(vh * 0.42));
+  } else if (outerWidth < 1024) {
+    maxHeight = Math.min(360, Math.round(vh * 0.48));
+  } else if (outerWidth < 1280) {
+    maxHeight = Math.min(460, Math.round(vh * 0.56));
+  } else {
+    maxHeight = Math.min(540, Math.round(vh * 0.6));
   }
-  if (containerWidth < 1024) {
-    return Math.round(Math.min(360, Math.max(120, rawHeight)));
+  maxHeight = Math.max(120, maxHeight);
+
+  // Chống vỡ ảnh: chỉ cho phóng tối đa +15% so với naturalWidth (trừ khi màn hình nhỏ hơn ảnh)
+  const crispMaxWidth = Math.min(
+    outerWidth,
+    Math.max(Math.round(dims.naturalWidth * 1.15), Math.min(outerWidth, 640))
+  );
+
+  let width = crispMaxWidth;
+  let height = width / dims.ratio;
+
+  if (height > maxHeight) {
+    height = maxHeight;
+    width = height * dims.ratio;
   }
-  return Math.round(Math.min(440, Math.max(140, rawHeight)));
+
+  // Đảm bảo không bao giờ vượt quá chiều rộng vùng chứa
+  if (width > outerWidth) {
+    width = outerWidth;
+    height = width / dims.ratio;
+  }
+
+  return {
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(72, Math.round(height)),
+  };
 }
 
 export default function Banner({ className = '' }: BannerProps) {
   const pathname = usePathname();
   const [rawBannerConfig, setRawBannerConfig] = useState<any>(null);
   const [slides, setSlides] = useState<BannerSlideItem[]>([]);
+
   /**
-   * Khi có >= 2 banner, sử dụng dải trượt vòng lặp vô tận:
+   * Dải trượt vòng lặp vô tận 1 chiều:
    * [clone(last), slide_0, slide_1, ..., slide_{n-1}, clone(first)]
-   * => Luôn trượt mượt theo đúng 1 chiều duy nhất, hết banner cuối lại trượt tiếp sang banner đầu mà không giật ngược.
    */
   const [trackIndex, setTrackIndex] = useState(0);
   const [isTransitionEnabled, setIsTransitionEnabled] = useState(true);
@@ -48,12 +93,14 @@ export default function Banner({ className = '' }: BannerProps) {
   const [isTabHidden, setIsTabHidden] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  // Đo chiều rộng khung ngoài ổn định (tránh vòng lặp ResizeObserver khi khung trong co giãn)
+  const outerRef = useRef<HTMLDivElement>(null);
   const imgRefs = useRef<(HTMLImageElement | null)[]>([]);
   const isAnimatingRef = useRef(false);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
-  const [slideRatios, setSlideRatios] = useState<Record<number, number>>({});
+  const [outerWidth, setOuterWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(900);
+  const [slideDims, setSlideDims] = useState<Record<number, SlideDimensions>>({});
 
   // Hỗ trợ kéo/vuốt ngang trực tiếp trên iOS & Mobile
   const touchStartX = useRef<number | null>(null);
@@ -64,7 +111,6 @@ export default function Banner({ className = '' }: BannerProps) {
 
   const hasMultiple = slides.length > 1;
 
-  // Dải hiển thị có thêm slide clone ở 2 đầu khi có >= 2 banner
   const trackSlides = useMemo(() => {
     if (!hasMultiple) {
       return slides.map((slide, idx) => ({ slide, realIdx: idx, key: `single-${idx}` }));
@@ -107,40 +153,55 @@ export default function Banner({ className = '' }: BannerProps) {
     setSlides(validSlides);
     setIsTransitionEnabled(false);
     setTrackIndex(validSlides.length > 1 ? 1 : 0);
-    setSlideRatios({});
+    setSlideDims({});
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setIsTransitionEnabled(true));
     });
   }, [rawBannerConfig, pathname]);
 
-  // Tạm dừng auto-slide khi người dùng chuyển sang tab trình duyệt khác
+  // Tạm dừng auto-slide khi chuyển sang tab trình duyệt khác
   useEffect(() => {
     const handleVisibility = () => setIsTabHidden(document.hidden);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, []);
 
-  const recordImageRatio = useCallback((realIdx: number, img: HTMLImageElement | null) => {
+  const recordImageDims = useCallback((realIdx: number, img: HTMLImageElement | null) => {
     if (!img || !img.naturalWidth || !img.naturalHeight) return;
     const ratio = img.naturalWidth / img.naturalHeight;
     if (!Number.isFinite(ratio) || ratio <= 0) return;
 
-    setSlideRatios((prev) => {
-      if (prev[realIdx] && Math.abs(prev[realIdx] - ratio) < 0.01) return prev;
-      return { ...prev, [realIdx]: ratio };
+    setSlideDims((prev) => {
+      const existing = prev[realIdx];
+      if (
+        existing &&
+        existing.naturalWidth === img.naturalWidth &&
+        existing.naturalHeight === img.naturalHeight
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [realIdx]: {
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          ratio,
+        },
+      };
     });
   }, []);
 
   useEffect(() => {
-    const el = containerRef.current;
+    const el = outerRef.current;
     if (!el) return;
 
     const syncSize = () => {
       const width = el.getBoundingClientRect().width;
-      if (width > 0) setContainerWidth(width);
+      if (width > 0) setOuterWidth(width);
+      if (typeof window !== 'undefined') setViewportHeight(window.innerHeight);
       trackSlides.forEach((item, tIdx) => {
         const img = imgRefs.current[tIdx];
-        if (img && img.complete) recordImageRatio(item.realIdx, img);
+        if (img && img.complete) recordImageDims(item.realIdx, img);
       });
     };
 
@@ -149,14 +210,17 @@ export default function Banner({ className = '' }: BannerProps) {
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(syncSize);
       ro.observe(el);
-      return () => ro.disconnect();
+      window.addEventListener('resize', syncSize);
+      return () => {
+        ro.disconnect();
+        window.removeEventListener('resize', syncSize);
+      };
     }
 
     window.addEventListener('resize', syncSize);
     return () => window.removeEventListener('resize', syncSize);
-  }, [trackSlides, isVisible, recordImageRatio]);
+  }, [trackSlides, isVisible, recordImageDims]);
 
-  // Reset vị trí không tạo hiệu ứng khi vừa trượt tới slide clone đầu/cuối
   const finalizeLoopIfNeeded = useCallback(
     (currentTrackIdx: number) => {
       isAnimatingRef.current = false;
@@ -168,14 +232,12 @@ export default function Banner({ className = '' }: BannerProps) {
 
       const totalReal = slides.length;
       if (currentTrackIdx === totalReal + 1) {
-        // Vừa trượt mượt từ banner cuối sang clone(banner đầu) -> đặt âm thầm về banner đầu thật (index 1)
         setIsTransitionEnabled(false);
         setTrackIndex(1);
         requestAnimationFrame(() => {
           requestAnimationFrame(() => setIsTransitionEnabled(true));
         });
       } else if (currentTrackIdx === 0) {
-        // Vừa trượt ngược từ banner đầu sang clone(banner cuối) -> đặt âm thầm về banner cuối thật (index N)
         setIsTransitionEnabled(false);
         setTrackIndex(totalReal);
         requestAnimationFrame(() => {
@@ -239,7 +301,6 @@ export default function Banner({ className = '' }: BannerProps) {
     [hasMultiple]
   );
 
-  // Tự động trượt đúng 1 chiều mỗi 5 giây
   useEffect(() => {
     if (!hasMultiple || isPaused || isTabHidden || !isVisible) return;
     const timer = setInterval(goNext, AUTO_SLIDE_INTERVAL_MS);
@@ -252,8 +313,7 @@ export default function Banner({ className = '' }: BannerProps) {
     ? ((trackIndex - 1) % slides.length + slides.length) % slides.length
     : 0;
   const currentSlide = slides[logicalIndex];
-  const currentRatio = slideRatios[logicalIndex];
-  const adaptiveHeight = computeAdaptiveHeight(containerWidth, currentRatio);
+  const frameSize = computeFrameSize(outerWidth, viewportHeight, slideDims[logicalIndex]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!hasMultiple) return;
@@ -317,20 +377,30 @@ export default function Banner({ className = '' }: BannerProps) {
 
   const isDragging = dragOffsetPx !== 0;
 
-  const bannerFrame = (
+  const trimmedLink = (currentSlide.link || '').trim();
+  const isExternal = Boolean(trimmedLink && /^https?:\/\//i.test(trimmedLink));
+  const isSamePageOrWildcard =
+    !trimmedLink ||
+    trimmedLink === '*' ||
+    (!isExternal && normalizeRoutePath(trimmedLink) === normalizeRoutePath(pathname));
+
+  const innerFrame = (
     <div
-      ref={containerRef}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      style={adaptiveHeight ? { height: `${adaptiveHeight}px` } : undefined}
-      className={`group relative w-full ${
-        adaptiveHeight ? '' : 'h-28 sm:h-40 md:h-48'
-      } rounded-xl sm:rounded-2xl bg-zinc-950 border border-zinc-800/90 hover:border-cyan-500/40 overflow-hidden shadow-2xl shadow-black/40 transition-[height,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none touch-pan-y ${className}`}
+      style={
+        frameSize
+          ? { width: `${frameSize.width}px`, height: `${frameSize.height}px` }
+          : undefined
+      }
+      className={`group relative mx-auto ${
+        frameSize ? 'max-w-full' : 'w-full h-32 sm:h-44 md:h-52'
+      } rounded-xl sm:rounded-2xl bg-transparent overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.45)] transition-[width,height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] select-none touch-pan-y`}
     >
-      {/* Dải Slide trượt vòng lặp vô tận đúng 1 chiều duy nhất */}
+      {/* Dải Slide trượt vòng lặp vô tận đúng 1 chiều duy nhất — không viền màu, không thừa 2 bên */}
       <div
         onTransitionEnd={(e) => {
           if (e.target === e.currentTarget && e.propertyName === 'transform') {
@@ -349,19 +419,9 @@ export default function Banner({ className = '' }: BannerProps) {
         {trackSlides.map(({ slide, realIdx, key }, tIdx) => (
           <div
             key={key}
-            className="relative w-full h-full shrink-0 overflow-hidden flex items-center justify-center bg-zinc-950"
+            className="relative w-full h-full shrink-0 overflow-hidden flex items-center justify-center"
           >
-            {/* Lớp nền mờ đồng màu giúp ảnh tỷ lệ cao không bao giờ bị trống viền đen thô */}
-            <img
-              src={slide.imageUrl}
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35"
-              draggable={false}
-            />
-
-            {/* Ảnh chính dùng object-contain để đảm bảo 100% không bao giờ bị cắt mất chi tiết */}
-            <picture className="relative z-[1] flex items-center justify-center w-full h-full">
+            <picture className="flex items-center justify-center w-full h-full">
               {slide.mobileImageUrl && (
                 <source media="(max-width: 639px)" srcSet={slide.mobileImageUrl} />
               )}
@@ -371,17 +431,14 @@ export default function Banner({ className = '' }: BannerProps) {
                 }}
                 src={slide.imageUrl}
                 alt={`LeoRank Banner ${realIdx + 1}`}
-                onLoad={(e) => recordImageRatio(realIdx, e.currentTarget)}
-                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.01]"
+                onLoad={(e) => recordImageDims(realIdx, e.currentTarget)}
+                className="block w-full h-full object-cover object-center scale-[1.012] transition-transform duration-500 group-hover:scale-[1.022]"
                 draggable={false}
               />
             </picture>
           </div>
         ))}
       </div>
-
-      {/* Vignette rất nhẹ ở mép dưới để chấm slide luôn rõ */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 z-[2] bg-gradient-to-t from-black/35 to-transparent" />
 
       {/* Nút điều hướng trái / phải khi có nhiều banner */}
       {hasMultiple && (
@@ -394,7 +451,7 @@ export default function Banner({ className = '' }: BannerProps) {
               goPrev();
             }}
             aria-label="Banner trước"
-            className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/15 text-zinc-100 flex items-center justify-center transition-all opacity-90 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
+            className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md text-white flex items-center justify-center transition-all opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
           >
             <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
@@ -407,13 +464,13 @@ export default function Banner({ className = '' }: BannerProps) {
               goNext();
             }}
             aria-label="Banner tiếp theo"
-            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/55 hover:bg-black/80 backdrop-blur-md border border-white/15 text-zinc-100 flex items-center justify-center transition-all opacity-90 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
+            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md text-white flex items-center justify-center transition-all opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer touch-manipulation"
           >
             <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
 
           {/* Chấm chỉ báo vị trí slide */}
-          <div className="absolute bottom-2 sm:bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10">
+          <div className="absolute bottom-2 sm:bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/45 backdrop-blur-md">
             {slides.map((_, idx) => {
               const isDotActive = idx === logicalIndex;
               return (
@@ -447,39 +504,32 @@ export default function Banner({ className = '' }: BannerProps) {
           setIsVisible(false);
         }}
         aria-label="Đóng banner"
-        className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 z-20 p-1 sm:p-1.5 bg-black/45 hover:bg-black/80 backdrop-blur-md border border-white/15 rounded-full text-zinc-200 hover:text-white transition-colors cursor-pointer touch-manipulation"
+        className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 p-1 sm:p-1.5 bg-black/45 hover:bg-black/75 backdrop-blur-md rounded-full text-zinc-200 hover:text-white transition-colors cursor-pointer touch-manipulation"
       >
         <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
       </button>
     </div>
   );
 
-  const trimmedLink = (currentSlide.link || '').trim();
-  const isExternal = Boolean(trimmedLink && /^https?:\/\//i.test(trimmedLink));
-  const isSamePageOrWildcard =
-    !trimmedLink ||
-    trimmedLink === '*' ||
-    (!isExternal && normalizeRoutePath(trimmedLink) === normalizeRoutePath(pathname));
-
-  if (isSamePageOrWildcard) return bannerFrame;
-
-  if (isExternal) {
-    return (
-      <a
-        href={trimmedLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleLinkClick}
-        className="block"
-      >
-        {bannerFrame}
-      </a>
-    );
-  }
-
   return (
-    <Link href={trimmedLink} onClick={handleLinkClick} className="block">
-      {bannerFrame}
-    </Link>
+    <div ref={outerRef} className={`w-full flex justify-center ${className}`}>
+      {isSamePageOrWildcard ? (
+        innerFrame
+      ) : isExternal ? (
+        <a
+          href={trimmedLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleLinkClick}
+          className="inline-block max-w-full"
+        >
+          {innerFrame}
+        </a>
+      ) : (
+        <Link href={trimmedLink} onClick={handleLinkClick} className="inline-block max-w-full">
+          {innerFrame}
+        </Link>
+      )}
+    </div>
   );
 }
