@@ -221,16 +221,24 @@ export default function MatchFormModal({
         ? 'Linh Hoạt'
         : 'Đơn / Đôi';
 
-  const formatTimeAgo = (timestamp?: number | null) => {
+  const formatTimeAgo = (timestamp?: number | string | null) => {
     if (!timestamp) return '';
-    const diffSec = Math.floor((Date.now() - timestamp) / 1000);
+    let tsMs = typeof timestamp === 'number' ? timestamp : new Date(timestamp).getTime();
+    if (!Number.isFinite(tsMs) || tsMs <= 0) return '';
+    // Nếu timestamp là giây (10 chữ số), đổi sang mili-giây
+    if (tsMs < 1e12) tsMs *= 1000;
+    const diffSec = Math.max(0, Math.floor((Date.now() - tsMs) / 1000));
     if (diffSec < 60) return 'Vừa xong';
     const diffMin = Math.floor(diffSec / 60);
     if (diffMin < 60) return `${diffMin} phút trước`;
     const diffHour = Math.floor(diffMin / 60);
     if (diffHour < 24) return `${diffHour} giờ trước`;
     const diffDay = Math.floor(diffHour / 24);
-    return `${diffDay} ngày trước`;
+    if (diffDay < 7) return `${diffDay} ngày trước`;
+    const diffWeek = Math.floor(diffDay / 7);
+    if (diffDay < 30) return `${diffWeek} tuần trước`;
+    const diffMonth = Math.floor(diffDay / 30);
+    return `${diffMonth} tháng trước`;
   };
 
   const handleSelectMatch = (detail: any) => {
