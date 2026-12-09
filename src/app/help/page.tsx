@@ -258,12 +258,12 @@ export default function HelpCenterPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
-              href="https://zalo.me/0862587229"
+              href="https://zalo.me/g/x35g9iq7smccr5kowqw4"
               target="_blank"
               rel="noopener noreferrer"
               className="px-4 py-2.5 rounded-xl bg-[#0068FF] hover:bg-[#0058DB] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md group"
             >
-              <ZaloIcon size={16} /> <span>Zalo Hỗ Trợ</span>
+              <ZaloIcon size={16} /> <span>Zalo Hỗ Trợ Ba Mẹ</span>
             </a>
             <a
               href="https://facebook.com/leorank.site"
