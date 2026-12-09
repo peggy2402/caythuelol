@@ -1,0 +1,628 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { JwtService } from '@nestjs/jwt';
+
+import { IUser, UserRole } from '../../../database/schemas/User';
+import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
+import { IBoosterApplication } from '../../../database/schemas/BoosterApplication';
+import { IOrder, OrderStatus } from '../../../database/schemas/Order';
+import { ITransaction, TransactionType, TransactionStatus } from '../../../database/schemas/Transaction';
+import { DEFAULT_AOV_STAR_RATES } from '../../../common/aov.config';
+import { NotificationsService } from '../../notifications/notifications.service';
+import { ChatGateway } from '../../chat/chat.gateway';
+import { DEFAULT_SERVICE_SETTINGS } from './booster-constants';
+
+@Injectable()
+export class BoosterWorkspaceService {
+  constructor(
+    @InjectModel('User') private userModel: Model<IUser>,
+    @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
+    @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
+    @InjectModel('Order') private orderModel: Model<IOrder>,
+    @InjectModel('Transaction') private transactionModel: Model<ITransaction>,
+    private jwtService: JwtService,
+    private notificationsService: NotificationsService,
+    private chatGateway: ChatGateway,
+  ) {}
+
+  async toggleAvailability(userId: string, isReady: boolean) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    if (!user.booster_info) user.booster_info = {};
+    user.booster_info.isReady = isReady;
+    await this.userModel.collection.updateOne(
+      { _id: user._id },
+      { $set: { 'booster_info.isReady': isReady } },
+    );
+
+    return { success: true, isReady };
+  }
+
+  private isJobEligibleForBooster(job: any, serviceSettings: any): boolean {
+    const normalizeGameCode = (c?: string) => {
+      const code = (c || '').toUpperCase().trim();
+      if (code === 'LMHT' || code === 'LOL') return 'LOL';
+      if (code === 'DTCL' || code === 'TFT') return 'TFT';
+      if (code === 'LIENQUAN' || code === 'AOV') return 'AOV';
+      if (code === 'TOCCHIEN' || code === 'WILDRIFT') return 'WILDRIFT';
+      if (code === 'FCO' || code === 'FCONLINE') return 'FCONLINE';
+      if (code === 'VALORANT' || code === 'VAL') return 'VALORANT';
+      return code;
+    };
+
+    const normalizeServiceType = (t?: string) => {
+      return (t || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+    };
+
+    const selectedGames: string[] = Array.isArray(serviceSettings?.selectedGames)
+      ? serviceSettings.selectedGames.map((g: any) =>
+        normalizeGameCode(typeof g === 'string' ? g : g.gameCode),
+      )
+      : [];
+
+    const customServices: any[] = Array.isArray(serviceSettings?.customServices)
+      ? serviceSettings.customServices
+      : [];
+
+    const jobGame = normalizeGameCode(
+      job.snapshot?.gameCode || job.details?.game || 'LOL',
+    );
+    const jobService = normalizeServiceType(
+      job.serviceType || job.snapshot?.serviceSlug || '',
+    );
+
+    // 1. Kiểm tra tựa game: Nếu booster đã có danh sách game được chọn, game đơn hàng phải thuộc danh sách đó
+    if (selectedGames.length > 0 && !selectedGames.includes(jobGame)) {
+      return false;
+    }
+
+    // 2. Kiểm tra dịch vụ cụ thể:
+    if (customServices.length > 0) {
+      const gameServices = customServices.filter(
+        (s: any) => normalizeGameCode(s.gameCode) === jobGame,
+      );
+
+      // Nếu booster có cấu hình cho tựa game này:
+      // Phải có ít nhất một dịch vụ tương ứng và đang được BẬT (isActive !== false)
+      if (gameServices.length > 0) {
+        const matchingActiveService = gameServices.find((s: any) => {
+          if (s.isActive === false) return false;
+          const sType = normalizeServiceType(s.serviceType || s.slug || s.name || s.id);
+          return (
+            sType === jobService ||
+            jobService.includes(sType) ||
+            sType.includes(jobService)
+          );
+        });
+        return !!matchingActiveService;
+      }
+
+      // Nếu trong customServices không có dịch vụ nào cho tựa game này -> không đủ điều kiện
+      return false;
+    }
+
+    // 3. Fallback cho enabledServices (nếu chưa dùng customServices)
+    if (Array.isArray(serviceSettings?.enabledServices) && serviceSettings.enabledServices.length > 0) {
+      const hasActive = serviceSettings.enabledServices.some((s: string) => {
+        const sType = normalizeServiceType(s);
+        return sType === jobService || jobService.includes(sType) || sType.includes(jobService);
+      });
+      return hasActive;
+    }
+
+    // Mặc định: Nếu chưa cấu hình hoặc đã tắt hết dịch vụ -> không nhận đơn công khai
+    return false;
+  }
+
+  async getJobMarket(userId: string, countOnly = false) {
+    const user = await this.userModel
+      .findById(userId)
+      .select('booster_info.service_settings')
+      .lean();
+    const serviceSettings = user?.booster_info?.service_settings || {};
+
+    if (countOnly) {
+      const [directCount, rawPublicSlim] = await Promise.all([
+        this.orderModel.countDocuments({
+          status: OrderStatus.PAID,
+          boosterId: new Types.ObjectId(userId),
+        }),
+        this.orderModel
+          .find({
+            status: OrderStatus.PAID,
+            $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
+          })
+          .select('serviceType snapshot.gameCode details.game details.gameCode')
+          .lean(),
+      ]);
+
+      const publicCount = rawPublicSlim.filter((job) =>
+        this.isJobEligibleForBooster(job, serviceSettings),
+      ).length;
+
+      return {
+        success: true,
+        count: directCount + publicCount,
+        directCount,
+        publicCount,
+      };
+    }
+
+    const [rawDirectRequests, rawPublicJobs] = await Promise.all([
+      this.orderModel
+        .find({
+          status: OrderStatus.PAID,
+          boosterId: new Types.ObjectId(userId),
+        })
+        .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
+        .populate('customerId', 'username profile.avatar')
+        .sort({ createdAt: -1 })
+        .lean(),
+      this.orderModel
+        .find({
+          status: OrderStatus.PAID,
+          $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
+        })
+        .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
+        .populate('customerId', 'username profile.avatar')
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    // Lọc đơn công khai: CHỈ hiển thị các đơn thuộc tựa game và dịch vụ mà booster đang BẬT (isActive = true)
+    const eligiblePublicJobs = rawPublicJobs.filter((job) =>
+      this.isJobEligibleForBooster(job, serviceSettings),
+    );
+
+    // Bảo mật: Ẩn thông tin tài khoản game (username, password) cho đến khi Booster thực sự nhận đơn
+    const sanitizeJob = (job: any) => {
+      const sanitized = { ...job };
+      if (sanitized.pricing) {
+        const total = Number(sanitized.pricing.total_amount || 0);
+        let serviceFee = Number(sanitized.pricing.service_fee || 0);
+        let netOrderValue = Number(sanitized.pricing.booster_order_value || 0);
+
+        if (!netOrderValue) {
+          if (serviceFee > 0) {
+            netOrderValue = Math.max(0, total - serviceFee);
+          } else if (sanitized.pricing.original_price && Number(sanitized.pricing.original_price) < total) {
+            netOrderValue = Number(sanitized.pricing.original_price) - Number(sanitized.pricing.discount_amount || 0);
+            serviceFee = total - netOrderValue;
+          } else if (sanitized.pricing.booster_earnings && Number(sanitized.pricing.booster_earnings) > 0) {
+            const candidateFromEarnings = Math.round(Number(sanitized.pricing.booster_earnings) / 0.85);
+            if (candidateFromEarnings < total && Math.abs(Math.round(candidateFromEarnings * 0.85) - Number(sanitized.pricing.booster_earnings)) <= 5) {
+              netOrderValue = candidateFromEarnings;
+              serviceFee = total - netOrderValue;
+            }
+          }
+
+          if (!netOrderValue) {
+            const basePrice = Number(sanitized.pricing.base_price || 0);
+            const optionFees = Number(sanitized.pricing.option_fees || sanitized.pricing.addons_cost || 0);
+            if (basePrice > 0 && basePrice + optionFees > 0 && basePrice + optionFees < total) {
+              netOrderValue = basePrice + optionFees;
+              serviceFee = total - netOrderValue;
+            }
+          }
+
+          if (!netOrderValue && sanitized.pricing.platform_fee_percent && sanitized.pricing.platform_fee_percent > 0) {
+            netOrderValue = Math.round(total / (1 + Number(sanitized.pricing.platform_fee_percent) / 100));
+            serviceFee = total - netOrderValue;
+          }
+
+          if (!netOrderValue && total > 0) {
+            const candidate = Math.round(total / 1.02);
+            if (Math.abs(total - Math.round(candidate * 1.02)) <= 2) {
+              netOrderValue = candidate;
+              serviceFee = total - candidate;
+            } else {
+              netOrderValue = total;
+            }
+          }
+        }
+
+        sanitized.pricing = {
+          ...sanitized.pricing,
+          service_fee: serviceFee,
+          booster_order_value: netOrderValue,
+          booster_earnings: Number(sanitized.pricing.booster_order_value || netOrderValue),
+        };
+      }
+      if (sanitized.details) {
+        sanitized.details = { ...sanitized.details };
+        if (sanitized.details.account_info) {
+          sanitized.details.account_info = {
+            platform: sanitized.details.account_info.platform || 'Riot',
+            username: '*** (Nhận đơn để xem)',
+            password: '••••••••',
+          };
+        }
+        delete sanitized.details.account_username;
+        delete sanitized.details.account_password;
+      }
+      delete sanitized.account_credentials;
+      return sanitized;
+    };
+
+    const directRequests = rawDirectRequests.map(sanitizeJob);
+    const publicJobs = eligiblePublicJobs.map(sanitizeJob);
+
+    return {
+      success: true,
+      directRequests,
+      publicJobs,
+      orders: publicJobs,
+    };
+  }
+
+  async claimJob(orderId: string, boosterId: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (order.status !== OrderStatus.PAID) {
+      throw new BadRequestException('Đơn hàng này không ở trạng thái chờ nhận');
+    }
+
+    if (order.boosterId && order.boosterId.toString() !== boosterId) {
+      throw new BadRequestException('Đơn hàng này đã được chỉ định hoặc đã có Booster khác nhận');
+    }
+
+    const boosterUser = await this.userModel.findById(boosterId).lean();
+    if (boosterUser?.debt_info?.is_in_debt || (boosterUser?.wallet_balance ?? 0) < 0) {
+      const debtDisplay = Math.abs(Math.min(0, boosterUser?.wallet_balance ?? 0)).toLocaleString('vi-VN');
+      throw new BadRequestException(
+        `Tài khoản Booster đang có khoản công nợ chưa thanh toán (${debtDisplay} đ). Vui lòng nạp tiền tất toán công nợ để tiếp tục nhận đơn mới.`,
+      );
+    }
+
+    // Nếu đơn hàng là đơn công khai, kiểm tra Booster có đang bật dịch vụ này hay không
+    if (!order.boosterId) {
+      const serviceSettings = boosterUser?.booster_info?.service_settings || {};
+      if (!this.isJobEligibleForBooster(order, serviceSettings)) {
+        throw new BadRequestException(
+          'Dịch vụ này đang bị tắt hoặc bạn chưa kích hoạt trong mục Quản lý Dịch vụ.',
+        );
+      }
+    }
+
+    order.boosterId = new Types.ObjectId(boosterId);
+    order.status = OrderStatus.APPROVED;
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.APPROVED,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(boosterId),
+      note: 'Booster đã nhận đơn thành công từ Sàn việc làm công khai',
+    });
+
+    await order.save();
+
+    // Thông báo realtime cho Customer khi Booster đã nhận đơn từ Sàn việc làm + đồng bộ badge số đơn chờ
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    this.userModel
+      .findById(boosterId)
+      .select('username')
+      .lean()
+      .then(async (booster) => {
+        await this.notificationsService.notifyUser({
+          userId: order.customerId,
+          title: 'Đơn hàng của bạn đã được nhận!',
+          message: `Booster @${booster?.username || 'Booster'} đã nhận đơn hàng #${orderCodeDisplay} của bạn từ Sàn Việc Làm và sẽ sớm tiến hành cày.`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        });
+      })
+      .catch(() => {});
+    this.chatGateway.broadcastBoosterJobsUpdated();
+
+    return { success: true, message: 'Nhận đơn thành công!', order };
+  }
+
+  async getMyOrders(userId: string, status?: string) {
+    const filter: any = { boosterId: new Types.ObjectId(userId) };
+    if (status && status !== 'ALL') {
+      filter.status = status;
+    }
+    // Tối ưu hiệu năng cực mạnh: loại bỏ hoàn toàn mảng match_history (chứa full raw JSON Riot/HenrikDev nặng hàng chục MB),
+    // timeline và thông tin đăng nhập nhạy cảm không dùng trên màn hình danh sách đơn.
+    const rawOrders = await this.orderModel
+      .find(filter)
+      .select(
+        '-match_history -timeline -details.account_info -details.account_password -details.account_username',
+      )
+      .populate('customerId', 'username')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const orders = rawOrders.map((o: any) => {
+      const order = { ...o };
+      if (order.pricing) {
+        const total = Number(order.pricing.total_amount || 0);
+        let serviceFee = Number(order.pricing.service_fee || 0);
+        let netOrderValue = Number(order.pricing.booster_order_value || 0);
+        if (!netOrderValue) {
+          if (serviceFee > 0) {
+            netOrderValue = Math.max(0, total - serviceFee);
+          } else if (order.pricing.original_price && Number(order.pricing.original_price) < total) {
+            netOrderValue = Number(order.pricing.original_price) - Number(order.pricing.discount_amount || 0);
+            serviceFee = total - netOrderValue;
+          } else if (order.pricing.booster_earnings && Number(order.pricing.booster_earnings) > 0) {
+            const candidateFromEarnings = Math.round(Number(order.pricing.booster_earnings) / 0.85);
+            if (candidateFromEarnings < total && Math.abs(Math.round(candidateFromEarnings * 0.85) - Number(order.pricing.booster_earnings)) <= 5) {
+              netOrderValue = candidateFromEarnings;
+              serviceFee = total - netOrderValue;
+            }
+          }
+          if (!netOrderValue && total > 0) {
+            const candidate = Math.round(total / 1.02);
+            if (Math.abs(total - Math.round(candidate * 1.02)) <= 2) {
+              netOrderValue = candidate;
+              serviceFee = total - candidate;
+            } else {
+              netOrderValue = total;
+            }
+          }
+        }
+        order.pricing = {
+          ...order.pricing,
+          service_fee: serviceFee,
+          booster_order_value: netOrderValue,
+          booster_earnings: Number(order.pricing.booster_order_value || netOrderValue),
+        };
+      }
+      return order;
+    });
+
+    return { success: true, orders };
+  }
+
+  async getServiceSettings(userId: string) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    const profile = await this.boosterProfileModel.findOne({ userId });
+    return {
+      success: true,
+      settings: user.booster_info?.service_settings || {},
+      profile: profile || null,
+    };
+  }
+
+  async saveServiceSettings(userId: string, settings: any) {
+    const normalizeGameCode = (c?: string) => {
+      const code = (c || '').toUpperCase().trim();
+      if (code === 'LMHT' || code === 'LOL') return 'LOL';
+      if (code === 'DTCL' || code === 'TFT') return 'TFT';
+      if (code === 'LIENQUAN' || code === 'AOV') return 'AOV';
+      if (code === 'TOCCHIEN' || code === 'WILDRIFT') return 'WILDRIFT';
+      if (code === 'FCO' || code === 'FCONLINE') return 'FCONLINE';
+      return code;
+    };
+
+    const normalizedSelectedGames = Array.isArray(settings.selectedGames)
+      ? settings.selectedGames.map((g: any) => normalizeGameCode(typeof g === 'string' ? g : g.gameCode))
+      : [];
+
+    // Ngăn chặn và loại bỏ các dịch vụ trùng lặp trong cùng 1 tựa game (deduplication)
+    if (Array.isArray(settings.customServices)) {
+      const seenServiceKeys = new Set<string>();
+      const dedupedServices: any[] = [];
+      for (const s of settings.customServices) {
+        if (!s) continue;
+        const sGame = normalizeGameCode(s.gameCode);
+        const sType = (s.serviceType || s.slug || '').toLowerCase().trim();
+        const sName = (s.name || '').toLowerCase().trim();
+        const key = sType && sType !== 'custom'
+          ? `${sGame}::TYPE::${sType}`
+          : `${sGame}::NAME::${sName}`;
+        if (!seenServiceKeys.has(key)) {
+          seenServiceKeys.add(key);
+          dedupedServices.push(s);
+        }
+      }
+      settings.customServices = dedupedServices;
+    }
+
+    // Tự động vô hiệu hóa (isActive = false) các dịch vụ thuộc tựa game mà booster đã bỏ chọn
+    if (Array.isArray(settings.customServices) && normalizedSelectedGames.length > 0) {
+      settings.customServices = settings.customServices.map((s: any) => {
+        const sGame = normalizeGameCode(s.gameCode);
+        const isGameSelected = normalizedSelectedGames.includes(sGame);
+        return {
+          ...s,
+          isActive: isGameSelected ? s.isActive !== false : false,
+        };
+      });
+    }
+
+    // Cập nhật enabledServices chỉ bao gồm các dịch vụ active của tựa game được chọn
+    if (Array.isArray(settings.customServices)) {
+      settings.enabledServices = settings.customServices
+        .filter((s: any) => s.isActive === true)
+        .map((s: any) => s.slug || s.serviceType || s.id);
+    }
+
+    const userUpdate: any = {
+      'booster_info.service_settings': settings,
+    };
+    if (normalizedSelectedGames.length > 0) {
+      userUpdate['booster_info.main_games'] = normalizedSelectedGames.map((g) => g.toLowerCase());
+    }
+
+    await this.userModel.collection.updateOne(
+      { _id: new Types.ObjectId(userId) },
+      { $set: userUpdate },
+    );
+
+    const updateDoc: any = {};
+    if (settings.enabledServices) {
+      updateDoc.services = settings.enabledServices;
+    } else if (Array.isArray(settings.customServices)) {
+      updateDoc.services = settings.customServices
+        .filter((s: any) => s.isActive !== false)
+        .map((s: any) => s.slug || s.name || s.id);
+    }
+
+    if (Array.isArray(settings.selectedGames)) {
+      updateDoc.games = settings.selectedGames.map((g: string) => ({
+        gameCode: typeof g === 'string' ? g.toUpperCase() : (g as any).gameCode || 'LOL',
+        ranks: [],
+        servers: settings.servers || ['VN'],
+      }));
+    }
+
+    if (Object.keys(updateDoc).length > 0) {
+      await this.boosterProfileModel.findOneAndUpdate(
+        { userId: new Types.ObjectId(userId) },
+        { $set: updateDoc },
+        { upsert: true },
+      );
+    }
+
+    return { success: true, message: 'Đã lưu cấu hình dịch vụ thành công' };
+  }
+
+  async generateCouponCode(userId: string) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy thông tin booster');
+
+    const rawUsername = (user.username || 'PRO').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const prefix = rawUsername.length >= 3 ? rawUsername.slice(0, 4) : 'LEO';
+
+    const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let generatedCode = '';
+    let isUnique = false;
+    let attempts = 0;
+
+    while (!isUnique && attempts < 25) {
+      attempts++;
+      let randomStr = '';
+      for (let i = 0; i < 4; i++) {
+        randomStr += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      generatedCode = `${prefix}${randomStr}`;
+
+      const existingUser = await this.userModel.findOne({
+        'booster_info.service_settings.coupon.code': generatedCode,
+      });
+
+      const existingProfile = await this.boosterProfileModel.findOne({
+        'games.metadata.coupons.code': generatedCode,
+      });
+
+      if (!existingUser && !existingProfile) {
+        isUnique = true;
+      }
+    }
+
+    if (!isUnique) {
+      generatedCode = `${prefix}${Date.now().toString().slice(-4)}`;
+    }
+
+    return {
+      success: true,
+      code: generatedCode,
+    };
+  }
+
+  async getStats(userId: string) {
+    const objId = new Types.ObjectId(userId);
+
+    const [earningsResult, ordersStats, ratingAgg, activeOrdersList, userDoc] = await Promise.all([
+      this.transactionModel.aggregate([
+        {
+          $match: {
+            userId: objId,
+            type: TransactionType.PAYMENT_RELEASE,
+            status: TransactionStatus.SUCCESS,
+          },
+        },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      this.orderModel.aggregate([
+        { $match: { boosterId: objId } },
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      this.orderModel.aggregate([
+        {
+          $match: {
+            boosterId: objId,
+            status: OrderStatus.COMPLETED,
+            'rating.stars': { $gt: 0 },
+          },
+        },
+        { $group: { _id: null, avgStars: { $avg: '$rating.stars' }, count: { $sum: 1 } } },
+      ]),
+      this.orderModel
+        .find({
+          boosterId: objId,
+          status: { $in: [OrderStatus.APPROVED, OrderStatus.IN_PROGRESS] },
+        })
+        .populate('customerId', 'username avatar profile.avatar')
+        .sort({ updatedAt: -1 })
+        .limit(10)
+        .lean(),
+      this.userModel.findById(objId).select('booster_info'),
+    ]);
+
+    const totalEarnings = earningsResult[0]?.total || 0;
+    const stats: Record<string, number> = {};
+    ordersStats.forEach((s) => {
+      stats[s._id] = s.count;
+    });
+
+    const inProgressOrders = stats[OrderStatus.IN_PROGRESS] || 0;
+    const approvedOrders = stats[OrderStatus.APPROVED] || 0;
+    const activeOrders = inProgressOrders + approvedOrders;
+    const completedOrders = stats[OrderStatus.COMPLETED] || 0;
+
+    // Tính rating thực tế từ các đơn COMPLETED đã có đánh giá (> 0 sao) và tự đồng bộ lại DB nếu bị lệch
+    const ratingCount = ratingAgg[0]?.count || 0;
+    const rating = ratingCount > 0 ? Math.round(ratingAgg[0].avgStars * 10) / 10 : 0;
+
+    const storedRating = userDoc?.booster_info?.rating ?? 0;
+    if (storedRating !== rating) {
+      Promise.all([
+        this.userModel.collection.updateOne(
+          { _id: objId },
+          { $set: { 'booster_info.rating': rating, 'booster_info.completed_orders': completedOrders } },
+        ),
+        this.boosterProfileModel.updateOne(
+          { userId: objId },
+          { $set: { rating, completedOrders } },
+        ),
+      ]).catch(() => {});
+    }
+
+    return {
+      success: true,
+      stats: {
+        totalEarnings,
+        totalIncome: totalEarnings,
+        activeOrders,
+        completedOrders,
+        inProgressOrders,
+        approvedOrders,
+        rating,
+        ratingCount,
+      },
+      activeOrdersList,
+    };
+  }
+
+}
