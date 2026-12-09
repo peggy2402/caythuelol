@@ -2,8 +2,13 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { BannerSlideItem, getActiveBannerSlides } from '@/lib/bannerConfig';
+import {
+  BannerSlideItem,
+  getActiveBannerSlides,
+  normalizeRoutePath,
+} from '@/lib/bannerConfig';
 
 interface BannerProps {
   className?: string;
@@ -29,6 +34,8 @@ function computeAdaptiveHeight(containerWidth: number, aspectRatio?: number): nu
 }
 
 export default function Banner({ className = '' }: BannerProps) {
+  const pathname = usePathname();
+  const [rawBannerConfig, setRawBannerConfig] = useState<any>(null);
   const [slides, setSlides] = useState<BannerSlideItem[]>([]);
   /**
    * Khi có >= 2 banner, sử dụng dải trượt vòng lặp vô tận:
@@ -71,21 +78,13 @@ export default function Banner({ className = '' }: BannerProps) {
   }, [slides, hasMultiple]);
 
   useEffect(() => {
+    let active = true;
     const fetchConfig = async () => {
       try {
         const res = await fetch('/api/public/system-config');
-        if (res.ok) {
+        if (res.ok && active) {
           const data = await res.json();
-          const validSlides = getActiveBannerSlides(data.banner);
-          if (validSlides.length > 0) {
-            setSlides(validSlides);
-            setIsTransitionEnabled(false);
-            setTrackIndex(validSlides.length > 1 ? 1 : 0);
-            setSlideRatios({});
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => setIsTransitionEnabled(true));
-            });
-          }
+          setRawBannerConfig(data.banner || null);
         }
       } catch {
         // Non-blocking
@@ -93,7 +92,26 @@ export default function Banner({ className = '' }: BannerProps) {
     };
 
     fetchConfig();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  // Lọc danh sách slide khớp đúng trang đang truy cập (để trống = mặc định hiển thị ở Trang chủ '/')
+  useEffect(() => {
+    if (!rawBannerConfig) {
+      setSlides([]);
+      return;
+    }
+    const validSlides = getActiveBannerSlides(rawBannerConfig, pathname);
+    setSlides(validSlides);
+    setIsTransitionEnabled(false);
+    setTrackIndex(validSlides.length > 1 ? 1 : 0);
+    setSlideRatios({});
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setIsTransitionEnabled(true));
+    });
+  }, [rawBannerConfig, pathname]);
 
   // Tạm dừng auto-slide khi người dùng chuyển sang tab trình duyệt khác
   useEffect(() => {
@@ -236,7 +254,6 @@ export default function Banner({ className = '' }: BannerProps) {
   const currentSlide = slides[logicalIndex];
   const currentRatio = slideRatios[logicalIndex];
   const adaptiveHeight = computeAdaptiveHeight(containerWidth, currentRatio);
-  const isExternal = Boolean(currentSlide.link && /^https?:\/\//i.test(currentSlide.link));
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (!hasMultiple) return;
@@ -437,12 +454,19 @@ export default function Banner({ className = '' }: BannerProps) {
     </div>
   );
 
-  if (!currentSlide.link) return bannerFrame;
+  const trimmedLink = (currentSlide.link || '').trim();
+  const isExternal = Boolean(trimmedLink && /^https?:\/\//i.test(trimmedLink));
+  const isSamePageOrWildcard =
+    !trimmedLink ||
+    trimmedLink === '*' ||
+    (!isExternal && normalizeRoutePath(trimmedLink) === normalizeRoutePath(pathname));
+
+  if (isSamePageOrWildcard) return bannerFrame;
 
   if (isExternal) {
     return (
       <a
-        href={currentSlide.link}
+        href={trimmedLink}
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleLinkClick}
@@ -454,7 +478,7 @@ export default function Banner({ className = '' }: BannerProps) {
   }
 
   return (
-    <Link href={currentSlide.link} onClick={handleLinkClick} className="block">
+    <Link href={trimmedLink} onClick={handleLinkClick} className="block">
       {bannerFrame}
     </Link>
   );
