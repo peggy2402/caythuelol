@@ -944,7 +944,9 @@ export class PublicService {
 
           const targetQueue = (dto.queueType || dto.queue_type || '').toUpperCase();
           let queueQuery = '';
-          if (['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(targetQueue)) {
+          if (targetQueue === 'ALL') {
+            queueQuery = '';
+          } else if (['SOLO', 'SOLO_DUO', 'RANKED_SOLO_5X5', 'RANK_SOLO'].includes(targetQueue)) {
             queueQuery = '&queue=420';
           } else if (['FLEX', 'RANKED_FLEX_SR', 'RANK_FLEX'].includes(targetQueue)) {
             queueQuery = '&queue=440';
@@ -1009,8 +1011,24 @@ export class PublicService {
                 const assists = Number(p.assists || 0);
                 const cs = Number(p.totalMinionsKilled || 0) + Number(p.neutralMinionsKilled || 0);
                 const qId = Number(info.queueId || 0);
-                const queueName =
-                  qId === 420 ? 'Đơn / Đôi' : qId === 440 ? 'Linh Hoạt' : qId === 450 ? 'ARAM' : 'Ranked';
+                const QUEUE_LABEL_MAP: Record<number, string> = {
+                  420: 'Đơn / Đôi',
+                  440: 'Linh Hoạt',
+                  450: 'ARAM',
+                  400: 'Đấu Thường',
+                  430: 'Đấu Thường',
+                  490: 'Đấu Nhanh',
+                  1700: 'Võ Đài',
+                  900: 'ARURF',
+                  1900: 'URF',
+                  830: 'Đấu với Máy',
+                  840: 'Đấu với Máy',
+                  850: 'Đấu với Máy',
+                  870: 'Đấu với Máy',
+                  880: 'Đấu với Máy',
+                  890: 'Đấu với Máy',
+                };
+                const queueName = QUEUE_LABEL_MAP[qId] || (info.gameMode === 'ARAM' ? 'ARAM' : 'Đấu Thường');
                 return {
                   matchId,
                   champion: p.championName || 'Champion',

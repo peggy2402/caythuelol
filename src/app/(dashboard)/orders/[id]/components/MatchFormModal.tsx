@@ -212,7 +212,14 @@ export default function MatchFormModal({
     order?.details?.queueType || order?.details?.queue_type || order?.serviceType || ''
   ).toUpperCase();
   const isFlex = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
-  const queueBadge = isFlex ? 'Linh Hoạt' : 'Đơn / Đôi';
+  const isLevelingOrder = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
+  const queueBadge = isLevelingOrder
+    ? 'Tất cả chế độ (Thường / ARAM / Máy)'
+    : isValorant
+      ? 'Competitive'
+      : isFlex
+        ? 'Linh Hoạt'
+        : 'Đơn / Đôi';
 
   const formatTimeAgo = (timestamp?: number | null) => {
     if (!timestamp) return '';
@@ -629,18 +636,22 @@ export default function MatchFormModal({
                                   <span className="text-zinc-200 font-semibold truncate">{label}</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
-                                  <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    placeholder={!hasKnownResult ? '±LP' : isWin ? '+LP' : '-LP'}
-                                    value={batchLpMap[mId] ?? ''}
-                                    onChange={(e) => {
-                                      const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
-                                      setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
-                                    }}
-                                    className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
-                                  />
-                                  <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
+                                  {!isLevelingOrder && (
+                                    <>
+                                      <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder={!hasKnownResult ? '±LP' : isWin ? '+LP' : '-LP'}
+                                        value={batchLpMap[mId] ?? ''}
+                                        onChange={(e) => {
+                                          const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                                          setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
+                                        }}
+                                        className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
+                                      />
+                                      <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
+                                    </>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => toggleSelectMatchId(mId)}
@@ -1040,6 +1051,7 @@ export default function MatchFormModal({
               <option value="LOSS">Thua (Loss)</option>
             </select>
           </div>
+          {!isLevelingOrder && (
           <div className="space-y-1.5">
             <input
               type="number"
@@ -1065,6 +1077,7 @@ export default function MatchFormModal({
               </p>
             )}
           </div>
+          )}
           {isDuplicateMatchId && (
             <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />

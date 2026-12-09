@@ -489,7 +489,7 @@ export default function OrderServiceCard({
       {order.serviceType === 'MASTERY' && <MasteryOrderView order={order} />}
 
       {/* LEVELING SPECIAL VIEW */}
-      {order.serviceType === 'LEVELING' && <LevelingOrderView order={order} />}
+      {order.serviceType === 'LEVELING' && <LevelingOrderView order={order} isBooster={isBooster} />}
 
       {/* ONBET SPECIAL VIEW */}
       {order.serviceType === 'ONBET' && <OnBetOrderView order={order} />}

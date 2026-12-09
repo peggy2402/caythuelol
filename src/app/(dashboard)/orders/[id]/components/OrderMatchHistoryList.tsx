@@ -61,6 +61,7 @@ export default function OrderMatchHistoryList({
 }: OrderMatchHistoryListProps) {
   const isMatchesCheck = order.serviceType === 'MATCHES' || order.details?.is_matches;
   const isPlacementsCheck = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
+  const isLevelingOrder = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
   const maxAllowed =
     isMatchesCheck || isPlacementsCheck
       ? Number(
@@ -224,6 +225,16 @@ export default function OrderMatchHistoryList({
               <ExternalLink size={12} />
             </a>
           )}
+        </div>
+      )}
+
+      {/* Thông báo dành riêng cho đơn Cày Cấp Độ (LEVELING) */}
+      {isLevelingOrder && (
+        <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-200 flex items-center gap-2.5 text-xs">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-cyan-400" />
+          <span>
+            Tiến độ <strong>Cày Cấp Độ</strong> được đồng bộ trực tiếp từ Riot API qua nút <strong>&quot;Đồng bộ Level từ Riot&quot;</strong> ở tab Thông tin đơn hàng. Lịch sử trận đấu bên dưới chỉ mang tính bổ sung (không tính LP).
+          </span>
         </div>
       )}
 
@@ -664,7 +675,10 @@ export default function OrderMatchHistoryList({
                                 lol.isWin ? 'text-blue-400' : 'text-rose-400'
                               }`}
                             >
-                              {lol.queueLabel}
+                              {isLevelingOrder &&
+                              (lol.queueLabel === 'Rank Đơn/Đôi' || lol.queueLabel === 'Xếp hạng Đơn/Đôi')
+                                ? 'Đấu Thường / ARAM / Máy'
+                                : lol.queueLabel}
                             </div>
                             {lol.relativeTime && (
                               <div className="text-[11px] text-zinc-400 leading-tight">
@@ -681,7 +695,7 @@ export default function OrderMatchHistoryList({
                             >
                               {lol.isWin ? 'Thắng' : 'Thua'}
                             </span>
-                            {lol.lpChange !== 0 && (
+                            {!isLevelingOrder && lol.lpChange !== 0 && (
                               <span
                                 className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-black whitespace-nowrap ${
                                   lol.lpChange > 0

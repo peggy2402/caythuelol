@@ -1,78 +1,205 @@
 'use client';
 
-import { useMemo } from 'react';
-import { ArrowUp, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUp, ShieldCheck, RefreshCw, Loader2, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 
 interface LevelingOrderViewProps {
   order: any;
+  isBooster?: boolean;
 }
 
-export default function LevelingOrderView({ order }: LevelingOrderViewProps) {
-  const { details } = order;
-  const { current_level, desired_level } = details || {};
+export default function LevelingOrderView({ order, isBooster = false }: LevelingOrderViewProps) {
+  const details = order?.details || {};
+  const gameCode = String(
+    order?.snapshot?.gameCode || details?.game || details?.gameCode || 'LOL'
+  ).toUpperCase();
+  const isValorant = gameCode.includes('VAL');
+  const isRiotGame = ['LOL', 'LEAGUE', 'VALORANT', 'VAL', 'TFT'].some((c) => gameCode.includes(c));
 
-  const startLevel = parseInt(current_level || '1');
-  const endLevel = parseInt(desired_level || '30');
+  const startLevel = Math.max(1, parseInt(details.current_level || '1', 10) || 1);
+  const endLevel = Math.max(startLevel + 1, parseInt(details.desired_level || details.target_level || (isValorant ? '20' : '30'), 10) || (isValorant ? 20 : 30));
   const totalLevelsToGain = Math.max(1, endLevel - startLevel);
-  
-  // Giả sử Booster sẽ cập nhật `details.current_level_progress`
-  const currentProgressLevel = parseInt(details.current_level_progress || current_level || '1');
+
+  const initialProgress = parseInt(details.current_level_progress || details.current_level || String(startLevel), 10) || startLevel;
+  const [liveLevel, setLiveLevel] = useState<number>(initialProgress);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const currentProgressLevel = Math.max(startLevel, liveLevel);
   const levelsGained = Math.max(0, currentProgressLevel - startLevel);
   const progressPercent = Math.min(100, Math.round((levelsGained / totalLevelsToGain) * 100));
+  const isTargetReached = currentProgressLevel >= endLevel;
+
+  const ingameName = String(details.ingame_name || '').trim();
+
+  const handleSyncLevelFromRiot = async () => {
+    if (!ingameName) {
+      toast.error('Đơn hàng chưa có tên Ingame Riot (Tên#Tag) để đồng bộ cấp độ!');
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const res = await fetch('/api/games/player', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game: gameCode,
+          server: details.server || (isValorant ? 'ap' : 'VN'),
+          name: ingameName,
+          queueType: 'ALL',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        toast.error(data?.message || 'Không thể lấy thông tin cấp độ từ Riot API');
+        return;
+      }
+
+      const fetchedLevel = Number(data.accountLevel);
+      if (!Number.isFinite(fetchedLevel) || fetchedLevel < 1) {
+        toast.warning('Riot API chưa trả về cấp độ tài khoản. Vui lòng thử lại sau!');
+        return;
+      }
+
+      setLiveLevel(fetchedLevel);
+
+      // Lưu tiến độ cấp độ vào đơn hàng
+      if (order?._id) {
+        await fetch(`/api/orders/${order._id}/details`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            current_level_progress: fetchedLevel,
+          }),
+        }).catch(() => {});
+      }
+
+      const gained = Math.max(0, fetchedLevel - startLevel);
+      toast.success(
+        `Đã đồng bộ từ Riot API: ${ingameName} hiện đạt Level ${fetchedLevel} (+${gained}/${totalLevelsToGain} cấp)!`
+      );
+    } catch {
+      toast.error('Lỗi kết nối khi đồng bộ Level từ Riot API');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        {/* Main Card */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-            
-            <div className="relative z-10">
-                <div className="flex justify-between items-start mb-6">
-                    <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                        <ArrowUp className="w-5 h-5 text-green-500" /> 
-                        Tiến độ Cày Cấp Độ
-                    </h3>
-                </div>
+    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Main Progress Card */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-500/8 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
-                {/* Progress Bar */}
-                <div className="relative h-4 bg-zinc-800 rounded-full overflow-hidden mb-2">
-                    <motion.div 
-                        className="absolute top-0 left-0 h-full bg-gradient-to-r from-green-500 to-teal-500"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${progressPercent}%` }}
-                        transition={{ duration: 1, ease: "easeOut" }}
-                    />
-                </div>
-                <div className="flex justify-between text-sm font-medium mb-8">
-                    <span className="text-zinc-400">Đã cày: <span className="text-white font-bold">{levelsGained} / {totalLevelsToGain} Cấp</span></span>
-                    <span className="text-green-400 font-bold">{progressPercent}%</span>
-                </div>
+        <div className="relative z-10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <ArrowUp className="w-5 h-5 text-emerald-400" />
+              <span>Tiến độ Cày Cấp Độ</span>
+            </h3>
 
-                {/* From -> To Info */}
-                <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-950/50 rounded-xl border border-zinc-800">
-                    <div className="flex flex-col items-center w-1/3">
-                        <span className="text-[9px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Bắt đầu</span>
-                        <div className="text-lg sm:text-2xl font-bold text-zinc-300 mt-1 truncate">Lv. {startLevel}</div>
-                    </div>
-                    
-                    <div className="flex-1 h-1 bg-zinc-800 rounded-full mx-2 sm:mx-4"></div>
+            {isRiotGame && ingameName && (
+              <button
+                type="button"
+                onClick={handleSyncLevelFromRiot}
+                disabled={isSyncing}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+              >
+                {isSyncing ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang đồng bộ Riot...</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Đồng bộ Level từ Riot</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
 
-                    <div className="flex flex-col items-center w-1/3">
-                        <span className="text-[9px] sm:text-[10px] text-zinc-500 uppercase font-bold tracking-wider truncate">Mục tiêu</span>
-                        <div className="text-lg sm:text-2xl font-black text-green-400 mt-1 truncate">Lv. {endLevel}</div>
-                    </div>
-                </div>
+          {/* Progress Bar */}
+          <div className="relative h-3.5 bg-zinc-950 rounded-full overflow-hidden mb-2 border border-white/5">
+            <motion.div
+              className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressPercent}%` }}
+              transition={{ duration: 0.7, ease: 'easeOut' }}
+            />
+          </div>
+          <div className="flex justify-between text-xs sm:text-sm font-medium mb-5">
+            <span className="text-zinc-400">
+              Đã cày:{' '}
+              <span className="text-white font-bold font-mono">
+                {levelsGained} / {totalLevelsToGain} Cấp
+              </span>
+            </span>
+            <span className="text-emerald-400 font-extrabold font-mono">{progressPercent}%</span>
+          </div>
+
+          {/* 3 Cards: Bắt đầu -> Hiện tại -> Mục tiêu */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-zinc-950/70 px-4 py-3 rounded-xl border border-zinc-800 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center">
+              <span className="text-[10.5px] text-zinc-500 uppercase font-bold tracking-wider">
+                Bắt đầu
+              </span>
+              <span className="text-lg sm:text-2xl font-extrabold font-mono text-zinc-200 sm:mt-1">
+                Lv. {startLevel}
+              </span>
             </div>
-        </div>
 
-        {/* Commitment Badge */}
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-green-900/10 border border-green-500/20 text-green-200">
-            <ShieldCheck className="w-5 h-5 shrink-0 text-green-400" />
-            <p className="text-sm">
-                Dịch vụ Cày Cấp Độ đảm bảo tài khoản của bạn sẽ đạt được cấp độ mong muốn trong thời gian nhanh nhất để sẵn sàng cho Xếp Hạng.
-            </p>
+            <div className="bg-zinc-950/70 px-4 py-3 rounded-xl border border-cyan-500/30 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center relative">
+              <span className="text-[10.5px] text-cyan-400 uppercase font-bold tracking-wider">
+                Hiện tại
+              </span>
+              <div className="flex items-center gap-1.5 sm:mt-1">
+                <span className="text-lg sm:text-2xl font-black font-mono text-cyan-300">
+                  Lv. {currentProgressLevel}
+                </span>
+                {levelsGained > 0 && (
+                  <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    +{levelsGained}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-zinc-950/70 px-4 py-3 rounded-xl border border-emerald-500/25 flex sm:flex-col justify-between items-center sm:justify-center sm:text-center">
+              <span className="text-[10.5px] text-emerald-400 uppercase font-bold tracking-wider">
+                Mục tiêu
+              </span>
+              <span className="text-lg sm:text-2xl font-black font-mono text-emerald-400 sm:mt-1">
+                Lv. {endLevel}
+              </span>
+            </div>
+          </div>
+
+          {isTargetReached && (
+            <div className="mt-4 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                {isBooster
+                  ? `Tài khoản đã đạt Level ${currentProgressLevel} (đủ mục tiêu Lv. ${endLevel}) — Bạn có thể bấm "Báo cáo hoàn thành" ngay!`
+                  : `Tài khoản đã đạt Level ${currentProgressLevel} — Hoàn thành mục tiêu Cày Cấp Độ!`}
+              </span>
+            </div>
+          )}
         </div>
+      </div>
+
+      {/* Commitment Badge */}
+      <div className="flex items-start gap-3 p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-emerald-200/90">
+        <ShieldCheck className="w-5 h-5 shrink-0 text-emerald-400 mt-0.5" />
+        <p className="text-xs sm:text-sm leading-relaxed">
+          Dịch vụ Cày Cấp Độ đảm bảo tài khoản của bạn đạt cấp độ mong muốn trong thời gian nhanh nhất (cày tay 100%, giữ trọn phần thưởng lên cấp). Bấm{' '}
+          <strong className="text-white">&quot;Đồng bộ Level từ Riot&quot;</strong> bất kỳ lúc nào để cập nhật cấp độ thực tế trực tiếp từ máy chủ Riot.
+        </p>
+      </div>
     </div>
   );
 }

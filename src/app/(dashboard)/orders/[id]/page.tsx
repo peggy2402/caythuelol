@@ -457,6 +457,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
     const orderGame = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || 'LOL').toUpperCase();
     const isValorant = orderGame.includes('VAL');
+    const isLeveling = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
     const rawQueue = String(order?.details?.queueType || order?.details?.queue_type || order?.serviceType || '').toUpperCase();
     const isFlexOrder = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
 
@@ -468,7 +469,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           game: orderGame,
           server: order.details?.server || (isValorant ? 'ap' : 'VN'),
           name: nameToCheck.trim(),
-          queueType: isFlexOrder ? 'FLEX' : 'SOLO_DUO',
+          queueType: isLeveling ? 'ALL' : isFlexOrder ? 'FLEX' : 'SOLO_DUO',
           includeMatchDetails: true,
         }),
       });
@@ -1274,14 +1275,19 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
             } catch {}
           }
 
+          const isLevelingOrder = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
           return {
             matchId: m.matchId,
             riotMatchId: m.matchId,
             champion: champion || (isValorant ? 'Valorant Agent' : 'Champion'),
             result,
-            lp_change: Number(m.lp_change) || 0,
+            lp_change: isLevelingOrder ? 0 : Number(m.lp_change) || 0,
             reason,
-            mode: isValorant ? 'Competitive' : 'Rank Đơn/Đôi',
+            mode: isValorant
+              ? 'Competitive'
+              : isLevelingOrder
+                ? getLolQueueName(Number(detail?.info?.queueId || 0)) || 'Đấu Thường / ARAM / Máy'
+                : 'Rank Đơn/Đôi',
             detail: sanitizeMatchDetailClient(detail),
           };
         })
@@ -2425,11 +2431,17 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       ).toUpperCase();
                       const isAovOrder =
                         g === 'AOV' || g.includes('LIENQUAN') || g.includes('LQM');
+                      const isLevelingOrder =
+                        order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
                       setMatchForm({
-                        mode: isAovOrder ? 'Đấu Hạng Liên Quân' : 'Rank Đơn/Đôi',
+                        mode: isAovOrder
+                          ? 'Đấu Hạng Liên Quân'
+                          : isLevelingOrder
+                            ? 'Đấu Thường / ARAM / Máy'
+                            : 'Rank Đơn/Đôi',
                         champion: '',
                         result: 'WIN',
-                        lp_change: isAovOrder ? '1' : '',
+                        lp_change: isAovOrder ? '1' : isLevelingOrder ? '0' : '',
                         reason: '',
                       });
                       setEditingMatchId(null);
