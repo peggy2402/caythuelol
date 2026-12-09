@@ -61,6 +61,7 @@ export default function AdminDashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>('OVERVIEW');
+  const [activeServiceIdx, setActiveServiceIdx] = useState<number | null>(null);
   const [activePreset, setActivePreset] = useState<DatePresetKey>('this_month');
   const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
     computePresetRange('this_month'),
@@ -882,78 +883,185 @@ export default function AdminDashboard() {
             </div>
 
             {/* Service Distribution Chart */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-white mb-1 flex items-center gap-2">
-                  <PieChartIcon className="text-purple-500 w-5 h-5" />
-                  <span>Tỷ lệ Dịch vụ &amp; Tựa Game</span>
-                </h3>
-                <p className="text-xs text-zinc-400 mb-4">
-                  Phân loại động theo tựa game và mô hình dịch vụ
-                </p>
-                {serviceChartData.length === 0 ? (
-                  <div className="h-60 flex flex-col items-center justify-center text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-xl">
-                    <PieChartIcon className="w-8 h-8 text-zinc-700 mb-2" />
-                    <span>Chưa có đơn hàng trong kỳ</span>
-                  </div>
-                ) : (
-                  <div className="h-60">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={serviceChartData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={55}
-                          outerRadius={80}
-                          paddingAngle={4}
-                          dataKey="value"
-                        >
-                          {serviceChartData.map((_: any, index: number) => (
-                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: '#18181b',
-                            border: '1px solid #3f3f46',
-                            borderRadius: '0.75rem',
-                          }}
-                          itemStyle={{ color: '#fff' }}
-                          formatter={(value: any, name: any, item: any) => [
-                            `${value} đơn (${(item.payload.amount || 0).toLocaleString('vi-VN')} đ)`,
-                            name,
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </div>
+            {(() => {
+              const totalServiceOrders = serviceChartData.reduce(
+                (sum: number, item: any) => sum + Number(item.value || 0),
+                0
+              );
+              const hoveredItem =
+                activeServiceIdx !== null && serviceChartData[activeServiceIdx]
+                  ? serviceChartData[activeServiceIdx]
+                  : null;
+              const hoveredPercent =
+                hoveredItem && totalServiceOrders > 0
+                  ? Math.round((Number(hoveredItem.value || 0) / totalServiceOrders) * 100)
+                  : 100;
 
-              {serviceChartData.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-zinc-800 space-y-2 max-h-40 overflow-y-auto pr-1">
-                  {serviceChartData.map((item: any, idx: number) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-zinc-950/60"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
-                        />
-                        <span className="truncate text-zinc-300 font-medium">{item.name}</span>
+              return (
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between relative">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-white mb-1 flex items-center gap-2">
+                      <PieChartIcon className="text-purple-400 w-5 h-5" />
+                      <span>Tỷ lệ Dịch vụ &amp; Tựa Game</span>
+                    </h3>
+                    <p className="text-xs text-zinc-400 mb-4">
+                      Phân loại động theo tựa game và mô hình dịch vụ
+                    </p>
+                    {serviceChartData.length === 0 ? (
+                      <div className="h-56 flex flex-col items-center justify-center text-zinc-500 text-sm border border-dashed border-zinc-800 rounded-xl bg-zinc-950/40">
+                        <PieChartIcon className="w-8 h-8 text-zinc-700 mb-2" />
+                        <span>Chưa có đơn hàng trong kỳ</span>
                       </div>
-                      <div className="text-right shrink-0 pl-2">
-                        <span className="text-white font-mono font-bold">{item.value}</span>{' '}
-                        <span className="text-[10px] text-zinc-500">đơn</span>
+                    ) : (
+                      <div className="h-52 relative">
+                        {/* Center KPI Label */}
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-10">
+                          <span className="text-2xl font-black font-mono text-white leading-none">
+                            {hoveredItem ? `${hoveredPercent}%` : totalServiceOrders}
+                          </span>
+                          <span className="text-[11px] font-semibold text-zinc-400 mt-1 truncate max-w-[110px]">
+                            {hoveredItem ? `${hoveredItem.value} đơn` : 'tổng đơn'}
+                          </span>
+                        </div>
+
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={serviceChartData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={56}
+                              outerRadius={82}
+                              paddingAngle={3}
+                              dataKey="value"
+                              stroke="#18181b"
+                              strokeWidth={2}
+                              onMouseEnter={(_, idx) => setActiveServiceIdx(idx)}
+                              onMouseLeave={() => setActiveServiceIdx(null)}
+                            >
+                              {serviceChartData.map((_: any, index: number) => (
+                                <Cell
+                                  key={`cell-${index}`}
+                                  fill={PIE_COLORS[index % PIE_COLORS.length]}
+                                  fillOpacity={
+                                    activeServiceIdx === null || activeServiceIdx === index ? 1 : 0.35
+                                  }
+                                  style={{ transition: 'fill-opacity 180ms ease', cursor: 'pointer' }}
+                                />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              wrapperStyle={{ zIndex: 40, pointerEvents: 'none' }}
+                              content={({ active, payload }) => {
+                                if (!active || !payload || !payload.length) return null;
+                                const p = payload[0]?.payload;
+                                const val = Number(p?.value || 0);
+                                const pct =
+                                  totalServiceOrders > 0
+                                    ? Math.round((val / totalServiceOrders) * 100)
+                                    : 0;
+                                const color =
+                                  payload[0]?.payload?.fill ||
+                                  PIE_COLORS[
+                                    Math.max(
+                                      0,
+                                      serviceChartData.findIndex((x: any) => x.name === p?.name)
+                                    ) % PIE_COLORS.length
+                                  ];
+                                return (
+                                  <div className="max-w-[220px] rounded-xl bg-zinc-950/95 backdrop-blur-md border border-zinc-700/80 px-3 py-2.5 shadow-2xl shadow-black/70 space-y-1.5">
+                                    <div className="flex items-start gap-2">
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full shrink-0 mt-1"
+                                        style={{ backgroundColor: color }}
+                                      />
+                                      <span className="text-xs font-bold text-white leading-snug break-words">
+                                        {p?.name}
+                                      </span>
+                                    </div>
+                                    <div className="pt-1 border-t border-zinc-800 space-y-0.5 text-[11px]">
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="text-zinc-400">Số lượng:</span>
+                                        <span className="font-mono font-bold text-white">
+                                          {val} đơn ({pct}%)
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="text-zinc-400">Giá trị GMV:</span>
+                                        <span className="font-mono font-bold text-cyan-300">
+                                          {Number(p?.amount || 0).toLocaleString('vi-VN')} đ
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              }}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
                       </div>
+                    )}
+                  </div>
+
+                  {serviceChartData.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-zinc-800 space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {serviceChartData.map((item: any, idx: number) => {
+                        const color = PIE_COLORS[idx % PIE_COLORS.length];
+                        const pct =
+                          totalServiceOrders > 0
+                            ? Math.round((Number(item.value || 0) / totalServiceOrders) * 100)
+                            : 0;
+                        const isHighlighted = activeServiceIdx === idx;
+                        return (
+                          <div
+                            key={idx}
+                            onMouseEnter={() => setActiveServiceIdx(idx)}
+                            onMouseLeave={() => setActiveServiceIdx(null)}
+                            className={`rounded-xl px-3 py-2 border transition-all cursor-pointer ${
+                              isHighlighted
+                                ? 'bg-zinc-800/80 border-zinc-700'
+                                : 'bg-zinc-950/60 border-white/5 hover:border-zinc-800'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <span className="truncate text-zinc-200 font-semibold" title={item.name}>
+                                  {item.name}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0 font-mono">
+                                <span className="text-white font-bold">{item.value} đơn</span>
+                                <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold">
+                                  {pct}%
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 mt-1.5">
+                              <div className="flex-1 h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full rounded-full transition-all duration-300"
+                                  style={{
+                                    width: `${Math.max(4, pct)}%`,
+                                    backgroundColor: color,
+                                  }}
+                                />
+                              </div>
+                              <span className="text-[10.5px] font-mono text-zinc-400 shrink-0">
+                                {Number(item.amount || 0).toLocaleString('vi-VN')} đ
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         </div>
       )}
