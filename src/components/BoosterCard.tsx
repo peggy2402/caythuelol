@@ -13,16 +13,28 @@ interface BoosterCardProps {
   onToggleBookmark: (boosterId: string, e: React.MouseEvent) => void;
 }
 
-// Chuẩn hóa tên tựa game hiển thị
+// Chuẩn hóa tên tựa game hiển thị (ngắn gọn, đồng bộ đa nền tảng Windows / iOS / Mobile)
 export const formatGameName = (code: string) => {
-  const c = (code || '').toUpperCase().trim();
-  if (c === 'LOL' || c === 'LMHT' || c === 'LEAGUE OF LEGENDS' || c === 'LEAGUE_OF_LEGENDS') return 'LMHT';
+  const c = (code || '').toUpperCase().trim().replace(/[\s-]+/g, '_');
+  if (c === 'LOL' || c === 'LMHT' || c === 'LEAGUE_OF_LEGENDS') return 'LMHT';
   if (c === 'TFT' || c === 'DTCL') return 'ĐTCL';
   if (c === 'VALORANT' || c === 'VAL') return 'Valorant';
+  if (c === 'VALMOBILE' || c === 'VALORANT_MOBILE') return 'Val Mobile';
   if (c === 'WILD_RIFT' || c === 'TOCCHIEN' || c === 'WILDRIFT') return 'Tốc Chiến';
   if (c === 'ARENA_OF_VALOR' || c === 'LIENQUAN' || c === 'AOV' || c === 'LQM') return 'Liên Quân';
   if (c === 'FC_ONLINE' || c === 'FO4') return 'FC Online';
   if (c === 'CS2' || c === 'CS' || c === 'CSGO') return 'CS2';
+  if (c === 'DOTA2' || c === 'DOTA') return 'Dota 2';
+  if (c === 'OVERWATCH2' || c === 'OW2') return 'OW2';
+  if (c === 'PUBGMOBILE' || c === 'PUBG_MOBILE' || c === 'PUBGM') return 'PUBG M';
+  if (c === 'PUBG') return 'PUBG';
+  if (c === 'FREEFIRE' || c === 'FREE_FIRE' || c === 'FF') return 'Free Fire';
+  if (c === 'CODM') return 'CODM';
+  if (c === 'DELTAFORCE' || c === 'DELTA_FORCE') return 'Delta Force';
+  if (c === 'MARVELRIVALS' || c === 'MARVEL_RIVALS') return 'Marvel Rivals';
+  if (c === 'POE2') return 'PoE 2';
+  if (c === 'NARAKA') return 'Naraka';
+  if (c === 'TRUYKICH2' || c === 'TK2') return 'Truy Kích 2';
   return code || 'LMHT';
 };
 
@@ -276,9 +288,11 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
   const rankInfo = getRankDisplay(rawRank);
 
   const gameEntries = getBoosterGameEntries(booster);
-  const primaryGameEntry = gameEntries[0] || { code: 'LOL', label: 'LMHT' };
-  const displayedGames = gameEntries.slice(0, 3);
-  const hiddenGamesCount = Math.max(0, gameEntries.length - 3);
+  const totalGamesCount = gameEntries.length;
+  // Hiển thị tối đa 2 game + "+N" trên đúng 1 hàng cố định để mọi ô luôn thẳng hàng trên Windows / iOS / Mobile
+  const MAX_VISIBLE_GAMES = 2;
+  const displayedGames = gameEntries.slice(0, MAX_VISIBLE_GAMES);
+  const hiddenGamesCount = Math.max(0, totalGamesCount - MAX_VISIBLE_GAMES);
 
   const isReady = booster.booster_info?.isReady !== false;
   const workingSchedule = getBoosterWorkingScheduleText(booster);
@@ -292,21 +306,17 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
   return (
     <div 
       onClick={handleCardClick}
-      className="group relative bg-[#0a0d16] hover:bg-[#0e1320] border border-white/[0.08] hover:border-cyan-500/40 rounded-3xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(6,182,212,0.12)] cursor-pointer overflow-hidden backdrop-blur-xl"
+      className="group relative h-full bg-[#0a0d16] hover:bg-[#0e1320] border border-white/[0.08] hover:border-cyan-500/40 rounded-3xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(6,182,212,0.12)] cursor-pointer overflow-hidden backdrop-blur-xl touch-manipulation"
     >
-      {/* 1. Header Grid Pattern & Ambient Glow */}
-      <div className="absolute top-0 left-0 right-0 h-36 bg-gradient-to-b from-cyan-600/10 via-blue-600/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-10 left-1/2 -translate-x-1/2 w-48 h-28 bg-cyan-500/15 blur-3xl pointer-events-none rounded-full" />
-      <div 
-        className="absolute top-0 left-0 right-0 h-36 opacity-[0.04] pointer-events-none"
-        style={{ backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '12px 12px' }}
-      />
+      {/* 1. Header Ambient Glow */}
+      <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-cyan-600/10 via-blue-600/5 to-transparent pointer-events-none" />
+      <div className="absolute -top-10 left-8 w-40 h-24 bg-cyan-500/12 blur-3xl pointer-events-none rounded-full" />
 
-      <div>
-        {/* 2. Top Bar: Trạng thái nhận đơn & Thả tim */}
-        <div className="relative z-10 flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] sm:text-[11px] font-bold text-emerald-400">
-            <span className={`w-1.5 h-1.5 rounded-full ${isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
+      <div className="relative z-10 flex flex-col gap-3">
+        {/* 2. Top Bar: Trạng thái nhận đơn & Thả tim (cố định h-8) */}
+        <div className="flex items-center justify-between h-8 gap-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] sm:text-[11px] font-bold text-emerald-400 whitespace-nowrap">
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
             <span>{isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ'}</span>
           </div>
 
@@ -316,132 +326,133 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
               e.stopPropagation();
               onToggleBookmark(booster._id, e);
             }}
-            className="p-2 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-zinc-400 hover:text-rose-400 transition-all hover:scale-110 active:scale-95"
+            className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-zinc-400 hover:text-rose-400 transition-all hover:scale-110 active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
             title={isBookmarked ? 'Bỏ lưu Booster' : 'Lưu Booster'}
+            aria-label={isBookmarked ? 'Bỏ lưu Booster' : 'Lưu Booster'}
           >
             <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-zinc-400'}`} />
           </button>
         </div>
 
-        {/* 3. Avatar Booster với Logo Game chính thức ở góc */}
-        <div className="relative z-10 flex justify-center mt-2 mb-3">
-          <div className="relative">
-            <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl p-0.5 bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 shadow-[0_0_25px_rgba(6,182,212,0.25)] group-hover:scale-105 transition-transform duration-300">
-              <div className="w-full h-full bg-[#0a0d16] rounded-2xl overflow-hidden flex items-center justify-center relative">
-                {isNavigating && (
-                  <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
-                    <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
-                  </div>
-                )}
-                {!avatarFailed ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img 
-                    src={currentAvatar} 
-                    alt={booster.username} 
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                    onError={handleAvatarError}
-                  />
-                ) : (
-                  <span className="text-2xl font-black text-cyan-400 font-mono">
-                    {booster.username?.charAt(0)?.toUpperCase() || 'B'}
-                  </span>
-                )}
-              </div>
+        {/* 3. Header ngang: Avatar bên trái + Tên & Username bên phải (cố định h-14) */}
+        <div className="flex items-center gap-3 h-14 min-w-0">
+          <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 shadow-[0_0_20px_rgba(6,182,212,0.22)] group-hover:scale-105 transition-transform duration-300 shrink-0">
+            <div className="w-full h-full bg-[#0a0d16] rounded-[14px] overflow-hidden flex items-center justify-center relative">
+              {isNavigating && (
+                <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
+                  <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                </div>
+              )}
+              {!avatarFailed ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={currentAvatar}
+                  alt={booster.username}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                  onError={handleAvatarError}
+                />
+              ) : (
+                <span className="text-lg font-black text-cyan-400 font-mono">
+                  {booster.username?.charAt(0)?.toUpperCase() || 'B'}
+                </span>
+              )}
             </div>
+          </div>
 
-            {/* Logo Game chính thức dính góc dưới phải Avatar */}
-            <div className="absolute -bottom-2 -right-2 z-20 rounded-lg ring-2 ring-[#0a0d16] shadow-lg">
-              <GameLogo game={primaryGameEntry.code} size="xs" />
-            </div>
+          <div className="min-w-0 flex-1 text-left">
+            <h3 className="text-sm sm:text-[15px] leading-5 font-extrabold text-white group-hover:text-cyan-400 transition-colors flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{booster.displayName || booster.username}</span>
+              <UserBadge role="BOOSTER" size="sm" />
+            </h3>
+            <span className="text-xs leading-4 text-zinc-400 font-mono truncate block mt-0.5">
+              @{booster.username}
+            </span>
           </div>
         </div>
 
-        {/* 4. Tên hiển thị & Huy hiệu Booster chính thức & Username */}
-        <div className="relative z-10 text-center mt-3 mb-2">
-          <h3 className="text-sm sm:text-base font-extrabold text-white group-hover:text-cyan-400 transition-colors flex items-center justify-center gap-1.5">
-            <span className="truncate">{booster.displayName || booster.username}</span>
-            <UserBadge role="BOOSTER" size="sm" />
-          </h3>
-          <span className="text-xs text-zinc-500 font-mono">@{booster.username}</span>
-        </div>
-
-        {/* 4.5. Dải Tựa Game Booster nhận cày (Logo chính thức từ /images/game-logos + tên game) */}
-        <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
+        {/* 4. Dải Tựa Game nhận cày (Logo chính thức từ /images/game-logos, căn trái, cố định đúng 1 hàng h-7) */}
+        <div className="flex flex-nowrap items-center gap-1.5 h-7 overflow-hidden">
           {displayedGames.map((g) => (
             <span
               key={g.label}
               title={`Chuyên cày ${g.label}`}
-              className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wide shadow-sm ${getGameTagColor(g.label)}`}
+              className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] leading-none font-black uppercase tracking-wide shadow-sm min-w-0 max-w-[116px] shrink ${getGameTagColor(g.label)}`}
             >
-              <GameLogo game={g.code} size="2xs" className="rounded-full border-0" />
-              <span className="whitespace-nowrap">{g.label}</span>
+              <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
+              <span className="truncate">{g.label}</span>
             </span>
           ))}
           {hiddenGamesCount > 0 && (
             <span
-              title={gameEntries.slice(3).map((g) => g.label).join(', ')}
-              className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-bold text-zinc-300"
+              title={gameEntries.slice(MAX_VISIBLE_GAMES).map((g) => g.label).join(', ')}
+              className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] leading-none font-bold text-zinc-300 shrink-0 whitespace-nowrap"
             >
               +{hiddenGamesCount}
             </span>
           )}
         </div>
 
-        {/* 5. Rank Badge sang trọng (Challenger, Radiant, Thách đấu...) */}
-        <div className="relative z-10 flex justify-center mb-3">
-          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-extrabold tracking-wide shadow-sm max-w-full ${rankInfo.color}`}>
-            <Crown size={13} className="shrink-0" />
+        {/* 5. Rank Badge (trái) + Tổng số tựa game nhận cày (phải) — cố định h-7 */}
+        <div className="flex items-center justify-between gap-2 h-7">
+          <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] leading-none font-extrabold tracking-wide shadow-sm min-w-0 ${rankInfo.color}`}>
+            <Crown size={12} className="shrink-0" />
             <span className="truncate">{rankInfo.text}</span>
           </div>
+          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 tabular-nums">
+            {totalGamesCount} game
+          </span>
         </div>
+      </div>
 
-        {/* 6. Hộp 3 Cột Chỉ Số (Đánh giá, Đơn xong, Tỷ lệ thắng) */}
-        <div className="relative z-10 grid grid-cols-3 gap-1 py-2.5 px-2 rounded-2xl bg-zinc-950/65 border border-white/[0.07] my-2.5 text-center">
+      {/* Khối đáy cố định tọa độ thẳng hàng tuyệt đối giữa tất cả thẻ trong cùng hàng */}
+      <div className="relative z-10 mt-3.5 pt-0 flex flex-col gap-2.5">
+        {/* 6. Hộp 3 Cột Chỉ Số (Đánh giá, Đơn xong, Tỷ lệ thắng) — cố định h-[62px] */}
+        <div className="grid grid-cols-3 items-center gap-1 h-[62px] px-2 rounded-2xl bg-zinc-950/70 border border-white/[0.07] text-center">
           <div className="min-w-0">
-            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-amber-400 tabular-nums">
+            <div className="flex items-center justify-center gap-1 text-sm sm:text-[15px] leading-5 font-black text-amber-400 tabular-nums">
               <Star className="w-3.5 h-3.5 fill-current shrink-0" />
               <span>{rating.toFixed(1)}</span>
             </div>
-            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">
+            <div className="text-[10px] leading-3.5 text-zinc-400 font-medium mt-1 truncate">
               {ratingCount > 0 ? `${ratingCount} đánh giá` : 'Đánh giá'}
             </div>
           </div>
 
-          <div className="border-x border-white/[0.07] min-w-0">
-            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-cyan-400 tabular-nums">
+          <div className="border-x border-white/[0.07] min-w-0 px-0.5">
+            <div className="flex items-center justify-center gap-1 text-sm sm:text-[15px] leading-5 font-black text-cyan-400 tabular-nums">
               <Trophy className="w-3.5 h-3.5 shrink-0" />
               <span>{completedOrders}</span>
             </div>
-            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">Đơn xong</div>
+            <div className="text-[10px] leading-3.5 text-zinc-400 font-medium mt-1 truncate">Đơn xong</div>
           </div>
 
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-black text-emerald-400 font-mono tabular-nums">
+            <div className="text-sm sm:text-[15px] leading-5 font-black text-emerald-400 font-mono tabular-nums">
               {winrate}%
             </div>
-            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">Tỷ lệ thắng</div>
+            <div className="text-[10px] leading-3.5 text-zinc-400 font-medium mt-1 truncate">Tỷ lệ thắng</div>
           </div>
         </div>
 
-        {/* 7. Khung giờ làm việc */}
-        <div className="relative z-10 mt-3 mb-2 py-2 px-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
-          <Clock size={12} className="text-cyan-400 shrink-0" />
+        {/* 7. Khung giờ làm việc — căn trái giống mẫu, cố định h-9 */}
+        <div className="h-9 px-3 rounded-xl bg-white/[0.025] border border-white/[0.06] flex items-center gap-2 text-[11px] text-zinc-400 min-w-0">
+          <Clock size={13} className="text-cyan-400 shrink-0" />
           <span className="truncate">{workingSchedule}</span>
         </div>
-      </div>
 
-      {/* 9. Nút CTA xem dịch vụ & bảng giá */}
-      <div className="relative z-10 pt-2 mt-auto">
-        <div className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-extrabold transition-all shadow-lg shadow-indigo-600/25 group-hover:shadow-indigo-500/40 flex items-center justify-center gap-1.5 group-hover:scale-[1.01]">
-          {isNavigating ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <>
-              <span>Xem dịch vụ & Bảng giá</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-            </>
-          )}
+        {/* 8. Nút CTA xem dịch vụ & bảng giá — cố định h-10 */}
+        <div className="pt-0.5">
+          <div className="w-full h-10 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-extrabold transition-all shadow-lg shadow-indigo-600/25 group-hover:shadow-indigo-500/40 flex items-center justify-center gap-1.5 group-hover:scale-[1.01] whitespace-nowrap">
+            {isNavigating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <>
+                <span>Xem dịch vụ & Bảng giá</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform shrink-0" />
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
