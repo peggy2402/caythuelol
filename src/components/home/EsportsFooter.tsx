@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
@@ -8,18 +9,48 @@ import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 import { openFeedbackModal } from '@/components/home/FeedbackModal';
 import MobileAppStoreBadges from '@/components/common/MobileAppStoreBadges';
+import {
+  CONTACT_SCROLL_STORAGE_KEY,
+  scrollToContactSection,
+} from '@/lib/smoothScroll';
 
 export default function EsportsFooter() {
   const currentYear = new Date().getFullYear();
 
+  useEffect(() => {
+    // Xử lý tự động cuộn mượt (< 1s) khi người dùng bấm nút "Liên hệ" từ trang khác chuyển về trang chủ
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const pendingTarget = sessionStorage.getItem(CONTACT_SCROLL_STORAGE_KEY);
+      const hasContactHash =
+        window.location.hash === '#contact-footer' || window.location.hash === '#contact-info';
+
+      if (pendingTarget === 'contact-footer' || hasContactHash) {
+        if (pendingTarget) sessionStorage.removeItem(CONTACT_SCROLL_STORAGE_KEY);
+        scrollTimer = setTimeout(() => {
+          scrollToContactSection();
+        }, 120);
+      }
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn sessionStorage (chế độ ẩn danh nghiêm ngặt)
+    }
+
+    return () => {
+      if (scrollTimer) clearTimeout(scrollTimer);
+    };
+  }, []);
+
   return (
-    <footer className="relative bg-[#040507] border-t border-zinc-900 pt-20 pb-12 overflow-hidden">
+    <footer
+      id="contact-footer"
+      className="relative bg-[#040507] border-t border-zinc-900 pt-14 sm:pt-20 pb-10 sm:pb-12 overflow-hidden scroll-mt-20"
+    >
       {/* Subtle Glow Line */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent" />
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[300px] bg-cyan-600/5 blur-[120px] rounded-full pointer-events-none" />
 
-      <div className="container mx-auto px-6 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8 mb-16">
+      <div className="container mx-auto px-4 sm:px-6 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10 lg:gap-8 mb-12 sm:mb-16">
 
           {/* Brand Col */}
           <div className="lg:col-span-2">
@@ -146,16 +177,16 @@ export default function EsportsFooter() {
           </div>
 
           {/* Contact Col */}
-          <div>
+          <div id="contact-info" className="scroll-mt-24">
             <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Thông Tin Liên Hệ</h4>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Headphones size={13} /></div>
-                <a href="mailto:support@leorank.site" className="hover:text-cyan-300 transition-colors text-xs">support@leorank.site</a>
+                <a href="mailto:support@leorank.site" className="hover:text-cyan-300 transition-colors text-xs break-all">support@leorank.site</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Shield size={13} /></div>
-                <span className="font-mono text-xs text-white">Hotline: 0862.587.229</span>
+                <a href="tel:0862587229" className="font-mono text-xs text-white hover:text-cyan-300 transition-colors whitespace-nowrap">Hotline: 0862.587.229</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Clock size={13} /></div>

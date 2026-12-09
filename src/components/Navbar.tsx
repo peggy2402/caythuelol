@@ -28,6 +28,7 @@ import {
   Power,
   Check,
   Download,
+  Headphones,
 } from 'lucide-react';
 import { useLanguage, Language } from '../lib/i18n';
 import UserBadge from '@/components/UserBadge';
@@ -43,6 +44,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import ServerFlag from '@/components/ServerFlag';
 import NotificationDropdownPanel from '@/components/NotificationDropdownPanel';
 import { useNotificationsFeed } from '@/hooks/useNotificationsFeed';
+import {
+  CONTACT_SCROLL_STORAGE_KEY,
+  scrollToContactSection,
+} from '@/lib/smoothScroll';
 
 const LANGUAGES_LIST: { code: Language; label: string; nativeName: string; flag: string; flagCode: string }[] = [
   { code: 'vi', label: 'Tiếng Việt', nativeName: 'Tiếng Việt', flag: '🇻🇳', flagCode: 'VN' },
@@ -422,6 +427,44 @@ export default function Navbar() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const handleScrollToContact = () => {
+    const wasDrawerOpen = isMobileMenuOpen;
+    setIsNotiOpen(false);
+    setIsDropdownOpen(false);
+    setIsMobileMenuOpen(false);
+
+    if (wasDrawerOpen && typeof document !== 'undefined') {
+      // Mở khóa scroll ngay lập tức trên iOS Safari / Mobile trước khi bắt đầu animation cuộn
+      document.body.style.overflow = '';
+    }
+
+    const hasFooterOnPage =
+      typeof document !== 'undefined' &&
+      Boolean(document.getElementById('contact-footer'));
+
+    if (hasFooterOnPage) {
+      if (wasDrawerOpen) {
+        // Chờ 1 nhịp ngắn để drawer bắt đầu rút và iOS mở khóa scroll mượt mà
+        window.setTimeout(() => {
+          scrollToContactSection();
+        }, 70);
+      } else {
+        scrollToContactSection();
+      }
+      return;
+    }
+
+    // Nếu đang ở trang khác (không có EsportsFooter), điều hướng về trang chủ rồi tự cuộn mượt (< 1s)
+    try {
+      sessionStorage.setItem(CONTACT_SCROLL_STORAGE_KEY, 'contact-footer');
+    } catch {
+      // Fallback sang hash nếu trình duyệt chặn sessionStorage
+      router.push('/#contact-footer');
+      return;
+    }
+    router.push('/');
+  };
+
   const dashboardHref = user?.role === 'ADMIN'
     ? '/admin/dashboard'
     : user?.role === 'BOOSTER'
@@ -438,7 +481,7 @@ export default function Navbar() {
     <Link
       href={href}
       suppressHydrationWarning
-      className={`relative group transition ${pathname === href
+      className={`relative group transition whitespace-nowrap shrink-0 ${pathname === href
         ? 'text-white'
         : 'text-zinc-400 hover:text-white'
         }`}
@@ -465,9 +508,9 @@ export default function Navbar() {
         {/* Gradient Border */}
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" suppressHydrationWarning />
 
-        <div className="container mx-auto flex h-full items-center justify-between px-6" suppressHydrationWarning>
+        <div className="container mx-auto flex h-full items-center justify-between px-4 sm:px-6" suppressHydrationWarning>
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group" suppressHydrationWarning>
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0" suppressHydrationWarning>
             <div className="relative h-9 w-9 overflow-hidden group-hover:ring-blue-500/50 transition" suppressHydrationWarning>
               <Image src="/logo.png" alt="Logo" fill sizes="36px" className="object-cover" />
             </div>
@@ -477,16 +520,27 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop */}
-          <div className="hidden xl:flex items-center gap-5" suppressHydrationWarning>
+          <div className="hidden xl:flex items-center gap-4 2xl:gap-5" suppressHydrationWarning>
             {/* Nav Links */}
-            <nav className="flex items-center gap-7 text-sm font-medium" suppressHydrationWarning>
+            <nav className="flex items-center gap-5 2xl:gap-7 text-sm font-medium" suppressHydrationWarning>
               <NavLink href="/services" label={t('services')} />
               <NavLink href="/boosters" label={t('boosters')} />
               <NavLink href="/vip" label={t('vipMember')} />
               <NavLink href="/blogs" label={t('blog')} />
+              <button
+                type="button"
+                onClick={handleScrollToContact}
+                suppressHydrationWarning
+                className="relative group text-zinc-400 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>
+                  {t('contact')}
+                  <span className="absolute left-0 -bottom-1 h-[2px] bg-blue-500 transition-all w-0 group-hover:w-full" />
+                </span>
+              </button>
               <Link
                 href="/download"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition whitespace-nowrap shrink-0"
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span>Tải App</span>
@@ -495,7 +549,7 @@ export default function Navbar() {
                 <NavLink href="/booster/jobs" label={t('jobMarket')} />
               )}
               {user?.role === 'CUSTOMER' && (
-                <Link href="/boosters/apply" className="text-yellow-500 hover:text-yellow-400 transition">
+                <Link href="/boosters/apply" className="text-yellow-500 hover:text-yellow-400 transition whitespace-nowrap shrink-0">
                   {t('becomeBooster')}
                 </Link>
               )}
@@ -750,8 +804,19 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile & Tablet Notification Bell + Avatar + Hamburger Button */}
+          {/* Mobile & Tablet Contact Quick Action + Notification Bell + Avatar + Hamburger Button */}
           <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
+            {/* Tablet (md -> xl): Nút Liên hệ nhanh gọn trên thanh header */}
+            <button
+              type="button"
+              onClick={handleScrollToContact}
+              suppressHydrationWarning
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
+            >
+              <Headphones className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span>{t('contact')}</span>
+            </button>
+
             {user && (
               <>
                 {/* Mobile (< md): Bấm icon Bell chuyển thẳng tới trang /notifications riêng có nút Back */}
@@ -980,6 +1045,26 @@ export default function Navbar() {
                           <Link href="/admin/settings" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Settings className="h-4 w-4 text-zinc-400" />{t('systemSettings')}</Link>
                         </>
                       )}
+
+                      {/* Nút Liên hệ & Tải App (chung cho mọi vai trò trên Mobile/iOS/Tablet) */}
+                      <div className="pt-2 mt-2 border-t border-white/10 space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={handleScrollToContact}
+                          className="flex w-full items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium text-zinc-200 cursor-pointer touch-manipulation"
+                        >
+                          <Headphones className="h-4 w-4 text-cyan-400 shrink-0" />
+                          <span>{t('contact')}</span>
+                        </button>
+                        <Link
+                          href="/download"
+                          onClick={closeMobileMenu}
+                          className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/15 transition-colors text-sm font-semibold text-cyan-300"
+                        >
+                          <Download className="h-4 w-4 text-cyan-400 shrink-0" />
+                          <span>Tải App</span>
+                        </Link>
+                      </div>
                     </div>
 
                     {/* Actions */}
@@ -998,6 +1083,24 @@ export default function Navbar() {
                       <Link href="/boosters" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('boosters')}</Link>
                       <Link href="/vip" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400">{t('vipMember')}</Link>
                       <Link href="/blogs" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('blog')}</Link>
+                      <button
+                        type="button"
+                        onClick={handleScrollToContact}
+                        suppressHydrationWarning
+                        className="flex w-full items-center gap-2.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium text-zinc-200 cursor-pointer touch-manipulation"
+                      >
+                        <Headphones className="h-4 w-4 text-cyan-400 shrink-0" />
+                        <span>{t('contact')}</span>
+                      </button>
+                      <Link
+                        href="/download"
+                        onClick={closeMobileMenu}
+                        suppressHydrationWarning
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 hover:bg-cyan-500/15 transition-colors text-sm font-semibold text-cyan-300"
+                      >
+                        <Download className="h-4 w-4 text-cyan-400 shrink-0" />
+                        <span>Tải App</span>
+                      </Link>
                     </div>
 
                     <div className="pt-5 border-t border-white/10 space-y-2.5" suppressHydrationWarning>
