@@ -107,7 +107,6 @@ import { RankSelectModal } from './components/modals/RankSelectModal';
 import { ServerSelectModal } from './components/modals/ServerSelectModal';
 import ChampionModal from '@/components/champion/ChampionModal';
 import aovHeroesFallback from '@/lib/aov_heroes.json';
-import { AccountTypeModal } from './components/modals/AccountTypeModal';
 import { BoosterSelectModal } from './components/modals/BoosterSelectModal';
 import { BoosterSelectionSection } from './components/sections/BoosterSelectionSection';
 import { RiotAccountCheckerSection } from './components/sections/RiotAccountCheckerSection';
@@ -424,7 +423,6 @@ function ServiceBookingContent() {
 
   const [isServerModalOpen, setIsServerModalOpen] = useState(false);
 
-  const [isAccountTypeModalOpen, setIsAccountTypeModalOpen] = useState(false);
   const [showGainTooltip, setShowGainTooltip] = useState(false);
 
   // 2. States cho Tùy chọn mở rộng (Addons)
@@ -650,7 +648,7 @@ function ServiceBookingContent() {
 
   // Lắng nghe phím ESC & Khóa cuộn trang khi mở bất kỳ Modal nào trên PC
   useEffect(() => {
-    const isAnyModalOpen = isRankModalOpen || isServerModalOpen || isAccountTypeModalOpen || isBoosterModalOpen;
+    const isAnyModalOpen = isRankModalOpen || isServerModalOpen || isBoosterModalOpen;
     if (!isAnyModalOpen) return;
 
     const originalOverflow = document.body.style.overflow;
@@ -667,9 +665,6 @@ function ServiceBookingContent() {
         if (isServerModalOpen) {
           setIsServerModalOpen(false);
         }
-        if (isAccountTypeModalOpen) {
-          setIsAccountTypeModalOpen(false);
-        }
       }
     };
 
@@ -678,7 +673,7 @@ function ServiceBookingContent() {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isRankModalOpen, isServerModalOpen, isAccountTypeModalOpen, isBoosterModalOpen]);
+  }, [isRankModalOpen, isServerModalOpen, isBoosterModalOpen]);
 
   // Fetch phí sàn từ cấu hình hệ thống
   useEffect(() => {
@@ -2776,8 +2771,9 @@ function ServiceBookingContent() {
               />
 
               <AccountCredentialsSection
-                setIsAccountTypeModalOpen={setIsAccountTypeModalOpen}
                 accountType={accountType}
+                onSelectAccountType={(typeId) => setAccountType(typeId)}
+                activeAccountTypes={activeAccountTypes}
                 currentAccountTypeObj={currentAccountTypeObj}
                 isAov={isAov}
                 ingameAccount={ingameAccount}
@@ -2882,14 +2878,6 @@ function ServiceBookingContent() {
           server={server}
           onSelectServer={(code) => setServer(code)}
           servers={activeServers}
-        />
-
-        <AccountTypeModal
-          isOpen={isAccountTypeModalOpen}
-          onClose={() => setIsAccountTypeModalOpen(false)}
-          accountType={accountType}
-          onSelectAccountType={(typeId) => setAccountType(typeId)}
-          activeAccountTypes={activeAccountTypes}
         />
 
         <BoosterSelectModal
