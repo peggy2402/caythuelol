@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Star, Heart, Loader2, Trophy, ArrowRight, Gamepad2, Clock, Crown } from 'lucide-react';
+import { Star, Heart, Loader2, Trophy, ArrowRight, Clock, Crown } from 'lucide-react';
 import UserBadge from '@/components/UserBadge';
+import GameLogo from '@/components/GameLogo';
 import { getBoosterWorkingScheduleText } from '@/lib/booster-helpers';
 
 interface BoosterCardProps {
@@ -75,36 +76,50 @@ export function formatBoosterCardServiceBadge(raw: string): string {
   return map[s] || raw.replace(/_/g, ' ');
 }
 
-// Trích xuất tất cả tựa game có dịch vụ của Booster
-export const getBoosterActiveGames = (booster: any): string[] => {
-  const customServices = 
+// Trích xuất tất cả tựa game có dịch vụ / hồ sơ của Booster (giữ cả code gốc + tên hiển thị)
+export const getBoosterGameEntries = (booster: any): Array<{ code: string; label: string }> => {
+  const seen = new Set<string>();
+  const entries: Array<{ code: string; label: string }> = [];
+
+  const pushGame = (rawCode?: string) => {
+    if (!rawCode || !String(rawCode).trim()) return;
+    const label = formatGameName(String(rawCode));
+    const key = label.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      entries.push({ code: String(rawCode).trim(), label });
+    }
+  };
+
+  const customServices =
     booster.booster_info?.service_settings?.customServices ||
     booster.service_settings?.customServices ||
     booster.customServices;
 
   if (Array.isArray(customServices) && customServices.length > 0) {
-    const activeServices = customServices.filter((s: any) => s && s.isActive !== false);
-    const activeGameCodes = activeServices
-      .map((s: any) => s.gameCode || s.game || '')
-      .filter((code: string) => Boolean(code.trim()));
-    
-    if (activeGameCodes.length > 0) {
-      return Array.from(new Set(activeGameCodes.map((code: string) => formatGameName(code))));
-    }
+    customServices
+      .filter((s: any) => s && s.isActive !== false)
+      .forEach((s: any) => pushGame(s.gameCode || s.game));
   }
 
   if (Array.isArray(booster.games) && booster.games.length > 0) {
-    const codes = booster.games.map((g: any) => g.gameCode || g.game).filter(Boolean);
-    if (codes.length > 0) {
-      return Array.from(new Set(codes.map((c: string) => formatGameName(String(c)))));
-    }
+    booster.games.forEach((g: any) => pushGame(g?.gameCode || g?.game));
   }
 
   if (Array.isArray(booster.booster_info?.main_games) && booster.booster_info.main_games.length > 0) {
-    return Array.from(new Set(booster.booster_info.main_games.map((c: string) => formatGameName(String(c)))));
+    booster.booster_info.main_games.forEach((c: string) => pushGame(c));
   }
 
-  return ['LMHT'];
+  if (entries.length === 0) {
+    entries.push({ code: 'LOL', label: 'LMHT' });
+  }
+
+  return entries;
+};
+
+// Trích xuất tất cả tựa game có dịch vụ của Booster
+export const getBoosterActiveGames = (booster: any): string[] => {
+  return getBoosterGameEntries(booster).map((g) => g.label);
 };
 
 // Trích xuất tựa game chính của Booster
@@ -238,6 +253,13 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
 
   // Dữ liệu đánh giá & hoàn thành
   const rating = typeof booster.rating === 'number' && booster.rating > 0 ? booster.rating : 5.0;
+  const ratingCount = Number(
+    booster.ratingCount ??
+      booster.reviewsCount ??
+      booster.booster_info?.rating_count ??
+      booster.booster_info?.total_reviews ??
+      0,
+  );
   const completedOrders = booster.completedOrders || booster.booster_info?.completed_orders || 0;
   
   // Tỷ lệ thắng xác định theo seed cố định nếu chưa có field
@@ -247,19 +269,16 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
   const calculatedWinrate = 89 + (deterministicSeed % 10);
   const winrate = booster.winrate || booster.booster_info?.winrate || calculatedWinrate;
 
-  // Rank & Tựa Game chính
+  // Rank & Danh sách tựa game chính thức (có logo từ /images/game-logos)
   const rawRank = (booster.games?.[0]?.ranks?.[0] && booster.games[0].ranks[0] !== 'N/A')
     ? booster.games[0].ranks[0]
     : (booster.booster_info?.highestRank || booster.booster_info?.currentRank || 'Challenger');
   const rankInfo = getRankDisplay(rawRank);
 
-  const primaryGame = getPrimaryGame(booster);
-  const gameTagStyle = getGameTagColor(primaryGame);
-
-  // Danh sách dịch vụ chuyển thể sang tiếng Việt có icon 🎮
-  const services = getBoosterServices(booster);
-  const displayedServices = services.slice(0, 3);
-  const hasMoreServices = services.length > 3;
+  const gameEntries = getBoosterGameEntries(booster);
+  const primaryGameEntry = gameEntries[0] || { code: 'LOL', label: 'LMHT' };
+  const displayedGames = gameEntries.slice(0, 3);
+  const hiddenGamesCount = Math.max(0, gameEntries.length - 3);
 
   const isReady = booster.booster_info?.isReady !== false;
   const workingSchedule = getBoosterWorkingScheduleText(booster);
@@ -304,7 +323,7 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
           </button>
         </div>
 
-        {/* 3. Avatar Booster với Badge Game gắn liền chân Avatar */}
+        {/* 3. Avatar Booster với Logo Game chính thức ở góc */}
         <div className="relative z-10 flex justify-center mt-2 mb-3">
           <div className="relative">
             <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl p-0.5 bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 shadow-[0_0_25px_rgba(6,182,212,0.25)] group-hover:scale-105 transition-transform duration-300">
@@ -331,15 +350,15 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
               </div>
             </div>
 
-            {/* Game Badge dính chân avatar */}
-            <div className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider shadow-md whitespace-nowrap z-20 ${gameTagStyle}`}>
-              {primaryGame}
+            {/* Logo Game chính thức dính góc dưới phải Avatar */}
+            <div className="absolute -bottom-2 -right-2 z-20 rounded-lg ring-2 ring-[#0a0d16] shadow-lg">
+              <GameLogo game={primaryGameEntry.code} size="xs" />
             </div>
           </div>
         </div>
 
         {/* 4. Tên hiển thị & Huy hiệu Booster chính thức & Username */}
-        <div className="relative z-10 text-center mt-4 mb-2">
+        <div className="relative z-10 text-center mt-3 mb-2">
           <h3 className="text-sm sm:text-base font-extrabold text-white group-hover:text-cyan-400 transition-colors flex items-center justify-center gap-1.5">
             <span className="truncate">{booster.displayName || booster.username}</span>
             <UserBadge role="BOOSTER" size="sm" />
@@ -347,64 +366,66 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
           <span className="text-xs text-zinc-500 font-mono">@{booster.username}</span>
         </div>
 
+        {/* 4.5. Dải Tựa Game Booster nhận cày (Logo chính thức từ /images/game-logos + tên game) */}
+        <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 mb-2.5">
+          {displayedGames.map((g) => (
+            <span
+              key={g.label}
+              title={`Chuyên cày ${g.label}`}
+              className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wide shadow-sm ${getGameTagColor(g.label)}`}
+            >
+              <GameLogo game={g.code} size="2xs" className="rounded-full border-0" />
+              <span className="whitespace-nowrap">{g.label}</span>
+            </span>
+          ))}
+          {hiddenGamesCount > 0 && (
+            <span
+              title={gameEntries.slice(3).map((g) => g.label).join(', ')}
+              className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-bold text-zinc-300"
+            >
+              +{hiddenGamesCount}
+            </span>
+          )}
+        </div>
+
         {/* 5. Rank Badge sang trọng (Challenger, Radiant, Thách đấu...) */}
         <div className="relative z-10 flex justify-center mb-3">
-          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-extrabold tracking-wide shadow-sm ${rankInfo.color}`}>
+          <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-extrabold tracking-wide shadow-sm max-w-full ${rankInfo.color}`}>
             <Crown size={13} className="shrink-0" />
             <span className="truncate">{rankInfo.text}</span>
           </div>
         </div>
 
         {/* 6. Hộp 3 Cột Chỉ Số (Đánh giá, Đơn xong, Tỷ lệ thắng) */}
-        <div className="relative z-10 grid grid-cols-3 gap-1 py-2 px-2.5 rounded-2xl bg-white/[0.03] border border-white/5 my-2.5 text-center">
-          <div>
-            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-amber-400">
-              <Star className="w-3.5 h-3.5 fill-current" />
+        <div className="relative z-10 grid grid-cols-3 gap-1 py-2.5 px-2 rounded-2xl bg-zinc-950/65 border border-white/[0.07] my-2.5 text-center">
+          <div className="min-w-0">
+            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-amber-400 tabular-nums">
+              <Star className="w-3.5 h-3.5 fill-current shrink-0" />
               <span>{rating.toFixed(1)}</span>
             </div>
-            <div className="text-[10px] text-zinc-500 font-medium mt-0.5">Đánh giá</div>
+            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">
+              {ratingCount > 0 ? `${ratingCount} đánh giá` : 'Đánh giá'}
+            </div>
           </div>
 
-          <div className="border-x border-white/5">
-            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-cyan-400">
-              <Trophy className="w-3.5 h-3.5" />
+          <div className="border-x border-white/[0.07] min-w-0">
+            <div className="flex items-center justify-center gap-1 text-xs sm:text-sm font-black text-cyan-400 tabular-nums">
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
               <span>{completedOrders}</span>
             </div>
-            <div className="text-[10px] text-zinc-500 font-medium mt-0.5">Đơn xong</div>
+            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">Đơn xong</div>
           </div>
 
-          <div>
-            <div className="text-xs sm:text-sm font-black text-emerald-400 font-mono">
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-black text-emerald-400 font-mono tabular-nums">
               {winrate}%
             </div>
-            <div className="text-[10px] text-zinc-500 font-medium mt-0.5">Tỷ lệ thắng</div>
+            <div className="text-[10px] text-zinc-400 font-medium mt-0.5 truncate">Tỷ lệ thắng</div>
           </div>
         </div>
 
-        {/* 7. Danh sách Dịch vụ cung cấp (Tiếng Việt thân thiện + Icon 🎮, KHÔNG dùng enum thô) */}
-        <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 my-2.5 min-h-[26px]">
-          {displayedServices.map((srv, idx) => (
-            <span
-              key={idx}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/[0.03] border border-white/10 text-[11px] font-semibold text-zinc-300"
-            >
-              <Gamepad2 size={12} className="text-cyan-400 shrink-0" />
-              <span>{formatBoosterCardServiceBadge(srv)}</span>
-            </span>
-          ))}
-
-          {hasMoreServices && (
-            <span 
-              title="Còn các dịch vụ khác..."
-              className="inline-flex items-center px-2 py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold text-cyan-300"
-            >
-              +{services.length - 3}
-            </span>
-          )}
-        </div>
-
-        {/* 8. Khung giờ làm việc */}
-        <div className="relative z-10 my-2 py-1.5 px-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
+        {/* 7. Khung giờ làm việc */}
+        <div className="relative z-10 mt-3 mb-2 py-2 px-3 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
           <Clock size={12} className="text-cyan-400 shrink-0" />
           <span className="truncate">{workingSchedule}</span>
         </div>

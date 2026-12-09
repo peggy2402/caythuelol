@@ -6,15 +6,16 @@ import { cn } from '@/lib/utils';
 
 interface GameLogoProps {
   game?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }
 
-const SIZE_MAP: Record<'xs' | 'sm' | 'md' | 'lg', { box: string; svg: string }> = {
-  xs: { box: 'w-6 h-6 rounded-md', svg: 'w-4 h-4' },
-  sm: { box: 'w-8 h-8 rounded-lg', svg: 'w-5 h-5' },
-  md: { box: 'w-10 h-10 rounded-xl', svg: 'w-6 h-6' },
-  lg: { box: 'w-12 h-12 rounded-xl', svg: 'w-7 h-7' },
+const SIZE_MAP: Record<'2xs' | 'xs' | 'sm' | 'md' | 'lg', { box: string; svg: string; pad: string }> = {
+  '2xs': { box: 'w-4 h-4 rounded', svg: 'w-2.5 h-2.5', pad: 'p-0.5' },
+  xs: { box: 'w-6 h-6 rounded-md', svg: 'w-4 h-4', pad: 'p-1' },
+  sm: { box: 'w-8 h-8 rounded-lg', svg: 'w-5 h-5', pad: 'p-1' },
+  md: { box: 'w-10 h-10 rounded-xl', svg: 'w-6 h-6', pad: 'p-1.5' },
+  lg: { box: 'w-12 h-12 rounded-xl', svg: 'w-7 h-7', pad: 'p-1.5' },
 };
 
 function normalizeGameCode(game?: string): string {
@@ -87,7 +88,7 @@ export default function GameLogo({ game, size = 'lg', className }: GameLogoProps
           onError={() => setImgError(true)}
           className={cn(
             'w-full h-full',
-            logoMeta.fit === 'contain' ? 'object-contain p-1.5' : 'object-cover'
+            logoMeta.fit === 'contain' ? `object-contain ${dim.pad}` : 'object-cover'
           )}
           draggable={false}
         />
