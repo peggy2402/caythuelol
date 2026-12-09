@@ -43,6 +43,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   );
   const gameMeta = getGameMeta(gameCode);
   const serviceName = formatServiceName(order.serviceType || order.snapshot?.serviceSlug);
+  const isLevelingOrder = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-4">
@@ -50,7 +51,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
         <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
           <Trophy className="w-4 h-4 text-yellow-500 shrink-0" />
           <h3 className="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide leading-snug">
-            Hồ sơ Game &amp; Lộ trình Cày Rank
+            {isLevelingOrder ? 'Hồ sơ Game & Lộ trình Cày Cấp Độ' : 'Hồ sơ Game & Lộ trình Cày Rank'}
           </h3>
           <span
             className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold uppercase border whitespace-nowrap shrink-0"
@@ -70,16 +71,56 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
             onClick={handleCheckAndSaveRank}
             disabled={isCheckingRank}
             className="p-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-zinc-400 hover:text-white transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
-            title="Làm mới Rank từ Riot"
+            title={isLevelingOrder ? 'Đồng bộ Cấp độ từ Riot' : 'Làm mới Rank từ Riot'}
           >
             {isCheckingRank ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           </button>
         )}
       </div>
 
-      {/* Rank / Match Progression Display */}
+      {/* Rank / Match / Level Progression Display */}
       <div className="bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {(order.serviceType === 'MATCHES' || order.details?.is_matches) ? (() => {
+        {isLevelingOrder ? (() => {
+          const startLv = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
+          const targetLv = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
+          const currentLv = Math.max(startLv, Number(order.details?.current_level_progress ?? startLv));
+          const totalNeeded = Math.max(1, targetLv - startLv);
+          const gained = Math.max(0, currentLv - startLv);
+          const percent = Math.min(100, Math.round((gained / totalNeeded) * 100));
+
+          return (
+            <>
+              <div className="space-y-1.5">
+                <span className="text-xs text-zinc-500 block">Mục tiêu cày cấp độ:</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xl sm:text-2xl font-black text-white font-mono">
+                    Lv. {startLv}
+                  </span>
+                  <span className="text-blue-400 font-bold text-lg">&rarr;</span>
+                  <span className="text-xl sm:text-2xl font-black text-emerald-400 font-mono">
+                    Lv. {targetLv}
+                  </span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    +{totalNeeded} cấp
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 mt-1 flex-wrap text-xs">
+                  <span className="text-zinc-400">Tiến độ thực tế:</span>
+                  <span className="font-bold text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Lv. {currentLv} / Lv. {targetLv} (+{gained}/{totalNeeded} cấp)
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right text-xs text-zinc-400 bg-zinc-900/60 px-3 py-2.5 rounded-lg border border-zinc-800 shrink-0">
+                <div>Hiện tại: <span className="text-cyan-400 font-bold font-mono">Lv. {currentLv}</span></div>
+                <div>Mục tiêu: <span className="text-emerald-400 font-bold font-mono">Lv. {targetLv}</span></div>
+                <div>Hoàn thành: <span className="text-white font-bold font-mono">{percent}%</span></div>
+              </div>
+            </>
+          );
+        })() : (order.serviceType === 'MATCHES' || order.details?.is_matches) ? (() => {
           const isAovOrder = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].some((c) =>
             gameCode.includes(c)
           );
@@ -209,7 +250,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           </div>
         )}
 
-        {liveLeagueInfo && (
+        {!isLevelingOrder && liveLeagueInfo && ((Number(liveLeagueInfo.wins) || 0) + (Number(liveLeagueInfo.losses) || 0) > 0) && (
           <div className="text-right text-xs text-zinc-400 bg-zinc-900/60 p-2.5 rounded-lg border border-zinc-800">
             <div>Thắng: <span className="text-green-400 font-bold">{liveLeagueInfo.wins}</span></div>
             <div>Thua: <span className="text-red-400 font-bold">{liveLeagueInfo.losses}</span></div>
@@ -225,7 +266,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-                  Cập nhật &amp; Đồng bộ tiến độ Rank
+                  {isLevelingOrder ? 'Cập nhật & Đồng bộ tiến độ Cấp độ' : 'Cập nhật & Đồng bộ tiến độ Rank'}
                 </label>
                 {order.details?.ingame_name && (
                   <span className="text-[11px] text-emerald-400 font-semibold inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
@@ -298,7 +339,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       ) : (
                         <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span>Đồng bộ Rank</span>
+                      <span>{isLevelingOrder ? 'Đồng bộ Level' : 'Đồng bộ Rank'}</span>
                     </button>
                   </div>
                 </div>
@@ -373,7 +414,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
           )}
 
           {/* Danh sách các bậc xếp hạng tìm thấy */}
-          {availableLeagues.length > 0 && (
+          {!isLevelingOrder && availableLeagues.length > 0 && (
             <div className="mt-3 p-3 bg-zinc-900/90 rounded-xl border border-zinc-800/80 space-y-2">
               <span className="text-[11px] font-semibold text-zinc-400 flex items-center gap-1.5">
                 <Zap size={13} className="text-amber-400 shrink-0" />

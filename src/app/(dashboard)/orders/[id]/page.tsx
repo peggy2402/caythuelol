@@ -1776,6 +1776,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       return;
     }
 
+    const isLeveling = order?.serviceType === 'LEVELING' || Boolean(order?.details?.is_leveling);
     const rawQueue = String(order.details?.queueType || order.details?.queue_type || order.serviceType || '').toUpperCase();
     const isFlexOrder = rawQueue.includes('FLEX') || rawQueue.includes('LINH');
     const targetQueue = isValorant ? 'COMPETITIVE' : (isFlexOrder ? 'RANKED_FLEX_SR' : 'RANKED_SOLO_5x5');
@@ -1790,7 +1791,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           game: orderGame,
           server: order.details?.server || (isValorant ? 'ap' : 'VN'),
           name: nameToCheck.trim(),
-          queueType: isFlexOrder ? 'FLEX' : 'SOLO_DUO'
+          queueType: isLeveling ? 'ALL' : (isFlexOrder ? 'FLEX' : 'SOLO_DUO'),
+          ...(isLeveling ? { includeMatchDetails: true } : {}),
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -1806,6 +1808,57 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           'Chưa kết nối API thật'
         );
         toast.warning(`Chế độ giả lập (Mock): ${mockMsg}`);
+      }
+
+      // ĐỐI VỚI ĐƠN CÀY CẤP ĐỘ (LEVELING): Đồng bộ Cấp độ thực tế (summonerLevel) từ Riot thay vì Rank
+      if (isLeveling) {
+        setAvailableLeagues([]);
+        setLiveLeagueInfo(null);
+
+        const formattedName = data.gameName ? `${data.gameName}#${data.tagLine}` : nameToCheck.trim();
+        const liveLevel = Number(data?.accountLevel ?? data?.summonerLevel ?? 0);
+        const updateBody: any = {
+          ingame_name: lockedIngame || formattedName,
+        };
+        if (Number.isFinite(liveLevel) && liveLevel > 0) {
+          updateBody.current_level_progress = liveLevel;
+          updateBody.level_synced_at = new Date().toISOString();
+        }
+
+        const patchRes = await fetch(`/api/orders/${order._id}/details`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updateBody),
+        });
+        if (!patchRes.ok) {
+          const patchErr = await patchRes.json().catch(() => ({}));
+          throw new Error(patchErr.message || 'Lỗi khi lưu thông tin Cấp độ vào đơn hàng');
+        }
+
+        setOrder((prev: any) => ({
+          ...prev,
+          details: { ...prev.details, ...updateBody },
+        }));
+
+        if (Array.isArray(data.recentMatches) && data.recentMatches.length > 0) {
+          setRecentMatches(data.recentMatches);
+        }
+        if (Array.isArray(data.recentMatchDetails) && data.recentMatchDetails.length > 0) {
+          setRecentMatchDetails(data.recentMatchDetails);
+        }
+
+        if (liveLevel > 0) {
+          toast.success(`Đã đồng bộ Cấp độ từ Riot: Lv. ${liveLevel} (${formattedName})`);
+        } else {
+          toast.success(`Đã đồng bộ tài khoản ${formattedName} từ Riot.`);
+        }
+
+        socket.emit('update_order', {
+          room: order._id,
+          data: { details: { ...order.details, ...updateBody } },
+        });
+        if (data.gameName) setIngameName(`${data.gameName}#${data.tagLine}`);
+        return;
       }
 
       // Lọc nghiêm ngặt: Chỉ lấy đúng rank khớp với chế độ của đơn hàng mà khách hàng đã chọn
