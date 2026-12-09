@@ -660,6 +660,7 @@ export class BoostersService {
     service?: string;
     game?: string;
     gameCode?: string;
+    minRating?: string | number;
     sort?: string;
     page?: number;
     limit?: number;
@@ -680,9 +681,19 @@ export class BoostersService {
       },
       { $unwind: { path: '$profileDoc', preserveNullAndEmptyArrays: true } },
       {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: 'bookmarks',
+          as: 'favoritedBy',
+          pipeline: [{ $project: { _id: 1 } }],
+        },
+      },
+      {
         $addFields: {
           displayName: { $ifNull: ['$profileDoc.displayName', '$username'] },
           avatar: '$profile.avatar',
+          favoritesCount: { $size: { $ifNull: ['$favoritedBy', []] } },
           services: {
             $setUnion: [
               { $ifNull: ['$profileDoc.services', []] },
@@ -720,6 +731,26 @@ export class BoostersService {
               else: { $ifNull: ['$booster_info.rating', 0] },
             },
           },
+          effectiveRating: {
+            $let: {
+              vars: {
+                rawRating: {
+                  $cond: {
+                    if: { $gt: [{ $ifNull: ['$profileDoc.rating', 0] }, 0] },
+                    then: '$profileDoc.rating',
+                    else: { $ifNull: ['$booster_info.rating', 0] },
+                  },
+                },
+              },
+              in: {
+                $cond: {
+                  if: { $gt: ['$$rawRating', 0] },
+                  then: '$$rawRating',
+                  else: 5,
+                },
+              },
+            },
+          },
           completedOrders: {
             $max: [
               { $ifNull: ['$profileDoc.completedOrders', 0] },
@@ -742,13 +773,21 @@ export class BoostersService {
     const targetGame = (query.game || query.gameCode || '').trim();
 
     if (targetGame) {
-      let normalized = targetGame.toUpperCase();
+      let normalized = targetGame.toUpperCase().replace(/[\s-]+/g, '_');
       if (['VAL', 'VALORANT'].includes(normalized)) normalized = 'VALORANT';
-      else if (['LOL', 'LMHT', 'LEAGUE'].includes(normalized)) normalized = 'LOL';
+      else if (['VALMOBILE', 'VALORANT_MOBILE'].includes(normalized)) normalized = 'VALMOBILE';
+      else if (['LOL', 'LMHT', 'LEAGUE', 'LEAGUE_OF_LEGENDS'].includes(normalized)) normalized = 'LOL';
       else if (['TFT', 'DTCL'].includes(normalized)) normalized = 'TFT';
       else if (['CS', 'CS2', 'CSGO'].includes(normalized)) normalized = 'CS2';
-      else if (['AOV', 'LQM', 'LIENQUAN'].includes(normalized)) normalized = 'AOV';
-      else if (['WILDRIFT', 'WR', 'TOCCHIEN'].includes(normalized)) normalized = 'WILDRIFT';
+      else if (['AOV', 'LQM', 'LIENQUAN', 'ARENA_OF_VALOR'].includes(normalized)) normalized = 'AOV';
+      else if (['WILDRIFT', 'WILD_RIFT', 'WR', 'TOCCHIEN'].includes(normalized)) normalized = 'WILDRIFT';
+      else if (['DOTA', 'DOTA2'].includes(normalized)) normalized = 'DOTA2';
+      else if (['OW2', 'OVERWATCH2'].includes(normalized)) normalized = 'OVERWATCH2';
+      else if (['PUBGM', 'PUBGMOBILE', 'PUBG_MOBILE'].includes(normalized)) normalized = 'PUBGMOBILE';
+      else if (['FF', 'FREEFIRE', 'FREE_FIRE'].includes(normalized)) normalized = 'FREEFIRE';
+      else if (['DF', 'DELTAFORCE', 'DELTA_FORCE'].includes(normalized)) normalized = 'DELTAFORCE';
+      else if (['MR', 'MARVELRIVALS', 'MARVEL_RIVALS'].includes(normalized)) normalized = 'MARVELRIVALS';
+      else if (['TK2', 'TRUYKICH2'].includes(normalized)) normalized = 'TRUYKICH2';
 
       const gameRegex = new RegExp(`^(${normalized}|${targetGame})$`, 'i');
 
@@ -813,6 +852,11 @@ export class BoostersService {
       });
     }
 
+    const minRating = Number(query.minRating || 0);
+    if (!Number.isNaN(minRating) && minRating > 0) {
+      andConditions.push({ effectiveRating: { $gte: minRating } });
+    }
+
     if (query.search) {
       andConditions.push({
         $or: [
@@ -826,9 +870,15 @@ export class BoostersService {
       pipeline.push({ $match: { $and: andConditions } });
     }
 
-    let sortStage: any = { rating: -1, completedOrders: -1, _id: 1 };
-    if (query.sort === 'orders_desc') {
-      sortStage = { completedOrders: -1, rating: -1, _id: 1 };
+    let sortStage: any = { effectiveRating: -1, favoritesCount: -1, completedOrders: -1, _id: 1 };
+    if (query.sort === 'favorites_desc') {
+      sortStage = { favoritesCount: -1, effectiveRating: -1, completedOrders: -1, _id: 1 };
+    } else if (query.sort === 'favorites_asc') {
+      sortStage = { favoritesCount: 1, effectiveRating: -1, _id: 1 };
+    } else if (query.sort === 'rating_asc') {
+      sortStage = { effectiveRating: 1, favoritesCount: -1, _id: 1 };
+    } else if (query.sort === 'orders_desc') {
+      sortStage = { completedOrders: -1, effectiveRating: -1, _id: 1 };
     }
     pipeline.push({ $sort: sortStage });
 
@@ -848,6 +898,7 @@ export class BoostersService {
               games: 1,
               services: 1,
               rating: 1,
+              favoritesCount: 1,
               completedOrders: 1,
               booster_info: 1,
             },

@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { User as UserIcon, Loader2 } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import { toast } from 'sonner';
-import BoosterCard, { getBoosterActiveGames } from '@/components/BoosterCard';
+import BoosterCard, { getBoosterGameEntries } from '@/components/BoosterCard';
 import BoostersHero from '@/components/boosters/BoostersHero';
-import BoostersFilterBar from '@/components/boosters/BoostersFilterBar';
+import BoostersFilterBar, {
+  RatingFilterValue,
+  FavoriteFilterValue,
+} from '@/components/boosters/BoostersFilterBar';
 import BoostersPagination from '@/components/boosters/BoostersPagination';
 
 interface Booster {
@@ -15,6 +18,7 @@ interface Booster {
   avatar?: string;
   displayName?: string;
   rating: number;
+  favoritesCount?: number;
   completedOrders: number;
   services: string[];
   games: {
@@ -24,6 +28,29 @@ interface Booster {
   }[];
 }
 
+function normalizeGameCodeForFilter(rawCode: string): string {
+  const c = (rawCode || '').toUpperCase().trim().replace(/[\s-]+/g, '_');
+  if (c === 'LOL' || c === 'LMHT' || c === 'LEAGUE' || c === 'LEAGUE_OF_LEGENDS') return 'LOL';
+  if (c === 'VALMOBILE' || c === 'VALORANT_MOBILE') return 'VALMOBILE';
+  if (c === 'VALORANT' || c === 'VAL') return 'VALORANT';
+  if (c === 'AOV' || c === 'LQM' || c === 'LIENQUAN' || c === 'ARENA_OF_VALOR' || c === 'LIÊN_QUÂN') return 'AOV';
+  if (c === 'TFT' || c === 'DTCL' || c === 'ĐTCL') return 'TFT';
+  if (c === 'WILDRIFT' || c === 'WILD_RIFT' || c === 'WR' || c === 'TOCCHIEN' || c === 'TỐC_CHIẾN') return 'WILDRIFT';
+  if (c === 'CS2' || c === 'CS' || c === 'CSGO') return 'CS2';
+  if (c === 'DOTA2' || c === 'DOTA') return 'DOTA2';
+  if (c === 'OVERWATCH2' || c === 'OW2') return 'OVERWATCH2';
+  if (c === 'PUBGMOBILE' || c === 'PUBG_MOBILE' || c === 'PUBGM' || c === 'PUBG_M') return 'PUBGMOBILE';
+  if (c === 'PUBG') return 'PUBG';
+  if (c === 'FREEFIRE' || c === 'FREE_FIRE' || c === 'FF') return 'FREEFIRE';
+  if (c === 'CODM') return 'CODM';
+  if (c === 'DELTAFORCE' || c === 'DELTA_FORCE' || c === 'DF') return 'DELTAFORCE';
+  if (c === 'MARVELRIVALS' || c === 'MARVEL_RIVALS' || c === 'MR') return 'MARVELRIVALS';
+  if (c === 'POE2') return 'POE2';
+  if (c === 'NARAKA') return 'NARAKA';
+  if (c === 'TRUYKICH2' || c === 'TRUY_KÍCH_2' || c === 'TK2') return 'TRUYKICH2';
+  return c;
+}
+
 export default function BoostersPage() {
   const [boosters, setBoosters] = useState<Booster[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,13 +58,13 @@ export default function BoostersPage() {
   const [gameCounts, setGameCounts] = useState<Record<string, number>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [filterService, setFilterService] = useState('');
-  const [sortBy, setSortBy] = useState('rating_desc');
+  const [ratingFilter, setRatingFilter] = useState<RatingFilterValue>('rating_desc');
+  const [favoriteFilter, setFavoriteFilter] = useState<FavoriteFilterValue>('all');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [bookmarks, setBookmarks] = useState<string[]>([]);
 
-  // Tính toán số lượng Booster thực tế cho từng nhánh tựa game
+  // Tính toán chính xác số lượng Booster cho từng tựa game (khử trùng mỗi booster 1 lần/game)
   useEffect(() => {
     const fetchDistribution = async () => {
       try {
@@ -48,17 +75,12 @@ export default function BoostersPage() {
         const counts: Record<string, number> = { ALL: list.length };
 
         list.forEach((b: any) => {
-          const games = getBoosterActiveGames(b);
-          games.forEach((g: string) => {
-            const upper = g.toUpperCase();
-            let code = 'LOL';
-            if (upper.includes('VAL')) code = 'VALORANT';
-            else if (upper.includes('LMHT') || upper.includes('LOL')) code = 'LOL';
-            else if (upper.includes('LIENQUAN') || upper.includes('AOV') || upper.includes('LIÊN QUÂN')) code = 'AOV';
-            else if (upper.includes('DTCL') || upper.includes('TFT') || upper.includes('ĐTCL')) code = 'TFT';
-            else if (upper.includes('TỐC CHIẾN') || upper.includes('WILDRIFT')) code = 'WILDRIFT';
-            else if (upper.includes('CS2') || upper.includes('CS')) code = 'CS2';
-
+          const uniqueCodesForBooster = new Set<string>();
+          getBoosterGameEntries(b).forEach((entry) => {
+            const norm = normalizeGameCodeForFilter(entry.code || entry.label);
+            if (norm) uniqueCodesForBooster.add(norm);
+          });
+          uniqueCodesForBooster.forEach((code) => {
             counts[code] = (counts[code] || 0) + 1;
           });
         });
@@ -74,7 +96,7 @@ export default function BoostersPage() {
 
   // Debounce search
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm), 350);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
@@ -82,12 +104,30 @@ export default function BoostersPage() {
     const fetchBoosters = async () => {
       setLoading(true);
       try {
+        // Xác định sort & minRating gửi xuống Backend
+        let sortParam = 'rating_desc';
+        let minRatingParam = '';
+
+        if (ratingFilter === 'rating_asc') {
+          sortParam = 'rating_asc';
+        } else if (ratingFilter === 'min_4_5') {
+          minRatingParam = '4.5';
+        } else if (ratingFilter === 'min_4_0') {
+          minRatingParam = '4.0';
+        } else if (ratingFilter === 'min_3_5') {
+          minRatingParam = '3.5';
+        }
+
+        if (favoriteFilter === 'favorites_desc') {
+          sortParam = 'favorites_desc';
+        }
+
         const query = new URLSearchParams({
-          page: page.toString(),
-          limit: '12',
+          page: favoriteFilter === 'only_bookmarked' ? '1' : page.toString(),
+          limit: favoriteFilter === 'only_bookmarked' ? '100' : '12',
           search: debouncedSearch,
-          service: filterService,
-          sort: sortBy,
+          sort: sortParam,
+          ...(minRatingParam ? { minRating: minRatingParam } : {}),
           ...(selectedGame !== 'ALL' ? { game: selectedGame } : {}),
         });
 
@@ -96,7 +136,9 @@ export default function BoostersPage() {
         const data = await res.json();
         if (data.success || data.boosters) {
           setBoosters(data.boosters || []);
-          setTotalPages(data.pagination?.totalPages || 1);
+          setTotalPages(
+            favoriteFilter === 'only_bookmarked' ? 1 : (data.pagination?.totalPages || 1),
+          );
         }
       } catch (error) {
         console.error('Failed to fetch boosters', error);
@@ -106,7 +148,7 @@ export default function BoostersPage() {
     };
 
     fetchBoosters();
-  }, [debouncedSearch, filterService, sortBy, selectedGame, page]);
+  }, [debouncedSearch, ratingFilter, favoriteFilter, selectedGame, page]);
 
   // Fetch bookmarks
   useEffect(() => {
@@ -126,6 +168,21 @@ export default function BoostersPage() {
     };
     fetchBookmarks();
   }, []);
+
+  const visibleBoosters = useMemo(() => {
+    if (favoriteFilter === 'only_bookmarked') {
+      return boosters.filter((b) => bookmarks.includes(b._id));
+    }
+    return boosters;
+  }, [boosters, favoriteFilter, bookmarks]);
+
+  const handleResetAll = () => {
+    setSelectedGame('ALL');
+    setSearchTerm('');
+    setRatingFilter('rating_desc');
+    setFavoriteFilter('all');
+    setPage(1);
+  };
 
   const toggleBookmark = async (boosterId: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -170,7 +227,7 @@ export default function BoostersPage() {
       <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
-        {/* 1. Hero & Nhánh Tựa Game (Game Branches) */}
+        {/* 1. Hero & Lọc theo Tựa Game */}
         <BoostersHero
           selectedGame={selectedGame}
           onSelectGame={(gameId) => {
@@ -181,14 +238,25 @@ export default function BoostersPage() {
           gameCounts={gameCounts}
         />
 
-        {/* 2. Filters & Search Console */}
+        {/* 2. Bộ Lọc: Tìm kiếm + Lọc theo Đánh giá + Lọc theo Lượt Yêu thích */}
         <BoostersFilterBar
           searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          filterService={filterService}
-          setFilterService={setFilterService}
-          sortBy={sortBy}
-          setSortBy={setSortBy}
+          setSearchTerm={(term) => {
+            setSearchTerm(term);
+            setPage(1);
+          }}
+          ratingFilter={ratingFilter}
+          setRatingFilter={(val) => {
+            setRatingFilter(val);
+            setPage(1);
+          }}
+          favoriteFilter={favoriteFilter}
+          setFavoriteFilter={(val) => {
+            setFavoriteFilter(val);
+            setPage(1);
+          }}
+          selectedGame={selectedGame}
+          onResetAll={handleResetAll}
           boosters={boosters}
         />
 
@@ -200,9 +268,9 @@ export default function BoostersPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 items-stretch">
-              {boosters.length > 0 ? (
-                boosters.map((booster) => (
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 items-stretch">
+              {visibleBoosters.length > 0 ? (
+                visibleBoosters.map((booster) => (
                   <BoosterCard
                     key={booster._id}
                     booster={booster}
@@ -213,17 +281,20 @@ export default function BoostersPage() {
               ) : (
                 <div className="col-span-full text-center py-20 text-zinc-500 border border-dashed border-zinc-800 rounded-3xl bg-zinc-900/40">
                   <UserIcon className="w-12 h-12 text-zinc-700 mx-auto mb-3" />
-                  <h3 className="text-base font-bold text-white mb-1">Không tìm thấy Booster nào</h3>
-                  <p className="text-xs text-zinc-500 mb-6">Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc.</p>
+                  <h3 className="text-base font-bold text-white mb-1">
+                    {favoriteFilter === 'only_bookmarked'
+                      ? 'Bạn chưa yêu thích Booster nào'
+                      : 'Không tìm thấy Booster nào'}
+                  </h3>
+                  <p className="text-xs text-zinc-500 mb-6">
+                    {favoriteFilter === 'only_bookmarked'
+                      ? 'Hãy bấm biểu tượng trái tim trên thẻ Booster để lưu lại những Booster bạn thích.'
+                      : 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc.'}
+                  </p>
                   <button
-                    onClick={() => {
-                      setSelectedGame('ALL');
-                      setSearchTerm('');
-                      setFilterService('');
-                      setSortBy('rating_desc');
-                      setPage(1);
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs transition-colors"
+                    type="button"
+                    onClick={handleResetAll}
+                    className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs transition-colors cursor-pointer"
                   >
                     Xóa Bộ Lọc
                   </button>
@@ -232,7 +303,9 @@ export default function BoostersPage() {
             </div>
 
             {/* 4. Pagination */}
-            <BoostersPagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            {favoriteFilter !== 'only_bookmarked' && (
+              <BoostersPagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            )}
           </>
         )}
       </div>
