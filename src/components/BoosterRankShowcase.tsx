@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { Trophy, Shield, Sparkles, Flame, Award, Zap } from 'lucide-react';
 import { GAMES_CATALOG } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { getAovRankImageByInput } from '@/lib/aov';
 import { getValorantRankBadgeImage } from '@/app/(dashboard)/orders/[id]/components/orderHelpers';
 
@@ -179,27 +180,19 @@ export default function BoosterRankShowcase({
               const isSelected = activeCode.toUpperCase() === code;
               const catGame = GAMES_CATALOG.find((cg) => cg.id.toUpperCase() === code || (cg.shortName || '').toUpperCase() === code);
               const label = catGame?.shortName || code;
-              const bannerImg = catGame?.banner || `/images/games/${code.toLowerCase()}-card.jpg`;
 
               return (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setSelectedGameCode(code)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border ${
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer ${
                     isSelected
                       ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.35)]'
                       : 'bg-zinc-950/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
                   }`}
                 >
-                  <div className="relative w-4 h-4 rounded overflow-hidden shrink-0">
-                    <Image
-                      src={bannerImg}
-                      alt={label}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
+                  <GameLogo game={code} size="2xs" className="rounded border-0 shrink-0" />
                   <span>{label}</span>
                 </button>
               );

@@ -18,7 +18,7 @@ const SIZE_MAP: Record<'2xs' | 'xs' | 'sm' | 'md' | 'lg', { box: string; svg: st
   lg: { box: 'w-12 h-12 rounded-xl', svg: 'w-7 h-7', pad: 'p-1.5' },
 };
 
-function normalizeGameCode(game?: string): string {
+export function normalizeGameLogoCode(game?: string): string {
   const g = (game || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
   if (!g) return 'lol';
   if (g === 'lol' || g === 'lmht' || g.includes('leagueoflegends')) return 'lol';
@@ -42,7 +42,8 @@ function normalizeGameCode(game?: string): string {
   return g;
 }
 
-// Toàn bộ 18 tựa game trong GAMES_CATALOG đều có logo chính thức tại /images/game-logos/
+// Nguồn chuẩn duy nhất (Single Source of Truth) cho toàn bộ logo 18 tựa game tại /images/game-logos/
+// Mọi cập nhật logo ở đây sẽ tự động đồng bộ trên toàn bộ ứng dụng (thẻ Booster, bộ lọc, Quản lý dịch vụ, Đơn hàng...)
 export const GAME_LOGO_MAP: Record<string, { src: string; alt: string; border: string; bg?: string; fit?: 'cover' | 'contain' }> = {
   lol: { src: '/images/game-logos/lol.png', alt: 'League of Legends (LMHT)', border: 'border-[#C89B3C]/45', bg: 'bg-[#0A1428]', fit: 'contain' },
   tft: { src: '/images/game-logos/tft.png', alt: 'Đấu Trường Chân Lý (TFT)', border: 'border-amber-400/35' },
@@ -50,9 +51,9 @@ export const GAME_LOGO_MAP: Record<string, { src: string; alt: string; border: s
   valmobile: { src: '/images/game-logos/valmobile.png', alt: 'VALORANT Mobile', border: 'border-[#FF4655]/45' },
   aov: { src: '/images/game-logos/aov.png', alt: 'Liên Quân Mobile', border: 'border-amber-500/35' },
   wildrift: { src: '/images/game-logos/wildrift.png', alt: 'LMHT: Tốc Chiến', border: 'border-sky-400/35' },
-  cs2: { src: '/images/game-logos/cs2.svg', alt: 'Counter-Strike 2', border: 'border-orange-400/40' },
-  dota2: { src: '/images/game-logos/dota2.svg', alt: 'Dota 2', border: 'border-[#E4432D]/45' },
-  overwatch2: { src: '/images/game-logos/overwatch2.svg', alt: 'Overwatch 2', border: 'border-[#F99E1A]/45' },
+  cs2: { src: '/images/game-logos/cs2.png', alt: 'Counter-Strike 2', border: 'border-orange-400/40' },
+  dota2: { src: '/images/game-logos/dota2.png', alt: 'Dota 2', border: 'border-[#E4432D]/45', bg: 'bg-[#0F0F12]' },
+  overwatch2: { src: '/images/game-logos/overwatch2.svg', alt: 'Overwatch 2', border: 'border-[#F99E1A]/45', bg: 'bg-white', fit: 'contain' },
   pubgmobile: { src: '/images/game-logos/pubgmobile.png', alt: 'PUBG Mobile', border: 'border-amber-500/35' },
   pubg: { src: '/images/game-logos/pubg.jpg', alt: 'PUBG: BATTLEGROUNDS', border: 'border-amber-500/35' },
   freefire: { src: '/images/game-logos/freefire.png', alt: 'Free Fire', border: 'border-orange-500/35' },
@@ -64,9 +65,13 @@ export const GAME_LOGO_MAP: Record<string, { src: string; alt: string; border: s
   truykich2: { src: '/images/game-logos/truykich2.jpg', alt: 'Truy Kích 2', border: 'border-cyan-500/35' },
 };
 
+export function getGameLogoMeta(game?: string) {
+  return GAME_LOGO_MAP[normalizeGameLogoCode(game)];
+}
+
 export default function GameLogo({ game, size = 'lg', className }: GameLogoProps) {
   const [imgError, setImgError] = useState(false);
-  const code = normalizeGameCode(game);
+  const code = normalizeGameLogoCode(game);
   const dim = SIZE_MAP[size];
   const logoMeta = GAME_LOGO_MAP[code];
 

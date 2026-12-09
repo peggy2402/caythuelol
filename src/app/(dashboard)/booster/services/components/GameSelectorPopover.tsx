@@ -4,6 +4,7 @@
 import React from 'react';
 import { Gamepad2, ChevronDown, Search, Check, X } from 'lucide-react';
 import { GAMES_CATALOG } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 import { CustomService } from './servicesTypes';
 
 interface GameSelectorPopoverProps {
@@ -76,8 +77,9 @@ export const GameSelectorPopover: React.FC<GameSelectorPopoverProps> = ({
                 : 'bg-zinc-900 hover:bg-zinc-800 border-cyan-500/40 hover:border-cyan-400 text-white'
             }`}
           >
-            <div className="flex items-center gap-2">
-              <span className="text-cyan-400 font-black">Chọn tựa game:</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <GameLogo game={activeGameCode} size="2xs" className="rounded-full border-0 shrink-0" />
+              <span className="text-cyan-400 font-black shrink-0">Chọn tựa game:</span>
               <span className="text-zinc-200 max-w-[130px] sm:max-w-[180px] truncate font-extrabold">
                 {currentGameDef.shortName || currentGameDef.name}
               </span>
@@ -174,15 +176,7 @@ export const GameSelectorPopover: React.FC<GameSelectorPopoverProps> = ({
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                isCurrentActive
-                                  ? 'bg-cyan-500 text-black font-black text-xs'
-                                  : 'bg-zinc-800 text-zinc-400'
-                              }`}
-                            >
-                              <Gamepad2 size={15} />
-                            </div>
+                            <GameLogo game={gCode} size="xs" className="shrink-0" />
                             <div className="min-w-0 truncate">
                               <div className="text-xs font-bold truncate">
                                 {gObj?.name || gCode}
@@ -240,6 +234,7 @@ export const GameSelectorPopover: React.FC<GameSelectorPopoverProps> = ({
                   : 'bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800/80 hover:border-zinc-700'
               }`}
             >
+              <GameLogo game={gCode} size="2xs" className="rounded-full border-0 shrink-0" />
               <span>{gObj?.shortName || gCode}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${

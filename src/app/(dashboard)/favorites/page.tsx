@@ -5,6 +5,7 @@ import { Heart, ArrowRight, Search, X, Gamepad2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { getBoosterActiveGames } from '@/components/BoosterCard';
+import GameLogo from '@/components/GameLogo';
 import FavoriteBoosterAvatar from './components/FavoriteBoosterAvatar';
 
 export default function FavoritesPage() {
@@ -163,13 +164,14 @@ export default function FavoritesPage() {
                 key={gameLabel}
                 type="button"
                 onClick={() => setSelectedGame(gameLabel)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                   active
                     ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-300 shadow-sm shadow-cyan-500/10'
                     : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
                 }`}
               >
-                {gameLabel} ({count})
+                <GameLogo game={gameLabel} size="2xs" className="rounded-full border-0 shrink-0" />
+                <span>{gameLabel} ({count})</span>
               </button>
             );
           })}

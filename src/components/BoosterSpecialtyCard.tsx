@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import { Shield, Crosshair, Layers, Gamepad2 } from 'lucide-react';
+import GameLogo from '@/components/GameLogo';
 
 interface BoosterGameEntry {
   gameCode: string;
@@ -219,13 +220,14 @@ export default function BoosterSpecialtyCard({
                 key={g.code}
                 type="button"
                 onClick={() => setSelectedCode(g.code)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap cursor-pointer ${
                   isActive
                     ? gConf.tabActive
                     : 'bg-zinc-950/60 border-white/5 text-zinc-400 hover:text-white hover:border-white/15'
                 }`}
               >
-                {gConf.shortName}
+                <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
+                <span>{gConf.shortName}</span>
               </button>
             );
           })}

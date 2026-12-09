@@ -13,6 +13,7 @@ import {
   Crosshair,
 } from 'lucide-react';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
+import GameLogo from '@/components/GameLogo';
 
 interface BoosterGameItem {
   gameCode: string;
@@ -350,22 +351,25 @@ export default function BoosterGameSelectorModal({
                 }}
               />
 
-              {/* Nội dung bên trái Card: ĐÃ BỎ AVATAR BỊ VỠ CHỮ, TÊN GAME RỘNG RÃI & SẮC NÉT */}
-              <div className="space-y-2.5 relative z-20 max-w-[70%]">
-                {/* Header Card: Tên Game + Trạng Thái Gói Cày */}
-                <div>
-                  <h4 className="font-extrabold text-white text-base sm:text-lg tracking-tight group-hover:text-cyan-300 transition-colors leading-snug">
-                    {game.name}
-                  </h4>
-                  <div className="mt-0.5">
-                    <span className={`text-[11px] font-semibold inline-flex items-center gap-1.5 ${
-                      servicesCount > 0 ? 'text-cyan-400' : 'text-zinc-500'
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${
-                        servicesCount > 0 ? 'bg-cyan-400 animate-pulse' : 'bg-zinc-600'
-                      }`} />
-                      {servicesCount > 0 ? `${servicesCount} gói dịch vụ nhận cày` : 'Chưa mở gói dịch vụ'}
-                    </span>
+              {/* Nội dung bên trái Card: Logo chính thức đồng bộ từ GameLogo + Tên game sắc nét */}
+              <div className="space-y-2.5 relative z-20 max-w-[75%]">
+                {/* Header Card: GameLogo + Tên Game + Trạng Thái Gói Cày */}
+                <div className="flex items-start gap-2.5">
+                  <GameLogo game={game.id} size="sm" className="mt-0.5 shrink-0 shadow-md" />
+                  <div className="min-w-0">
+                    <h4 className="font-extrabold text-white text-base sm:text-lg tracking-tight group-hover:text-cyan-300 transition-colors leading-snug">
+                      {game.name}
+                    </h4>
+                    <div className="mt-0.5">
+                      <span className={`text-[11px] font-semibold inline-flex items-center gap-1.5 ${
+                        servicesCount > 0 ? 'text-cyan-400' : 'text-zinc-500'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          servicesCount > 0 ? 'bg-cyan-400 animate-pulse' : 'bg-zinc-600'
+                        }`} />
+                        {servicesCount > 0 ? `${servicesCount} gói dịch vụ nhận cày` : 'Chưa mở gói dịch vụ'}
+                      </span>
+                    </div>
                   </div>
                 </div>
 

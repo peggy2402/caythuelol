@@ -4,7 +4,7 @@
 import React from 'react';
 import { Gamepad2, ChevronDown, Search, CheckCircle2 } from 'lucide-react';
 import { GAMES_CATALOG } from '@/lib/games';
-import { ICON_MAP } from './servicesTypes';
+import GameLogo from '@/components/GameLogo';
 
 interface GameSelectorSectionProps {
   selectedGames: string[];
@@ -72,9 +72,9 @@ export const GameSelectorSection: React.FC<GameSelectorSectionProps> = ({
               return (
                 <span
                   key={gCode}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold font-mono"
+                  className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold font-mono"
                 >
-                  <Gamepad2 size={13} className="text-cyan-400" />
+                  <GameLogo game={gCode} size="2xs" className="rounded-full border-0 shrink-0" />
                   <span>{gObj?.name || gCode}</span>
                 </span>
               );
@@ -108,28 +108,19 @@ export const GameSelectorSection: React.FC<GameSelectorSectionProps> = ({
               );
             }).map((game) => {
               const isSelected = selectedGames.includes(game.id.toUpperCase());
-              const GameIcon = ICON_MAP[game.iconName] || Gamepad2;
 
               return (
                 <div
                   key={game.id}
                   onClick={() => onToggleGame(game.id)}
-                  className={`p-2.5 sm:p-3.5 rounded-2xl border cursor-pointer transition-all duration-200 flex items-center justify-between ${
+                  className={`p-2.5 sm:p-3 rounded-2xl border cursor-pointer transition-all duration-200 flex items-center justify-between ${
                     isSelected
                       ? 'bg-cyan-500/10 border-cyan-500/50 text-white shadow-[0_0_15px_rgba(6,182,212,0.12)]'
                       : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <div
-                      className={`p-1.5 sm:p-2 rounded-xl border shrink-0 ${
-                        isSelected
-                          ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-400'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-400'
-                      }`}
-                    >
-                      <GameIcon size={14} />
-                    </div>
+                    <GameLogo game={game.id} size="sm" className="shrink-0" />
                     <div className="truncate">
                       <div className="text-xs font-bold truncate">{game.name}</div>
                       <div className="text-[10px] text-zinc-500">{game.shortName}</div>
