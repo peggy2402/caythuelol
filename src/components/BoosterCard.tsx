@@ -88,7 +88,22 @@ export function formatBoosterCardServiceBadge(raw: string): string {
   return map[s] || raw.replace(/_/g, ' ');
 }
 
-// Trích xuất tất cả tựa game có dịch vụ / hồ sơ của Booster (giữ cả code gốc + tên hiển thị)
+// Chuẩn hóa mã game để so sánh đồng nhất (LOL/LMHT, AOV/LIENQUAN, TFT/DTCL...)
+const normalizeGameKey = (raw?: string): string => {
+  const c = (raw || '').toUpperCase().trim().replace(/[\s-]+/g, '_');
+  if (!c) return '';
+  if (['LOL', 'LMHT', 'LEAGUE', 'LEAGUE_OF_LEGENDS'].includes(c)) return 'LOL';
+  if (['VALMOBILE', 'VALORANT_MOBILE'].includes(c)) return 'VALMOBILE';
+  if (['VALORANT', 'VAL'].includes(c)) return 'VALORANT';
+  if (['AOV', 'LQM', 'LIENQUAN', 'ARENA_OF_VALOR', 'LIÊN_QUÂN'].includes(c)) return 'AOV';
+  if (['TFT', 'DTCL', 'ĐTCL'].includes(c)) return 'TFT';
+  if (['WILDRIFT', 'WILD_RIFT', 'WR', 'TOCCHIEN', 'TỐC_CHIẾN'].includes(c)) return 'WILDRIFT';
+  if (['CS2', 'CS', 'CSGO'].includes(c)) return 'CS2';
+  return c;
+};
+
+// Trích xuất CHỈ các tựa game mà Booster ĐÃ CẤU HÌNH & BẬT dịch vụ
+// (Không hiển thị tựa game mới chỉ tick chọn trong Quản lý dịch vụ nhưng chưa tạo/bật dịch vụ nào)
 export const getBoosterGameEntries = (booster: any): Array<{ code: string; label: string }> => {
   const seen = new Set<string>();
   const entries: Array<{ code: string; label: string }> = [];
@@ -103,59 +118,69 @@ export const getBoosterGameEntries = (booster: any): Array<{ code: string; label
     }
   };
 
-  const customServices =
-    booster.booster_info?.service_settings?.customServices ||
-    booster.service_settings?.customServices ||
-    booster.customServices;
+  const serviceSettings =
+    booster.booster_info?.service_settings || booster.service_settings;
+  const customServices = serviceSettings?.customServices || booster.customServices;
+  const selectedGames: string[] = Array.isArray(serviceSettings?.selectedGames)
+    ? serviceSettings.selectedGames
+    : [];
+  const selectedGameSet = new Set(selectedGames.map((g) => normalizeGameKey(g)).filter(Boolean));
 
+  // 1. Nguồn chuẩn duy nhất khi Booster đã cấu hình trong Quản lý dịch vụ:
+  // Chỉ lấy các game có ít nhất 1 dịch vụ đang hoạt động (isActive !== false)
   if (Array.isArray(customServices) && customServices.length > 0) {
     customServices
-      .filter((s: any) => s && s.isActive !== false)
-      .forEach((s: any) => pushGame(s.gameCode || s.game));
+      .filter((s: any) => {
+        if (!s || s.isActive === false) return false;
+        const slug = String(s.slug || s.serviceType || '').toLowerCase();
+        if (slug === 'duo-boost') return false;
+        const gCode = s.gameCode || s.game || 'LOL';
+        if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(gCode))) {
+          return false;
+        }
+        return true;
+      })
+      .forEach((s: any) => pushGame(s.gameCode || s.game || 'LOL'));
+
+    // Nếu Booster đã cấu hình customServices thì KHÔNG trộn thêm các game chưa cấu hình từ booster.games / main_games
+    return entries;
   }
 
-  if (Array.isArray(booster.games) && booster.games.length > 0) {
-    booster.games.forEach((g: any) => pushGame(g?.gameCode || g?.game));
-  }
+  // 2. Fallback cho Booster cũ chưa có customServices nhưng đã có danh sách dịch vụ legacy
+  const hasLegacyServices =
+    (Array.isArray(booster.services) && booster.services.length > 0) ||
+    (Array.isArray(booster.booster_info?.services) && booster.booster_info.services.length > 0) ||
+    (Array.isArray(serviceSettings?.enabledServices) && serviceSettings.enabledServices.length > 0);
 
-  if (Array.isArray(booster.booster_info?.main_games) && booster.booster_info.main_games.length > 0) {
-    booster.booster_info.main_games.forEach((c: string) => pushGame(c));
-  }
+  if (hasLegacyServices || !serviceSettings) {
+    if (Array.isArray(booster.games) && booster.games.length > 0) {
+      booster.games.forEach((g: any) => {
+        const code = g?.gameCode || g?.game;
+        if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(code))) return;
+        pushGame(code);
+      });
+    }
 
-  if (entries.length === 0) {
-    entries.push({ code: 'LOL', label: 'LMHT' });
+    if (entries.length === 0 && Array.isArray(booster.booster_info?.main_games) && booster.booster_info.main_games.length > 0) {
+      booster.booster_info.main_games.forEach((c: string) => {
+        if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(c))) return;
+        pushGame(c);
+      });
+    }
   }
 
   return entries;
 };
 
-// Trích xuất tất cả tựa game có dịch vụ của Booster
+// Trích xuất tất cả tựa game đã cấu hình dịch vụ của Booster
 export const getBoosterActiveGames = (booster: any): string[] => {
   return getBoosterGameEntries(booster).map((g) => g.label);
 };
 
 // Trích xuất tựa game chính của Booster
 export const getPrimaryGame = (booster: any): string => {
-  const customServices = 
-    booster.booster_info?.service_settings?.customServices ||
-    booster.service_settings?.customServices ||
-    booster.customServices;
-
-  if (Array.isArray(customServices) && customServices.length > 0) {
-    const active = customServices.find((s: any) => s && s.isActive !== false && (s.gameCode || s.game));
-    if (active) return formatGameName(active.gameCode || active.game);
-  }
-
-  if (Array.isArray(booster.games) && booster.games.length > 0) {
-    const code = booster.games[0]?.gameCode || booster.games[0]?.game;
-    if (code) return formatGameName(String(code));
-  }
-
-  if (Array.isArray(booster.booster_info?.main_games) && booster.booster_info.main_games.length > 0) {
-    return formatGameName(String(booster.booster_info.main_games[0]));
-  }
-
-  return 'LMHT';
+  const entries = getBoosterGameEntries(booster);
+  return entries[0]?.label || 'LMHT';
 };
 
 // Trích xuất danh sách dịch vụ cày mà booster cung cấp
@@ -371,25 +396,31 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
           </div>
         </div>
 
-        {/* 4. Dải Tựa Game nhận cày (Logo chính thức từ /images/game-logos, căn trái, cố định đúng 1 hàng h-7) */}
+        {/* 4. Dải Tựa Game đã cấu hình dịch vụ (Logo chính thức từ /images/game-logos, căn trái, cố định đúng 1 hàng h-7) */}
         <div className="flex flex-nowrap items-center gap-1.5 h-7 overflow-hidden">
-          {displayedGames.map((g) => (
-            <span
-              key={g.label}
-              title={`Chuyên cày ${g.label}`}
-              className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] leading-none font-black uppercase tracking-wide shadow-sm min-w-0 max-w-[116px] shrink ${getGameTagColor(g.label)}`}
-            >
-              <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
-              <span className="truncate">{g.label}</span>
-            </span>
-          ))}
-          {hiddenGamesCount > 0 && (
-            <span
-              title={gameEntries.slice(MAX_VISIBLE_GAMES).map((g) => g.label).join(', ')}
-              className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] leading-none font-bold text-zinc-300 shrink-0 whitespace-nowrap"
-            >
-              +{hiddenGamesCount}
-            </span>
+          {displayedGames.length > 0 ? (
+            <>
+              {displayedGames.map((g) => (
+                <span
+                  key={g.label}
+                  title={`Chuyên cày ${g.label}`}
+                  className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] leading-none font-black uppercase tracking-wide shadow-sm min-w-0 max-w-[116px] shrink ${getGameTagColor(g.label)}`}
+                >
+                  <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
+                  <span className="truncate">{g.label}</span>
+                </span>
+              ))}
+              {hiddenGamesCount > 0 && (
+                <span
+                  title={gameEntries.slice(MAX_VISIBLE_GAMES).map((g) => g.label).join(', ')}
+                  className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] leading-none font-bold text-zinc-300 shrink-0 whitespace-nowrap"
+                >
+                  +{hiddenGamesCount}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-[11px] text-zinc-500 italic truncate">Chưa cấu hình dịch vụ</span>
           )}
         </div>
 

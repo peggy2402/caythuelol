@@ -353,6 +353,51 @@ export default async function ShortProfilePage({ params }: Props) {
     }
   }
 
+  const configuredGameCodes = Array.from(
+    new Set(
+      matchedServices
+        .map((s) => (s.gameTag || '').toUpperCase().trim())
+        .filter((code) => Boolean(code) && code !== 'GAME')
+    )
+  );
+
+  // Chỉ hiển thị các tựa game mà Booster ĐÃ cấu hình & bật dịch vụ (bỏ các game mới chỉ tick chọn)
+  const configuredBoosterGames = (() => {
+    const rawGames: any[] = Array.isArray(boosterData?.games) ? boosterData.games : [];
+    const sameGame = (a: string, b: string) => {
+      const ca = (a || '').toUpperCase().trim();
+      const cb = (b || '').toUpperCase().trim();
+      if (ca === cb) return true;
+      if (['LOL', 'LMHT', 'LEAGUE'].includes(ca) && ['LOL', 'LMHT', 'LEAGUE'].includes(cb)) return true;
+      if (['AOV', 'LIENQUAN', 'LQM'].includes(ca) && ['AOV', 'LIENQUAN', 'LQM'].includes(cb)) return true;
+      if (['TFT', 'DTCL'].includes(ca) && ['TFT', 'DTCL'].includes(cb)) return true;
+      if (['VALORANT', 'VAL'].includes(ca) && ['VALORANT', 'VAL'].includes(cb)) return true;
+      if (['WILDRIFT', 'WILD_RIFT', 'TOCCHIEN'].includes(ca) && ['WILDRIFT', 'WILD_RIFT', 'TOCCHIEN'].includes(cb)) return true;
+      return false;
+    };
+
+    if (Array.isArray(customServicesList) && customServicesList.length > 0) {
+      return configuredGameCodes.map((code) => {
+        const matched = rawGames.find((g) => sameGame(g?.gameCode || g?.game || '', code));
+        if (matched) return matched;
+        return {
+          gameCode: code,
+          ranks: [boosterData?.highestRank || 'Thách Đấu'],
+          servers: ['VN'],
+        };
+      });
+    }
+
+    if (rawGames.length > 0) return rawGames;
+    return [
+      {
+        gameCode: 'LOL',
+        ranks: [boosterData?.highestRank || 'Thách Đấu', boosterData?.currentRank || 'Cao Thủ'],
+        servers: ['VN'],
+      },
+    ];
+  })();
+
   const isReady = boosterData?.isReady ?? true;
 
   return (
@@ -548,11 +593,7 @@ export default async function ShortProfilePage({ params }: Props) {
 
             {/* Trình độ & Xếp hạng: Hỗ trợ đa tựa game động & Cấp bậc Tier */}
             <BoosterRankShowcase
-              boosterGames={
-                boosterData?.games && boosterData.games.length > 0
-                  ? boosterData.games
-                  : [{ gameCode: 'LOL', ranks: [boosterData?.highestRank || 'Thách Đấu', boosterData?.currentRank || 'Cao Thủ'], servers: ['VN'] }]
-              }
+              boosterGames={configuredBoosterGames}
               defaultCurrentRank={boosterData?.currentRank || 'Cao Thủ'}
               defaultHighestRank={boosterData?.highestRank || 'Thách Đấu'}
               performanceScore={boosterData?.performanceScore || 88}
@@ -603,19 +644,7 @@ export default async function ShortProfilePage({ params }: Props) {
 
             {/* Chuyên môn & Vị trí sở trường theo đa tựa game (All-to-All) */}
             <BoosterSpecialtyCard
-              boosterGames={
-                boosterData?.games && boosterData.games.length > 0
-                  ? boosterData.games
-                  : customServicesList.length > 0
-                    ? Array.from(
-                        new Set(
-                          customServicesList
-                            .map((s: any) => s?.gameCode || s?.game)
-                            .filter(Boolean)
-                        )
-                      ).map((code: any) => ({ gameCode: String(code) }))
-                    : [{ gameCode: 'LOL' }]
-              }
+              boosterGames={configuredBoosterGames}
               championPool={championPool}
               ddragonVersion={ddragonVersion}
             />
@@ -628,17 +657,7 @@ export default async function ShortProfilePage({ params }: Props) {
               boosterUsername={boosterUsername}
               boosterName={boosterName}
               boosterAvatar={boosterData?.profile?.avatar}
-              boosterGames={
-                boosterData?.games && boosterData.games.length > 0
-                  ? boosterData.games
-                  : [
-                      {
-                        gameCode: 'LOL',
-                        ranks: [boosterData?.highestRank || 'Thách Đấu'],
-                        servers: ['VN'],
-                      },
-                    ]
-              }
+              boosterGames={configuredBoosterGames}
               customServices={customServicesList}
               reviews={reviews || []}
             />

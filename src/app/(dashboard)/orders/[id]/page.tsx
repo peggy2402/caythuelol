@@ -193,44 +193,64 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
       }
     >();
 
-    // 1. Nạp từ profileGames
-    profileGames.forEach((g: any) => {
-      const code = (g.gameCode || 'LOL').toUpperCase();
-      if (!gameCodesMap.has(code)) {
-        gameCodesMap.set(code, {
-          gameCode: code,
-          servers: Array.isArray(g.servers) && g.servers.length > 0 ? g.servers : ['VN'],
-          ranks: g.ranks,
-          roles: g.roles,
-          champions: g.champions,
-          services: [],
+    // Nếu Booster đã cấu hình customServices, CHỈ hiển thị các tựa game thực sự có ít nhất 1 dịch vụ đang bật
+    // (không hiển thị game mới chỉ tick chọn ở selectedGames nhưng chưa cấu hình dịch vụ)
+    const activeCustomServices = customServices.filter((cs: any) => {
+      if (!cs || cs.isActive === false) return false;
+      const slug = String(cs.slug || cs.serviceType || '').toLowerCase();
+      if (slug === 'duo-boost') return false;
+      if (selectedGames.length > 0) {
+        const csCode = (cs.gameCode || cs.game || 'LOL').toUpperCase();
+        const isSelected = selectedGames.some((sg: string) => {
+          const g = (sg || '').toUpperCase();
+          return (
+            g === csCode ||
+            (csCode === 'LOL' && (g === 'LMHT' || g === 'LEAGUE')) ||
+            (csCode === 'TFT' && g === 'DTCL') ||
+            (csCode === 'AOV' && g === 'LIENQUAN')
+          );
         });
+        if (!isSelected) return false;
       }
+      return true;
     });
 
-    // 2. Nạp thêm từ selectedGames nếu chưa có
-    selectedGames.forEach((g: string) => {
-      const code = (g || '').toUpperCase();
-      if (code && !gameCodesMap.has(code)) {
-        gameCodesMap.set(code, {
-          gameCode: code,
-          servers: order?.boosterId?.booster_info?.service_settings?.servers || ['VN'],
-          services: [],
-        });
-      }
-    });
-
-    // 3. Nạp thêm từ customServices nếu chưa có
-    customServices.forEach((cs: any) => {
-      const code = (cs.gameCode || cs.game || '').toUpperCase();
-      if (code && !gameCodesMap.has(code)) {
-        gameCodesMap.set(code, {
-          gameCode: code,
-          servers: ['VN'],
-          services: [],
-        });
-      }
-    });
+    if (activeCustomServices.length > 0) {
+      activeCustomServices.forEach((cs: any) => {
+        const code = (cs.gameCode || cs.game || 'LOL').toUpperCase();
+        if (!gameCodesMap.has(code)) {
+          const matchedProfile = profileGames.find(
+            (pg: any) => (pg.gameCode || 'LOL').toUpperCase() === code
+          );
+          gameCodesMap.set(code, {
+            gameCode: code,
+            servers:
+              Array.isArray(matchedProfile?.servers) && matchedProfile.servers.length > 0
+                ? matchedProfile.servers
+                : order?.boosterId?.booster_info?.service_settings?.servers || ['VN'],
+            ranks: matchedProfile?.ranks,
+            roles: matchedProfile?.roles,
+            champions: matchedProfile?.champions,
+            services: [],
+          });
+        }
+      });
+    } else if (customServices.length === 0) {
+      // Fallback cho Booster cũ chưa có customServices
+      profileGames.forEach((g: any) => {
+        const code = (g.gameCode || 'LOL').toUpperCase();
+        if (!gameCodesMap.has(code)) {
+          gameCodesMap.set(code, {
+            gameCode: code,
+            servers: Array.isArray(g.servers) && g.servers.length > 0 ? g.servers : ['VN'],
+            ranks: g.ranks,
+            roles: g.roles,
+            champions: g.champions,
+            services: [],
+          });
+        }
+      });
+    }
 
     // 4. Nếu danh sách game trống, fallback theo game của đơn hàng hiện tại
     if (gameCodesMap.size === 0) {
