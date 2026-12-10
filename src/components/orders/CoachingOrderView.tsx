@@ -134,9 +134,13 @@ export default function CoachingOrderView({
   const [rescheduleReason, setRescheduleReason] = useState<string>('');
 
   useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 30_000);
+    const hasActiveVoice = Object.values(
+      (details?.voice_attendance?.participants || {}) as Record<string, any>,
+    ).some((p: any) => Boolean(p?.inVoice));
+    const intervalMs = hasActiveVoice ? 1000 : 15_000;
+    const timer = setInterval(() => setNowMs(Date.now()), intervalMs);
     return () => clearInterval(timer);
-  }, []);
+  }, [details?.voice_attendance?.participants]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -157,12 +161,11 @@ export default function CoachingOrderView({
 
   const formatVoiceDuration = (totalSec: number) => {
     const s = Math.max(0, Math.floor(totalSec));
+    const pad = (n: number) => String(n).padStart(2, '0');
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
     const remS = s % 60;
-    if (h > 0) return `${h}g ${m}p`;
-    if (m > 0) return `${m} phút ${remS}s`;
-    return `${remS} giây`;
+    return `${pad(h)}:${pad(m)}:${pad(remS)}`;
   };
 
   const runCoachingAction = async (payload: {
