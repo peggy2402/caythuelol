@@ -5,6 +5,7 @@ export interface CoachingIcsInput {
   startAt: Date;
   durationMinutes: number;
   discordId?: string;
+  discordInviteUrl?: string;
   orderUrl: string;
 }
 
@@ -44,8 +45,9 @@ export function buildCoachingIcsContent(input: CoachingIcsInput): string {
   const description = [
     `Hình thức: ${input.coachingLabel}`,
     input.discordId ? `Discord ID: ${input.discordId}` : '',
-    `Chi tiết & Điểm danh: ${input.orderUrl}`,
-    `Lưu ý: Vui lòng bấm Điểm danh sẵn sàng (Check-in) trước giờ học 15 phút trên LEORANK.`,
+    input.discordInviteUrl ? `Phòng Voice Discord: ${input.discordInviteUrl}` : '',
+    `Chi tiết đơn hàng: ${input.orderUrl}`,
+    `Lưu ý: Bấm thẳng vào link Phòng Voice Discord phía trên khi đến giờ học để Bot tự động ghi nhận thời lượng.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -62,8 +64,9 @@ export function buildCoachingIcsContent(input: CoachingIcsInput): string {
     `DTSTART:${formatIcsDateUtc(start)}`,
     `DTEND:${formatIcsDateUtc(end)}`,
     `SUMMARY:${escapeIcsText(summary)}`,
+    ...(input.discordInviteUrl ? [`LOCATION:${escapeIcsText(input.discordInviteUrl)}`] : []),
     `DESCRIPTION:${escapeIcsText(description)}`,
-    `URL:${input.orderUrl}`,
+    `URL:${input.discordInviteUrl || input.orderUrl}`,
     'STATUS:CONFIRMED',
     'BEGIN:VALARM',
     'TRIGGER:-PT30M',

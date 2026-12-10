@@ -33,12 +33,19 @@ function downloadCoachingIcs(params: {
   startAt: Date;
   hours: number;
   discordId?: string;
+  discordInviteUrl?: string;
 }) {
   const pad = (n: number) => String(n).padStart(2, '0');
   const fmt = (d: Date) =>
     `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
   const endAt = new Date(params.startAt.getTime() + Math.max(1, params.hours) * 60 * 60 * 1000);
   const url = typeof window !== 'undefined' ? window.location.href : 'https://www.leorank.site';
+  const descParts = [
+    `Hinh thuc: ${params.coachingLabel}`,
+    params.discordId ? `Discord: ${params.discordId}` : '',
+    params.discordInviteUrl ? `Phong Voice Discord: ${params.discordInviteUrl}` : '',
+    `Chi tiet don: ${url}`,
+  ].filter(Boolean);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -49,7 +56,9 @@ function downloadCoachingIcs(params: {
     `DTSTART:${fmt(params.startAt)}`,
     `DTEND:${fmt(endAt)}`,
     `SUMMARY:[LEORANK] Coaching 1-1 ${params.gameName} - #${params.orderCode}`,
-    `DESCRIPTION:Hinh thuc: ${params.coachingLabel}${params.discordId ? ` | Discord: ${params.discordId}` : ''} | Link: ${url}`,
+    ...(params.discordInviteUrl ? [`LOCATION:${params.discordInviteUrl}`] : []),
+    `DESCRIPTION:${descParts.join('\\n')}`,
+    `URL:${params.discordInviteUrl || url}`,
     'BEGIN:VALARM',
     'TRIGGER:-PT30M',
     'ACTION:DISPLAY',
@@ -349,7 +358,7 @@ export default function CoachingOrderView({
                                 );
                                 const title = `[LEORANK] Coaching 1-1 ${gameDisplay} - #${orderCodeDisplay}`;
                                 const desc = `Hình thức: ${resolvedCoachingLabel}${details?.discord_id ? ` | Discord: ${details.discord_id}` : ''}${details?.discord_invite_url ? ` | Phòng Voice: ${details.discord_invite_url}` : ''}`;
-                                const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}`;
+                                const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}${details?.discord_invite_url ? `&location=${encodeURIComponent(details.discord_invite_url)}` : ''}`;
 
                                 const handleDownloadIcs = () => {
                                     downloadCoachingIcs({
@@ -359,6 +368,7 @@ export default function CoachingOrderView({
                                         startAt: scheduledDateObj,
                                         hours: Number(hours || 1),
                                         discordId: details?.discord_id,
+                                        discordInviteUrl: details?.discord_invite_url,
                                     });
                                     markCalendarSaved();
                                     toast.success('Đã tải file lịch (.ics)! Mở file để tự thêm báo thức vào Lịch điện thoại.');

@@ -942,10 +942,10 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            <div>
+            <div className="min-w-0 flex-1">
               {/* Tên + Huy hiệu gắn liền cạnh tên */}
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5 min-w-0">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight break-all sm:break-normal leading-tight">
                   {username}
                 </h1>
                 <UserBadge
@@ -992,16 +992,16 @@ export default function ProfilePage() {
                 )}
               </div>
 
-              <p className="text-xs md:text-sm text-zinc-400 flex items-center gap-2">
-                <span>{email}</span>
-                <span>•</span>
-                <span>
+              <div className="text-xs md:text-sm text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                <span className="truncate max-w-full">{email}</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="text-[11px] sm:text-xs text-zinc-500 sm:text-zinc-400">
                   Gia nhập:{' '}
                   {user.createdAt
                     ? new Date(user.createdAt).toLocaleDateString('vi-VN')
                     : 'N/A'}
                 </span>
-              </p>
+              </div>
             </div>
           </div>
 
@@ -1050,21 +1050,21 @@ export default function ProfilePage() {
           )}
 
           {user.role === 'CUSTOMER' && (
-            <div className="flex items-center gap-4">
-              <div className="px-4 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-3">
-                <Wallet className="w-5 h-5 text-emerald-400" />
-                <div>
+            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+              <div className="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-2.5 min-w-0">
+                <Wallet className="w-5 h-5 text-emerald-400 shrink-0" />
+                <div className="min-w-0">
                   <div className="text-[10px] text-zinc-400 font-bold uppercase">Số dư ví</div>
-                  <div className="text-base font-black text-emerald-400">
+                  <div className="text-sm sm:text-base font-black text-emerald-400 truncate">
                     {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
                   </div>
                 </div>
               </div>
               <Link
                 href="/services"
-                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2"
+                className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap"
               >
-                <ShoppingBag className="w-4 h-4" />
+                <ShoppingBag className="w-4 h-4 shrink-0" />
                 Thuê Booster
               </Link>
             </div>

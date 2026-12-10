@@ -471,9 +471,9 @@ export default function OrdersPage() {
             </div>
 
             {/* Chọn khoảng ngày cụ thể */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-1.5">
-                <span className="text-[11px] text-zinc-500 font-medium">Từ</span>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
+              <div className="flex items-center gap-1.5 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-2 min-w-0">
+                <span className="text-[11px] text-zinc-500 font-medium shrink-0">Từ</span>
                 <input
                   type="date"
                   value={dateFrom}
@@ -484,14 +484,14 @@ export default function OrdersPage() {
                     setDatePreset(val || dateTo ? 'CUSTOM' : 'ALL');
                   }}
                   aria-label="Từ ngày"
-                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer"
+                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
                 />
               </div>
 
-              <span className="text-zinc-600 text-xs">&rarr;</span>
+              <span className="hidden sm:inline text-zinc-600 text-xs">&rarr;</span>
 
-              <div className="flex items-center gap-1.5 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-1.5">
-                <span className="text-[11px] text-zinc-500 font-medium">Đến</span>
+              <div className="flex items-center gap-1.5 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-2 min-w-0">
+                <span className="text-[11px] text-zinc-500 font-medium shrink-0">Đến</span>
                 <input
                   type="date"
                   value={dateTo}
@@ -502,7 +502,7 @@ export default function OrdersPage() {
                     setDatePreset(val || dateFrom ? 'CUSTOM' : 'ALL');
                   }}
                   aria-label="Đến ngày"
-                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer"
+                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
                 />
               </div>
 
@@ -510,7 +510,7 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Đặt lại</span>

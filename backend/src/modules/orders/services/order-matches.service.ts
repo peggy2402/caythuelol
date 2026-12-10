@@ -647,6 +647,7 @@ export class OrderMatchesService {
         startAt,
         durationMinutes: Math.max(60, hours * 60),
         discordId: details.discord_id,
+        discordInviteUrl: details.discord_invite_url,
         orderUrl,
       });
 
