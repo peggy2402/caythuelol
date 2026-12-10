@@ -34,12 +34,18 @@ export class DiscordAuthController {
   ) {}
 
   private resolveSiteOrigin(req: Request): string {
-    const envUrl = (process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_APP_URL || '').trim();
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').trim();
     if (host.includes('localhost') || host.includes('127.0.0.1')) {
       return `http://${host}`;
     }
-    return (envUrl || 'https://www.leorank.site').replace(/\/+$/, '');
+    const envUrl = (process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_APP_URL || '')
+      .trim()
+      .replace(/\/+$/, '');
+    // Chuẩn hóa về canonical domain https://www.leorank.site để khớp tuyệt đối với Discord OAuth2 Redirect URI
+    if (!envUrl || envUrl === 'https://leorank.site' || envUrl === 'http://leorank.site') {
+      return 'https://www.leorank.site';
+    }
+    return envUrl;
   }
 
   private sanitizeReturnTo(raw?: string): string {

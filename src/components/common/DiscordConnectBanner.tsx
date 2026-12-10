@@ -70,9 +70,7 @@ export default function DiscordConnectBanner({
 
   const handleConnect = () => {
     if (status && !status.configured) {
-      toast.warning(
-        'Vui lòng nhập DISCORD_CLIENT_ID & DISCORD_CLIENT_SECRET trong Admin → Cài đặt hệ thống (Tab API & Discord Bot) trước khi kết nối.',
-      );
+      toast.info('Tính năng liên kết Discord tạm thời đang được bảo trì. Vui lòng thử lại sau ít phút.');
       return;
     }
     const target =
@@ -182,11 +180,6 @@ export default function DiscordConnectBanner({
           <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
             Tự động vào Server LEORANK, cấp quyền phòng Voice riêng tư và nhận tin nhắn nhắc lịch + chuông sự kiện từ Bot (không cần tải file lịch).
           </p>
-          {status && !status.configured && (
-            <p className="text-[11px] text-amber-300 mt-1 font-medium">
-              Chưa cấu hình OAuth2: Admin cần dán DISCORD_CLIENT_ID &amp; DISCORD_CLIENT_SECRET tại /admin/settings (Tab API &amp; Discord Bot).
-            </p>
-          )}
         </div>
       </div>
 
