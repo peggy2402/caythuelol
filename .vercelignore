@@ -1,0 +1,12 @@
+# Exclude backend and non-frontend files from Vercel deployments
+backend/
+.agents/
+.claude/
+.cursor/
+.github/
+docs/
+scripts/
+*.md
+!README.md
+*.log
+.DS_Store
