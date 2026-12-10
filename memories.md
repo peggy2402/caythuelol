@@ -1030,4 +1030,5 @@ caythuelol/
 
 - **Vercel Storage Optimization & Hạ tầng dự kiến:**
   - Thu gọn `public/grid.svg` từ `9,8 MB` xuống `165 bytes` và thêm `.vercelignore` loại trừ `backend/` để giảm dung lượng mỗi bản deploy Vercel.
+  - **SEO & Google Search Console:** Thêm mã xác minh `google-site-verification` (`dWZxcYEZuQunKZhzVteFJg-o_ifdcvWD-e2cYbj15wo`) vào `metadata.verification.google` trong `src/app/layout.tsx`, thêm file xác minh `public/google3b60c18be1c4e7bc.html`, và bổ sung các route dịch vụ mới (`lol/promotion`, `lol/leveling`, `lol/coaching`, `valorant/coaching`) vào `src/app/sitemap.ts`.
   - **Ghi chú lộ trình hạ tầng tương lai:** Khi có kinh phí (~100k–150k/tháng), dự kiến migrate toàn bộ Frontend Next.js + Backend NestJS + Socket.io + Cron lên **VPS + Coolify (`coolify.io`) + Cloudflare Free** để không bị giới hạn tài nguyên Vercel/Render Free.
