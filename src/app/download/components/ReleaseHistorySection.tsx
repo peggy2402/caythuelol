@@ -300,7 +300,7 @@ export default function ReleaseHistorySection({
                       ) : (
                         <p className="text-xs text-zinc-400 leading-relaxed whitespace-pre-line">
                           {rel.releaseNotes ||
-                            'Cải thiện hiệu năng, độ ổn định và bảo mật cho LeoRank Desktop.'}
+                            'Cải thiện hiệu năng, độ ổn định và bảo mật cho LeoRank GG.'}
                         </p>
                       )}
                     </div>

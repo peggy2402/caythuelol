@@ -39,7 +39,7 @@ interface DesktopReleasesResponse {
 type DetectedOs = 'macos' | 'windows' | 'other';
 
 const MACOS_INSTALL_CMD = 'curl -fsSL https://www.leorank.site/install.sh | sh';
-const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank Desktop.app"';
+const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank GG.app"';
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '';
@@ -180,7 +180,7 @@ export default function DownloadDesktopPage() {
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
               Tải{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
-                LeoRank Desktop
+                LeoRank GG
               </span>
             </h1>
 

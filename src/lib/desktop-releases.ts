@@ -407,7 +407,7 @@ export async function getSignedUpdaterPayload(
 
   return {
     version: latestVersion,
-    notes: cleanNotes || `Bản cập nhật LeoRank Desktop v${latestVersion}.`,
+    notes: cleanNotes || `Bản cập nhật LeoRank GG v${latestVersion}.`,
     pub_date: manifest?.pub_date || latestWithManifest.item.publishedAt || undefined,
     url: proxiedUrl,
     signature: selected.signature,

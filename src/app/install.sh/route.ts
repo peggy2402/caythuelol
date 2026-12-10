@@ -20,18 +20,20 @@ export async function GET(request: NextRequest) {
   const script = `#!/bin/sh
 set -eu
 
-APP_NAME="LeoRank Desktop.app"
+APP_NAME="LeoRank GG.app"
+LEGACY_APP_NAME="LeoRank Desktop.app"
 INSTALL_DIR="/Applications"
 TARGET_APP="\${INSTALL_DIR}/\${APP_NAME}"
+LEGACY_APP="\${INSTALL_DIR}/\${LEGACY_APP_NAME}"
 SITE_ORIGIN="${origin}"
 RELEASE_TAG="${tag}"
 RELEASE_VERSION="${version}"
 
-printf "\\n==> LeoRank Desktop Installer (v%s)\\n" "\$RELEASE_VERSION"
+printf -- "\\n==> LeoRank GG Installer (v%s)\\n" "\$RELEASE_VERSION"
 
 OS_NAME="\$(uname -s)"
 if [ "\$OS_NAME" != "Darwin" ]; then
-  printf "[Loi] Trinh cai dat nhanh nay chi ho tro macOS. Vui long tai ban Windows tai: %s/download\\n" "\$SITE_ORIGIN" >&2
+  printf -- "[Loi] Trinh cai dat nhanh nay chi ho tro macOS. Vui long tai ban Windows tai: %s/download\\n" "\$SITE_ORIGIN" >&2
   exit 1
 fi
 
@@ -54,7 +56,7 @@ fi
 DOWNLOAD_URL="\${SITE_ORIGIN}/download/file?tag=\${RELEASE_TAG}&platform=\${PLATFORM}"
 
 TMP_DIR="\$(mktemp -d /tmp/leorank-install.XXXXXX)"
-DMG_PATH="\${TMP_DIR}/LeoRankDesktop.dmg"
+DMG_PATH="\${TMP_DIR}/LeoRankGG.dmg"
 MOUNT_DIR="\${TMP_DIR}/mnt"
 
 cleanup() {
@@ -65,17 +67,20 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-printf "--> Phat hien macOS %s\\n" "\$ARCH_LABEL"
-printf "--> Dang tai LeoRank Desktop v%s tu may chu chinh thuc...\\n" "\$RELEASE_VERSION"
+printf -- "--> Phat hien macOS %s\\n" "\$ARCH_LABEL"
+printf -- "--> Dang tai LeoRank GG v%s tu may chu chinh thuc...\\n" "\$RELEASE_VERSION"
 curl -fL --progress-bar "\$DOWNLOAD_URL" -o "\$DMG_PATH"
 
-printf "--> Dang giai nen goi cai dat...\\n"
+printf -- "--> Dang giai nen goi cai dat...\\n"
 mkdir -p "\$MOUNT_DIR"
 hdiutil attach "\$DMG_PATH" -nobrowse -quiet -mountpoint "\$MOUNT_DIR"
 
 SRC_APP="\${MOUNT_DIR}/\${APP_NAME}"
 if [ ! -d "\$SRC_APP" ]; then
-  printf "[Loi] Khong tim thay %s trong goi cai dat.\\n" "\$APP_NAME" >&2
+  SRC_APP="\$(find "\$MOUNT_DIR" -maxdepth 1 -name "*.app" -type d | head -n 1 || true)"
+fi
+if [ -z "\$SRC_APP" ] || [ ! -d "\$SRC_APP" ]; then
+  printf -- "[Loi] Khong tim thay %s trong goi cai dat.\\n" "\$APP_NAME" >&2
   exit 1
 fi
 
@@ -83,20 +88,20 @@ fi
 pkill -x "leorank-desktop" 2>/dev/null || true
 sleep 1
 
-printf "--> Dang cai dat vao %s...\\n" "\$TARGET_APP"
+printf -- "--> Dang cai dat vao %s...\\n" "\$TARGET_APP"
 if [ -w "\$INSTALL_DIR" ]; then
-  rm -rf "\$TARGET_APP"
+  rm -rf "\$TARGET_APP" "\$LEGACY_APP"
   ditto "\$SRC_APP" "\$TARGET_APP"
   xattr -cr "\$TARGET_APP" 2>/dev/null || true
 else
-  printf "--> Can quyen quan tri de ghi vao /Applications...\\n"
-  sudo rm -rf "\$TARGET_APP"
+  printf -- "--> Can quyen quan tri de ghi vao /Applications...\\n"
+  sudo rm -rf "\$TARGET_APP" "\$LEGACY_APP"
   sudo ditto "\$SRC_APP" "\$TARGET_APP"
   sudo xattr -cr "\$TARGET_APP" 2>/dev/null || true
 fi
 
-printf "\\n[OK] Cai dat thanh cong LeoRank Desktop v%s!\\n" "\$RELEASE_VERSION"
-printf "--> Dang mo LeoRank Desktop...\\n\\n"
+printf -- "\\n[OK] Cai dat thanh cong LeoRank GG v%s!\\n" "\$RELEASE_VERSION"
+printf -- "--> Dang mo LeoRank GG...\\n\\n"
 open "\$TARGET_APP"
 `;
 
