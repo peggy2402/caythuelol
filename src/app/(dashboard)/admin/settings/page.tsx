@@ -51,17 +51,23 @@ export default function AdminSettingsPage() {
   const [riotApiKey, setRiotApiKey] = useState('');
   // State cho Valorant HenrikDev API Key
   const [valorantApiKey, setValorantApiKey] = useState('');
-  // State cho Discord Bot & Webhooks (Lưu mã hóa trong DB, không cần sửa .env)
+  // State cho Discord Bot, OAuth2 & Webhooks (Lưu mã hóa trong DB, không cần sửa .env)
   const [discordConfig, setDiscordConfig] = useState({
     botToken: '',
     guildId: '',
     coachingCategoryId: '',
+    clientId: '',
+    clientSecret: '',
+    customerRoleId: '',
+    boosterRoleId: '',
+    waitingVoiceChannelId: '',
     webhookUrl: '',
     webhookOrders: '',
     webhookDisputes: '',
     webhookBoosters: '',
   });
   const [showDiscordToken, setShowDiscordToken] = useState(false);
+  const [showDiscordSecret, setShowDiscordSecret] = useState(false);
   const [testingDiscord, setTestingDiscord] = useState(false);
   const [showDiscordWebhooks, setShowDiscordWebhooks] = useState(false);
   // State cho tài khoản ngân hàng Admin
@@ -176,6 +182,11 @@ export default function AdminSettingsPage() {
           botToken: dataDiscord.botToken || '',
           guildId: dataDiscord.guildId || '',
           coachingCategoryId: dataDiscord.coachingCategoryId || '',
+          clientId: dataDiscord.clientId || '',
+          clientSecret: dataDiscord.clientSecret || '',
+          customerRoleId: dataDiscord.customerRoleId || '',
+          boosterRoleId: dataDiscord.boosterRoleId || '',
+          waitingVoiceChannelId: dataDiscord.waitingVoiceChannelId || '',
           webhookUrl: dataDiscord.webhookUrl || '',
           webhookOrders: dataDiscord.webhookOrders || '',
           webhookDisputes: dataDiscord.webhookDisputes || '',
@@ -761,6 +772,87 @@ export default function AdminSettingsPage() {
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
                     placeholder="ID Category COACHING 1-1"
                   />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-zinc-800/80 space-y-3">
+                <div className="text-xs font-bold text-cyan-300">
+                  Cấu hình Discord OAuth2 (Tự động kéo vào Server &amp; Phòng Voice Private)
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-zinc-400 font-semibold mb-1">
+                      DISCORD_CLIENT_ID
+                    </label>
+                    <input
+                      type="text"
+                      value={discordConfig.clientId}
+                      onChange={(e) => setDiscordConfig((prev) => ({ ...prev, clientId: e.target.value }))}
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
+                      placeholder="VD: 920982716797841439"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs text-zinc-400 font-semibold">
+                        DISCORD_CLIENT_SECRET <span className="text-emerald-400 font-normal">(Mã hóa AES)</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowDiscordSecret((v) => !v)}
+                        className="text-[11px] text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        {showDiscordSecret ? 'Ẩn' : 'Hiện'}
+                      </button>
+                    </div>
+                    <input
+                      type={showDiscordSecret ? 'text' : 'password'}
+                      value={discordConfig.clientSecret}
+                      onChange={(e) => setDiscordConfig((prev) => ({ ...prev, clientSecret: e.target.value }))}
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-sm focus:border-indigo-500 outline-none font-mono"
+                      placeholder="Dán Client Secret từ OAuth2..."
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 font-semibold mb-1">
+                      Role ID Học viên <span className="text-zinc-500 font-normal">(Tùy chọn)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={discordConfig.customerRoleId}
+                      onChange={(e) => setDiscordConfig((prev) => ({ ...prev, customerRoleId: e.target.value }))}
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                      placeholder="ID Role Customer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 font-semibold mb-1">
+                      Role ID Coach/Booster <span className="text-zinc-500 font-normal">(Tùy chọn)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={discordConfig.boosterRoleId}
+                      onChange={(e) => setDiscordConfig((prev) => ({ ...prev, boosterRoleId: e.target.value }))}
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                      placeholder="ID Role Booster"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 font-semibold mb-1">
+                      Kênh chờ Voice ID <span className="text-zinc-500 font-normal">(Tùy chọn)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={discordConfig.waitingVoiceChannelId}
+                      onChange={(e) =>
+                        setDiscordConfig((prev) => ({ ...prev, waitingVoiceChannelId: e.target.value }))
+                      }
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white text-xs focus:border-indigo-500 outline-none font-mono"
+                      placeholder="ID kênh chờ để Move Members"
+                    />
+                  </div>
                 </div>
               </div>
 

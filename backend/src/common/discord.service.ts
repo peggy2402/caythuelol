@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import axios from 'axios';
 import { ISystemSetting } from '../database/schemas/SystemSetting';
-import { decryptSecret } from './utils/crypto.util';
+import { decryptSecret, encryptSecret } from './utils/crypto.util';
 
 @Injectable()
 export class DiscordService {
@@ -24,6 +24,11 @@ export class DiscordService {
       DISCORD_BOT_TOKEN: (process.env.DISCORD_BOT_TOKEN || '').trim(),
       DISCORD_GUILD_ID: (process.env.DISCORD_GUILD_ID || '').trim(),
       DISCORD_COACHING_CATEGORY_ID: (process.env.DISCORD_COACHING_CATEGORY_ID || '').trim(),
+      DISCORD_CLIENT_ID: (process.env.DISCORD_CLIENT_ID || '').trim(),
+      DISCORD_CLIENT_SECRET: (process.env.DISCORD_CLIENT_SECRET || '').trim(),
+      DISCORD_CUSTOMER_ROLE_ID: (process.env.DISCORD_CUSTOMER_ROLE_ID || '').trim(),
+      DISCORD_BOOSTER_ROLE_ID: (process.env.DISCORD_BOOSTER_ROLE_ID || '').trim(),
+      DISCORD_WAITING_VOICE_CHANNEL_ID: (process.env.DISCORD_WAITING_VOICE_CHANNEL_ID || '').trim(),
       DISCORD_WEBHOOK_URL: (process.env.DISCORD_WEBHOOK_URL || '').trim(),
       DISCORD_WEBHOOK_ORDERS: (process.env.DISCORD_WEBHOOK_ORDERS || '').trim(),
       DISCORD_WEBHOOK_DISPUTES: (process.env.DISCORD_WEBHOOK_DISPUTES || '').trim(),
@@ -39,7 +44,9 @@ export class DiscordService {
           const raw = typeof row?.value === 'string' ? row.value.trim() : '';
           if (!raw) continue;
           const isEncrypted =
-            row.key === 'DISCORD_BOT_TOKEN' || row.key.startsWith('DISCORD_WEBHOOK_');
+            row.key === 'DISCORD_BOT_TOKEN' ||
+            row.key === 'DISCORD_CLIENT_SECRET' ||
+            row.key.startsWith('DISCORD_WEBHOOK_');
           result[row.key] = isEncrypted ? decryptSecret(raw) : raw;
         }
       } catch {
@@ -49,6 +56,258 @@ export class DiscordService {
 
     this.configCache = { data: result, expiresAt: now + 30_000 };
     return result;
+  }
+
+  public clearConfigCache() {
+    this.configCache = null;
+  }
+
+  async getOAuthConfig(): Promise<{
+    clientId: string;
+    clientSecret: string;
+    botToken: string;
+    guildId: string;
+    customerRoleId: string;
+    boosterRoleId: string;
+    waitingVoiceChannelId: string;
+  }> {
+    const cfg = await this.loadDiscordSettings();
+    return {
+      clientId: cfg.DISCORD_CLIENT_ID || '',
+      clientSecret: cfg.DISCORD_CLIENT_SECRET || '',
+      botToken: cfg.DISCORD_BOT_TOKEN || '',
+      guildId: cfg.DISCORD_GUILD_ID || '',
+      customerRoleId: cfg.DISCORD_CUSTOMER_ROLE_ID || '',
+      boosterRoleId: cfg.DISCORD_BOOSTER_ROLE_ID || '',
+      waitingVoiceChannelId: cfg.DISCORD_WAITING_VOICE_CHANNEL_ID || '',
+    };
+  }
+
+  /**
+   * Làm mới Discord OAuth2 access_token nếu đã hết hạn và trả về token hợp lệ
+   */
+  async getValidUserAccessToken(userDoc: any): Promise<string | null> {
+    const oauth = userDoc?.profile?.discord_oauth;
+    if (!oauth?.access_token_enc) return null;
+
+    const now = Date.now();
+    const expiresAt = oauth.expires_at ? new Date(oauth.expires_at).getTime() : 0;
+    if (expiresAt > now + 60_000) {
+      return decryptSecret(oauth.access_token_enc);
+    }
+
+    if (!oauth.refresh_token_enc) {
+      return decryptSecret(oauth.access_token_enc);
+    }
+
+    const cfg = await this.getOAuthConfig();
+    if (!cfg.clientId || !cfg.clientSecret) return null;
+
+    try {
+      const refreshToken = decryptSecret(oauth.refresh_token_enc);
+      const body = new URLSearchParams({
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      });
+
+      const res = await axios.post('https://discord.com/api/v10/oauth2/token', body.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 8000,
+      });
+
+      const newAccess = res.data?.access_token;
+      const newRefresh = res.data?.refresh_token || refreshToken;
+      const expiresIn = Number(res.data?.expires_in || 604800);
+
+      if (newAccess && typeof userDoc.save === 'function') {
+        userDoc.profile.discord_oauth.access_token_enc = encryptSecret(newAccess);
+        userDoc.profile.discord_oauth.refresh_token_enc = encryptSecret(newRefresh);
+        userDoc.profile.discord_oauth.expires_at = new Date(Date.now() + expiresIn * 1000);
+        userDoc.markModified('profile');
+        await userDoc.save();
+      }
+      return newAccess || null;
+    } catch (err: any) {
+      this.logger.warn(`Discord OAuth token refresh failed: ${err?.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * Tự động đưa User vào Server LEORANK (guilds.join) và gán Role Customer / Booster
+   */
+  async ensureUserInGuild(params: {
+    discordUserId: string;
+    accessToken?: string | null;
+    roleType?: 'CUSTOMER' | 'BOOSTER';
+  }): Promise<{ joined: boolean; alreadyInGuild: boolean }> {
+    const cfg = await this.getOAuthConfig();
+    if (!cfg.botToken || !cfg.guildId || !params.discordUserId) {
+      return { joined: false, alreadyInGuild: false };
+    }
+
+    const roleId =
+      params.roleType === 'BOOSTER' ? cfg.boosterRoleId : cfg.customerRoleId;
+    const headers = {
+      Authorization: `Bot ${cfg.botToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    try {
+      if (params.accessToken) {
+        const res = await axios.put(
+          `https://discord.com/api/v10/guilds/${cfg.guildId}/members/${params.discordUserId}`,
+          {
+            access_token: params.accessToken,
+            ...(roleId ? { roles: [roleId] } : {}),
+          },
+          { headers, timeout: 6000, validateStatus: (s) => s >= 200 && s < 300 },
+        );
+        // 201 = mới thêm vào server, 204 = đã có sẵn trong server
+        const alreadyInGuild = res.status === 204;
+        if (alreadyInGuild && roleId) {
+          await axios
+            .put(
+              `https://discord.com/api/v10/guilds/${cfg.guildId}/members/${params.discordUserId}/roles/${roleId}`,
+              {},
+              { headers, timeout: 5000 },
+            )
+            .catch(() => {});
+        }
+        return { joined: true, alreadyInGuild };
+      }
+      return { joined: false, alreadyInGuild: false };
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to auto-join user ${params.discordUserId} into guild: ${err?.response?.data?.message || err?.message}`,
+      );
+      return { joined: false, alreadyInGuild: false };
+    }
+  }
+
+  /**
+   * Tạo Discord Scheduled Event gắn thẳng vào phòng Voice Coaching để Discord tự nhắc lịch
+   */
+  async createCoachingScheduledEvent(params: {
+    voiceChannelId: string;
+    orderCode: string;
+    gameName: string;
+    coachingLabel: string;
+    startAt: Date;
+    hours: number;
+  }): Promise<string | null> {
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId || !params.voiceChannelId) return null;
+
+    // Discord yêu cầu scheduled_start_time phải ở tương lai (tối thiểu +2 phút)
+    const minStart = new Date(Date.now() + 2 * 60 * 1000);
+    const startTime = params.startAt.getTime() > minStart.getTime() ? params.startAt : minStart;
+    const endTime = new Date(startTime.getTime() + Math.max(1, params.hours) * 60 * 60 * 1000);
+
+    try {
+      const res = await axios.post(
+        `https://discord.com/api/v10/guilds/${guildId}/scheduled-events`,
+        {
+          channel_id: params.voiceChannelId,
+          name: `Coaching 1-1 ${params.gameName} #${params.orderCode}`.slice(0, 95),
+          privacy_level: 2, // GUILD_ONLY
+          scheduled_start_time: startTime.toISOString(),
+          scheduled_end_time: endTime.toISOString(),
+          description: `Buổi huấn luyện ${params.coachingLabel} (${params.hours} Giờ) qua nền tảng LEORANK. Bấm "Quan tâm" để Discord tự nhắc khi đến giờ!`,
+          entity_type: 2, // VOICE
+        },
+        {
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 6000,
+        },
+      );
+      return res.data?.id || null;
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to create Discord Scheduled Event #${params.orderCode}: ${err?.response?.data?.message || err?.message}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Gửi tin nhắn riêng (DM) trực tiếp từ Bot tới người dùng qua Discord Snowflake ID.
+   * Trả về false nếu người dùng tắt DM từ thành viên server (error 50007).
+   */
+  async sendDirectMessage(
+    discordUserId: string,
+    payload: { content?: string; embeds?: Record<string, any>[] },
+  ): Promise<boolean> {
+    if (!discordUserId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    if (!botToken) return false;
+
+    const headers = {
+      Authorization: `Bot ${botToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    try {
+      const dmRes = await axios.post(
+        'https://discord.com/api/v10/users/@me/channels',
+        { recipient_id: discordUserId },
+        { headers, timeout: 5000 },
+      );
+      const dmChannelId = dmRes.data?.id;
+      if (!dmChannelId) return false;
+
+      await axios.post(
+        `https://discord.com/api/v10/channels/${dmChannelId}/messages`,
+        payload,
+        { headers, timeout: 5000 },
+      );
+      return true;
+    } catch (err: any) {
+      this.logger.warn(
+        `Could not send DM to Discord user ${discordUserId}: ${err?.response?.data?.message || err?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Tự động di chuyển thành viên đang ở kênh chờ Voice sang phòng Voice Coaching (yêu cầu quyền Move Members)
+   */
+  async moveMemberToVoiceChannel(
+    discordUserId: string,
+    targetVoiceChannelId: string,
+  ): Promise<boolean> {
+    if (!discordUserId || !targetVoiceChannelId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId) return false;
+
+    try {
+      await axios.patch(
+        `https://discord.com/api/v10/guilds/${guildId}/members/${discordUserId}`,
+        { channel_id: targetVoiceChannelId },
+        {
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 5000,
+        },
+      );
+      return true;
+    } catch {
+      // Thường xảy ra khi user chưa kết nối vào bất kỳ kênh voice nào (giới hạn của Discord) -> bỏ qua êm ái
+      return false;
+    }
   }
 
   private async getWebhookUrl(
@@ -68,15 +327,17 @@ export class DiscordService {
   }
 
   /**
-   * Tự động tạo phòng Voice Coaching riêng trên Server Discord LEORANK + tạo link mời trực tiếp
-   * Đọc DISCORD_BOT_TOKEN & DISCORD_GUILD_ID trực tiếp từ DB (/admin/settings) hoặc .env
+   * Tự động tạo phòng Voice Coaching riêng trên Server Discord LEORANK + tạo link mời & deep link trực tiếp.
+   * Nếu có customerDiscordId & boosterDiscordId (OAuth2), tự cấu hình Private Channel chỉ 2 người + Admin nhìn thấy.
    */
   async createCoachingRoom(params: {
     orderCode: string;
     gameName: string;
     customerName?: string;
     boosterName?: string;
-  }): Promise<{ voiceChannelId: string; inviteUrl: string } | null> {
+    customerDiscordId?: string;
+    boosterDiscordId?: string;
+  }): Promise<{ voiceChannelId: string; inviteUrl: string; deepLink: string; isPrivate: boolean } | null> {
     const cfg = await this.loadDiscordSettings();
     const botToken = cfg.DISCORD_BOT_TOKEN;
     const guildId = cfg.DISCORD_GUILD_ID;
@@ -89,6 +350,33 @@ export class DiscordService {
       'Content-Type': 'application/json',
     };
 
+    // Permission bitflags: VIEW_CHANNEL(1024) | SEND_MESSAGES(2048) | CONNECT(1048576) | SPEAK(2097152) | STREAM(512) | READ_MESSAGE_HISTORY(65536)
+    const ALLOW_MEMBER_BITS = String(1024 | 2048 | 1048576 | 2097152 | 512 | 65536);
+    const DENY_EVERYONE_BITS = String(1024 | 1048576);
+    const canBePrivate = Boolean(params.customerDiscordId && params.boosterDiscordId);
+    const permissionOverwrites = canBePrivate
+      ? [
+          {
+            id: guildId, // @everyone role ID === guildId
+            type: 0,
+            deny: DENY_EVERYONE_BITS,
+            allow: '0',
+          },
+          {
+            id: params.customerDiscordId,
+            type: 1, // Member
+            allow: ALLOW_MEMBER_BITS,
+            deny: '0',
+          },
+          {
+            id: params.boosterDiscordId,
+            type: 1, // Member
+            allow: ALLOW_MEMBER_BITS,
+            deny: '0',
+          },
+        ]
+      : undefined;
+
     try {
       const channelName = `Coaching #${params.orderCode} (${params.gameName})`.slice(0, 90);
       const createRes = await axios.post(
@@ -98,6 +386,7 @@ export class DiscordService {
           type: 2, // GUILD_VOICE
           user_limit: 4,
           ...(categoryId ? { parent_id: categoryId } : {}),
+          ...(permissionOverwrites ? { permission_overwrites: permissionOverwrites } : {}),
         },
         { headers, timeout: 6000 },
       );
@@ -117,7 +406,8 @@ export class DiscordService {
 
       const inviteCode = inviteRes.data?.code;
       const inviteUrl = inviteCode ? `https://discord.gg/${inviteCode}` : '';
-      return { voiceChannelId, inviteUrl };
+      const deepLink = `https://discord.com/channels/${guildId}/${voiceChannelId}`;
+      return { voiceChannelId, inviteUrl, deepLink, isPrivate: canBePrivate };
     } catch (err: any) {
       this.logger.warn(`Failed to auto-create Discord Coaching room #${params.orderCode}: ${err?.message}`);
       return null;

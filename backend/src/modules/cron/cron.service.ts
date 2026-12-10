@@ -444,7 +444,7 @@ export class CronService {
     }
   }
 
-  // Nhắc lịch buổi Coaching 1-1 tự động trước 60 phút và trước 15 phút (Email + Bell Notification Realtime)
+  // Nhắc lịch buổi Coaching 1-1 tự động theo timeline T-24h, T-1h, T-10p, T-0 & Escalation T+10p
   @Cron('*/5 * * * *')
   async sendCoachingReminders() {
     try {
@@ -465,16 +465,6 @@ export class CronService {
         if (Number.isNaN(startAt.getTime())) continue;
 
         const diffMin = (startAt.getTime() - now) / (60 * 1000);
-        if (diffMin < -5 || diffMin > 65) continue;
-
-        let targetMinutes: 60 | 15 | null = null;
-        if (diffMin <= 18 && diffMin >= -5 && !details.reminded_15m) {
-          targetMinutes = 15;
-        } else if (diffMin <= 63 && diffMin > 18 && !details.reminded_60m) {
-          targetMinutes = 60;
-        }
-        if (!targetMinutes) continue;
-
         const orderCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
         const gameName = String(details.game || order.snapshot?.gameCode || 'LOL').toUpperCase();
         const coachingLabel =
@@ -482,72 +472,164 @@ export class CronService {
         const customerObj: any = order.customerId;
         const boosterObj: any = order.boosterId;
         const userIds = [customerObj?._id, boosterObj?._id].filter(Boolean);
+        const customerDiscordId =
+          details.customer_discord_user_id || customerObj?.profile?.discord_oauth?.discord_user_id;
+        const boosterDiscordId =
+          details.booster_discord_user_id || boosterObj?.profile?.discord_oauth?.discord_user_id;
+        const voiceLink =
+          details.discord_deep_link ||
+          details.discord_invite_url ||
+          `https://www.leorank.site/orders/${order._id}`;
 
-        // Đánh dấu đã gửi trước để tránh trùng lặp
-        if (targetMinutes === 15) {
-          details.reminded_15m = true;
-        } else {
-          details.reminded_60m = true;
+        // Escalation T+10p: Kiểm tra vắng mặt (NO_SHOW) nếu quá giờ bắt đầu 10 phút
+        if (diffMin <= -10 && diffMin >= -45 && !details.noshow_checked && order.status !== OrderStatus.IN_PROGRESS) {
+          const participants = Object.values(
+            (details.voice_attendance?.participants || {}) as Record<string, any>,
+          );
+          const hasCust = participants.some((p: any) => p.roleHint === 'CUSTOMER' && (p.inVoice || (p.totalSeconds || 0) >= 60));
+          const hasBoost = participants.some((p: any) => p.roleHint === 'BOOSTER' && (p.inVoice || (p.totalSeconds || 0) >= 60));
+
+          if (hasCust !== hasBoost) {
+            details.noshow_checked = true;
+            details.coaching_state = 'NO_SHOW_WARNING';
+            order.details = details;
+            order.markModified('details');
+            await order.save();
+
+            const missingLabel = hasCust ? 'Coach' : 'Học viên';
+            this.notificationsService
+              .notifyUsers(userIds, {
+                title: `Cảnh báo vắng mặt buổi Coaching #${orderCode}`,
+                message: `Đã quá 10 phút so với giờ hẹn nhưng ${missingLabel} chưa vào phòng Voice Discord. Bạn có thể liên hệ qua Chat hoặc Báo sự cố để Admin hỗ trợ.`,
+                type: 'ORDER_UPDATE',
+                variant: 'warning',
+                link: `/orders/${order._id}`,
+              })
+              .catch(() => {});
+          }
+          continue;
         }
+
+        let targetStage: '24H' | '60M' | '10M' | '0M' | null = null;
+        if (diffMin <= 2 && diffMin >= -4 && !details.reminded_0m) {
+          targetStage = '0M';
+        } else if (diffMin <= 13 && diffMin > 2 && !details.reminded_10m && !details.reminded_15m) {
+          targetStage = '10M';
+        } else if (diffMin <= 63 && diffMin > 45 && !details.reminded_60m) {
+          targetStage = '60M';
+        } else if (diffMin <= 24 * 60 + 5 && diffMin >= 23 * 60 + 40 && !details.reminded_24h) {
+          targetStage = '24H';
+        }
+        if (!targetStage) continue;
+
+        if (targetStage === '24H') {
+          details.reminded_24h = true;
+          details.coaching_state = 'REMINDED';
+        } else if (targetStage === '60M') {
+          details.reminded_60m = true;
+          details.coaching_state = 'REMINDED';
+        } else if (targetStage === '10M') {
+          details.reminded_10m = true;
+          details.reminded_15m = true;
+          details.coaching_state = 'WAITING';
+        } else if (targetStage === '0M') {
+          details.reminded_0m = true;
+        }
+
         order.details = details;
         order.markModified('details');
         await order.save();
 
-        // 1. Gửi Bell Notification + Socket Toast Realtime cho cả 2 bên
+        const stageMinutes =
+          targetStage === '24H' ? 1440 : targetStage === '60M' ? 60 : targetStage === '10M' ? 10 : 0;
+
+        // 1. Gửi Bell Notification + Socket Toast Realtime
         if (userIds.length > 0) {
+          const title =
+            targetStage === '0M'
+              ? `Đến giờ học Coaching #${orderCode}!`
+              : targetStage === '10M'
+              ? `Coaching #${orderCode} bắt đầu sau 10 phút`
+              : targetStage === '60M'
+              ? `Nhắc lịch Coaching #${orderCode} (còn 1 giờ)`
+              : `Nhắc lịch Coaching #${orderCode} (ngày mai)`;
+          const message =
+            targetStage === '0M' || targetStage === '10M'
+              ? `Phòng Voice Discord đã sẵn sàng! Hãy bấm vào phòng ngay — Bot tự động chuyển trạng thái và ghi nhận thời lượng.`
+              : `Buổi Coaching ${gameName} (${coachingLabel}) sắp diễn ra. Hãy chuẩn bị sẵn sàng nhé!`;
+
           this.notificationsService
             .notifyUsers(userIds, {
-              title: `Nhắc lịch Coaching #${orderCode} (còn ${targetMinutes} phút)`,
-              message:
-                targetMinutes === 15
-                  ? `Buổi Coaching ${gameName} bắt đầu sau 15 phút! Hãy vào đơn hàng bấm Điểm danh sẵn sàng và kết nối Discord ngay.`
-                  : `Buổi Coaching ${gameName} (${coachingLabel}) sẽ bắt đầu sau 60 phút. Hãy chuẩn bị sẵn sàng nhé!`,
+              title,
+              message,
               type: 'ORDER_UPDATE',
-              variant: targetMinutes === 15 ? 'warning' : 'info',
+              variant: targetStage === '0M' || targetStage === '10M' ? 'warning' : 'info',
               link: `/orders/${order._id}`,
             })
             .catch(() => {});
         }
 
-        // 2. Gửi Email nhắc lịch cho cả Học viên và Coach
-        const recipients = [
-          { email: customerObj?.email, name: customerObj?.username || 'Học viên' },
-          { email: boosterObj?.email, name: boosterObj?.username || 'Coach' },
-        ].filter((r) => Boolean(r.email));
+        // 2. Gửi Email nhắc lịch (ở mốc 60p và 10p)
+        if (targetStage === '60M' || targetStage === '10M') {
+          const recipients = [
+            { email: customerObj?.email, name: customerObj?.username || 'Học viên' },
+            { email: boosterObj?.email, name: boosterObj?.username || 'Coach' },
+          ].filter((r) => Boolean(r.email));
 
-        for (const r of recipients) {
-          this.mailService
-            .sendCoachingReminderEmail({
-              to: r.email,
-              recipientName: r.name,
-              orderCode,
-              orderId: order._id.toString(),
-              gameName,
-              coachingLabel,
-              startAt,
-              minutesLeft: targetMinutes,
-              discordId: details.discord_id,
-            })
-            .catch(() => {});
+          for (const r of recipients) {
+            this.mailService
+              .sendCoachingReminderEmail({
+                to: r.email,
+                recipientName: r.name,
+                orderCode,
+                orderId: order._id.toString(),
+                gameName,
+                coachingLabel,
+                startAt,
+                minutesLeft: stageMinutes,
+                discordId: details.discord_id,
+              })
+              .catch(() => {});
+          }
         }
 
-        // 3. Nếu mốc còn 15 phút và có phòng Voice Discord -> Bot tự @tag Học viên & Coach ngay trong phòng Voice
-        if (targetMinutes === 15 && details.discord_voice_channel_id) {
-          this.discordService
-            .sendCoachingVoicePing({
-              voiceChannelId: details.discord_voice_channel_id,
-              orderCode,
-              orderId: order._id.toString(),
-              gameName,
-              coachingLabel,
-              startAt,
-              hours: details.hours || 1,
-              customerDiscord: details.discord_id || customerObj?.profile?.discord_id,
-              boosterDiscord: boosterObj?.profile?.discord_id,
-              minutesLeft: 15,
-              isWelcome: false,
-            })
-            .catch(() => {});
+        // 3. Discord Bot DM trực tiếp + Auto Move Members (nếu đang ở kênh chờ) + Text-in-Voice @tag
+        const dmIds = [customerDiscordId, boosterDiscordId].filter((id): id is string => Boolean(id));
+        if (targetStage === '10M' || targetStage === '0M') {
+          for (const dId of dmIds) {
+            // Nếu user đã ngồi sẵn ở kênh chờ Voice -> Bot tự Move sang phòng Coaching luôn
+            if (details.discord_voice_channel_id) {
+              this.discordService
+                .moveMemberToVoiceChannel(dId, details.discord_voice_channel_id)
+                .catch(() => {});
+            }
+            this.discordService
+              .sendDirectMessage(dId, {
+                content:
+                  targetStage === '0M'
+                    ? `🔔 **ĐẾN GIỜ HỌC COACHING #${orderCode} (${gameName})!**\nBấm 1 chạm vào phòng Voice ngay: ${voiceLink}`
+                    : `⏰ **Nhắc lịch Coaching #${orderCode} (${gameName}) — Còn 10 phút nữa bắt đầu!**\nVào phòng Voice 1 chạm: ${voiceLink}`,
+              })
+              .catch(() => {});
+          }
+
+          if (details.discord_voice_channel_id) {
+            this.discordService
+              .sendCoachingVoicePing({
+                voiceChannelId: details.discord_voice_channel_id,
+                orderCode,
+                orderId: order._id.toString(),
+                gameName,
+                coachingLabel,
+                startAt,
+                hours: details.hours || 1,
+                customerDiscord: customerDiscordId || details.discord_id || customerObj?.profile?.discord_id,
+                boosterDiscord: boosterDiscordId || boosterObj?.profile?.discord_id,
+                minutesLeft: stageMinutes,
+                isWelcome: false,
+              })
+              .catch(() => {});
+          }
         }
       }
     } catch (err: any) {

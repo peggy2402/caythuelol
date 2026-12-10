@@ -185,17 +185,28 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
     const customerDiscordNorm = this.normalizeDiscordHandle(details.discord_id);
     const userNorm = this.normalizeDiscordHandle(username);
     const displayNorm = this.normalizeDiscordHandle(displayName);
-    const isLikelyCustomer =
+    const verifiedCustomerId = String(details.customer_discord_user_id || '').trim();
+    const verifiedBoosterId = String(details.booster_discord_user_id || '').trim();
+
+    let resolvedRole: 'CUSTOMER' | 'BOOSTER' = 'BOOSTER';
+    if (verifiedCustomerId && discordUserId === verifiedCustomerId) {
+      resolvedRole = 'CUSTOMER';
+    } else if (verifiedBoosterId && discordUserId === verifiedBoosterId) {
+      resolvedRole = 'BOOSTER';
+    } else if (
       Boolean(customerDiscordNorm) &&
       (customerDiscordNorm === userNorm ||
         customerDiscordNorm === displayNorm ||
-        customerDiscordNorm === discordUserId);
+        customerDiscordNorm === discordUserId)
+    ) {
+      resolvedRole = 'CUSTOMER';
+    }
 
     const existing: VoiceParticipantRecord = participants[discordUserId] || {
       discordUserId,
       username,
       displayName,
-      roleHint: isLikelyCustomer ? 'CUSTOMER' : 'BOOSTER',
+      roleHint: resolvedRole,
       inVoice: false,
       joinedAt: null,
       totalSeconds: 0,
@@ -211,7 +222,7 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       existing.username = username;
       existing.displayName = displayName;
       existing.lastEventAt = nowIso;
-      if (isLikelyCustomer) existing.roleHint = 'CUSTOMER';
+      existing.roleHint = resolvedRole;
     } else {
       if (existing.joinedAt) {
         const joinedMs = new Date(existing.joinedAt).getTime();
@@ -225,6 +236,7 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       existing.username = username;
       existing.displayName = displayName;
       existing.lastEventAt = nowIso;
+      existing.roleHint = resolvedRole;
     }
 
     participants[discordUserId] = existing;
@@ -238,9 +250,44 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       ...(sessionSeconds !== undefined ? { sessionSeconds } : {}),
     });
 
+    // Tính thời gian cả 2 bên cùng có mặt song song (overlapSeconds) & Auto State Machine
+    const allParticipants = Object.values(participants);
+    const hasCustomerInVoice = allParticipants.some((p) => p.roleHint === 'CUSTOMER' && p.inVoice);
+    const hasBoosterInVoice = allParticipants.some((p) => p.roleHint === 'BOOSTER' && p.inVoice);
+    const prevOverlapStart = attendance.overlapStartedAt
+      ? new Date(attendance.overlapStartedAt).getTime()
+      : null;
+    let overlapSeconds = Number(attendance.overlapSeconds || 0);
+    let overlapStartedAt: string | null = attendance.overlapStartedAt || null;
+
+    if (hasCustomerInVoice && hasBoosterInVoice) {
+      if (!overlapStartedAt) {
+        overlapStartedAt = nowIso;
+      }
+      // Auto State Machine: Cả 2 cùng vào phòng Voice -> Tự động chuyển sang IN_PROGRESS (Đang Coaching)
+      if (order.status === OrderStatus.APPROVED) {
+        order.status = OrderStatus.IN_PROGRESS;
+        details.coaching_state = 'IN_PROGRESS';
+        details.coaching_started_at = details.coaching_started_at || nowIso;
+        this.logger.log(
+          `Auto-transitioned Coaching order ${order.orderCode || order._id} to IN_PROGRESS (both parties in Voice)`,
+        );
+      }
+    } else if (prevOverlapStart && Number.isFinite(prevOverlapStart)) {
+      overlapSeconds += Math.max(0, Math.round((now - prevOverlapStart) / 1000));
+      overlapStartedAt = null;
+    }
+
+    const bookedSeconds = Math.max(1, Number(details.hours || 1)) * 3600;
+    if (overlapSeconds >= bookedSeconds * 0.8) {
+      details.eligible_auto_complete = true;
+    }
+
     details.voice_attendance = {
       participants,
       logs: logs.slice(-50),
+      overlapSeconds,
+      overlapStartedAt,
       updatedAt: nowIso,
     };
     order.details = details;

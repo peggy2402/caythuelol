@@ -227,12 +227,17 @@ export class AdminCmsService {
     return { success: true, apiKey: trimmed };
   }
 
-  // 9.2 Cấu hình Discord Bot & Webhook (Lưu mã hóa trong DB, không cần sửa .env hay redeploy)
+  // 9.2 Cấu hình Discord Bot, OAuth2 & Webhook (Lưu mã hóa trong DB, không cần sửa .env hay redeploy)
   async getDiscordConfig(): Promise<any> {
     const keys = [
       'DISCORD_BOT_TOKEN',
       'DISCORD_GUILD_ID',
       'DISCORD_COACHING_CATEGORY_ID',
+      'DISCORD_CLIENT_ID',
+      'DISCORD_CLIENT_SECRET',
+      'DISCORD_CUSTOMER_ROLE_ID',
+      'DISCORD_BOOSTER_ROLE_ID',
+      'DISCORD_WAITING_VOICE_CHANNEL_ID',
       'DISCORD_WEBHOOK_URL',
       'DISCORD_WEBHOOK_ORDERS',
       'DISCORD_WEBHOOK_DISPUTES',
@@ -258,6 +263,23 @@ export class AdminCmsService {
         process.env.DISCORD_COACHING_CATEGORY_ID ||
         ''
       ).trim(),
+      clientId: (map.get('DISCORD_CLIENT_ID') || process.env.DISCORD_CLIENT_ID || '').trim(),
+      clientSecret: getDecrypted('DISCORD_CLIENT_SECRET', 'DISCORD_CLIENT_SECRET'),
+      customerRoleId: (
+        map.get('DISCORD_CUSTOMER_ROLE_ID') ||
+        process.env.DISCORD_CUSTOMER_ROLE_ID ||
+        ''
+      ).trim(),
+      boosterRoleId: (
+        map.get('DISCORD_BOOSTER_ROLE_ID') ||
+        process.env.DISCORD_BOOSTER_ROLE_ID ||
+        ''
+      ).trim(),
+      waitingVoiceChannelId: (
+        map.get('DISCORD_WAITING_VOICE_CHANNEL_ID') ||
+        process.env.DISCORD_WAITING_VOICE_CHANNEL_ID ||
+        ''
+      ).trim(),
       webhookUrl: getDecrypted('DISCORD_WEBHOOK_URL', 'DISCORD_WEBHOOK_URL'),
       webhookOrders: getDecrypted('DISCORD_WEBHOOK_ORDERS', 'DISCORD_WEBHOOK_ORDERS'),
       webhookDisputes: getDecrypted('DISCORD_WEBHOOK_DISPUTES', 'DISCORD_WEBHOOK_DISPUTES'),
@@ -269,6 +291,11 @@ export class AdminCmsService {
     botToken?: string;
     guildId?: string;
     coachingCategoryId?: string;
+    clientId?: string;
+    clientSecret?: string;
+    customerRoleId?: string;
+    boosterRoleId?: string;
+    waitingVoiceChannelId?: string;
     webhookUrl?: string;
     webhookOrders?: string;
     webhookDisputes?: string;
@@ -294,6 +321,16 @@ export class AdminCmsService {
         false,
         'Discord Coaching Category Channel ID',
       ),
+      upsertKey('DISCORD_CLIENT_ID', dto.clientId, false, 'Discord OAuth2 Client ID'),
+      upsertKey('DISCORD_CLIENT_SECRET', dto.clientSecret, true, 'Discord OAuth2 Client Secret (Encrypted)'),
+      upsertKey('DISCORD_CUSTOMER_ROLE_ID', dto.customerRoleId, false, 'Discord Customer Role ID'),
+      upsertKey('DISCORD_BOOSTER_ROLE_ID', dto.boosterRoleId, false, 'Discord Booster/Coach Role ID'),
+      upsertKey(
+        'DISCORD_WAITING_VOICE_CHANNEL_ID',
+        dto.waitingVoiceChannelId,
+        false,
+        'Discord Waiting Voice Channel ID',
+      ),
       upsertKey('DISCORD_WEBHOOK_URL', dto.webhookUrl, true, 'Discord Default Webhook URL (Encrypted)'),
       upsertKey('DISCORD_WEBHOOK_ORDERS', dto.webhookOrders, true, 'Discord Orders Webhook URL (Encrypted)'),
       upsertKey('DISCORD_WEBHOOK_DISPUTES', dto.webhookDisputes, true, 'Discord Disputes Webhook URL (Encrypted)'),
@@ -303,7 +340,7 @@ export class AdminCmsService {
     // Kích hoạt lại Discord Voice Tracker ngay với token mới (không cần restart server)
     this.discordVoiceTracker.reloadBot().catch(() => {});
 
-    return { success: true, message: 'Đã lưu cấu hình Discord Bot & Webhook thành công!' };
+    return { success: true, message: 'Đã lưu cấu hình Discord Bot, OAuth2 & Webhook thành công!' };
   }
 
   async testDiscordBotConnection(dto?: { botToken?: string; guildId?: string }): Promise<any> {

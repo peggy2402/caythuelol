@@ -21,10 +21,12 @@ import {
   X,
   BellRing,
   Headphones,
+  Lock,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import CoachingTimeline from '@/components/orders/CoachingTimeline';
+import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 
 function downloadCoachingIcs(params: {
   orderCode: string;
@@ -363,77 +365,37 @@ export default function CoachingOrderView({
                                 const desc = `Hình thức: ${resolvedCoachingLabel}${details?.discord_id ? ` | Discord: ${details.discord_id}` : ''}${details?.discord_invite_url ? ` | Phòng Voice: ${details.discord_invite_url}` : ''}`;
                                 const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}${details?.discord_invite_url ? `&location=${encodeURIComponent(details.discord_invite_url)}` : ''}`;
 
-                                const handleDownloadIcs = () => {
-                                    downloadCoachingIcs({
-                                        orderCode: orderCodeDisplay,
-                                        gameName: gameDisplay,
-                                        coachingLabel: resolvedCoachingLabel,
-                                        startAt: scheduledDateObj,
-                                        hours: Number(hours || 1),
-                                        discordId: details?.discord_id,
-                                        discordInviteUrl: details?.discord_invite_url,
-                                    });
-                                    markCalendarSaved();
-                                    toast.success('Đã tải file lịch (.ics)! Mở file để tự thêm báo thức vào Lịch điện thoại.');
-                                };
+                                const primaryVoiceUrl = details?.discord_deep_link || details?.discord_invite_url;
 
                                 return (
                                     <div className="space-y-3">
-                                        {/* Hộp nhắc đặt báo thức ngay sau khi chốt lịch (tự nhận diện iOS / Android) */}
-                                        {!calendarSaved && scheduledStartMs > nowMs && (
-                                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                                                <div className="flex items-start gap-2 text-[11.5px] text-amber-200 leading-relaxed">
-                                                    <BellRing className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                                                    <span>
-                                                        <strong className="text-amber-300">Đặt báo thức ngay để không lỡ giờ học!</strong>{' '}
-                                                        {isAppleDevice
-                                                            ? 'Thiết bị của bạn là iPhone/Mac — bấm nút bên phải để thêm vào Apple Calendar (tự đổ chuông trước 30p & 10p).'
-                                                            : 'Thiết bị của bạn là Android/PC — bấm nút bên phải để lưu thẳng vào Google Calendar (1 chạm).'}
-                                                    </span>
-                                                </div>
-                                                {isAppleDevice ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleDownloadIcs}
-                                                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                                                    >
-                                                        <Download className="w-3.5 h-3.5 shrink-0" />
-                                                        <span>Đặt báo thức Apple Calendar</span>
-                                                    </button>
-                                                ) : (
-                                                    <a
-                                                        href={googleCalUrl}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        onClick={markCalendarSaved}
-                                                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-                                                    >
-                                                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                                                        <span>Đặt báo thức Google Calendar</span>
-                                                    </a>
-                                                )}
-                                            </div>
-                                        )}
+                                        {/* Kết nối Discord 1 chạm để Bot tự kéo vào Server, mở quyền Private & nhắn DM */}
+                                        <DiscordConnectBanner compact />
 
                                         <div className="flex flex-wrap items-center gap-2">
-                                            {details?.discord_invite_url && (
+                                            {primaryVoiceUrl && (
                                                 <a
-                                                    href={details.discord_invite_url}
+                                                    href={primaryVoiceUrl}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
+                                                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
                                                 >
-                                                    <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                                                    <Headphones className="w-3.5 h-3.5 shrink-0" />
                                                     <span>Vào phòng Voice Discord</span>
                                                 </a>
                                             )}
 
-                                            {calendarSaved ? (
-                                                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300 whitespace-nowrap">
-                                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                                                    <span>Đã lưu lịch báo thức</span>
-                                                </span>
-                                            ) : null}
+                                            {details?.discord_deep_link && details?.discord_invite_url && (
+                                                <a
+                                                    href={details.discord_invite_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
+                                                >
+                                                    <MessageSquare className="w-3.5 h-3.5 shrink-0 text-indigo-400" />
+                                                    <span>Link mời dự phòng</span>
+                                                </a>
+                                            )}
 
                                             <a
                                                 href={googleCalUrl}
@@ -443,18 +405,26 @@ export default function CoachingOrderView({
                                                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
                                             >
                                                 <Calendar className="w-3.5 h-3.5 shrink-0" />
-                                                <span>Google Calendar (Android/PC)</span>
+                                                <span>+ Google Calendar</span>
                                             </a>
-
-                                            <button
-                                                type="button"
-                                                onClick={handleDownloadIcs}
-                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
-                                            >
-                                                <Download className="w-3.5 h-3.5 shrink-0" />
-                                                <span>Apple Calendar (iOS / .ics)</span>
-                                            </button>
                                         </div>
+
+                                        {(details?.discord_room_private || details?.discord_event_id) && (
+                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                                {details?.discord_room_private && (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 font-semibold">
+                                                        <Lock className="w-3 h-3 shrink-0" />
+                                                        Phòng Voice Riêng Tư (Chỉ Học viên &amp; Coach)
+                                                    </span>
+                                                )}
+                                                {details?.discord_event_id && (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-semibold">
+                                                        <BellRing className="w-3 h-3 shrink-0" />
+                                                        Đã tạo Discord Scheduled Event tự nhắc lịch
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 );
                             })()}

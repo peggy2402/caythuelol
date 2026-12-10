@@ -31,6 +31,17 @@ export interface IUser extends Document {
   profile: {
     avatar?: string;
     discord_id?: string;
+    discord_oauth?: {
+      discord_user_id: string;
+      username: string;
+      global_name?: string;
+      avatar?: string;
+      access_token_enc?: string;
+      refresh_token_enc?: string;
+      expires_at?: Date;
+      connected_at?: Date;
+      scopes?: string[];
+    };
     facebook_url?: string;
     bank_info?: {
       bankName: string;
@@ -112,6 +123,17 @@ const UserSchema: Schema = new Schema(
     profile: {
       avatar: { type: String, default: '' },
       discord_id: { type: String },
+      discord_oauth: {
+        discord_user_id: { type: String },
+        username: { type: String },
+        global_name: { type: String },
+        avatar: { type: String },
+        access_token_enc: { type: String },
+        refresh_token_enc: { type: String },
+        expires_at: { type: Date },
+        connected_at: { type: Date },
+        scopes: [{ type: String }],
+      },
       facebook_url: { type: String },
       bank_info: {
         bankName: { type: String },

@@ -610,8 +610,8 @@ export class OrderMatchesService {
 
     const order = await this.orderModel
       .findOne(filter)
-      .populate('customerId', 'username email')
-      .populate('boosterId', 'username email');
+      .populate('customerId', 'username email profile')
+      .populate('boosterId', 'username email profile');
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
     if (order.serviceType !== 'COACHING' && !order.details?.is_coaching) {
       throw new BadRequestException('Thao tác này chỉ áp dụng cho đơn Huấn Luyện Coaching 1-1');
@@ -689,24 +689,68 @@ export class OrderMatchesService {
       }
 
       details.schedule_status = 'CONFIRMED';
+      details.coaching_state = 'SCHEDULED';
       details.schedule_confirmed_at = new Date().toISOString();
       details.pending_reschedule = null;
+      details.reminded_24h = false;
       details.reminded_60m = false;
+      details.reminded_10m = false;
       details.reminded_15m = false;
+      details.reminded_0m = false;
+      details.noshow_checked = false;
 
-      // Tự động tạo phòng Voice riêng trên Server Discord LEORANK nếu đã cấu hình Bot trong /admin/settings
-      if (!details.discord_invite_url) {
+      const customerDiscordId = customerObj?.profile?.discord_oauth?.discord_user_id || undefined;
+      const boosterDiscordId = boosterObj?.profile?.discord_oauth?.discord_user_id || undefined;
+      if (customerDiscordId) details.customer_discord_user_id = customerDiscordId;
+      if (boosterDiscordId) details.booster_discord_user_id = boosterDiscordId;
+
+      // 1. Tự động đưa Học viên & Coach vào Server LEORANK (guilds.join) + gán Role nếu đã liên kết Discord OAuth2
+      if (customerDiscordId) {
+        const custToken = await this.discordService.getValidUserAccessToken(customerObj).catch(() => null);
+        await this.discordService
+          .ensureUserInGuild({ discordUserId: customerDiscordId, accessToken: custToken, roleType: 'CUSTOMER' })
+          .catch(() => {});
+      }
+      if (boosterDiscordId) {
+        const boostToken = await this.discordService.getValidUserAccessToken(boosterObj).catch(() => null);
+        await this.discordService
+          .ensureUserInGuild({ discordUserId: boosterDiscordId, accessToken: boostToken, roleType: 'BOOSTER' })
+          .catch(() => {});
+      }
+
+      // 2. Tự động tạo phòng Voice Coaching (Private nếu có đủ Discord ID OAuth2) + Discord Scheduled Event + DM
+      if (!details.discord_voice_channel_id) {
         const room = await this.discordService
           .createCoachingRoom({
             orderCode,
             gameName,
             customerName: customerObj?.username,
             boosterName: boosterObj?.username,
+            customerDiscordId,
+            boosterDiscordId,
           })
           .catch(() => null);
-        if (room?.inviteUrl) {
+        if (room?.voiceChannelId) {
           details.discord_voice_channel_id = room.voiceChannelId;
           details.discord_invite_url = room.inviteUrl;
+          details.discord_deep_link = room.deepLink;
+          details.discord_room_private = room.isPrivate;
+
+          // Tạo Discord Scheduled Event gắn với phòng Voice để Discord tự nhắc lịch
+          const eventId = await this.discordService
+            .createCoachingScheduledEvent({
+              voiceChannelId: room.voiceChannelId,
+              orderCode,
+              gameName,
+              coachingLabel,
+              startAt,
+              hours: details.hours || 1,
+            })
+            .catch(() => null);
+          if (eventId) {
+            details.discord_event_id = eventId;
+          }
+
           this.discordService
             .sendCoachingVoicePing({
               voiceChannelId: room.voiceChannelId,
@@ -716,11 +760,29 @@ export class OrderMatchesService {
               coachingLabel,
               startAt,
               hours: details.hours || 1,
-              customerDiscord: details.discord_id || customerObj?.profile?.discord_id,
-              boosterDiscord: boosterObj?.profile?.discord_id,
+              customerDiscord: customerDiscordId || details.discord_id || customerObj?.profile?.discord_id,
+              boosterDiscord: boosterDiscordId || boosterObj?.profile?.discord_id,
               isWelcome: true,
             })
             .catch(() => {});
+
+          // Gửi DM trực tiếp tới Học viên & Coach nếu đã liên kết OAuth2
+          const timeStr = startAt.toLocaleString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'Asia/Ho_Chi_Minh',
+          });
+          const dmTargets = [customerDiscordId, boosterDiscordId].filter((id): id is string => Boolean(id));
+          for (const targetDiscordId of dmTargets) {
+            this.discordService
+              .sendDirectMessage(targetDiscordId, {
+                content: `Lịch Coaching 1-1 **#${orderCode}** (${gameName}) đã được chốt lúc **${timeStr} (GMT+7)**!\nVào phòng Voice 1 chạm: ${room.deepLink || room.inviteUrl}`,
+              })
+              .catch(() => {});
+          }
         }
       }
 

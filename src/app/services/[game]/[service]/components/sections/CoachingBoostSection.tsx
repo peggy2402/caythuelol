@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 import {
   BrainCircuit,
   MonitorPlay,
@@ -415,9 +416,16 @@ export function CoachingBoostSection({
             <span>Thông Tin Kết Nối Buổi Coaching</span>
           </h3>
           <p className="text-[11px] text-zinc-400 mt-0.5">
-            Coach sẽ liên hệ qua Discord &amp; khung chat đơn hàng ngay khi nhận lịch.
+            Kết nối Discord 1 chạm để Bot tự tạo phòng Voice riêng tư, tự thêm vào Server LEORANK và gửi DM nhắc giờ học.
           </p>
         </div>
+
+        <DiscordConnectBanner
+          compact
+          onConnected={(uname) => {
+            if (!discordId.trim()) setDiscordId(uname);
+          }}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>

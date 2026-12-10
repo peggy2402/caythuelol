@@ -4,6 +4,7 @@ import BarLoader from '@/components/ui/BarLoader';
 import { useState, useEffect, ReactNode } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import UserBadge from '@/components/UserBadge';
+import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -1127,6 +1128,9 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Banner liên kết Discord OAuth2 cho cả Khách hàng & Booster */}
+      <DiscordConnectBanner returnTo="/profile" />
 
       {/* =========================================================================
           CASE 1: PROFILE VIEW FOR ROLE 'BOOSTER'
