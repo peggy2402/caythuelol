@@ -69,6 +69,12 @@ export default function DiscordConnectBanner({
   }, []);
 
   const handleConnect = () => {
+    if (status && !status.configured) {
+      toast.warning(
+        'Vui lòng nhập DISCORD_CLIENT_ID & DISCORD_CLIENT_SECRET trong Admin → Cài đặt hệ thống (Tab API & Discord Bot) trước khi kết nối.',
+      );
+      return;
+    }
     const target =
       returnTo || (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/profile');
     window.location.href = `/api/auth/discord/connect?returnTo=${encodeURIComponent(target)}`;
@@ -95,10 +101,23 @@ export default function DiscordConnectBanner({
     }
   };
 
-  if (loading || !status) return null;
-  if (!status.configured && !status.connected) return null;
+  if (loading) {
+    return (
+      <div
+        className={`rounded-2xl border border-indigo-500/20 bg-zinc-900/70 flex items-center gap-3 animate-pulse ${
+          compact ? 'p-3' : 'p-4'
+        }`}
+      >
+        <div className="w-9 h-9 rounded-xl bg-indigo-500/15 shrink-0" />
+        <div className="flex-1 space-y-1.5">
+          <div className="h-3.5 w-44 rounded bg-zinc-800" />
+          <div className="h-2.5 w-64 rounded bg-zinc-800/70" />
+        </div>
+      </div>
+    );
+  }
 
-  if (status.connected) {
+  if (status?.connected) {
     return (
       <div
         className={`rounded-2xl border border-indigo-500/30 bg-indigo-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
@@ -163,6 +182,11 @@ export default function DiscordConnectBanner({
           <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
             Tự động vào Server LEORANK, cấp quyền phòng Voice riêng tư và nhận tin nhắn nhắc lịch + chuông sự kiện từ Bot (không cần tải file lịch).
           </p>
+          {status && !status.configured && (
+            <p className="text-[11px] text-amber-300 mt-1 font-medium">
+              Chưa cấu hình OAuth2: Admin cần dán DISCORD_CLIENT_ID &amp; DISCORD_CLIENT_SECRET tại /admin/settings (Tab API &amp; Discord Bot).
+            </p>
+          )}
         </div>
       </div>
 
