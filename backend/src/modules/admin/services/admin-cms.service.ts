@@ -26,6 +26,7 @@ import axios from 'axios';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { MailService } from '../../../common/mail.service';
+import { DiscordVoiceTrackerService } from '../../../common/discord-voice-tracker.service';
 import * as bcrypt from 'bcryptjs';
 
 @Injectable()
@@ -47,6 +48,7 @@ export class AdminCmsService {
     private loyaltyService: LoyaltyService,
     private notificationsService: NotificationsService,
     private mailService: MailService,
+    private discordVoiceTracker: DiscordVoiceTrackerService,
   ) {}
 
   async getSettings() {
@@ -297,6 +299,9 @@ export class AdminCmsService {
       upsertKey('DISCORD_WEBHOOK_DISPUTES', dto.webhookDisputes, true, 'Discord Disputes Webhook URL (Encrypted)'),
       upsertKey('DISCORD_WEBHOOK_BOOSTERS', dto.webhookBoosters, true, 'Discord Boosters Webhook URL (Encrypted)'),
     ]);
+
+    // Kích hoạt lại Discord Voice Tracker ngay với token mới (không cần restart server)
+    this.discordVoiceTracker.reloadBot().catch(() => {});
 
     return { success: true, message: 'Đã lưu cấu hình Discord Bot & Webhook thành công!' };
   }

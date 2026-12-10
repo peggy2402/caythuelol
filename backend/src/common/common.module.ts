@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailService } from './mail.service';
 import { DiscordService } from './discord.service';
+import { DiscordVoiceTrackerService } from './discord-voice-tracker.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 
@@ -18,8 +19,8 @@ import { RolesGuard } from './guards/roles.guard';
       inject: [ConfigService],
     }),
   ],
-  providers: [MailService, DiscordService, JwtAuthGuard, RolesGuard],
-  exports: [JwtModule, MailService, DiscordService, JwtAuthGuard, RolesGuard],
+  providers: [MailService, DiscordService, DiscordVoiceTrackerService, JwtAuthGuard, RolesGuard],
+  exports: [JwtModule, MailService, DiscordService, DiscordVoiceTrackerService, JwtAuthGuard, RolesGuard],
 })
 export class CommonModule {}
 

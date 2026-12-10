@@ -1081,6 +1081,70 @@ export default function AdminDisputesPage() {
                       const isMatchesSvc =
                         selectedDispute.serviceType === 'MATCHES' ||
                         Boolean(selectedDispute.details?.is_matches);
+                      const isCoachingSvc =
+                        selectedDispute.serviceType === 'COACHING' ||
+                        Boolean(selectedDispute.details?.is_coaching);
+
+                      if (isCoachingSvc) {
+                        const voiceParticipants = Object.values(
+                          (selectedDispute.details?.voice_attendance?.participants || {}) as Record<string, any>,
+                        );
+                        const voiceLogs = Array.isArray(selectedDispute.details?.voice_attendance?.logs)
+                          ? selectedDispute.details.voice_attendance.logs
+                          : [];
+                        return (
+                          <div className="pt-2 border-t border-zinc-800/80 space-y-2">
+                            <span className="text-[11px] font-bold text-indigo-300 uppercase block">
+                              Đối soát phòng Voice Discord (Bot tự ghi nhận)
+                            </span>
+                            {voiceParticipants.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {voiceParticipants.map((p: any) => {
+                                  const mins = Math.floor(Number(p.totalSeconds || 0) / 60);
+                                  const secs = Math.floor(Number(p.totalSeconds || 0) % 60);
+                                  return (
+                                    <div
+                                      key={p.discordUserId}
+                                      className="p-2.5 rounded-xl bg-black/50 border border-indigo-500/30 text-xs flex items-center justify-between gap-2"
+                                    >
+                                      <div className="min-w-0">
+                                        <span className="font-mono font-bold text-white">
+                                          {p.displayName || p.username}
+                                        </span>
+                                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
+                                          {p.roleHint === 'CUSTOMER' ? 'Học viên' : 'Coach'}
+                                        </span>
+                                      </div>
+                                      <div className="font-mono text-emerald-400 font-bold shrink-0">
+                                        {mins}p {secs}s ({p.joinCount || 1} lần vào)
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                                {voiceLogs.length > 0 && (
+                                  <div className="max-h-28 overflow-y-auto space-y-1 pt-1">
+                                    {voiceLogs.slice(-8).reverse().map((log: any, idx: number) => (
+                                      <div key={idx} className="text-[10.5px] font-mono text-zinc-400 flex justify-between gap-2">
+                                        <span>
+                                          <strong className={log.action === 'JOIN' ? 'text-emerald-400' : 'text-rose-400'}>
+                                            {log.action === 'JOIN' ? 'VÀO' : 'RA'}
+                                          </strong>{' '}
+                                          {log.displayName || log.username}
+                                        </span>
+                                        <span>{new Date(log.at).toLocaleTimeString('vi-VN')}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="p-3 rounded-xl border border-dashed border-rose-500/35 bg-rose-500/5 text-xs text-rose-200">
+                                Chưa ghi nhận ai vào phòng Voice Discord (0 phút).
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
 
                       return (
                         <div className="pt-2 border-t border-zinc-800/80 space-y-2">

@@ -19,6 +19,8 @@ import {
   Download,
   UserCheck,
   X,
+  BellRing,
+  Headphones,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
@@ -110,6 +112,8 @@ export default function CoachingOrderView({
   const [isUpdatingSchedule, setIsUpdatingSchedule] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [isAppleDevice, setIsAppleDevice] = useState<boolean>(false);
+  const [calendarSaved, setCalendarSaved] = useState<boolean>(false);
   const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState<string>(() => {
     const base = details?.scheduled_start_at
@@ -124,6 +128,33 @@ export default function CoachingOrderView({
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const ua = navigator.userAgent || '';
+    setIsAppleDevice(/iPhone|iPad|iPod|Macintosh/i.test(ua));
+    try {
+      const saved = localStorage.getItem(`coaching_cal_saved_${order._id}_${details?.scheduled_start_at || ''}`);
+      setCalendarSaved(saved === '1');
+    } catch {}
+  }, [order._id, details?.scheduled_start_at]);
+
+  const markCalendarSaved = () => {
+    setCalendarSaved(true);
+    try {
+      localStorage.setItem(`coaching_cal_saved_${order._id}_${details?.scheduled_start_at || ''}`, '1');
+    } catch {}
+  };
+
+  const formatVoiceDuration = (totalSec: number) => {
+    const s = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const remS = s % 60;
+    if (h > 0) return `${h}g ${m}p`;
+    if (m > 0) return `${m} phút ${remS}s`;
+    return `${remS} giây`;
+  };
 
   const runCoachingAction = async (payload: {
     action: 'confirm_schedule' | 'propose_reschedule' | 'accept_reschedule' | 'checkin';
@@ -309,59 +340,111 @@ export default function CoachingOrderView({
                                 </div>
                             </div>
 
-                            {scheduleStatus === 'CONFIRMED' && (
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {details?.discord_invite_url && (
-                                        <a
-                                            href={details.discord_invite_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
-                                        >
-                                            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                                            <span>Vào phòng Voice Discord</span>
-                                        </a>
-                                    )}
-                                    <a
-                                        href={(() => {
-                                            const pad = (n: number) => String(n).padStart(2, '0');
-                                            const fmt = (d: Date) =>
-                                                `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
-                                            const endAt = new Date(
-                                                scheduledDateObj.getTime() + Math.max(1, Number(hours || 1)) * 60 * 60 * 1000,
-                                            );
-                                            const title = `[LEORANK] Coaching 1-1 ${gameDisplay} - #${orderCodeDisplay}`;
-                                            const desc = `Hình thức: ${resolvedCoachingLabel}${details?.discord_id ? ` | Discord: ${details.discord_id}` : ''}${details?.discord_invite_url ? ` | Phòng Voice: ${details.discord_invite_url}` : ''}`;
-                                            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}`;
-                                        })()}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        title="Thêm nhanh vào Google Calendar (Android / PC) để tự nhắc trước giờ học"
-                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
-                                    >
-                                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                                        <span>+ Google Calendar</span>
-                                    </a>
-                                    <button
-                                        type="button"
-                                        title="Tải file lịch chuẩn cho iPhone (Apple Calendar) / Android để tự đổ chuông trước 30p & 10p"
-                                        onClick={() =>
-                                            downloadCoachingIcs({
-                                                orderCode: orderCodeDisplay,
-                                                gameName: gameDisplay,
-                                                coachingLabel: resolvedCoachingLabel,
-                                                startAt: scheduledDateObj,
-                                                hours: Number(hours || 1),
-                                                discordId: details?.discord_id,
-                                            })
-                                        }
-                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
-                                    >
-                                        <Download className="w-3.5 h-3.5 shrink-0" />
-                                        <span>Lịch iOS / .ics</span>
-                                    </button>
-                                </div>
-                            )}
+                            {scheduleStatus === 'CONFIRMED' && (() => {
+                                const pad = (n: number) => String(n).padStart(2, '0');
+                                const fmt = (d: Date) =>
+                                    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+                                const endAt = new Date(
+                                    scheduledDateObj.getTime() + Math.max(1, Number(hours || 1)) * 60 * 60 * 1000,
+                                );
+                                const title = `[LEORANK] Coaching 1-1 ${gameDisplay} - #${orderCodeDisplay}`;
+                                const desc = `Hình thức: ${resolvedCoachingLabel}${details?.discord_id ? ` | Discord: ${details.discord_id}` : ''}${details?.discord_invite_url ? ` | Phòng Voice: ${details.discord_invite_url}` : ''}`;
+                                const googleCalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(scheduledDateObj)}/${fmt(endAt)}&details=${encodeURIComponent(desc)}`;
+
+                                const handleDownloadIcs = () => {
+                                    downloadCoachingIcs({
+                                        orderCode: orderCodeDisplay,
+                                        gameName: gameDisplay,
+                                        coachingLabel: resolvedCoachingLabel,
+                                        startAt: scheduledDateObj,
+                                        hours: Number(hours || 1),
+                                        discordId: details?.discord_id,
+                                    });
+                                    markCalendarSaved();
+                                    toast.success('Đã tải file lịch (.ics)! Mở file để tự thêm báo thức vào Lịch điện thoại.');
+                                };
+
+                                return (
+                                    <div className="space-y-3">
+                                        {/* Hộp nhắc đặt báo thức ngay sau khi chốt lịch (tự nhận diện iOS / Android) */}
+                                        {!calendarSaved && scheduledStartMs > nowMs && (
+                                            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                                <div className="flex items-start gap-2 text-[11.5px] text-amber-200 leading-relaxed">
+                                                    <BellRing className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                                    <span>
+                                                        <strong className="text-amber-300">Đặt báo thức ngay để không lỡ giờ học!</strong>{' '}
+                                                        {isAppleDevice
+                                                            ? 'Thiết bị của bạn là iPhone/Mac — bấm nút bên phải để thêm vào Apple Calendar (tự đổ chuông trước 30p & 10p).'
+                                                            : 'Thiết bị của bạn là Android/PC — bấm nút bên phải để lưu thẳng vào Google Calendar (1 chạm).'}
+                                                    </span>
+                                                </div>
+                                                {isAppleDevice ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleDownloadIcs}
+                                                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                                                    >
+                                                        <Download className="w-3.5 h-3.5 shrink-0" />
+                                                        <span>Đặt báo thức Apple Calendar</span>
+                                                    </button>
+                                                ) : (
+                                                    <a
+                                                        href={googleCalUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        onClick={markCalendarSaved}
+                                                        className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                                                    >
+                                                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                                                        <span>Đặt báo thức Google Calendar</span>
+                                                    </a>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {details?.discord_invite_url && (
+                                                <a
+                                                    href={details.discord_invite_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
+                                                >
+                                                    <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                                                    <span>Vào phòng Voice Discord</span>
+                                                </a>
+                                            )}
+
+                                            {calendarSaved ? (
+                                                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300 whitespace-nowrap">
+                                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                                    <span>Đã lưu lịch báo thức</span>
+                                                </span>
+                                            ) : null}
+
+                                            <a
+                                                href={googleCalUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                onClick={markCalendarSaved}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
+                                            >
+                                                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                                                <span>Google Calendar (Android/PC)</span>
+                                            </a>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleDownloadIcs}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
+                                            >
+                                                <Download className="w-3.5 h-3.5 shrink-0" />
+                                                <span>Apple Calendar (iOS / .ics)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
 
                         {/* Yêu cầu đổi lịch đang chờ duyệt */}
@@ -424,27 +507,91 @@ export default function CoachingOrderView({
                             </div>
                         )}
 
-                        {/* Trạng thái Điểm danh Check-in của 2 bên */}
-                        {scheduleStatus === 'CONFIRMED' && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                                <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.customer_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
-                                    <span className="font-semibold">Học viên:</span>
-                                    <span className="font-mono text-[11px] font-bold">
-                                        {details?.customer_checkin_at
-                                            ? `Đã sẵn sàng (${new Date(details.customer_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
-                                            : 'Chưa điểm danh'}
-                                    </span>
+                        {/* Trạng thái Điểm danh Check-in & Chấm công thực tế trong phòng Voice Discord */}
+                        {scheduleStatus === 'CONFIRMED' && (() => {
+                            const voiceParticipants = Object.values(
+                                (details?.voice_attendance?.participants || {}) as Record<string, any>,
+                            );
+
+                            return (
+                                <div className="space-y-2.5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.customer_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                            <span className="font-semibold">Học viên:</span>
+                                            <span className="font-mono text-[11px] font-bold">
+                                                {details?.customer_checkin_at
+                                                    ? `Đã sẵn sàng (${new Date(details.customer_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                                    : 'Chưa điểm danh'}
+                                            </span>
+                                        </div>
+                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.booster_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                            <span className="font-semibold">Coach:</span>
+                                            <span className="font-mono text-[11px] font-bold">
+                                                {details?.booster_checkin_at
+                                                    ? `Đã sẵn sàng (${new Date(details.booster_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                                    : 'Chưa điểm danh'}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {details?.discord_voice_channel_id && (
+                                        <div className="p-3 rounded-xl bg-zinc-900/80 border border-indigo-500/25 space-y-2">
+                                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                                                <span className="font-bold text-indigo-300 inline-flex items-center gap-1.5">
+                                                    <Headphones className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                                    <span>Chấm công phòng Voice Discord (Tự động)</span>
+                                                </span>
+                                                <span className="text-[10px] text-zinc-500">Chống gian lận điểm danh ảo</span>
+                                            </div>
+
+                                            {voiceParticipants.length > 0 ? (
+                                                <div className="space-y-1.5">
+                                                    {voiceParticipants.map((p: any) => {
+                                                        const liveExtra =
+                                                            p.inVoice && p.joinedAt
+                                                                ? Math.max(0, Math.floor((nowMs - new Date(p.joinedAt).getTime()) / 1000))
+                                                                : 0;
+                                                        const totalSec = Number(p.totalSeconds || 0) + liveExtra;
+                                                        return (
+                                                            <div
+                                                                key={p.discordUserId}
+                                                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-950/90 border border-zinc-800 text-[11px]"
+                                                            >
+                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                    <span
+                                                                        className={`w-2 h-2 rounded-full shrink-0 ${
+                                                                            p.inVoice ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'
+                                                                        }`}
+                                                                    />
+                                                                    <span className="font-mono font-bold text-white truncate">
+                                                                        {p.displayName || p.username}
+                                                                    </span>
+                                                                    <span className="px-1.5 py-0.2 rounded bg-zinc-800 text-[10px] text-zinc-400">
+                                                                        {p.roleHint === 'CUSTOMER' ? 'Học viên' : 'Coach'}
+                                                                    </span>
+                                                                </div>
+                                                                <div className="flex items-center gap-2 shrink-0 font-mono">
+                                                                    <span className="text-emerald-400 font-bold">
+                                                                        {formatVoiceDuration(totalSec)}
+                                                                    </span>
+                                                                    <span className="text-[10px] text-zinc-500">
+                                                                        ({p.joinCount || 1} lần vào)
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ) : (
+                                                <p className="text-[11px] text-zinc-500">
+                                                    Chưa có ai vào phòng Voice Discord (0 phút). Bot sẽ tự động ghi nhận chính xác số phút ngay khi Học viên &amp; Coach vào phòng.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                                <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.booster_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
-                                    <span className="font-semibold">Coach:</span>
-                                    <span className="font-mono text-[11px] font-bold">
-                                        {details?.booster_checkin_at
-                                            ? `Đã sẵn sàng (${new Date(details.booster_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
-                                            : 'Chưa điểm danh'}
-                                    </span>
-                                </div>
-                            </div>
-                        )}
+                            );
+                        })()}
 
                         {/* Cảnh báo No-Show sau 15 phút */}
                         {scheduleStatus === 'CONFIRMED' && isPastGracePeriod && myCheckedIn && !otherCheckedIn && (

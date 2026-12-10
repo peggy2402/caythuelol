@@ -1019,6 +1019,8 @@ caythuelol/
   - **Discord Bot Automation & Admin Settings UI:**
     - Lưu mã hóa AES `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_COACHING_CATEGORY_ID` và Discord Webhooks trực tiếp trong `/admin/settings` (kèm nút `Kiểm tra kết nối Bot`, không cần sửa `.env` / redeploy).
     - Tự động tạo phòng Voice `Coaching #BK-...` + link mời `discord.gg/...` khi Coach chốt lịch, và **tự động xóa phòng Voice** khi đơn `COMPLETED`.
+    - **Discord Voice Attendance Tracker (`DiscordVoiceTrackerService` dùng `discord.js` Gateway):** Lắng nghe sự kiện `voiceStateUpdate` theo thời gian thực trên phòng Voice `Coaching #BK-...`, tự động ghi nhận chính xác ai vào/ra lúc mấy giờ, số lần vào và tổng thời lượng thực tế ngồi trong phòng vào `order.details.voice_attendance` (chống gian lận điểm danh ảo trên web hoặc vào 1 phút rồi thoát). Tự động `reloadBot()` khi Admin lưu Token mới trong `/admin/settings`. Hiển thị trực tiếp bảng chấm công Voice trên cả `CoachingOrderView.tsx` và Modal Đối soát Tranh chấp (`admin/disputes/page.tsx`).
+    - **Nhắc đặt báo thức Lịch thông minh theo thiết bị (iOS / Android):** Tự động nhận diện thiết bị Apple (`iOS/macOS`) vs Android/Windows trên `CoachingOrderView.tsx`; ngay khi lịch được chốt (`CONFIRMED`) hiển thị banner nhắc nhở nổi bật yêu cầu bấm lưu báo thức ngay lập tức (lưu trạng thái đã đặt vào `localStorage`), phân tách rõ nhãn `Google Calendar (Android/PC)` và `Apple Calendar (iOS / .ics)`.
 
 - **Admin UX, Dispute Audit & Match Multi-Select Polish:**
   - **Admin Sidebar & Realtime Notifications:** Thêm badge số đếm trực tiếp cho `Quản lý Tranh chấp` & `Quản lý Rút tiền` + tự động bắn Bell Notification & Socket Toast cho Admin/Staff khi có khiếu nại hoặc lệnh rút tiền mới.
