@@ -280,20 +280,22 @@ export default function CoachingOrderView({
                             </span>
                         </div>
 
-                        {/* Thời gian bắt đầu & nút tải file .ics */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="space-y-1">
-                                <div className="text-[11px] text-zinc-400">Thời gian bắt đầu (GMT+7):</div>
-                                <div className="text-base sm:text-lg font-black text-white font-mono">
-                                    {scheduledDateObj.toLocaleString('vi-VN', {
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                        day: '2-digit',
-                                        month: '2-digit',
-                                        year: 'numeric',
-                                    })}
+                        {/* Thời gian bắt đầu & các nút kết nối / báo thức (luôn gọn trong card mọi màn hình) */}
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <div className="space-y-0.5">
+                                    <div className="text-[11px] text-zinc-400">Thời gian bắt đầu (GMT+7):</div>
+                                    <div className="text-base sm:text-lg font-black text-white font-mono whitespace-nowrap">
+                                        {scheduledDateObj.toLocaleString('vi-VN', {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                            day: '2-digit',
+                                            month: '2-digit',
+                                            year: 'numeric',
+                                        })}
+                                    </div>
                                 </div>
-                                <div className="text-[11px] text-zinc-400">
+                                <div className="text-[11px] font-medium text-zinc-400">
                                     {scheduledStartMs > nowMs
                                         ? (() => {
                                               const diffMin = Math.ceil((scheduledStartMs - nowMs) / 60000);
@@ -308,15 +310,15 @@ export default function CoachingOrderView({
                             </div>
 
                             {scheduleStatus === 'CONFIRMED' && (
-                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <div className="flex flex-wrap items-center gap-2">
                                     {details?.discord_invite_url && (
                                         <a
                                             href={details.discord_invite_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25"
+                                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
                                         >
-                                            <MessageSquare className="w-3.5 h-3.5" />
+                                            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                                             <span>Vào phòng Voice Discord</span>
                                         </a>
                                     )}
@@ -335,9 +337,9 @@ export default function CoachingOrderView({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         title="Thêm nhanh vào Google Calendar (Android / PC) để tự nhắc trước giờ học"
-                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors shrink-0"
+                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
                                     >
-                                        <Calendar className="w-3.5 h-3.5" />
+                                        <Calendar className="w-3.5 h-3.5 shrink-0" />
                                         <span>+ Google Calendar</span>
                                     </a>
                                     <button
@@ -353,9 +355,9 @@ export default function CoachingOrderView({
                                                 discordId: details?.discord_id,
                                             })
                                         }
-                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer shrink-0"
+                                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
                                     >
-                                        <Download className="w-3.5 h-3.5" />
+                                        <Download className="w-3.5 h-3.5 shrink-0" />
                                         <span>Lịch iOS / .ics</span>
                                     </button>
                                 </div>
