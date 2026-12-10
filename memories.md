@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-03-13
+Last updated: 2026-12-10
 
 Purpose:
 
@@ -995,3 +995,37 @@ caythuelol/
   - Tạo `src/lib/api.ts` (API Client Wrapper) hỗ trợ cả SSR (Server Components) và CSR.
   - Loại trừ thư mục `backend` khỏi `tsconfig.json` gốc để Next.js không typecheck nhầm file NestJS decorators.
   - Xác nhận build Frontend `npm run build` thành công 100% với 137 static/dynamic pages.
+
+
+34. 2026-12-09 → 2026-12-10 — Multi-Game Leveling & Coaching 1-1, Backend Modularization, Admin Dispute Audit, Discord Bot Automation & Vercel Optimization
+
+- **Backend Clean Architecture Refactoring (4 God Services → Domain Sub-Services + Thin Facade):**
+  - Tách 4 service lớn nhất ở backend mà vẫn giữ nguyên 100% API contract (Zero Breaking Changes):
+    - `orders.service.ts` (3.593 → 195 dòng) tách thành 6 sub-services: `order-checkout`, `order-lifecycle`, `order-dispute`, `order-matches`, `order-settlement`, `order-mismatch`.
+    - `admin.service.ts` (3.330 → 250 dòng) tách thành 5 sub-services: `admin-analytics`, `admin-finance`, `admin-users`, `admin-disputes`, `admin-cms`.
+    - `boosters.service.ts` (1.935 → 91 dòng) tách thành 3 sub-services + `booster-constants`.
+    - `public.service.ts` (1.860 → 131 dòng) tách thành `public-config`, `riot-lookup`, `valorant-lookup`.
+
+- **Module Cày Cấp Độ (`LEVELING`) & Riot Lookup Auto-Detect Server:**
+  - Hoàn thiện UI/UX đặt đơn & trang chi tiết đơn `LEVELING` (`OrderGameProgressCard`, `LevelingOrderView`, Chat `ORDER_INFO` & `PROGRESS_REPORT`), đồng bộ `accountLevel` trực tiếp từ Riot API, bỏ chặn queue 420/440 cho đơn cày cấp (hỗ trợ Đấu Thường / ARAM / Đấu Máy), fix lỗi `NaN%` và `NaN ngày trước`.
+  - **Riot Summoner Verification & Auto-Detect Server (`riot-lookup.service.ts`):** Chặn tài khoản Riot chỉ chơi Valorant bị chấm nhầm thành Unranked LMHT; khi server đang chọn trả về `404`, tự động dò song song các cụm server LMHT phổ biến (`TW`, `SG`, `KR`, `JP`, `NA`, `EUW`, `OC`, `TH`, `PH`, `VN`) và tự động chuyển ô Server trên Frontend.
+
+- **Module Huấn Luyện Coaching 1-1 Đa Tựa Game (`COACHING`):**
+  - Xây dựng `CoachingBoostSection.tsx` (LMHT, Valorant, AOV, TFT...) với 4 hình thức (`Kèm Trực Tiếp`, `Phân Tích Replay VOD`, `Thực Chiến Cùng Coach`, `Soi Hồ Sơ & Sửa Lỗi Tổng Thể OP.GG/Tracker`), chọn thời lượng, mục tiêu kỹ năng động theo game, **không yêu cầu mật khẩu game**, bắt buộc nhập Discord Username + Ngày/Giờ bắt đầu dự kiến.
+  - **Lịch hẹn, Báo thức `.ics`, Nhắc lịch Cron & Chống No-Show:**
+    - API `POST /api/orders/:id/coaching-action` (`confirm_schedule`, `propose_reschedule`, `accept_reschedule`, `checkin`).
+    - Tự tạo file lịch chuẩn RFC 5545 (`.ics` với báo thức `-30p` & `-10p` cho iOS/Android) gửi đính kèm qua Email + nút 1 chạm `+ Google Calendar` trên `CoachingOrderView.tsx`.
+    - Cron Job (`sendCoachingReminders`) chạy mỗi 5 phút tự bắn Email + Chuông + Toast trước **60 phút** và **15 phút**.
+  - **Discord Bot Automation & Admin Settings UI:**
+    - Lưu mã hóa AES `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_COACHING_CATEGORY_ID` và Discord Webhooks trực tiếp trong `/admin/settings` (kèm nút `Kiểm tra kết nối Bot`, không cần sửa `.env` / redeploy).
+    - Tự động tạo phòng Voice `Coaching #BK-...` + link mời `discord.gg/...` khi Coach chốt lịch, và **tự động xóa phòng Voice** khi đơn `COMPLETED`.
+
+- **Admin UX, Dispute Audit & Match Multi-Select Polish:**
+  - **Admin Sidebar & Realtime Notifications:** Thêm badge số đếm trực tiếp cho `Quản lý Tranh chấp` & `Quản lý Rút tiền` + tự động bắn Bell Notification & Socket Toast cho Admin/Staff khi có khiếu nại hoặc lệnh rút tiền mới.
+  - **Modal Đối Soát Tranh Chấp (`admin/disputes`):** Hiển thị timestamp trận đấu thực tế (API/nhập tay), tự động cắm cờ đỏ cảnh báo `TRƯỚC KHI TẠO ĐƠN`, bổ sung mốc `Thời điểm tạo đơn` & hiển thị đúng mục tiêu cho mọi tựa game/dịch vụ.
+  - **Thiết kế lại `/admin/settings`:** Chia 4 Tab danh mục cân đối (`Tài chính & Phí`, `Vận hành & Booster`, `API & Discord Bot`, `Giao diện & Hệ thống`), responsive mọi màn hình.
+  - **Order UX fixes:** Thêm nút điều hướng `Xem Tài khoản mới ↓` + highlight vàng trên `OrderAccountCard` khi khách đổi mật khẩu; fix click hàng trận đấu tích cộng dồn checkbox trong `MatchFormModal`; fix đếm chỉ trận THẮNG cho giới hạn gói `MATCHES`; tối ưu mobile `/services`; gỡ tab `Liên hệ` thừa khỏi Navbar.
+
+- **Vercel Storage Optimization & Hạ tầng dự kiến:**
+  - Thu gọn `public/grid.svg` từ `9,8 MB` xuống `165 bytes` và thêm `.vercelignore` loại trừ `backend/` để giảm dung lượng mỗi bản deploy Vercel.
+  - **Ghi chú lộ trình hạ tầng tương lai:** Khi có kinh phí (~100k–150k/tháng), dự kiến migrate toàn bộ Frontend Next.js + Backend NestJS + Socket.io + Cron lên **VPS + Coolify (`coolify.io`) + Cloudflare Free** để không bị giới hạn tài nguyên Vercel/Render Free.
