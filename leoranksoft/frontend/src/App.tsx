@@ -117,7 +117,7 @@ export function App() {
       {bootstrapping ? (
         <div className="py-24 flex flex-col items-center justify-center gap-3 text-zinc-400">
           <Loader2 className="w-6 h-6 animate-spin text-cyan-400" />
-          <span className="text-xs font-medium">LeoRank Desktop...</span>
+          <span className="text-xs font-medium">LeoRank GG...</span>
         </div>
       ) : (
         <>

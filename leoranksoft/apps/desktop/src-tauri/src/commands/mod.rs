@@ -149,7 +149,7 @@ pub async fn get_app_info(state: State<'_, AppState>) -> Result<AppInfoDto, Publ
     })?;
 
     Ok(AppInfoDto {
-        app_name: "LeoRank Desktop".to_string(),
+        app_name: "LeoRank GG".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         platform: device.platform,
         connection_secure: state.config.api_base_url.scheme() == "https",
@@ -199,7 +199,7 @@ async fn persist_authenticated_session(
         ))
         .await;
 
-    // Best-effort device registration against LeoRank Desktop API
+    // Best-effort device registration against LeoRank GG API
     if let Ok(device_info) = state.session.get_or_create_device_info() {
         let reg_req = DesktopDeviceRegisterRequest {
             device_uuid: device_info.device_id,
@@ -689,7 +689,7 @@ async fn execute_consume_spectator_session(
     let token = state.session.get_active_token().map_err(|_| {
         PublicErrorDto::new(
             "UNAUTHORIZED",
-            "Vui lòng đăng nhập LeoRank Desktop trước khi mở phiên Live Spectator.",
+            "Vui lòng đăng nhập LeoRank GG trước khi mở phiên Live Spectator.",
             false,
             None,
         )
@@ -1220,7 +1220,7 @@ pub async fn restart_to_update(
             )
         })?;
 
-        info!(version = %target_version, "Update installed successfully — restarting LeoRank Desktop");
+        info!(version = %target_version, "Update installed successfully — restarting LeoRank GG");
         app.restart();
     }
 }

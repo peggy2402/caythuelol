@@ -164,7 +164,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       updateBannerReadyDesc: 'Gói cập nhật đã được xác minh chữ ký số Ed25519. Khởi động lại để áp dụng ngay.',
     },
     dashboard: {
-      title: 'Bảng điều khiển LeoRank Desktop',
+      title: 'Bảng điều khiển LeoRank GG',
       subtitle: 'Quản lý đơn hàng, phát hiện tựa game cài đặt và theo dõi phiên xem trận an toàn.',
       connectionState: 'Trạng thái kết nối',
       installedGames: 'Game đã phát hiện',
@@ -200,7 +200,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       capabilityMatrix: 'Khả năng hỗ trợ theo tựa game',
       vanguardNoticeTitle: 'Lưu ý tương thích Riot Vanguard & Chính sách Riot API',
       vanguardNoticeBody:
-        'LeoRank Desktop không bao giờ chạy lệnh shell tự do hay sử dụng token của bên thứ ba. Trên Windows có Riot Vanguard, việc mở trực tiếp binary Spectator có thể bị chặn; hệ thống luôn ưu tiên trạng thái trận trực tiếp và hướng dẫn fallback an toàn qua League Client chính thức.',
+        'LeoRank GG không bao giờ chạy lệnh shell tự do hay sử dụng token của bên thứ ba. Trên Windows có Riot Vanguard, việc mở trực tiếp binary Spectator có thể bị chặn; hệ thống luôn ưu tiên trạng thái trận trực tiếp và hướng dẫn fallback an toàn qua League Client chính thức.',
       supportedLiveStatus: 'Live Status + Khởi chạy thử nghiệm (có fallback)',
       unsupportedGame: 'Chưa hỗ trợ (Riot chưa mở Spectator API)',
     },
@@ -252,7 +252,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       orDivider: 'hoặc',
       googleSignInButton: 'Tiếp tục với Google',
       googleWaitingTitle: 'Đang chờ xác thực Google trên trình duyệt...',
-      googleWaitingDesc: 'Chọn tài khoản Google trên trình duyệt vừa mở, LeoRank Desktop sẽ tự động đăng nhập ngay sau đó.',
+      googleWaitingDesc: 'Chọn tài khoản Google trên trình duyệt vừa mở, LeoRank GG sẽ tự động đăng nhập ngay sau đó.',
       signOutButton: 'Đăng xuất',
       confirmSignOutTitle: 'Xác nhận đăng xuất?',
       confirmSignOutDesc:
@@ -298,10 +298,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       updateBannerAvailableTitle: 'New update available',
       updateBannerAvailableDesc: 'Update directly in-app for the latest features and security improvements.',
       updateBannerReadyTitle: 'Update ready to install',
-      updateBannerReadyDesc: 'Ed25519 signature verified. Restart LeoRank Desktop to apply the update.',
+      updateBannerReadyDesc: 'Ed25519 signature verified. Restart LeoRank GG to apply the update.',
     },
     dashboard: {
-      title: 'LeoRank Desktop Control Center',
+      title: 'LeoRank GG Control Center',
       subtitle: 'Track authorized orders, verify native game installations, and manage spectator sessions securely.',
       connectionState: 'Connection State',
       installedGames: 'Detected Games',
@@ -337,7 +337,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       capabilityMatrix: 'Per-Game Spectator Capabilities',
       vanguardNoticeTitle: 'Riot Vanguard & Riot API Policy Notice',
       vanguardNoticeBody:
-        'LeoRank Desktop never executes arbitrary shell commands or third-party tokens. On Windows systems running Riot Vanguard, direct binary launches may be blocked; live match status and official League Client manual fallback remain available.',
+        'LeoRank GG never executes arbitrary shell commands or third-party tokens. On Windows systems running Riot Vanguard, direct binary launches may be blocked; live match status and official League Client manual fallback remain available.',
       supportedLiveStatus: 'Live Status + Experimental Launch (with Fallback)',
       unsupportedGame: 'Unsupported (No public Riot Spectator API)',
     },
@@ -389,7 +389,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       orDivider: 'or',
       googleSignInButton: 'Continue with Google',
       googleWaitingTitle: 'Waiting for Google sign-in in your browser...',
-      googleWaitingDesc: 'Choose your Google account in the browser window; LeoRank Desktop will sign in automatically.',
+      googleWaitingDesc: 'Choose your Google account in the browser window; LeoRank GG will sign in automatically.',
       signOutButton: 'Sign Out',
       confirmSignOutTitle: 'Confirm Sign Out?',
       confirmSignOutDesc:

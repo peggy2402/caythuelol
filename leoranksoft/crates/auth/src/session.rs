@@ -104,7 +104,7 @@ impl SessionManager {
             }
         };
 
-        let host_name = System::host_name().unwrap_or_else(|| "LeoRank Desktop".to_string());
+        let host_name = System::host_name().unwrap_or_else(|| "LeoRank GG".to_string());
         let os_version = System::long_os_version().unwrap_or_else(|| std::env::consts::OS.into());
 
         let mut platform = PlatformInfo::current(&self.app_version);

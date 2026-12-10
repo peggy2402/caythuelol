@@ -65,7 +65,7 @@ const PREVIEW_PLATFORM = {
 };
 
 const PREVIEW_APP_INFO: AppInfoDto = {
-  appName: 'LeoRank Desktop',
+  appName: 'LeoRank GG',
   version: '0.1.7',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
@@ -130,7 +130,7 @@ export const desktopApi = {
     if (!isTauriRuntime()) {
       throw {
         code: 'PREVIEW_MODE',
-        message: 'Đăng nhập bảo mật yêu cầu chạy trong LeoRank Desktop (Tauri OS Keychain).',
+        message: 'Đăng nhập bảo mật yêu cầu chạy trong LeoRank GG (Tauri OS Keychain).',
         retryable: false,
       } satisfies PublicErrorDto;
     }
@@ -141,7 +141,7 @@ export const desktopApi = {
     if (!isTauriRuntime()) {
       throw {
         code: 'PREVIEW_MODE',
-        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank GG.',
         retryable: false,
       } satisfies PublicErrorDto;
     }
@@ -161,7 +161,7 @@ export const desktopApi = {
     if (!isTauriRuntime()) {
       throw {
         code: 'PREVIEW_MODE',
-        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        message: 'Đăng nhập Google bảo mật yêu cầu chạy trong ứng dụng LeoRank GG.',
         retryable: false,
       } satisfies PublicErrorDto;
     }
@@ -255,7 +255,7 @@ export const desktopApi = {
     if (!isTauriRuntime()) {
       throw {
         code: 'PREVIEW_MODE',
-        message: 'Khởi chạy Live Spectator yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        message: 'Khởi chạy Live Spectator yêu cầu chạy trong ứng dụng LeoRank GG.',
         retryable: false,
       } satisfies PublicErrorDto;
     }
@@ -271,7 +271,7 @@ export const desktopApi = {
     if (!isTauriRuntime()) {
       throw {
         code: 'PREVIEW_MODE',
-        message: 'Khởi chạy Live Spectator yêu cầu chạy trong ứng dụng LeoRank Desktop.',
+        message: 'Khởi chạy Live Spectator yêu cầu chạy trong ứng dụng LeoRank GG.',
         retryable: false,
       } satisfies PublicErrorDto;
     }

@@ -152,7 +152,7 @@ impl LeagueOfLegendsAdapter {
     }
 
     fn manual_fallback_guide() -> String {
-        "Trên phiên bản LMHT có Riot Vanguard, việc mở trực tiếp binary Spectator bên ngoài Riot Client có thể bị chặn. Bạn có thể theo dõi trạng thái trận trực tiếp ngay trên LeoRank Desktop hoặc mở League Client chính thức để xem."
+        "Trên phiên bản LMHT có Riot Vanguard, việc mở trực tiếp binary Spectator bên ngoài Riot Client có thể bị chặn. Bạn có thể theo dõi trạng thái trận trực tiếp ngay trên LeoRank GG hoặc mở League Client chính thức để xem."
             .to_string()
     }
 }

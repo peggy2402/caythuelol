@@ -105,7 +105,7 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
             <div className="text-sm font-black tracking-tight text-white flex items-center gap-1.5">
               <span>LEORANK</span>
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                DESKTOP
+                GG
               </span>
             </div>
             <div className="text-[11px] text-zinc-400 font-mono flex items-center gap-1.5">

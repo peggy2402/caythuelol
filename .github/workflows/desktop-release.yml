@@ -1,4 +1,4 @@
-name: LeoRank Desktop Release (macOS & Windows)
+name: LeoRank GG Release (macOS & Windows)
 
 on:
   push:
@@ -79,10 +79,10 @@ jobs:
         with:
           projectPath: leoranksoft/apps/desktop
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          releaseName: "LeoRank Desktop ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          releaseName: "LeoRank GG ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
           includeUpdaterJson: true
           releaseBody: |
-            ## LeoRank Desktop — Bản phát hành đa nền tảng (macOS & Windows)
+            ## LeoRank GG — Bản phát hành đa nền tảng (macOS & Windows)
 
             ### Gói cài đặt
             - **macOS (Apple Silicon M1/M2/M3/M4):** tệp `.dmg` (`aarch64`)

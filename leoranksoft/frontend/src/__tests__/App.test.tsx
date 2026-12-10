@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import App from '@/App';
 import { useDesktopStore } from '@/stores/useDesktopStore';
 
-describe('LeoRank Desktop Application Shell', () => {
+describe('LeoRank GG Application Shell', () => {
   beforeEach(() => {
     useDesktopStore.setState({
       locale: 'vi',
@@ -22,7 +22,7 @@ describe('LeoRank Desktop Application Shell', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Bảng điều khiển LeoRank Desktop')).toBeInTheDocument();
+      expect(screen.getByText('Bảng điều khiển LeoRank GG')).toBeInTheDocument();
     });
 
     const nav = within(screen.getByRole('navigation', { name: 'Primary Navigation' }));
@@ -50,11 +50,11 @@ describe('LeoRank Desktop Application Shell', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Bảng điều khiển LeoRank Desktop')).toBeInTheDocument();
+      expect(screen.getByText('Bảng điều khiển LeoRank GG')).toBeInTheDocument();
     });
 
     await user.click(screen.getByTitle('Switch language'));
-    expect(screen.getByText('LeoRank Desktop Control Center')).toBeInTheDocument();
+    expect(screen.getByText('LeoRank GG Control Center')).toBeInTheDocument();
   });
 
   it('validates leorank://spectate deep links and rejects malformed ones', async () => {
@@ -62,7 +62,7 @@ describe('LeoRank Desktop Application Shell', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Bảng điều khiển LeoRank Desktop')).toBeInTheDocument();
+      expect(screen.getByText('Bảng điều khiển LeoRank GG')).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: 'Xem trận trực tiếp' }));
@@ -89,7 +89,7 @@ describe('LeoRank Desktop Application Shell', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Bảng điều khiển LeoRank Desktop')).toBeInTheDocument();
+      expect(screen.getByText('Bảng điều khiển LeoRank GG')).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));

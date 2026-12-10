@@ -50,13 +50,13 @@ pub fn run() {
     init_tracing(false);
     info!(
         version = env!("CARGO_PKG_VERSION"),
-        "Starting LeoRank Desktop"
+        "Starting LeoRank GG"
     );
 
     let app_state = match AppState::initialize() {
         Ok(s) => s,
         Err(err) => {
-            error!(error = %err, "Failed to initialize LeoRank Desktop state");
+            error!(error = %err, "Failed to initialize LeoRank GG state");
             return;
         }
     };
@@ -126,6 +126,6 @@ pub fn run() {
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {
-        error!(error = %err, "LeoRank Desktop terminated with error");
+        error!(error = %err, "LeoRank GG terminated with error");
     }
 }
