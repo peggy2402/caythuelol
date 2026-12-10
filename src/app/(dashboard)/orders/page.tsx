@@ -50,7 +50,8 @@ function formatServiceName(serviceType?: string, details?: any) {
 }
 
 // Helper status tiếng Việt và style
-function getStatusBadge(status: string, hasBooster?: boolean) {
+function getStatusBadge(status: string, hasBooster?: boolean, serviceType?: string) {
+  const isCoaching = (serviceType || '').toUpperCase().trim() === 'COACHING';
   switch (status) {
     case 'COMPLETED':
       return {
@@ -61,14 +62,14 @@ function getStatusBadge(status: string, hasBooster?: boolean) {
       };
     case 'IN_PROGRESS':
       return {
-        label: 'Đang cày',
+        label: isCoaching ? 'Đang Coaching' : 'Đang cày',
         className: 'bg-blue-500/10 text-blue-400 border border-blue-500/20 animate-pulse',
         icon: PlayCircle,
         isSpinning: false,
       };
     case 'APPROVED':
       return {
-        label: 'Booster đã nhận',
+        label: isCoaching ? 'Coach đã nhận' : 'Booster đã nhận',
         className: 'bg-purple-500/10 text-purple-400 border border-purple-500/20',
         icon: CheckCircle2,
         isSpinning: false,
@@ -565,7 +566,7 @@ export default function OrdersPage() {
             const gameCode = order.snapshot?.gameCode || order.details?.game || 'LOL';
             const gameMeta = getGameMeta(gameCode);
             const serviceName = order.snapshot?.serviceName || formatServiceName(order.serviceType || order.snapshot?.serviceSlug, order.details);
-            const statusBadge = getStatusBadge(order.status, !!order.boosterId);
+            const statusBadge = getStatusBadge(order.status, !!order.boosterId, order.serviceType);
             const StatusIcon = statusBadge.icon;
             const orderIdentifier = order.orderCode || order._id;
 

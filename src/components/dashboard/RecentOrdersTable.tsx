@@ -300,7 +300,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
             {/* Mobile View: High-tech Card List */}
             <div className="grid gap-3 p-4 md:hidden">
               {paginatedOrders.map((order) => {
-                const statusInfo = getOrderStatusInfo(order.status);
+                const statusInfo = getOrderStatusInfo(order.status, undefined, order.serviceType);
                 const gameCode = order.snapshot?.gameCode || order.details?.game || 'LOL';
                 const gameMeta = getGameMeta(gameCode);
                 const serviceName = resolveServiceName(order);
@@ -381,7 +381,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                 </thead>
                 <tbody className="divide-y divide-zinc-800/60 text-xs">
                   {paginatedOrders.map((order) => {
-                    const statusInfo = getOrderStatusInfo(order.status);
+                    const statusInfo = getOrderStatusInfo(order.status, undefined, order.serviceType);
                     const gameCode = order.snapshot?.gameCode || order.details?.game || 'LOL';
                     const gameMeta = getGameMeta(gameCode);
                     const serviceName = resolveServiceName(order);

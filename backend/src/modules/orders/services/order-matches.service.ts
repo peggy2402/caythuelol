@@ -706,6 +706,20 @@ export class OrderMatchesService {
         if (room?.inviteUrl) {
           details.discord_voice_channel_id = room.voiceChannelId;
           details.discord_invite_url = room.inviteUrl;
+          this.discordService
+            .sendCoachingVoicePing({
+              voiceChannelId: room.voiceChannelId,
+              orderCode,
+              orderId: order._id.toString(),
+              gameName,
+              coachingLabel,
+              startAt,
+              hours: details.hours || 1,
+              customerDiscord: details.discord_id || customerObj?.profile?.discord_id,
+              boosterDiscord: boosterObj?.profile?.discord_id,
+              isWelcome: true,
+            })
+            .catch(() => {});
         }
       }
 

@@ -6,6 +6,7 @@ import axios from 'axios';
 import { WebhooksService, SePayWebhookData } from '../webhooks/webhooks.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../../common/mail.service';
+import { DiscordService } from '../../common/discord.service';
 
 import { IUser } from '../../database/schemas/User';
 import { IOrder, OrderStatus } from '../../database/schemas/Order';
@@ -38,6 +39,7 @@ export class CronService {
     private readonly webhooksService: WebhooksService,
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
+    private readonly discordService: DiscordService,
   ) {}
 
   // 1. Quét nợ và tự động khóa tài khoản mỗi ngày lúc nửa đêm
@@ -454,8 +456,8 @@ export class CronService {
           'details.schedule_status': 'CONFIRMED',
           'details.scheduled_start_at': { $exists: true, $ne: null },
         })
-        .populate('customerId', 'username email')
-        .populate('boosterId', 'username email');
+        .populate('customerId', 'username email profile')
+        .populate('boosterId', 'username email profile');
 
       for (const order of orders) {
         const details: any = order.details || {};
@@ -525,6 +527,25 @@ export class CronService {
               startAt,
               minutesLeft: targetMinutes,
               discordId: details.discord_id,
+            })
+            .catch(() => {});
+        }
+
+        // 3. Nếu mốc còn 15 phút và có phòng Voice Discord -> Bot tự @tag Học viên & Coach ngay trong phòng Voice
+        if (targetMinutes === 15 && details.discord_voice_channel_id) {
+          this.discordService
+            .sendCoachingVoicePing({
+              voiceChannelId: details.discord_voice_channel_id,
+              orderCode,
+              orderId: order._id.toString(),
+              gameName,
+              coachingLabel,
+              startAt,
+              hours: details.hours || 1,
+              customerDiscord: details.discord_id || customerObj?.profile?.discord_id,
+              boosterDiscord: boosterObj?.profile?.discord_id,
+              minutesLeft: 15,
+              isWelcome: false,
             })
             .catch(() => {});
         }

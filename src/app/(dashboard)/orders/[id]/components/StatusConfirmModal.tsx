@@ -9,7 +9,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Play, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
-import { getOrderStatusInfo } from '@/lib/orderStatus';
+import { getOrderStatusInfo, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { getGameMeta, formatServiceName } from './orderHelpers';
 
@@ -67,19 +67,27 @@ export default function StatusConfirmModal({
 
           <DialogTitle className="text-lg sm:text-xl font-black text-white tracking-tight">
             {statusModal.targetStatus === 'IN_PROGRESS'
-              ? 'Xác nhận Bắt đầu cày'
+              ? order?.serviceType === 'COACHING' || order?.details?.is_coaching
+                ? 'Xác nhận Bắt đầu buổi Coaching'
+                : 'Xác nhận Bắt đầu cày'
               : statusModal.targetStatus === 'COMPLETED'
-              ? 'Xác nhận Báo cáo hoàn thành'
+              ? order?.serviceType === 'COACHING' || order?.details?.is_coaching
+                ? 'Xác nhận Hoàn thành buổi Coaching'
+                : 'Xác nhận Báo cáo hoàn thành'
               : 'Xác nhận thay đổi trạng thái'}
           </DialogTitle>
 
           <DialogDescription className="text-xs text-zinc-400 leading-relaxed max-w-[340px] text-center">
             {statusModal.targetStatus === 'IN_PROGRESS' || statusModal.targetStatus === 'IN_PROCESS'
-              ? 'Sau khi bắt đầu cày, trạng thái đơn sẽ chuyển sang "Đang cày...". Khách hàng sẽ nhận được thông báo để theo dõi tiến độ.'
+              ? order?.serviceType === 'COACHING' || order?.details?.is_coaching
+                ? 'Trạng thái đơn sẽ chuyển sang "Đang Coaching...". Học viên sẽ nhận thông báo vào phòng Voice Discord ngay lập tức.'
+                : 'Sau khi bắt đầu cày, trạng thái đơn sẽ chuyển sang "Đang cày...". Khách hàng sẽ nhận được thông báo để theo dõi tiến độ.'
               : statusModal.targetStatus === 'COMPLETED'
-              ? 'Bạn xác nhận đã đạt mục tiêu đơn hàng. Đơn sẽ chuyển sang trạng thái "Hoàn thành" để tiến hành nghiệm thu và quyết toán.'
+              ? order?.serviceType === 'COACHING' || order?.details?.is_coaching
+                ? 'Bạn xác nhận đã hoàn tất đủ thời lượng Coaching. Phòng Voice Discord sẽ tự động đóng sau khi lưu toàn bộ lịch sử chấm công.'
+                : 'Bạn xác nhận đã đạt mục tiêu đơn hàng. Đơn sẽ chuyển sang trạng thái "Hoàn thành" để tiến hành nghiệm thu và quyết toán.'
               : `Bạn có chắc chắn muốn chuyển trạng thái đơn hàng sang "${
-                  getOrderStatusInfo(statusModal.targetStatus).label
+                  getOrderStatusInfo(statusModal.targetStatus, undefined, order?.serviceType).label
                 }"?`}
           </DialogDescription>
         </DialogHeader>
@@ -104,6 +112,13 @@ export default function StatusConfirmModal({
               <span className="text-zinc-400">Mục tiêu:</span>
               <span className="font-bold text-white text-right">
                 {(() => {
+                  if (order.serviceType === 'COACHING' || order.details?.is_coaching) {
+                    const modeLabel = formatCoachingTypeVi(
+                      order.details?.coaching_type,
+                      order.details?.coaching_type_label
+                    );
+                    return `${modeLabel} • ${order.details?.hours || 1} ${order.details?.unit || 'Giờ'}`;
+                  }
                   if (order.serviceType === 'MATCHES' || order.details?.is_matches) {
                     const count =
                       order.details?.match_count ||
@@ -165,7 +180,7 @@ export default function StatusConfirmModal({
                       : 'bg-emerald-400'
                   }`}
                 />
-                {getOrderStatusInfo(statusModal.targetStatus).label}
+                {getOrderStatusInfo(statusModal.targetStatus, undefined, order?.serviceType).label}
               </span>
             </div>
           </div>

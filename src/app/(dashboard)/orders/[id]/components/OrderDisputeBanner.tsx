@@ -22,6 +22,7 @@ import {
   Info,
   Scale,
   ArrowDown,
+  CalendarClock,
 } from 'lucide-react';
 import { isApiVerifiedGame } from './orderHelpers';
 import {
@@ -484,17 +485,50 @@ export default function OrderDisputeBanner({
           </div>
         )}
 
-        {isBooster && order.status === 'APPROVED' && (
-          <button
-            onClick={() => onUpdateStatus('IN_PROGRESS')}
-            className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-blue-500/25"
-          >
-            <Play className="w-4 h-4" />{' '}
-            {order.serviceType === 'COACHING' || order.details?.is_coaching
-              ? 'Bắt đầu buổi Coaching'
-              : 'Bắt đầu cày'}
-          </button>
-        )}
+        {isBooster && order.status === 'APPROVED' && (() => {
+          const isCoachingOrder = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+          const isScheduleConfirmed = order.details?.schedule_status === 'CONFIRMED';
+
+          // Với Coaching 1-1: BẮT BUỘC chốt lịch & mở phòng Voice Discord trước khi bấm Bắt đầu buổi Coaching
+          if (isCoachingOrder && !isScheduleConfirmed) {
+            return (
+              <div className="w-full p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-xs text-amber-200 leading-relaxed">
+                  <CalendarClock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold text-amber-300">
+                      Bước tiếp theo: Xác nhận lịch hẹn Coaching
+                    </p>
+                    <p className="text-[11px] text-amber-200/80 mt-0.5">
+                      Vui lòng bấm <strong>Chốt lịch hẹn</strong> (hoặc đề xuất giờ khác) ở khung Lịch hẹn bên dưới để hệ thống tạo phòng Voice Discord. Nút <strong>Bắt đầu buổi Coaching</strong> sẽ tự động mở sau khi chốt lịch.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById('coaching-schedule-section');
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition-colors cursor-pointer"
+                >
+                  <span>Đi tới Chốt lịch</span>
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <button
+              onClick={() => onUpdateStatus('IN_PROGRESS')}
+              className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-lg shadow-blue-500/25"
+            >
+              <Play className="w-4 h-4" />{' '}
+              {isCoachingOrder ? 'Bắt đầu buổi Coaching' : 'Bắt đầu cày'}
+            </button>
+          );
+        })()}
         {isBooster && order.status === 'IN_PROGRESS' && !isAwaitingRemainingPayment && (
           <button
             onClick={() => onUpdateStatus('COMPLETED')}

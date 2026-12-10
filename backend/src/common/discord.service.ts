@@ -147,6 +147,146 @@ export class DiscordService {
   }
 
   /**
+   * Tìm Discord User Snowflake ID trong Server theo username/global_name để có thể @tag trực tiếp
+   */
+  private async findGuildMemberIdByUsername(
+    guildId: string,
+    botToken: string,
+    rawUsername?: string,
+  ): Promise<string | null> {
+    const cleaned = String(rawUsername || '')
+      .trim()
+      .replace(/^@+/, '')
+      .split('#')[0]
+      .trim();
+    if (!cleaned || cleaned.length < 2) return null;
+
+    // Nếu người dùng nhập sẵn Snowflake ID (17-20 chữ số)
+    if (/^\d{17,20}$/.test(cleaned)) return cleaned;
+
+    try {
+      const res = await axios.get(
+        `https://discord.com/api/v10/guilds/${guildId}/members/search?query=${encodeURIComponent(cleaned)}&limit=5`,
+        {
+          headers: { Authorization: `Bot ${botToken}` },
+          timeout: 5000,
+        },
+      );
+      const members = Array.isArray(res.data) ? res.data : [];
+      const lower = cleaned.toLowerCase();
+      const exact = members.find(
+        (m: any) =>
+          String(m?.user?.username || '').toLowerCase() === lower ||
+          String(m?.user?.global_name || '').toLowerCase() === lower ||
+          String(m?.nick || '').toLowerCase() === lower,
+      );
+      return exact?.user?.id || members[0]?.user?.id || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Gửi tin nhắn chào mừng / nhắc lịch + tự động @tag Học viên & Coach ngay trong Text-in-Voice của phòng Coaching
+   */
+  async sendCoachingVoicePing(params: {
+    voiceChannelId?: string;
+    orderCode: string;
+    orderId?: string;
+    gameName: string;
+    coachingLabel: string;
+    startAt: Date;
+    hours?: number;
+    customerDiscord?: string;
+    boosterDiscord?: string;
+    minutesLeft?: number;
+    isWelcome?: boolean;
+  }): Promise<boolean> {
+    if (!params.voiceChannelId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId) return false;
+
+    try {
+      const [customerMentionId, boosterMentionId] = await Promise.all([
+        this.findGuildMemberIdByUsername(guildId, botToken, params.customerDiscord),
+        this.findGuildMemberIdByUsername(guildId, botToken, params.boosterDiscord),
+      ]);
+
+      const mentionIds = [customerMentionId, boosterMentionId].filter(
+        (id): id is string => Boolean(id),
+      );
+      const customerTag = customerMentionId
+        ? `<@${customerMentionId}>`
+        : params.customerDiscord
+        ? `\`${params.customerDiscord}\``
+        : 'Học viên';
+      const boosterTag = boosterMentionId
+        ? `<@${boosterMentionId}>`
+        : params.boosterDiscord
+        ? `\`${params.boosterDiscord}\``
+        : 'Coach';
+
+      const timeDisplay = params.startAt.toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: 'Asia/Ho_Chi_Minh',
+      });
+      const orderUrl = params.orderId
+        ? `https://www.leorank.site/orders/${params.orderId}`
+        : 'https://www.leorank.site/orders';
+
+      const content = params.isWelcome
+        ? `Chào mừng ${customerTag} & ${boosterTag} đến với phòng Coaching **#${params.orderCode}**!`
+        : `⏰ **NHẮC LỊCH COACHING (Còn ${params.minutesLeft ?? 15} phút):** ${customerTag} ${boosterTag} — Buổi học **#${params.orderCode}** sắp bắt đầu! Hãy bấm tham gia ngay vào phòng Voice này để Bot tự động ghi nhận giờ học.`;
+
+      await axios.post(
+        `https://discord.com/api/v10/channels/${params.voiceChannelId}/messages`,
+        {
+          content,
+          allowed_mentions: { users: mentionIds },
+          embeds: [
+            {
+              title: params.isWelcome
+                ? `Phòng Voice Coaching #${params.orderCode} đã sẵn sàng`
+                : `Sắp đến giờ học Coaching #${params.orderCode}`,
+              color: params.isWelcome ? 0x06b6d4 : 0xf59e0b,
+              fields: [
+                { name: 'Tựa game', value: params.gameName, inline: true },
+                { name: 'Hình thức', value: params.coachingLabel, inline: true },
+                { name: 'Thời lượng', value: `${params.hours || 1} Giờ`, inline: true },
+                { name: 'Giờ bắt đầu (GMT+7)', value: `**${timeDisplay}**`, inline: false },
+                { name: 'Trang chi tiết đơn', value: orderUrl, inline: false },
+              ],
+              footer: {
+                text: 'LeoRank Voice Attendance • Bot tự động ghi nhận thời gian tham gia phòng Voice',
+              },
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        },
+        {
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 6000,
+        },
+      );
+      return true;
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to send Discord Voice ping for #${params.orderCode}: ${err?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
    * Gửi Embed tùy biến tới Discord Webhook (An toàn 100%, không bao giờ throw lỗi làm gãy luồng chính)
    * Hỗ trợ định tuyến theo từng Kênh riêng biệt (BOOSTERS, ORDERS, DISPUTES, DEFAULT)
    */

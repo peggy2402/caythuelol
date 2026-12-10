@@ -242,7 +242,7 @@ export default function CoachingOrderView({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div id="coaching-schedule-section" className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
         {/* Main Card */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-32 h-32 bg-sky-500/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>

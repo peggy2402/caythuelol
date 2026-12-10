@@ -56,10 +56,12 @@ function OrderStatusBadge({
   status,
   hasBooster,
   awaitingRemainingPayment = false,
+  serviceType,
 }: {
   status: string;
   hasBooster: boolean;
   awaitingRemainingPayment?: boolean;
+  serviceType?: string;
 }) {
   if (awaitingRemainingPayment) {
     return (
@@ -70,7 +72,7 @@ function OrderStatusBadge({
     );
   }
 
-  const statusInfo = getOrderStatusInfo(status, hasBooster);
+  const statusInfo = getOrderStatusInfo(status, hasBooster, serviceType);
 
   if (status === 'PAID') {
     return (
@@ -2370,6 +2372,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     status={order.status}
                     hasBooster={Boolean(order?.boosterId)}
                     awaitingRemainingPayment={isAwaitingRemainingPayment}
+                    serviceType={order.serviceType}
                   />
                 </div>
               );

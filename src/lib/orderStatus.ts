@@ -11,13 +11,18 @@ export interface OrderStatusConfig {
   borderColor: string;
 }
 
-export function getOrderStatusInfo(status?: string, hasBooster?: boolean): OrderStatusConfig {
+export function getOrderStatusInfo(
+  status?: string,
+  hasBooster?: boolean,
+  serviceType?: string
+): OrderStatusConfig {
   const s = (status || '').toUpperCase().trim();
+  const isCoaching = (serviceType || '').toUpperCase().trim() === 'COACHING';
   switch (s) {
     case 'IN_PROGRESS':
     case 'IN_PROCESS':
       return {
-        label: 'Đang cày...',
+        label: isCoaching ? 'Đang Coaching...' : 'Đang cày...',
         style: 'bg-blue-500/10 text-blue-400 border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.2)]',
         badgeBg: 'bg-blue-500/15',
         textColor: 'text-blue-400',
