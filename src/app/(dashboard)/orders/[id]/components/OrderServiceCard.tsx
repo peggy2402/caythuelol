@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Trophy, Clock, Pencil, Sparkles, Shuffle } from 'lucide-react';
 import { getLaneMeta } from '@/lib/lanes';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
+import { formatCoachingTypeVi } from '@/lib/orderStatus';
 import { calculateAovStarDifferencePricing } from '@/lib/aov';
 import { formatServiceName, getOrderGameCode } from './orderHelpers';
 import EditOptionsModal from './EditOptionsModal';
@@ -273,7 +274,7 @@ export default function OrderServiceCard({
                     return `${order.details.game_count} Trận (${order.details.rank_label})`;
                   }
                   if (order.serviceType === 'COACHING') {
-                    return `${order.details.coaching_type} (${order.details.hours} Giờ)`;
+                    return `${formatCoachingTypeVi(order.details.coaching_type, order.details.coaching_type_label)} (${order.details.hours} ${order.details.unit || 'Giờ'})`;
                   }
                   // Default (Rank Boost, Leveling, Promotion)
                   const curr = order.details.current_rank

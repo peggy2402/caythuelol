@@ -22,13 +22,16 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  CalendarClock,
+  Target,
+  MessageSquare,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { getGameById } from '@/lib/games';
 import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
-import { formatServiceNameVi } from '@/lib/orderStatus';
+import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
 import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 
@@ -419,14 +422,68 @@ export default function JobMarketPage() {
         );
     }
 
-    if (serviceType === 'COACHING') {
+    if (serviceType === 'COACHING' || details?.is_coaching) {
+        const coachingLabel = formatCoachingTypeVi(details?.coaching_type, details?.coaching_type_label);
+        const coachingUnit = details?.unit || 'Giờ';
+        const scheduledDate = details?.scheduled_start_at ? new Date(details.scheduled_start_at) : null;
+        const hasValidSchedule = scheduledDate && !Number.isNaN(scheduledDate.getTime());
+        const formattedScheduled = hasValidSchedule
+          ? scheduledDate.toLocaleString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+              timeZone: 'Asia/Ho_Chi_Minh',
+            })
+          : null;
+        const goals: string[] = Array.isArray(details?.coaching_goals)
+          ? details.coaching_goals.filter(Boolean)
+          : [];
+
         return (
-            <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg border border-white/5">
-                <span className="text-zinc-400 text-xs">Khóa học</span>
-                <div className="text-right">
-                    <div className="font-bold text-white text-sm">{details?.coaching_type}</div>
-                    <div className="text-xs text-blue-400 font-bold">{details?.hours} Giờ</div>
+            <div className="p-3 bg-black/20 rounded-lg border border-white/5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                    <span className="text-zinc-400 text-xs shrink-0">Hình thức</span>
+                    <div className="text-right min-w-0">
+                        <div className="font-bold text-white text-sm leading-snug">{coachingLabel}</div>
+                        <div className="text-xs text-cyan-400 font-bold">{details?.hours || 1} {coachingUnit}</div>
+                    </div>
                 </div>
+                {formattedScheduled && (
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5 text-[11px]">
+                        <span className="text-zinc-400 inline-flex items-center gap-1 shrink-0">
+                            <CalendarClock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                            Lịch dự kiến
+                        </span>
+                        <span className="font-mono font-semibold text-amber-300 text-right">
+                            {formattedScheduled}
+                        </span>
+                    </div>
+                )}
+                {goals.length > 0 && (
+                    <div className="pt-2 border-t border-white/5 space-y-1.5">
+                        <span className="text-[10px] font-semibold text-zinc-400 inline-flex items-center gap-1">
+                            <Target className="w-3 h-3 text-purple-400 shrink-0" />
+                            Kỹ năng tập trung ({goals.length})
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                            {goals.slice(0, 3).map((g) => (
+                                <span
+                                    key={g}
+                                    className="px-2 py-0.5 rounded-md bg-purple-500/10 border border-purple-500/25 text-purple-200 text-[10px] font-medium"
+                                >
+                                    {g}
+                                </span>
+                            ))}
+                            {goals.length > 3 && (
+                                <span className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-[10px] font-semibold">
+                                    +{goals.length - 3}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         );
     }
@@ -760,7 +817,15 @@ export default function JobMarketPage() {
               {acceptModal.mode === 'APPROVE' ? 'Xác Nhận Nhận Đơn Chỉ Định' : 'Xác Nhận Nhận Đơn Hàng'}
             </DialogTitle>
             <DialogDescription className="text-xs text-zinc-400 text-center leading-relaxed">
-              Sau khi nhận, đơn hàng sẽ chuyển sang trạng thái <strong className="text-emerald-400">"Đã nhận"</strong>. Bạn cần bắt đầu cày sớm nhất có thể để đảm bảo tiến độ và uy tín Booster.
+              {acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching) ? (
+                <>
+                  Sau khi nhận, đơn Coaching sẽ chuyển sang trạng thái <strong className="text-emerald-400">&quot;Đã nhận&quot;</strong>. Bạn cần xác nhận lịch học hoặc đề xuất khung giờ phù hợp để hệ thống mở phòng Voice Discord.
+                </>
+              ) : (
+                <>
+                  Sau khi nhận, đơn hàng sẽ chuyển sang trạng thái <strong className="text-emerald-400">&quot;Đã nhận&quot;</strong>. Bạn cần bắt đầu cày sớm nhất có thể để đảm bảo tiến độ và uy tín Booster.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
 
@@ -777,6 +842,12 @@ export default function JobMarketPage() {
             // Chuỗi tóm tắt mục tiêu cho mọi loại dịch vụ
             const getTargetSummary = (): string | null => {
               const d = job.details || {};
+              if (job.serviceType === 'COACHING' || d.is_coaching) {
+                const label = formatCoachingTypeVi(d.coaching_type, d.coaching_type_label);
+                const hrs = d.hours || 1;
+                const u = d.unit || 'Giờ';
+                return `${label} • ${hrs} ${u}`;
+              }
               if (job.serviceType === 'MATCHES' || d.is_matches) {
                 const count = d.match_count || d.matches || 1;
                 if (isValorant) return `Cày đủ ${count} trận thắng (Competitive)`;
@@ -848,6 +919,93 @@ export default function JobMarketPage() {
               badge?: string;
               content: ReactNode;
             }> = [];
+
+            const isCoachingJob = job.serviceType === 'COACHING' || Boolean(job.details?.is_coaching);
+            const coachingStartDate = job.details?.scheduled_start_at
+              ? new Date(job.details.scheduled_start_at)
+              : null;
+            const formattedCoachingStart =
+              coachingStartDate && !Number.isNaN(coachingStartDate.getTime())
+                ? coachingStartDate.toLocaleString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                  })
+                : null;
+            const coachingGoalsList: string[] = Array.isArray(job.details?.coaching_goals)
+              ? job.details.coaching_goals.filter(Boolean)
+              : [];
+
+            if (isCoachingJob) {
+              addonItems.push({
+                key: 'coaching_schedule',
+                title: 'Lịch Bắt Đầu Buổi Học Dự Kiến',
+                badge: 'GMT+7',
+                content: (
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-zinc-400">Khách hàng đề xuất:</span>
+                    <span className="inline-flex items-center gap-1.5 font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 rounded-md">
+                      <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                      {formattedCoachingStart || 'Thỏa thuận sau khi nhận đơn'}
+                    </span>
+                  </div>
+                ),
+              });
+
+              addonItems.push({
+                key: 'coaching_goals',
+                title: 'Kỹ năng muốn Coach tập trung',
+                badge: coachingGoalsList.length > 0 ? `${coachingGoalsList.length} mục` : 'Tùy chọn',
+                content:
+                  coachingGoalsList.length > 0 ? (
+                    <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                      {coachingGoalsList.map((goal: string) => (
+                        <span
+                          key={goal}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-200 font-semibold text-[11px]"
+                        >
+                          <Target className="w-3 h-3 text-purple-400 shrink-0" />
+                          <span>{goal}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-zinc-400 italic mt-1">
+                      Học viên chưa chọn mục tiêu cụ thể — Coach chủ động đánh giá khi bắt đầu buổi học.
+                    </p>
+                  ),
+              });
+
+              if (job.details?.discord_id || job.details?.note) {
+                addonItems.push({
+                  key: 'coaching_extra',
+                  title: 'Thông tin kết nối & Ghi chú học viên',
+                  content: (
+                    <div className="mt-1.5 space-y-1 text-[11px]">
+                      {job.details?.discord_id && (
+                        <div className="flex items-center justify-between gap-2 text-zinc-300">
+                          <span className="text-zinc-400 inline-flex items-center gap-1">
+                            <MessageSquare className="w-3 h-3 text-indigo-400 shrink-0" />
+                            Discord:
+                          </span>
+                          <span className="font-mono font-semibold text-indigo-300">
+                            {job.details.discord_id}
+                          </span>
+                        </div>
+                      )}
+                      {job.details?.note && (
+                        <p className="text-[11px] text-zinc-300 italic leading-relaxed bg-black/25 rounded-lg p-2 border border-white/5">
+                          &ldquo;{job.details.note}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  ),
+                });
+              }
+            }
 
             if (jobRoles.length > 0) {
               addonItems.push({
@@ -1058,7 +1216,11 @@ export default function JobMarketPage() {
 
           <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
-            <span>Cam kết bảo mật tài khoản khách hàng và không giao dịch ngoài nền tảng LEORANK.</span>
+            <span>
+              {acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching)
+                ? 'Cam kết chốt lịch đúng giờ, hướng dẫn tận tâm trong phòng Voice Discord và không giao dịch ngoài nền tảng LEORANK.'
+                : 'Cam kết bảo mật tài khoản khách hàng và không giao dịch ngoài nền tảng LEORANK.'}
+            </span>
           </div>
 
           <DialogFooter className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10 sm:space-x-0">

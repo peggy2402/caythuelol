@@ -163,3 +163,20 @@ export function formatServiceNameVi(serviceType?: string, details?: any): string
   };
   return map[clean] || serviceType.replace(/_/g, ' ');
 }
+
+/**
+ * Format hình thức Coaching 1-1 sang tiếng Việt rõ ràng, tránh hiện raw enum như LIVE_COACHING.
+ */
+export function formatCoachingTypeVi(coachingType?: string, coachingTypeLabel?: string): string {
+  if (coachingTypeLabel && coachingTypeLabel.trim() && !/^[A-Z0-9_]+$/.test(coachingTypeLabel.trim())) {
+    return coachingTypeLabel.trim();
+  }
+  const clean = (coachingType || '').toUpperCase().trim();
+  const map: Record<string, string> = {
+    LIVE_COACHING: 'Kèm Trực Tiếp (Live)',
+    VOD_REVIEW: 'Phân Tích Replay (VOD)',
+    DUO_COACHING: 'Thực Chiến Cùng Coach',
+    CUSTOM_ROADMAP: 'Soi Hồ Sơ & Sửa Lỗi Tổng Thể',
+  };
+  return map[clean] || (coachingType ? coachingType.replace(/_/g, ' ') : 'Coaching 1-1');
+}

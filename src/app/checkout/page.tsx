@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2, ShieldCheck, Wallet, ArrowRight, AlertCircle, CheckCircle2, TicketPercent, X, Tag, User } from 'lucide-react';
 import { toast } from 'sonner';
 import Navbar from '@/components/Navbar';
-import { formatServiceNameVi } from '@/lib/orderStatus';
+import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import InsufficientBalanceModal from '@/components/common/InsufficientBalanceModal';
 import DepositModal from '@/components/dashboard/DepositModal';
 
@@ -273,7 +273,9 @@ function CheckoutContent() {
           <>
             <div className="flex justify-between py-2 border-b border-zinc-800">
               <span className="text-zinc-400">Hình thức</span>
-              <span className="font-bold text-white">{details.coaching_type}</span>
+              <span className="font-bold text-white">
+                {formatCoachingTypeVi(details.coaching_type, details.coaching_type_label)}
+              </span>
             </div>
             <div className="flex justify-between py-2 border-b border-zinc-800">
               <span className="text-zinc-400">Thời lượng</span>
