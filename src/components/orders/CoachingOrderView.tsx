@@ -135,14 +135,19 @@ export default function CoachingOrderView({
   const [rescheduleTime, setRescheduleTime] = useState<string>('20:00');
   const [rescheduleReason, setRescheduleReason] = useState<string>('');
 
+  const isOrderFinalized = ['COMPLETED', 'SETTLED', 'CANCELLED', 'REFUNDED'].includes(
+    String(order?.status || '').toUpperCase(),
+  );
+
   useEffect(() => {
+    if (isOrderFinalized) return;
     const hasActiveVoice = Object.values(
       (details?.voice_attendance?.participants || {}) as Record<string, any>,
     ).some((p: any) => Boolean(p?.inVoice));
     const intervalMs = hasActiveVoice ? 1000 : 15_000;
     const timer = setInterval(() => setNowMs(Date.now()), intervalMs);
     return () => clearInterval(timer);
-  }, [details?.voice_attendance?.participants]);
+  }, [details?.voice_attendance?.participants, isOrderFinalized]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -372,42 +377,44 @@ export default function CoachingOrderView({
                                         {/* Kết nối Discord 1 chạm để Bot tự kéo vào Server, mở quyền Private & nhắn DM */}
                                         <DiscordConnectBanner compact />
 
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {primaryVoiceUrl && (
-                                                <a
-                                                    href={primaryVoiceUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
-                                                >
-                                                    <Headphones className="w-3.5 h-3.5 shrink-0" />
-                                                    <span>Vào phòng Voice Discord</span>
-                                                </a>
-                                            )}
+                                        {!isOrderFinalized && (
+                                          <div className="flex flex-wrap items-center gap-2">
+                                              {primaryVoiceUrl && (
+                                                  <a
+                                                      href={primaryVoiceUrl}
+                                                      target="_blank"
+                                                      rel="noopener noreferrer"
+                                                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-md shadow-indigo-600/25 whitespace-nowrap"
+                                                  >
+                                                      <Headphones className="w-3.5 h-3.5 shrink-0" />
+                                                      <span>Vào phòng Voice Discord</span>
+                                                  </a>
+                                              )}
 
-                                            {details?.discord_deep_link && details?.discord_invite_url && (
-                                                <a
-                                                    href={details.discord_invite_url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
-                                                >
-                                                    <MessageSquare className="w-3.5 h-3.5 shrink-0 text-indigo-400" />
-                                                    <span>Link mời dự phòng</span>
-                                                </a>
-                                            )}
+                                              {details?.discord_deep_link && details?.discord_invite_url && (
+                                                  <a
+                                                      href={details.discord_invite_url}
+                                                      target="_blank"
+                                                      rel="noopener noreferrer"
+                                                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white transition-colors whitespace-nowrap"
+                                                  >
+                                                      <MessageSquare className="w-3.5 h-3.5 shrink-0 text-indigo-400" />
+                                                      <span>Link mời dự phòng</span>
+                                                  </a>
+                                              )}
 
-                                            <a
-                                                href={googleCalUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                onClick={markCalendarSaved}
-                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
-                                            >
-                                                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                                                <span>+ Google Calendar</span>
-                                            </a>
-                                        </div>
+                                              <a
+                                                  href={googleCalUrl}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  onClick={markCalendarSaved}
+                                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-300 transition-colors whitespace-nowrap"
+                                              >
+                                                  <Calendar className="w-3.5 h-3.5 shrink-0" />
+                                                  <span>+ Google Calendar</span>
+                                              </a>
+                                          </div>
+                                        )}
 
                                         {(details?.discord_room_private || details?.discord_event_id) && (
                                             <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -524,14 +531,16 @@ export default function CoachingOrderView({
                                                     <Headphones className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                                                     <span>Chấm công phòng Voice Discord (Tự động)</span>
                                                 </span>
-                                                <span className="text-[10px] text-zinc-500">Chống gian lận điểm danh ảo</span>
+                                                <span className="text-[10px] text-zinc-500">
+                                                    {isOrderFinalized ? 'Đã chốt sổ thời lượng' : 'Chống gian lận điểm danh ảo'}
+                                                </span>
                                             </div>
 
                                             {voiceParticipants.length > 0 ? (
                                                 <div className="space-y-1.5">
                                                     {voiceParticipants.map((p: any) => {
                                                         const liveExtra =
-                                                            p.inVoice && p.joinedAt
+                                                            !isOrderFinalized && p.inVoice && p.joinedAt
                                                                 ? Math.max(0, Math.floor((nowMs - new Date(p.joinedAt).getTime()) / 1000))
                                                                 : 0;
                                                         const totalSec = Number(p.totalSeconds || 0) + liveExtra;
@@ -543,7 +552,9 @@ export default function CoachingOrderView({
                                                                 <div className="flex items-center gap-2 min-w-0">
                                                                     <span
                                                                         className={`w-2 h-2 rounded-full shrink-0 ${
-                                                                            p.inVoice ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'
+                                                                            !isOrderFinalized && p.inVoice
+                                                                                ? 'bg-emerald-400 animate-pulse'
+                                                                                : 'bg-zinc-600'
                                                                         }`}
                                                                     />
                                                                     <span className="font-mono font-bold text-white truncate">
@@ -569,9 +580,10 @@ export default function CoachingOrderView({
                                                     {(() => {
                                                         const va = details?.voice_attendance || {};
                                                         const bookedSec = Math.max(1, Number(hours || 1)) * 3600;
-                                                        const liveOverlapExtra = va.overlapStartedAt
-                                                            ? Math.max(0, Math.floor((nowMs - new Date(va.overlapStartedAt).getTime()) / 1000))
-                                                            : 0;
+                                                        const liveOverlapExtra =
+                                                            !isOrderFinalized && va.overlapStartedAt
+                                                                ? Math.max(0, Math.floor((nowMs - new Date(va.overlapStartedAt).getTime()) / 1000))
+                                                                : 0;
                                                         const liveOverlapSec = Number(va.overlapSeconds || 0) + liveOverlapExtra;
                                                         const pct = Math.min(100, Math.round((liveOverlapSec / bookedSec) * 100));
                                                         const isEligible = Boolean(details?.eligible_auto_complete) || pct >= 80;

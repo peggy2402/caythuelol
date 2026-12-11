@@ -186,6 +186,29 @@ export default function StatusConfirmModal({
           </div>
         )}
 
+        {/* Cảnh báo nếu Coach bấm Hoàn thành sớm khi thời lượng 2 bên học chung < 80% */}
+        {order &&
+          statusModal.targetStatus === 'COMPLETED' &&
+          (order.serviceType === 'COACHING' || order.details?.is_coaching) &&
+          (() => {
+            const va = order.details?.voice_attendance || {};
+            const bookedSec = Math.max(1, Number(order.details?.hours || 1)) * 3600;
+            const liveExtra = va.overlapStartedAt
+              ? Math.max(0, Math.floor((Date.now() - new Date(va.overlapStartedAt).getTime()) / 1000))
+              : 0;
+            const totalOverlap = Number(va.overlapSeconds || 0) + liveExtra;
+            const pct = Math.min(100, Math.round((totalOverlap / bookedSec) * 100));
+            if (pct >= 80 || order.details?.eligible_auto_complete) return null;
+            return (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong className="text-amber-300">Lưu ý kết thúc sớm ({pct}% thời lượng):</strong> Thời lượng 2 bên ngồi chung phòng Voice chưa đạt 80% gói đã đặt. Chỉ bấm xác nhận nếu Học viên đã đồng ý kết thúc sớm — nếu chưa, Học viên có thể khiếu nại hoàn tiền trong 24h Escrow.
+                </span>
+              </div>
+            );
+          })()}
+
         {/* Action buttons */}
         <div className="grid grid-cols-2 gap-3 pt-3 border-t border-zinc-800/80 w-full">
           <button

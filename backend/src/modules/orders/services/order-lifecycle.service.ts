@@ -555,6 +555,43 @@ export class OrderLifecycleService {
               : `Booster báo cáo hoàn thành đơn hàng. Tiền công đang được tạm giữ 24h đối soát Escrow. Đã quyết toán: ${actualTotal.toLocaleString('vi-VN')} đ`,
         });
 
+        // Chốt sổ (đóng băng) bảng chấm công phòng Voice Discord trước khi lưu & xóa phòng
+        if (order.details?.voice_attendance) {
+          const finalizeNow = Date.now();
+          const finalizeIso = new Date(finalizeNow).toISOString();
+          const va: any = { ...order.details.voice_attendance };
+          const participants: Record<string, any> = { ...(va.participants || {}) };
+          for (const key of Object.keys(participants)) {
+            const p = { ...participants[key] };
+            if (p.inVoice && p.joinedAt) {
+              const joinedMs = new Date(p.joinedAt).getTime();
+              if (Number.isFinite(joinedMs) && joinedMs > 0) {
+                p.totalSeconds = Number(p.totalSeconds || 0) + Math.max(0, Math.round((finalizeNow - joinedMs) / 1000));
+              }
+            }
+            p.inVoice = false;
+            p.joinedAt = null;
+            participants[key] = p;
+          }
+          let overlapSeconds = Number(va.overlapSeconds || 0);
+          if (va.overlapStartedAt) {
+            const ovMs = new Date(va.overlapStartedAt).getTime();
+            if (Number.isFinite(ovMs) && ovMs > 0) {
+              overlapSeconds += Math.max(0, Math.round((finalizeNow - ovMs) / 1000));
+            }
+          }
+          order.details.voice_attendance = {
+            ...va,
+            participants,
+            overlapSeconds,
+            overlapStartedAt: null,
+            finalizedAt: finalizeIso,
+            updatedAt: finalizeIso,
+          };
+          order.details.coaching_state = 'COMPLETED';
+          order.markModified('details');
+        }
+
         await order.save({ session });
 
         // Tự động dọn dẹp phòng Voice Discord & Scheduled Event nếu là đơn Coaching đã tạo phòng
@@ -599,6 +636,43 @@ export class OrderLifecycleService {
           actor: new Types.ObjectId(boosterId),
           note: `Booster đã báo cáo hoàn thành đơn hàng. Đang chờ khách hàng thanh toán số tiền còn lại (${remainingAmount.toLocaleString('vi-VN')} đ) để quyết toán hoàn tất.`,
         });
+
+        // Chốt sổ (đóng băng) bảng chấm công phòng Voice Discord trước khi lưu & xóa phòng
+        if (order.details?.voice_attendance) {
+          const finalizeNow = Date.now();
+          const finalizeIso = new Date(finalizeNow).toISOString();
+          const va: any = { ...order.details.voice_attendance };
+          const participants: Record<string, any> = { ...(va.participants || {}) };
+          for (const key of Object.keys(participants)) {
+            const p = { ...participants[key] };
+            if (p.inVoice && p.joinedAt) {
+              const joinedMs = new Date(p.joinedAt).getTime();
+              if (Number.isFinite(joinedMs) && joinedMs > 0) {
+                p.totalSeconds = Number(p.totalSeconds || 0) + Math.max(0, Math.round((finalizeNow - joinedMs) / 1000));
+              }
+            }
+            p.inVoice = false;
+            p.joinedAt = null;
+            participants[key] = p;
+          }
+          let overlapSeconds = Number(va.overlapSeconds || 0);
+          if (va.overlapStartedAt) {
+            const ovMs = new Date(va.overlapStartedAt).getTime();
+            if (Number.isFinite(ovMs) && ovMs > 0) {
+              overlapSeconds += Math.max(0, Math.round((finalizeNow - ovMs) / 1000));
+            }
+          }
+          order.details.voice_attendance = {
+            ...va,
+            participants,
+            overlapSeconds,
+            overlapStartedAt: null,
+            finalizedAt: finalizeIso,
+            updatedAt: finalizeIso,
+          };
+          order.details.coaching_state = 'COMPLETED';
+          order.markModified('details');
+        }
 
         await order.save({ session });
 
