@@ -149,13 +149,10 @@ export class OrderCheckoutService {
         String(serviceType || '').toUpperCase() === 'COACHING' || Boolean(details?.is_coaching);
       if (isCoachingOrder) {
         const verifiedDiscordId = user.profile?.discord_oauth?.discord_user_id;
-        if (!verifiedDiscordId) {
-          throw new BadRequestException(
-            'Bạn bắt buộc phải bấm "Kết nối Discord" trước khi đặt lịch Coaching 1-1 để hệ thống tự động tạo phòng Voice riêng tư & gửi thông báo nhắc lịch.',
-          );
-        }
         if (details && typeof details === 'object') {
-          details.customer_discord_user_id = verifiedDiscordId;
+          if (verifiedDiscordId) {
+            details.customer_discord_user_id = verifiedDiscordId;
+          }
           if (!details.discord_id && user.profile?.discord_oauth?.username) {
             details.discord_id = user.profile.discord_oauth.username;
           }

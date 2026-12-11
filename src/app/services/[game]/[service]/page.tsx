@@ -2386,14 +2386,6 @@ function ServiceBookingContent() {
         if (schEl) schEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-      if (!isDiscordConnected) {
-        toast.error(
-          'Bạn bắt buộc phải bấm "Kết nối Discord" trước khi đặt lịch Coaching để hệ thống tự tạo phòng Voice riêng tư & gửi thông báo nhắc lịch!',
-        );
-        const contactEl = document.getElementById('coaching-contact-box');
-        if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
       if (!discordId.trim()) {
         toast.error('Vui lòng nhập Discord ID để Coach liên hệ gọi Voice & chia sẻ màn hình!');
         const contactEl = document.getElementById('coaching-contact-box');

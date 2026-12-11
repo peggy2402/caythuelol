@@ -525,7 +525,6 @@ export function CoachingBoostSection({
 
         <DiscordConnectBanner
           compact
-          required
           onStatusChange={(connected, uname) => {
             if (onDiscordStatusChange) onDiscordStatusChange(connected, uname);
             if (connected && uname && !discordId.trim()) setDiscordId(uname);

@@ -84,6 +84,16 @@ export class OrderLifecycleService {
       );
     }
 
+    // Với đơn Coaching: bắt buộc Coach/Booster đã liên kết Discord 1 lần trong /profile để nhận DM nhắc lịch & tự mở phòng Voice
+    if (
+      (order.serviceType === 'COACHING' || order.details?.is_coaching) &&
+      !boosterUser?.profile?.discord_oauth?.discord_user_id
+    ) {
+      throw new BadRequestException(
+        'Bạn cần vào mục Hồ sơ (/profile) bấm "Kết nối Discord" 1 lần duy nhất trước khi nhận đơn Coaching 1-1 để nhận thông báo nhắc lịch tự động.',
+      );
+    }
+
     // Nếu nhận đơn công khai, kiểm tra Booster có đang bật dịch vụ này hay không
     if (!order.boosterId) {
       const serviceSettings = boosterUser?.booster_info?.service_settings || {};
