@@ -25,7 +25,10 @@ interface EventItem {
   description: string;
   rules?: string;
   isFeatured?: boolean;
+  maxSlots?: number;
   joinedCount?: number;
+  slotsRemaining?: number | null;
+  isSlotsFull?: boolean;
   budgetRemaining?: number;
   isBudgetExhausted?: boolean;
 }
@@ -108,6 +111,7 @@ export default function AdminEventsPage() {
     status: 'ACTIVE',
     budgetTotal: 5000000,
     budgetSpent: 0,
+    maxSlots: 0,
     startDate: '',
     endDate: '',
     bannerUrl: '',
@@ -177,6 +181,7 @@ export default function AdminEventsPage() {
       status: 'ACTIVE',
       budgetTotal: 5000000,
       budgetSpent: 0,
+      maxSlots: 0,
       startDate: new Date().toISOString().split('T')[0],
       endDate: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
       bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
@@ -189,7 +194,13 @@ export default function AdminEventsPage() {
   const handleOpenEdit = (evt: EventItem) => {
     setEditingEvent(evt);
     setAutoBroadcastOnSave(false);
-    setFormData(evt);
+    setFormData({
+      ...evt,
+      budgetTotal: Math.max(0, Number(evt.budgetTotal) || 0),
+      budgetSpent: Math.max(0, Number(evt.budgetSpent) || 0),
+      maxSlots: Math.max(0, Math.floor(Number(evt.maxSlots) || 0)),
+      rules: evt.rules || '',
+    });
     setShowModal(true);
   };
 
@@ -240,8 +251,25 @@ export default function AdminEventsPage() {
 
     let updated: EventItem[];
 
+    const normalizedBudgetTotal = Math.max(0, Math.round(Number(formData.budgetTotal) || 0));
+    const normalizedBudgetSpent = Math.max(0, Math.round(Number(formData.budgetSpent) || 0));
+    const normalizedMaxSlots = Math.max(0, Math.floor(Number(formData.maxSlots) || 0));
+
     if (editingEvent) {
-      const savedEvt = { ...editingEvent, ...formData } as EventItem;
+      const savedEvt: EventItem = {
+        ...editingEvent,
+        ...formData,
+        budgetTotal: normalizedBudgetTotal,
+        budgetSpent: normalizedBudgetSpent,
+        maxSlots: normalizedMaxSlots,
+        isBudgetExhausted: normalizedBudgetTotal > 0 && normalizedBudgetSpent >= normalizedBudgetTotal,
+        budgetRemaining: Math.max(0, normalizedBudgetTotal - normalizedBudgetSpent),
+        isSlotsFull: normalizedMaxSlots > 0 && (editingEvent.joinedCount || 0) >= normalizedMaxSlots,
+        slotsRemaining:
+          normalizedMaxSlots > 0
+            ? Math.max(0, normalizedMaxSlots - (editingEvent.joinedCount || 0))
+            : null,
+      };
       updated = events.map(e => e.id === editingEvent.id ? savedEvt : e);
       setEvents(updated);
       toast.success("Cập nhật sự kiện thành công!");
@@ -252,8 +280,14 @@ export default function AdminEventsPage() {
         title: formData.title || '',
         type: formData.type || 'DISCOUNT',
         status: formData.status || 'ACTIVE',
-        budgetTotal: Number(formData.budgetTotal) || 0,
-        budgetSpent: 0,
+        budgetTotal: normalizedBudgetTotal,
+        budgetSpent: normalizedBudgetSpent,
+        maxSlots: normalizedMaxSlots,
+        joinedCount: 0,
+        slotsRemaining: normalizedMaxSlots > 0 ? normalizedMaxSlots : null,
+        isSlotsFull: false,
+        budgetRemaining: Math.max(0, normalizedBudgetTotal - normalizedBudgetSpent),
+        isBudgetExhausted: normalizedBudgetTotal > 0 && normalizedBudgetSpent >= normalizedBudgetTotal,
         startDate: formData.startDate || '',
         endDate: formData.endDate || '',
         bannerUrl: formData.bannerUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
@@ -406,6 +440,11 @@ export default function AdminEventsPage() {
                         Hết ngân sách
                       </span>
                     )}
+                    {evt.maxSlots && evt.maxSlots > 0 && (evt.joinedCount || 0) >= evt.maxSlots && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/95 text-black">
+                        Hết slot
+                      </span>
+                    )}
                   </div>
 
                   <div className="absolute bottom-3 left-4 right-4">
@@ -423,33 +462,55 @@ export default function AdminEventsPage() {
 
                   {/* Budget Progress Bar */}
                   <div className="p-3 bg-zinc-950 rounded-xl border border-zinc-800/80 space-y-1.5">
-                    <div className="flex justify-between items-center text-xs">
+                    <div className="flex justify-between items-center gap-2 text-xs">
                       <span className="text-zinc-500">Ngân sách trích chi:</span>
-                      <span className="font-mono font-bold text-white">
-                        {evt.budgetSpent.toLocaleString('vi-VN')} đ / <b className="text-amber-400">{evt.budgetTotal.toLocaleString('vi-VN')} đ</b>
+                      <span className="font-mono font-bold text-white whitespace-nowrap shrink-0">
+                        {evt.budgetSpent.toLocaleString('vi-VN')} đ /{' '}
+                        <b className="text-amber-400">
+                          {evt.budgetTotal > 0 ? `${evt.budgetTotal.toLocaleString('vi-VN')} đ` : 'Không giới hạn'}
+                        </b>
                       </span>
                     </div>
                     <div className="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
                       <div 
                         className={`h-full transition-all rounded-full ${percentSpent > 85 ? 'bg-rose-500' : 'bg-emerald-500'}`} 
-                        style={{ width: `${percentSpent}%` }} 
+                        style={{ width: `${evt.budgetTotal > 0 ? percentSpent : 0}%` }} 
                       />
                     </div>
                     <div className="flex justify-between items-center text-[10px] text-zinc-500">
-                      <span>Đã tiêu hao {percentSpent}%</span>
-                      <span>Còn lại: {(evt.budgetTotal - evt.budgetSpent).toLocaleString('vi-VN')} đ</span>
+                      <span>{evt.budgetTotal > 0 ? `Đã tiêu hao ${percentSpent}%` : 'Ngân sách mở'}</span>
+                      <span>
+                        {evt.budgetTotal > 0
+                          ? `Còn lại: ${Math.max(0, evt.budgetTotal - evt.budgetSpent).toLocaleString('vi-VN')} đ`
+                          : 'Không giới hạn'}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Dates & Real Participants */}
+                  {/* Dates & Real Participants / Slot Limit */}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
                     <span className="flex items-center gap-1 font-mono">
                       <Calendar size={13} className="shrink-0" /> {evt.startDate} → {evt.endDate}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[11px] font-bold whitespace-nowrap shrink-0">
-                      <Users size={12} className="shrink-0" />
-                      <span>{(evt.joinedCount || 0).toLocaleString('vi-VN')} đã tham gia</span>
-                    </span>
+                    {evt.maxSlots && evt.maxSlots > 0 ? (
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                          (evt.joinedCount || 0) >= evt.maxSlots
+                            ? 'bg-rose-500/15 border-rose-500/35 text-rose-300'
+                            : 'bg-cyan-500/10 border-cyan-500/25 text-cyan-300'
+                        }`}
+                      >
+                        <Users size={12} className="shrink-0" />
+                        <span>
+                          {(evt.joinedCount || 0).toLocaleString('vi-VN')} / {evt.maxSlots.toLocaleString('vi-VN')} slot
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[11px] font-bold whitespace-nowrap shrink-0">
+                        <Users size={12} className="shrink-0" />
+                        <span>{(evt.joinedCount || 0).toLocaleString('vi-VN')} đã tham gia • Không giới hạn</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -550,17 +611,140 @@ export default function AdminEventsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-zinc-400 text-xs font-bold mb-1 uppercase">Ngân sách Admin chi trả (VND) *</label>
-                <input
-                  type="number"
-                  required
-                  min={100000}
-                  step={100000}
-                  value={formData.budgetTotal}
-                  onChange={(e) => setFormData(prev => ({ ...prev, budgetTotal: Number(e.target.value) }))}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold outline-none focus:border-amber-500"
-                />
+              {/* Tùy chỉnh Ngân sách Hệ thống & Giới hạn Slot tham gia */}
+              <div className="p-3.5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-zinc-400 text-xs font-bold mb-1 uppercase">
+                      Tổng ngân sách (VND) *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={10000}
+                      value={formData.budgetTotal ?? 0}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          budgetTotal: Math.max(0, Number(e.target.value) || 0),
+                        }))
+                      }
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-emerald-400 font-mono font-bold outline-none focus:border-amber-500"
+                    />
+                    <div className="text-[10px] text-zinc-500 mt-1">
+                      {(Number(formData.budgetTotal) || 0) > 0
+                        ? `${(Number(formData.budgetTotal) || 0).toLocaleString('vi-VN')} đ`
+                        : '0 đ = Không giới hạn ngân sách'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-zinc-400 text-xs font-bold mb-1 uppercase">
+                      Đã chi / Giải ngân (VND)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={10000}
+                      value={formData.budgetSpent ?? 0}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          budgetSpent: Math.max(0, Number(e.target.value) || 0),
+                        }))
+                      }
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-rose-400 font-mono font-bold outline-none focus:border-amber-500"
+                    />
+                    <div className="text-[10px] text-zinc-500 mt-1">
+                      Còn lại:{' '}
+                      <span className="text-emerald-400 font-mono font-semibold">
+                        {Math.max(
+                          0,
+                          (Number(formData.budgetTotal) || 0) - (Number(formData.budgetSpent) || 0)
+                        ).toLocaleString('vi-VN')}{' '}
+                        đ
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Chọn nhanh mức ngân sách */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] text-zinc-500 font-semibold mr-1">Chọn nhanh:</span>
+                  {[
+                    { label: '1M', value: 1000000 },
+                    { label: '5M', value: 5000000 },
+                    { label: '10M', value: 10000000 },
+                    { label: '20M', value: 20000000 },
+                    { label: '50M', value: 50000000 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, budgetTotal: preset.value }))
+                      }
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold font-mono border transition-colors cursor-pointer ${
+                        Number(formData.budgetTotal) === preset.value
+                          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                          : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Giới hạn số Slot tham gia */}
+                <div className="pt-2.5 border-t border-zinc-800/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-zinc-400 text-xs font-bold uppercase flex items-center gap-1.5">
+                      <Users size={13} className="text-cyan-400 shrink-0" />
+                      <span>Giới hạn Slot tham gia</span>
+                    </label>
+                    <span className="text-[10px] text-zinc-500">0 = Không giới hạn</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={formData.maxSlots ?? 0}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          maxSlots: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                        }))
+                      }
+                      placeholder="0 (Không giới hạn)"
+                      className="w-full sm:w-40 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-cyan-300 font-mono font-bold outline-none focus:border-cyan-500"
+                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { label: 'Mở', value: 0 },
+                        { label: '50', value: 50 },
+                        { label: '100', value: 100 },
+                        { label: '200', value: 200 },
+                        { label: '500', value: 500 },
+                      ].map((slotPreset) => (
+                        <button
+                          key={slotPreset.value}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({ ...prev, maxSlots: slotPreset.value }))
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                            Number(formData.maxSlots || 0) === slotPreset.value
+                              ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
+                              : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                          }`}
+                        >
+                          {slotPreset.value === 0 ? 'Không giới hạn' : `${slotPreset.label} slot`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -598,11 +782,22 @@ export default function AdminEventsPage() {
               <div>
                 <label className="block text-zinc-400 text-xs font-bold mb-1 uppercase">Mô tả sự kiện</label>
                 <textarea
-                  rows={3}
-                  placeholder="Nêu rõ thể lệ, điều kiện nhận thưởng cho người chơi..."
+                  rows={2}
+                  placeholder="Mô tả ngắn gọn nội dung sự kiện..."
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-zinc-400 text-xs font-bold mb-1 uppercase">Thể lệ &amp; Điều kiện áp dụng</label>
+                <textarea
+                  rows={2}
+                  placeholder="Nêu rõ thể lệ, điều kiện áp dụng khi đặt đơn / nạp ví..."
+                  value={formData.rules || ''}
+                  onChange={(e) => setFormData(prev => ({ ...prev, rules: e.target.value }))}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-amber-200 outline-none focus:border-amber-500"
                 />
               </div>
 

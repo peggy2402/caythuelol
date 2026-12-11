@@ -31,6 +31,7 @@ export interface PlatformEventConfig {
   bgGradient?: string;
   isFeatured?: boolean;
   // Thông số ưu đãi tùy chọn (có thể mở rộng trong Admin)
+  maxSlots?: number; // 0 hoặc không đặt = Không giới hạn slot tham gia
   discountPercent?: number;
   cashbackPercent?: number;
   maxCashback?: number;
@@ -42,6 +43,8 @@ export interface PlatformEventConfig {
   weekendOnly?: boolean;
   // Trường tính toán động trả về cho UI
   joinedCount?: number;
+  slotsRemaining?: number | null;
+  isSlotsFull?: boolean;
   budgetRemaining?: number;
   isBudgetExhausted?: boolean;
 }
@@ -199,8 +202,9 @@ export class EventBudgetService {
 
     return events.map((e: any) => ({
       ...e,
-      budgetTotal: Number(e?.budgetTotal) || 0,
-      budgetSpent: Number(e?.budgetSpent) || 0,
+      budgetTotal: Math.max(0, Number(e?.budgetTotal) || 0),
+      budgetSpent: Math.max(0, Number(e?.budgetSpent) || 0),
+      maxSlots: Math.max(0, Math.floor(Number(e?.maxSlots) || 0)),
     }));
   }
 
@@ -236,6 +240,10 @@ export class EventBudgetService {
       const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
       const budgetRemaining = Math.max(0, budgetTotal - budgetSpent);
       const isBudgetExhausted = budgetTotal > 0 && budgetRemaining <= 0;
+      const joinedCount = countsMap.get(evt.id) || 0;
+      const maxSlots = Math.max(0, Math.floor(Number(evt.maxSlots) || 0));
+      const slotsRemaining = maxSlots > 0 ? Math.max(0, maxSlots - joinedCount) : null;
+      const isSlotsFull = maxSlots > 0 && joinedCount >= maxSlots;
 
       return {
         ...evt,
@@ -243,7 +251,10 @@ export class EventBudgetService {
         budgetSpent,
         budgetRemaining,
         isBudgetExhausted,
-        joinedCount: countsMap.get(evt.id) || 0,
+        joinedCount,
+        maxSlots,
+        slotsRemaining,
+        isSlotsFull,
       };
     });
 
@@ -251,13 +262,17 @@ export class EventBudgetService {
   }
 
   /**
-   * Kiểm tra sự kiện có hợp lệ và còn ngân sách hệ thống để cho phép người dùng tham gia hay không
+   * Kiểm tra sự kiện có hợp lệ, còn ngân sách hệ thống và còn slot tham gia hay không
    */
   async validateEventForJoin(eventId: string): Promise<{
     event: PlatformEventConfig;
     budgetRemaining: number;
+    slotsRemaining: number | null;
   }> {
-    const events = await this.getEventsRaw();
+    const [events, countsMap] = await Promise.all([
+      this.getEventsRaw(),
+      this.getParticipantCountsMap(),
+    ]);
     const evt = events.find((e) => e.id === eventId);
 
     if (!evt) {
@@ -278,7 +293,17 @@ export class EventBudgetService {
       );
     }
 
-    return { event: evt, budgetRemaining };
+    const joinedCount = countsMap.get(evt.id) || 0;
+    const maxSlots = Math.max(0, Math.floor(Number(evt.maxSlots) || 0));
+    const slotsRemaining = maxSlots > 0 ? Math.max(0, maxSlots - joinedCount) : null;
+
+    if (maxSlots > 0 && joinedCount >= maxSlots) {
+      throw new BadRequestException(
+        `Sự kiện "${evt.title}" đã đủ ${maxSlots.toLocaleString('vi-VN')} slot tham gia tối đa!`,
+      );
+    }
+
+    return { event: evt, budgetRemaining, slotsRemaining };
   }
 
   /**

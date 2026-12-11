@@ -191,10 +191,20 @@ export default function EventsSection() {
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           <span>Đã tham gia</span>
                         </span>
+                      ) : evt.isSlotsFull ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>Hết slot</span>
+                        </span>
                       ) : evt.isBudgetExhausted ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span>Hết ngân sách</span>
+                        </span>
+                      ) : evt.maxSlots && evt.maxSlots > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 whitespace-nowrap shrink-0">
+                          <Users className="w-3 h-3 text-cyan-400 shrink-0" />
+                          <span>Còn {Math.max(0, evt.maxSlots - (evt.joinedCount || 0)).toLocaleString('vi-VN')}/{evt.maxSlots.toLocaleString('vi-VN')} slot</span>
                         </span>
                       ) : null}
                     </div>
@@ -266,12 +276,27 @@ export default function EventsSection() {
                       <span>Xem thể lệ chi tiết</span>
                       <ChevronRight className="w-4 h-4 shrink-0" />
                     </button>
-                    {isEventJoined(evt.id) && (
+                    {isEventJoined(evt.id) ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span>Đã tham gia</span>
                       </span>
-                    )}
+                    ) : evt.isSlotsFull ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <span>Đã hết slot</span>
+                      </span>
+                    ) : evt.isBudgetExhausted ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <span>Hết ngân sách</span>
+                      </span>
+                    ) : evt.maxSlots && evt.maxSlots > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 whitespace-nowrap shrink-0">
+                        <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                        <span>Còn {Math.max(0, evt.maxSlots - (evt.joinedCount || 0)).toLocaleString('vi-VN')}/{evt.maxSlots.toLocaleString('vi-VN')} slot</span>
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </motion.div>
@@ -352,10 +377,20 @@ export default function EventsSection() {
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           <span>Đã tham gia</span>
                         </span>
+                      ) : evt.isSlotsFull ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>Hết slot</span>
+                        </span>
                       ) : evt.isBudgetExhausted ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                           <span>Hết ngân sách</span>
+                        </span>
+                      ) : evt.maxSlots && evt.maxSlots > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 whitespace-nowrap shrink-0">
+                          <Users className="w-3 h-3 text-cyan-400 shrink-0" />
+                          <span>Còn {Math.max(0, evt.maxSlots - (evt.joinedCount || 0)).toLocaleString('vi-VN')}/{evt.maxSlots.toLocaleString('vi-VN')} slot</span>
                         </span>
                       ) : null}
                     </div>
@@ -449,23 +484,56 @@ export default function EventsSection() {
                   </div>
                 </div>
 
-                {/* Trạng thái người tham gia & Ngân sách hệ thống */}
-                <div className="pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-zinc-300 font-semibold">
-                    <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span>{(activeSelectedEvent.joinedCount || 0).toLocaleString('vi-VN')} người đã tham gia</span>
-                  </span>
-                  {activeSelectedEvent.isBudgetExhausted ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold whitespace-nowrap shrink-0">
-                      <AlertTriangle className="w-3 h-3 shrink-0" />
-                      <span>Đã hết ngân sách tài trợ</span>
+                {/* Trạng thái Slot tham gia & Ngân sách hệ thống */}
+                <div className="pt-2.5 border-t border-zinc-800/80 space-y-2 text-[11px] sm:text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-zinc-300 font-semibold">
+                      <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      {activeSelectedEvent.maxSlots && activeSelectedEvent.maxSlots > 0 ? (
+                        <span>
+                          Đã tham gia:{' '}
+                          <b className="text-white font-mono">
+                            {(activeSelectedEvent.joinedCount || 0).toLocaleString('vi-VN')} / {activeSelectedEvent.maxSlots.toLocaleString('vi-VN')}
+                          </b>{' '}
+                          slot
+                        </span>
+                      ) : (
+                        <span>{(activeSelectedEvent.joinedCount || 0).toLocaleString('vi-VN')} người đã tham gia</span>
+                      )}
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold whitespace-nowrap shrink-0">
-                      <ShieldCheck className="w-3 h-3 shrink-0" />
-                      <span>Trích từ ngân sách hệ thống</span>
-                    </span>
-                  )}
+                    {activeSelectedEvent.isSlotsFull ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold whitespace-nowrap shrink-0">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>Đã đủ slot tham gia</span>
+                      </span>
+                    ) : activeSelectedEvent.isBudgetExhausted ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold whitespace-nowrap shrink-0">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>Đã hết ngân sách tài trợ</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold whitespace-nowrap shrink-0">
+                        <ShieldCheck className="w-3 h-3 shrink-0" />
+                        <span>Trích từ ngân sách hệ thống</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {activeSelectedEvent.maxSlots && activeSelectedEvent.maxSlots > 0 ? (
+                    <div className="w-full bg-zinc-800/90 rounded-full h-1.5 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          activeSelectedEvent.isSlotsFull ? 'bg-rose-500' : 'bg-gradient-to-r from-cyan-500 to-blue-500'
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round(((activeSelectedEvent.joinedCount || 0) / activeSelectedEvent.maxSlots) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -486,6 +554,15 @@ export default function EventsSection() {
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Đã Tham Gia</span>
+                  </button>
+                ) : activeSelectedEvent.isSlotsFull ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-rose-300 bg-rose-500/15 border border-rose-500/40 uppercase tracking-wide cursor-not-allowed whitespace-nowrap shrink-0"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Đã Hết Slot</span>
                   </button>
                 ) : activeSelectedEvent.isBudgetExhausted ? (
                   <button

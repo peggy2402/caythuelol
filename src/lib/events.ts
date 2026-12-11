@@ -23,6 +23,9 @@ export interface PromoEvent {
   budgetRemaining?: number;
   isBudgetExhausted?: boolean;
   joinedCount?: number;
+  maxSlots?: number;
+  slotsRemaining?: number | null;
+  isSlotsFull?: boolean;
 }
 
 export const PROMO_EVENTS: PromoEvent[] = [

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, ChevronRight, Sparkles, Flame, Clock, Check, X, 
-  ArrowRight, ShieldCheck, CheckCircle2, Loader2, AlertTriangle
+  ArrowRight, ShieldCheck, CheckCircle2, Loader2, AlertTriangle, Users
 } from 'lucide-react';
 import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
 import { useJoinedEvents } from '@/hooks/useJoinedEvents';
@@ -449,6 +449,23 @@ export default function PromotionalEventModal() {
                     {selectedDetailEvent.rules || 'Hệ thống tự động kích hoạt ưu đãi khi thỏa điều kiện đơn hàng. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.'}
                   </p>
                 </div>
+                <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-zinc-300 font-semibold">
+                    <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    {selectedDetailEvent.maxSlots && selectedDetailEvent.maxSlots > 0 ? (
+                      <span>
+                        Đã tham gia:{' '}
+                        <b className="text-white font-mono">
+                          {(selectedDetailEvent.joinedCount || 0).toLocaleString('vi-VN')} / {selectedDetailEvent.maxSlots.toLocaleString('vi-VN')}
+                        </b>{' '}
+                        slot
+                      </span>
+                    ) : (
+                      <span>{(selectedDetailEvent.joinedCount || 0).toLocaleString('vi-VN')} người đã tham gia</span>
+                    )}
+                  </span>
+                  <span className="text-emerald-300 font-semibold">Trích từ ngân sách hệ thống</span>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-3 mt-4">
@@ -468,6 +485,15 @@ export default function PromotionalEventModal() {
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Đã Tham Gia</span>
+                  </button>
+                ) : selectedDetailEvent.isSlotsFull ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-rose-300 bg-rose-500/15 border border-rose-500/40 uppercase tracking-wide cursor-not-allowed whitespace-nowrap shrink-0"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Đã Hết Slot</span>
                   </button>
                 ) : selectedDetailEvent.isBudgetExhausted ? (
                   <button
