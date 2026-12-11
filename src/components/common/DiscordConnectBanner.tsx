@@ -1,37 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Globe,
-  Link2,
-  Loader2,
-  MessageSquare,
-  Smartphone,
-  Unlink,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, Link2, Loader2, MessageSquare, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface DiscordStatus {
   configured: boolean;
   oauthConfigured?: boolean;
-  botConfigured?: boolean;
   connected: boolean;
   discordUserId: string | null;
   username: string | null;
   globalName: string | null;
   avatar: string | null;
   connectedAt: string | null;
-}
-
-interface LinkCodePayload {
-  code: string;
-  command: string;
-  expiresAt: string;
-  serverInviteUrl: string | null;
 }
 
 interface DiscordConnectBannerProps {
@@ -51,42 +32,35 @@ export default function DiscordConnectBanner({
 }: DiscordConnectBannerProps) {
   const [status, setStatus] = useState<DiscordStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [generatingCode, setGeneratingCode] = useState(false);
-  const [linkData, setLinkData] = useState<LinkCodePayload | null>(null);
-  const [copiedCmd, setCopiedCmd] = useState(false);
-
-  const fetchStatus = async (announceIfConnected = false) => {
-    try {
-      const res = await fetch('/api/auth/discord/status', { credentials: 'include' });
-      if (!res.ok) return null;
-      const data: DiscordStatus = await res.json();
-      setStatus(data);
-      if (onStatusChange) {
-        onStatusChange(
-          Boolean(data.connected),
-          data.username || undefined,
-          data.discordUserId || undefined,
-        );
-      }
-      if (data.connected && data.username && data.discordUserId && onConnected) {
-        onConnected(data.username, data.discordUserId);
-      }
-      if (announceIfConnected && data.connected) {
-        setLinkData(null);
-        toast.success(`Đã liên kết thành công tài khoản Discord @${data.username}!`);
-      }
-      return data;
-    } catch {
-      return null;
-    }
-  };
 
   useEffect(() => {
     let active = true;
-    fetchStatus(false).finally(() => {
-      if (active) setLoading(false);
-    });
+    const load = async () => {
+      try {
+        const res = await fetch('/api/auth/discord/status', { credentials: 'include' });
+        if (!res.ok) return;
+        const data: DiscordStatus = await res.json();
+        if (!active) return;
+        setStatus(data);
+        if (onStatusChange) {
+          onStatusChange(
+            Boolean(data.connected),
+            data.username || undefined,
+            data.discordUserId || undefined,
+          );
+        }
+        if (data.connected && data.username && data.discordUserId && onConnected) {
+          onConnected(data.username, data.discordUserId);
+        }
+      } catch {
+        // Ignore if not logged in
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
 
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -95,7 +69,7 @@ export default function DiscordConnectBanner({
         url.searchParams.delete('discord_connected');
         window.history.replaceState({}, '', url.toString());
       } else if (url.searchParams.get('discord_error')) {
-        toast.error('Chưa hoàn tất liên kết Discord. Bạn có thể thử kết nối qua App Discord bên dưới.');
+        toast.error('Chưa hoàn tất liên kết Discord. Vui lòng thử lại nhé.');
         url.searchParams.delete('discord_error');
         window.history.replaceState({}, '', url.toString());
       }
@@ -106,58 +80,35 @@ export default function DiscordConnectBanner({
     };
   }, []);
 
-  // Tự động kiểm tra mỗi 3 giây khi đang mở mã /link để tự nhận kết nối ngay khi user gõ lệnh trên App Discord
-  useEffect(() => {
-    if (!linkData || status?.connected) return;
-    const timer = setInterval(() => {
-      fetchStatus(true);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [linkData, status?.connected]);
-
-  const handleGenerateAppCode = async () => {
-    setGeneratingCode(true);
-    try {
-      const res = await fetch('/api/auth/discord/link-code', {
-        method: 'POST',
-        credentials: 'include',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Không thể tạo mã xác thực lúc này');
-      }
-      setLinkData(data);
-      setCopiedCmd(false);
-      // Tự copy sẵn lệnh vào clipboard cho người dùng dán nhanh 1 chạm trên Discord
-      if (typeof navigator !== 'undefined' && navigator.clipboard && data.command) {
-        navigator.clipboard.writeText(data.command).then(() => {
-          setCopiedCmd(true);
-          toast.success(`Đã tự copy lệnh "${data.command}"! Mở App Discord và dán gửi ngay.`);
-        }).catch(() => {});
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Không thể tạo mã kết nối Discord.');
-    } finally {
-      setGeneratingCode(false);
-    }
-  };
-
-  const handleCopyCommand = () => {
-    if (!linkData?.command) return;
-    navigator.clipboard?.writeText(linkData.command);
-    setCopiedCmd(true);
-    toast.success(`Đã sao chép lệnh ${linkData.command}`);
-    setTimeout(() => setCopiedCmd(false), 2500);
-  };
-
-  const handleConnectBrowserOAuth = () => {
+  const handleConnect = async () => {
     if (status && status.oauthConfigured === false) {
-      toast.info('Vui lòng dùng nút "Kết nối qua App Discord" để liên kết nhanh không cần mật khẩu.');
+      toast.info('Tính năng liên kết Discord tạm thời đang được bảo trì. Vui lòng thử lại sau ít phút.');
       return;
     }
-    const target =
-      returnTo || (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/profile');
-    window.location.href = `/api/auth/discord/connect?returnTo=${encodeURIComponent(target)}`;
+
+    setConnecting(true);
+    try {
+      const target =
+        returnTo || (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/profile');
+      // Gọi qua fetch (tự động gửi kèm Bearer Token + Cookie) thay vì chuyển hướng thô để tránh lỗi 401 trên Safari/Mobile
+      const res = await fetch(`/api/auth/discord/authorize-url?returnTo=${encodeURIComponent(target)}`, {
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.url) {
+        if (res.status === 401) {
+          toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại LEORANK rồi kết nối Discord nhé!');
+        } else {
+          toast.error(data?.message || 'Không thể khởi tạo liên kết Discord lúc này.');
+        }
+        setConnecting(false);
+        return;
+      }
+      window.location.href = data.url;
+    } catch {
+      toast.error('Lỗi kết nối mạng. Vui lòng thử lại.');
+      setConnecting(false);
+    }
   };
 
   const handleDisconnect = async () => {
@@ -250,127 +201,42 @@ export default function DiscordConnectBanner({
 
   return (
     <div
-      className={`rounded-2xl border border-indigo-500/35 bg-gradient-to-r from-indigo-950/60 via-zinc-900/90 to-zinc-900/90 space-y-3 ${
+      className={`rounded-2xl border border-indigo-500/35 bg-gradient-to-r from-indigo-950/60 via-zinc-900/90 to-zinc-900/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
         compact ? 'p-3.5' : 'p-4'
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
-            <MessageSquare className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
-              <span>Kết nối Discord (Tự động hóa Coaching 1-1)</span>
-              {required && (
-                <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
-                  Bắt buộc trước khi đặt đơn
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
-              Dùng ngay <strong className="text-zinc-200">App Discord đã đăng nhập sẵn</strong> trên điện thoại / máy tính (không cần gõ mật khẩu trên trình duyệt).
-            </p>
-          </div>
+      <div className="flex items-start gap-3 min-w-0">
+        <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
+          <MessageSquare className="w-4 h-4" />
         </div>
-
-        {!linkData && (
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={generatingCode}
-              onClick={handleGenerateAppCode}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-lg shadow-indigo-600/25 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {generatingCode ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : (
-                <Smartphone className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>Kết nối qua App Discord</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleConnectBrowserOAuth}
-              className="flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
-              title="Dành cho máy tính đã đăng nhập sẵn Discord trên trình duyệt"
-            >
-              <Globe className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
-              <span>Qua trình duyệt</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Khung hướng dẫn 2 bước cực nhanh bằng lệnh /link trong App Discord */}
-      {linkData && (
-        <div className="p-3.5 rounded-xl bg-zinc-950/90 border border-indigo-500/35 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-              <Link2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Liên kết nhanh bằng App Discord (Không cần mật khẩu)</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLinkData(null)}
-              className="text-zinc-500 hover:text-white p-1 rounded-lg cursor-pointer"
-              aria-label="Đóng"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <ol className="text-[11.5px] text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
-            <li>
-              Bấm nút <strong className="text-white">Mở App Discord LEORANK</strong> bên dưới để mở thẳng App Discord đã đăng nhập sẵn của bạn.
-            </li>
-            <li>
-              Ở bất kỳ kênh chat nào trong Server LEORANK, dán và gửi lệnh sau:
-            </li>
-          </ol>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-indigo-500/40 font-mono text-sm font-black text-cyan-300">
-              <span>{linkData.command}</span>
-              <button
-                type="button"
-                onClick={handleCopyCommand}
-                className="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 text-[11px] font-sans font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                {copiedCmd ? <CheckCircle2 className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                <span>{copiedCmd ? 'Đã copy' : 'Copy lệnh'}</span>
-              </button>
-            </div>
-
-            {linkData.serverInviteUrl && (
-              <a
-                href={linkData.serverInviteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-md shadow-indigo-600/25 shrink-0"
-              >
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                <span>Mở App Discord LEORANK</span>
-              </a>
+        <div className="min-w-0">
+          <div className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
+            <span>Kết nối Discord 1 chạm</span>
+            {required && (
+              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+                Bắt buộc trước khi đặt đơn
+              </span>
             )}
           </div>
-
-          <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
-              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-              Đang chờ bạn gửi lệnh trên Discord — trang sẽ tự cập nhật ngay lập tức...
-            </span>
-            <button
-              type="button"
-              onClick={handleConnectBrowserOAuth}
-              className="text-indigo-400 hover:underline font-semibold whitespace-nowrap cursor-pointer"
-            >
-              Dùng OAuth trình duyệt
-            </button>
-          </div>
+          <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
+            Chỉ cần liên kết 1 lần duy nhất — hệ thống tự đưa bạn vào Server LEORANK, mở phòng Voice riêng tư &amp; gửi DM nhắc lịch.
+          </p>
         </div>
-      )}
+      </div>
+
+      <button
+        type="button"
+        disabled={connecting}
+        onClick={handleConnect}
+        className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg shadow-indigo-600/25 transition-colors cursor-pointer disabled:opacity-60"
+      >
+        {connecting ? (
+          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+        ) : (
+          <Link2 className="w-3.5 h-3.5 shrink-0" />
+        )}
+        <span>{connecting ? 'Đang chuyển hướng...' : 'Kết nối Discord'}</span>
+      </button>
     </div>
   );
 }

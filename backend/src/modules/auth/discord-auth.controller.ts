@@ -107,20 +107,15 @@ export class DiscordAuthController {
     };
   }
 
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @Get('connect')
-  @ApiOperation({ summary: 'Initiate Discord OAuth2 (identify + guilds.join)' })
-  async connect(
-    @ReqUser() reqUser: any,
-    @Query('returnTo') returnTo: string | undefined,
-    @Req() req: Request,
-    @Res() res: Response,
-  ) {
+  private async buildAuthorizeUrl(
+    userId: string,
+    returnTo: string | undefined,
+    req: Request,
+  ): Promise<string> {
     const cfg = await this.discordService.getOAuthConfig();
     if (!cfg.clientId || !cfg.clientSecret) {
       throw new BadRequestException(
-        'Hệ thống chưa cấu hình DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET trong Cài đặt Admin.',
+        'Tính năng liên kết Discord tạm thời đang được bảo trì. Vui lòng thử lại sau ít phút.',
       );
     }
 
@@ -130,7 +125,7 @@ export class DiscordAuthController {
     const jwtSecret = process.env.JWT_SECRET || 'leorank_fallback_secret';
 
     const state = jwt.sign(
-      { userId: reqUser.userId, returnTo: safeReturnTo, purpose: 'discord_oauth' },
+      { userId, returnTo: safeReturnTo, purpose: 'discord_oauth' },
       jwtSecret,
       { expiresIn: '10m' },
     );
@@ -141,10 +136,36 @@ export class DiscordAuthController {
       redirect_uri: redirectUri,
       scope: 'identify guilds.join',
       state,
-      prompt: 'consent',
     });
 
-    return res.redirect(`https://discord.com/oauth2/authorize?${params.toString()}`);
+    return `https://discord.com/oauth2/authorize?${params.toString()}`;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('authorize-url')
+  @ApiOperation({ summary: 'Return Discord OAuth2 authorize URL as JSON (safe with Bearer auth & Safari)' })
+  async getAuthorizeUrl(
+    @ReqUser() reqUser: any,
+    @Query('returnTo') returnTo: string | undefined,
+    @Req() req: Request,
+  ) {
+    const url = await this.buildAuthorizeUrl(reqUser.userId, returnTo, req);
+    return { url };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('connect')
+  @ApiOperation({ summary: 'Initiate Discord OAuth2 (identify + guilds.join)' })
+  async connect(
+    @ReqUser() reqUser: any,
+    @Query('returnTo') returnTo: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const url = await this.buildAuthorizeUrl(reqUser.userId, returnTo, req);
+    return res.redirect(url);
   }
 
   @Public()
