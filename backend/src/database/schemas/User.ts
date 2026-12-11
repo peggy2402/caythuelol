@@ -33,6 +33,12 @@ export interface IUser extends Document {
     discord_id?: string;
     discord_link_code?: string;
     discord_link_expires_at?: Date;
+    push_tokens?: Array<{
+      token: string;
+      platform: 'ios' | 'android' | 'web';
+      deviceName?: string;
+      updatedAt: Date;
+    }>;
     discord_oauth?: {
       discord_user_id: string;
       username: string;
@@ -128,6 +134,14 @@ const UserSchema: Schema = new Schema(
       discord_id: { type: String },
       discord_link_code: { type: String },
       discord_link_expires_at: { type: Date },
+      push_tokens: [
+        {
+          token: { type: String, required: true },
+          platform: { type: String, enum: ['ios', 'android', 'web'], default: 'android' },
+          deviceName: { type: String },
+          updatedAt: { type: Date, default: Date.now },
+        },
+      ],
       discord_oauth: {
         discord_user_id: { type: String },
         username: { type: String },

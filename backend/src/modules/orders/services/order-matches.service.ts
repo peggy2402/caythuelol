@@ -811,10 +811,16 @@ export class OrderMatchesService {
           .notifyUser({
             userId: customerIdStr,
             title: `Coach đã chốt lịch Coaching #${orderCode}`,
-            message: `Lịch học bắt đầu lúc ${timeDisplay}. File lịch báo thức (.ics) đã được gửi vào Email của bạn.`,
+            message: `Lịch học bắt đầu lúc ${timeDisplay}. Phòng Voice Discord đã được tạo sẵn — bấm vào để xem chi tiết.`,
             type: 'ORDER_UPDATE',
             variant: 'success',
             link: `/orders/${order._id}`,
+            push: {
+              priority: 'high',
+              channelId: 'coaching-alarm',
+              discordVoiceUrl: details.discord_deep_link || details.discord_invite_url,
+              orderId: order._id.toString(),
+            },
           })
           .catch(() => {});
       }
@@ -994,10 +1000,16 @@ export class OrderMatchesService {
           .notifyUser({
             userId: targetUserId,
             title: `Đã chốt lịch Coaching mới #${orderCode}`,
-            message: `Lịch học mới được xác nhận lúc ${timeDisplay}. File lịch (.ics) mới đã được gửi vào Email.`,
+            message: `Lịch học mới được xác nhận lúc ${timeDisplay}. Phòng Voice Discord đã được cập nhật theo khung giờ mới.`,
             type: 'ORDER_UPDATE',
             variant: 'success',
             link: `/orders/${order._id}`,
+            push: {
+              priority: 'high',
+              channelId: 'coaching-alarm',
+              discordVoiceUrl: details.discord_deep_link || details.discord_invite_url,
+              orderId: order._id.toString(),
+            },
           })
           .catch(() => {});
       }

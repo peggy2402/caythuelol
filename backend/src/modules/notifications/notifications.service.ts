@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { INotification } from '../../database/schemas/Notification';
 import { ChatGateway } from '../chat/chat.gateway';
+import { ExpoPushService } from '../../common/expo-push.service';
 
 export interface CreateNotificationInput {
   userId: string | Types.ObjectId;
@@ -11,6 +12,12 @@ export interface CreateNotificationInput {
   type?: INotification['type'];
   variant?: INotification['variant'];
   link?: string;
+  push?: {
+    priority?: 'high' | 'default';
+    channelId?: 'coaching-alarm' | 'default';
+    discordVoiceUrl?: string;
+    orderId?: string;
+  };
 }
 
 @Injectable()
@@ -18,6 +25,7 @@ export class NotificationsService {
   constructor(
     @InjectModel('Notification') private notificationModel: Model<INotification>,
     private readonly chatGateway: ChatGateway,
+    private readonly expoPushService: ExpoPushService,
   ) {}
 
   async notifyUser(input: CreateNotificationInput) {
@@ -37,6 +45,20 @@ export class NotificationsService {
 
       const payload = created.toObject ? created.toObject() : created;
       this.chatGateway.broadcastNotification(targetId, payload);
+      this.expoPushService
+        .sendToUsers([targetId], {
+          title: input.title,
+          body: input.message,
+          priority: input.push?.priority || (input.variant === 'warning' ? 'high' : 'default'),
+          channelId: input.push?.channelId || 'default',
+          data: {
+            link: input.link,
+            discordVoiceUrl: input.push?.discordVoiceUrl,
+            orderId: input.push?.orderId,
+            type: input.type || 'ORDER_UPDATE',
+          },
+        })
+        .catch(() => {});
       return payload;
     } catch {
       return null;
@@ -73,6 +95,20 @@ export class NotificationsService {
         const plain = doc.toObject ? doc.toObject() : doc;
         this.chatGateway.broadcastNotification(doc.userId.toString(), plain);
       }
+      this.expoPushService
+        .sendToUsers(uniqueIds, {
+          title: payload.title,
+          body: payload.message,
+          priority: payload.push?.priority || (payload.variant === 'warning' ? 'high' : 'default'),
+          channelId: payload.push?.channelId || 'default',
+          data: {
+            link: payload.link,
+            discordVoiceUrl: payload.push?.discordVoiceUrl,
+            orderId: payload.push?.orderId,
+            type: payload.type || 'ORDER_UPDATE',
+          },
+        })
+        .catch(() => {});
       return docs;
     } catch {
       return [];

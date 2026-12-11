@@ -504,6 +504,12 @@ export class CronService {
                 type: 'ORDER_UPDATE',
                 variant: 'warning',
                 link: `/orders/${order._id}`,
+                push: {
+                  priority: 'high',
+                  channelId: 'coaching-alarm',
+                  discordVoiceUrl: details.discord_deep_link || details.discord_invite_url,
+                  orderId: order._id.toString(),
+                },
               })
               .catch(() => {});
           }
@@ -558,13 +564,22 @@ export class CronService {
               ? `Phòng Voice Discord đã sẵn sàng! Hãy bấm vào phòng ngay — Bot tự động chuyển trạng thái và ghi nhận thời lượng.`
               : `Buổi Coaching ${gameName} (${coachingLabel}) sắp diễn ra. Hãy chuẩn bị sẵn sàng nhé!`;
 
+          const isUrgentAlarm = targetStage === '0M' || targetStage === '10M';
           this.notificationsService
             .notifyUsers(userIds, {
               title,
               message,
               type: 'ORDER_UPDATE',
-              variant: targetStage === '0M' || targetStage === '10M' ? 'warning' : 'info',
+              variant: isUrgentAlarm ? 'warning' : 'info',
               link: `/orders/${order._id}`,
+              push: {
+                priority: isUrgentAlarm ? 'high' : 'default',
+                channelId: isUrgentAlarm ? 'coaching-alarm' : 'default',
+                discordVoiceUrl: isUrgentAlarm
+                  ? details.discord_deep_link || details.discord_invite_url
+                  : undefined,
+                orderId: order._id.toString(),
+              },
             })
             .catch(() => {});
         }

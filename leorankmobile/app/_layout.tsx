@@ -9,7 +9,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '@/core/query/query-client';
 import { Colors } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
+import {
+  configureForegroundNotifications,
+  registerForPushNotificationsAsync,
+  subscribeNotificationResponses,
+} from '@/features/notifications';
 import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
+
+configureForegroundNotifications();
 
 export default function RootLayout() {
   const hydrated = useAuthStore((s) => s.hydrated);
@@ -32,6 +39,12 @@ export default function RootLayout() {
       router.replace('/(tabs)');
     }
   }, [hydrated, authenticated, segments, router]);
+
+  useEffect(() => {
+    if (!hydrated || !authenticated) return;
+    void registerForPushNotificationsAsync();
+    return subscribeNotificationResponses(router);
+  }, [hydrated, authenticated, router]);
 
   return (
     <GestureHandlerRootView style={styles.root}>

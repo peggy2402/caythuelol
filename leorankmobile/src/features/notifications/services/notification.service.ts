@@ -18,4 +18,18 @@ export const notificationService = {
   async markAllRead(): Promise<void> {
     await apiClient.patch('/notifications');
   },
+
+  async registerPushToken(payload: {
+    token: string;
+    platform: 'ios' | 'android' | 'web';
+    deviceName?: string;
+  }): Promise<void> {
+    await apiClient.post('/notifications/push-token', payload);
+  },
+
+  async unregisterPushToken(token: string): Promise<void> {
+    await apiClient.delete('/notifications/push-token', {
+      body: { token },
+    });
+  },
 };
