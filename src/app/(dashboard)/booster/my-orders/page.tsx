@@ -559,10 +559,16 @@ export default function BoosterOrdersPage() {
                   iconBox: 'bg-purple-500/15 border-purple-500/30 text-purple-300 shadow-inner shadow-purple-500/10',
                   badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
                   badgeDot: 'bg-purple-400',
-                  label: 'ĐÃ NHẬN (CHỜ CÀY)',
+                  label:
+                    String(order.serviceType || order.service_type || '').toUpperCase() === 'COACHING'
+                      ? 'ĐÃ NHẬN (CHỜ HỌC)'
+                      : 'ĐÃ NHẬN (CHỜ CÀY)',
                   actionBtn:
                     'bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700/80 font-bold hover:border-zinc-500',
-                  actionText: 'Bắt đầu cày',
+                  actionText:
+                    String(order.serviceType || order.service_type || '').toUpperCase() === 'COACHING'
+                      ? 'Mở lịch Coaching'
+                      : 'Bắt đầu cày',
                   Icon: Briefcase,
                 }
               : isCancelled
@@ -637,19 +643,19 @@ export default function BoosterOrdersPage() {
 
                 <div className="flex flex-col gap-3 sm:gap-3.5">
                   {/* HÀNG 1: HEADER CARD (LOGO GAME, TIÊU ĐỀ, MÃ ĐƠN, TÊN KHÁCH & STATUS BADGE GÓC PHẢI) */}
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
                       {/* Logo tựa game */}
                       <GameLogo
                         game={gameCode}
                         size="lg"
-                        className="w-10 h-10 sm:w-11 sm:h-11 transition-transform group-hover:scale-105 shadow-md"
+                        className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 transition-transform group-hover:scale-105 shadow-md"
                       />
 
                       {/* Tiêu đề & metadata */}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-bold text-white text-sm sm:text-base group-hover:text-blue-400 transition-colors truncate">
+                          <h3 className="font-bold text-white text-sm sm:text-base group-hover:text-blue-400 transition-colors leading-snug">
                             {formatServiceNameVi(
                               order.serviceType || order.service_type,
                               order.details
@@ -657,51 +663,47 @@ export default function BoosterOrdersPage() {
                           </h3>
 
                           {/* Game Tag */}
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/10 text-zinc-300 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/10 text-zinc-300 whitespace-nowrap shrink-0">
                             {gameMeta?.shortName || gameCode}
                           </span>
                         </div>
 
                         {/* Sub metadata: Mã đơn + Khách hàng + Ngày tạo */}
-                        <div className="flex items-center gap-2 text-xs text-zinc-400 mt-1 flex-wrap">
+                        <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 mt-1.5 flex-wrap min-w-0">
                           {/* Order Code Badge with Copy button */}
                           <button
                             type="button"
                             onClick={(e) => handleCopyCode(e, orderCode)}
                             title="Sao chép mã đơn hàng"
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 text-[11px] font-mono transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 text-[11px] font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
                             <span>#{orderCode}</span>
                             {copiedCode === orderCode ? (
-                              <Check className="w-3 h-3 text-emerald-400" />
+                              <Check className="w-3 h-3 text-emerald-400 shrink-0" />
                             ) : (
-                              <Copy className="w-3 h-3" />
+                              <Copy className="w-3 h-3 shrink-0" />
                             )}
                           </button>
 
-                          <span className="text-zinc-600 hidden sm:inline">•</span>
-
-                          <span className="flex items-center gap-1 text-[11px] text-zinc-400 truncate">
+                          <span className="flex items-center gap-1 text-[11px] text-zinc-400 min-w-0 max-w-full">
                             <User className="w-3 h-3 text-zinc-500 shrink-0" />
-                            <span>
+                            <span className="truncate">
                               Khách: <strong className="text-zinc-300 font-medium">{customerName}</strong>
                             </span>
                           </span>
 
-                          <span className="text-zinc-600 hidden sm:inline">•</span>
-
-                          <span className="hidden sm:flex items-center gap-1 text-zinc-500 font-mono text-[11px]">
-                            <Calendar className="w-3 h-3" />
+                          <span className="hidden sm:flex items-center gap-1 text-zinc-500 font-mono text-[11px] whitespace-nowrap">
+                            <Calendar className="w-3 h-3 shrink-0" />
                             <span>{orderDate}</span>
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Status Badge ở góc trên bên phải */}
-                    <div className="shrink-0">
+                    {/* Status Badge */}
+                    <div className="shrink-0 self-start">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold border tracking-wide whitespace-nowrap shadow-sm ${theme.badge}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-xs font-bold border tracking-wide whitespace-nowrap shadow-sm ${theme.badge}`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${theme.badgeDot} shrink-0`} />
                         <span>{theme.label}</span>

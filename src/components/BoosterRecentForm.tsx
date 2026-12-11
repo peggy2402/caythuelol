@@ -342,10 +342,11 @@ export default function BoosterRecentForm({
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                     <XAxis
                       dataKey="label"
-                      tick={{ fill: '#71717a', fontSize: 11 }}
+                      tick={{ fill: '#71717a', fontSize: 10 }}
                       axisLine={{ stroke: 'rgba(255,255,255,0.1)' }}
                       tickLine={false}
-                      interval={granularity === 'day' && days >= 30 ? Math.floor(days / 10) : 0}
+                      interval="preserveStartEnd"
+                      minTickGap={28}
                     />
                     <YAxis
                       allowDecimals={false}

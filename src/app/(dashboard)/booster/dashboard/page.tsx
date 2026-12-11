@@ -403,9 +403,9 @@ export default function BoosterDashboardPage() {
                     className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/80 p-4 active:scale-[0.98] transition-transform cursor-pointer"
                     onClick={() => router.push(`/orders/${order._id}`)}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center overflow-hidden border border-zinc-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center overflow-hidden border border-zinc-700 shrink-0">
                           {order.customerId?.profile?.avatar ? (
                             <img
                               src={order.customerId.profile.avatar}
@@ -416,20 +416,22 @@ export default function BoosterDashboardPage() {
                             <User size={14} className="text-zinc-500" />
                           )}
                         </div>
-                        <span className="font-bold text-white text-xs">
+                        <span className="font-bold text-white text-xs truncate">
                           {order.customerId?.username || 'Khách ẩn danh'}
                         </span>
                         {order.customerId?.username && (
-                          <UserBadge
-                            role={order.customerId?.role || 'CUSTOMER'}
-                            vipTier={order.customerId?.vip_info?.package_type || order.customerId?.vip_tier}
-                            size="xs"
-                          />
+                          <span className="shrink-0">
+                            <UserBadge
+                              role={order.customerId?.role || 'CUSTOMER'}
+                              vipTier={order.customerId?.vip_info?.package_type || order.customerId?.vip_tier}
+                              size="xs"
+                            />
+                          </span>
                         )}
                       </div>
 
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${getOrderStatusInfo(order.status).style}`}>
-                        {getOrderStatusInfo(order.status).label}
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border whitespace-nowrap shrink-0 ${getOrderStatusInfo(order.status, undefined, order.serviceType).style}`}>
+                        {getOrderStatusInfo(order.status, undefined, order.serviceType).label}
                       </span>
                     </div>
 

@@ -2347,23 +2347,24 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                         >
                           {gameMeta.shortName}
                         </span>
-                        <span className="text-zinc-500 text-xs font-mono">ORDER CODE</span>
-                        <span className="bg-zinc-800 text-cyan-300 text-xs px-2.5 py-0.5 rounded font-mono font-bold border border-zinc-700">
-                          #{order.orderCode || order._id.slice(-6).toUpperCase()}
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          <span className="text-zinc-500 text-xs font-mono">ORDER CODE</span>
+                          <span className="bg-zinc-800 text-cyan-300 text-xs px-2.5 py-0.5 rounded font-mono font-bold border border-zinc-700">
+                            #{order.orderCode || order._id.slice(-6).toUpperCase()}
+                          </span>
                         </span>
                       </div>
-                      <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+                      <h2 className="text-xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
                         {serviceName}
                       </h2>
-                      <p className="text-xs text-zinc-400 flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        <Clock size={12} /> {new Date(order.createdAt).toLocaleString('vi-VN')}
+                      <p className="text-xs text-zinc-400 flex items-center gap-x-3 gap-y-1 mt-1.5 flex-wrap">
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          <Clock size={12} className="shrink-0" /> {new Date(order.createdAt).toLocaleString('vi-VN')}
+                        </span>
                         {order.details?.server && (
-                          <>
-                            <span className="w-1 h-1 rounded-full bg-zinc-600" />
-                            <span>
-                              Máy chủ: <strong className="text-zinc-300">{order.details.server}</strong>
-                            </span>
-                          </>
+                          <span className="whitespace-nowrap">
+                            Máy chủ: <strong className="text-zinc-300">{order.details.server}</strong>
+                          </span>
                         )}
                       </p>
                     </div>

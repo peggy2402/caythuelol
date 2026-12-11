@@ -1351,7 +1351,10 @@ export default function ProfilePage() {
                       Rank Cao Nhất (Peak Rank) cho {selectedCatGame?.shortName || selectedEditGame}
                     </label>
                     <input
+                      id="booster-peak-rank"
+                      name="booster_peak_rank"
                       type="text"
+                      autoComplete="off"
                       value={currentEditHighestRank === 'N/A' ? '' : currentEditHighestRank}
                       onChange={(e) => handleUpdateGameRank(selectedEditGame, 'highestRank', e.target.value)}
                       placeholder="VD: Thách Đấu, Radiant, TEST, Global Elite..."
@@ -1360,11 +1363,14 @@ export default function ProfilePage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-300 mb-1.5">
+                    <label htmlFor="booster-current-rank" className="block text-xs font-bold text-zinc-300 mb-1.5">
                       Rank Hiện Tại (Current Rank) cho {selectedCatGame?.shortName || selectedEditGame}
                     </label>
                     <input
+                      id="booster-current-rank"
+                      name="booster_current_rank"
                       type="text"
+                      autoComplete="off"
                       value={currentEditCurrentRank === 'N/A' ? '' : currentEditCurrentRank}
                       onChange={(e) => handleUpdateGameRank(selectedEditGame, 'currentRank', e.target.value)}
                       placeholder="VD: Cao Thủ, Immortal 3..."
@@ -1373,11 +1379,14 @@ export default function ProfilePage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-300 mb-1.5">
+                    <label htmlFor="booster-opgg-link" className="block text-xs font-bold text-zinc-300 mb-1.5">
                       Link OPGG / Tracker / Hồ Sơ Ingame
                     </label>
                     <input
-                      type="text"
+                      id="booster-opgg-link"
+                      name="booster_opgg_link"
+                      type="url"
+                      autoComplete="off"
                       value={currentEditOpgg}
                       onChange={(e) => handleUpdateGameRank(selectedEditGame, 'opggLink', e.target.value)}
                       placeholder="https://op.gg/summoners/..."
@@ -1386,11 +1395,14 @@ export default function ProfilePage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-zinc-300 mb-1.5">
+                    <label htmlFor="booster-rank-proof-url" className="block text-xs font-bold text-zinc-300 mb-1.5">
                       Link Ảnh Bằng Chứng Rank (Screenshot proof)
                     </label>
                     <input
-                      type="text"
+                      id="booster-rank-proof-url"
+                      name="booster_rank_proof_url"
+                      type="url"
+                      autoComplete="off"
                       value={currentEditProof}
                       onChange={(e) => handleUpdateGameRank(selectedEditGame, 'rankImageUrl', e.target.value)}
                       placeholder="https://i.imgur.com/..."
@@ -1403,7 +1415,7 @@ export default function ProfilePage() {
                   <button
                     onClick={handleSaveBoosterGames}
                     disabled={isSavingGames}
-                    className="flex items-center gap-2 px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-xl shadow-blue-600/30 transition-all disabled:opacity-50"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 sm:px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-xl shadow-blue-600/30 transition-all disabled:opacity-50 whitespace-nowrap"
                   >
                     {isSavingGames ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     Lưu Tất Cả Cấu Hình Trình Độ

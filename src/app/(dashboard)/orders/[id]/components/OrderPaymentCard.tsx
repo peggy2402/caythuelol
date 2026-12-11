@@ -183,19 +183,21 @@ export default function OrderPaymentCard({
             ) : (
               <>
                 {/* 4. Tiền cọc / Thanh toán ký quỹ Escrow */}
-                <div className="flex justify-between items-center pt-1">
-                  <span className="text-zinc-400 flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
-                    {isFullyPaid
-                      ? isBooster
-                        ? 'Khách đã thanh toán (Escrow giữ):'
-                        : 'Đã thanh toán (100% - Escrow giữ):'
-                      : isBooster
-                        ? 'Khách đã cọc (Escrow giữ):'
-                        : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
+                <div className="flex justify-between items-center gap-2 pt-1">
+                  <span className="text-zinc-400 flex items-center gap-1.5 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
+                    <span className="leading-snug">
+                      {isFullyPaid
+                        ? isBooster
+                          ? 'Khách đã thanh toán (Escrow giữ):'
+                          : 'Đã thanh toán (100% - Escrow giữ):'
+                        : isBooster
+                          ? 'Khách đã cọc (Escrow giữ):'
+                          : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
+                    </span>
                   </span>
-                  <span className={`font-mono font-bold ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
-                    {depositAmount.toLocaleString()} đ
+                  <span className={`font-mono font-bold whitespace-nowrap shrink-0 ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
+                    {depositAmount.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
 
@@ -343,7 +345,7 @@ export default function OrderPaymentCard({
       {order.rating && (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
           <h3 className="text-sm font-bold text-zinc-400 uppercase mb-3 flex items-center gap-2">
-            <Star className="w-4 h-4" /> Đánh giá của bạn
+            <Star className="w-4 h-4" /> {isBooster ? 'Đánh giá từ Khách hàng' : 'Đánh giá của bạn'}
           </h3>
           <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 space-y-3">
             {(() => {

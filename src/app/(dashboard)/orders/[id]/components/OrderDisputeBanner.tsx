@@ -344,7 +344,9 @@ export default function OrderDisputeBanner({
               </span>
             </div>
             <p className="text-xs text-zinc-300 leading-relaxed">
-              Bạn đã hoàn tất nghiệm thu và đánh giá Booster. Tiền công đã được quyết toán hoàn toàn vào ví của Booster và thời hạn khiếu nại đã chính thức đóng.
+              {isBooster
+                ? 'Khách hàng đã hoàn tất nghiệm thu và đánh giá đơn hàng. Tiền công đã được quyết toán hoàn toàn vào ví của bạn và thời hạn khiếu nại đã chính thức đóng.'
+                : 'Bạn đã hoàn tất nghiệm thu và đánh giá Booster. Tiền công đã được quyết toán hoàn toàn vào ví của Booster và thời hạn khiếu nại đã chính thức đóng.'}
             </p>
           </div>
         ) : isDisputeFinalizedByAdmin ? (
