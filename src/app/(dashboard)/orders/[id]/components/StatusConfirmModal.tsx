@@ -186,6 +186,25 @@ export default function StatusConfirmModal({
           </div>
         )}
 
+        {/* Cảnh báo nếu Coach bấm Bắt đầu buổi Coaching sau giờ hẹn ban đầu > 2 tiếng (Học bù) */}
+        {order &&
+          statusModal.targetStatus === 'IN_PROGRESS' &&
+          (order.serviceType === 'COACHING' || order.details?.is_coaching) &&
+          (() => {
+            const rawStart = order.details?.scheduled_start_at;
+            if (!rawStart) return null;
+            const startMs = new Date(rawStart).getTime();
+            if (Number.isNaN(startMs) || Date.now() - startMs <= 2 * 60 * 60 * 1000) return null;
+            return (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] text-amber-200 leading-relaxed flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong className="text-amber-300">Bắt đầu học bù (đã quá giờ hẹn &gt; 2 giờ):</strong> Khi xác nhận, hệ thống sẽ lập tức bắn <strong>Chuông báo App + Discord DM</strong> mời Học viên vào phòng Voice. Nếu 2 bên chưa chốt giờ học bù, hãy dùng <strong>Đề xuất đổi lịch</strong> trước để tránh hiểu nhầm.
+                </span>
+              </div>
+            );
+          })()}
+
         {/* Cảnh báo nếu Coach bấm Hoàn thành sớm khi thời lượng 2 bên học chung < 80% */}
         {order &&
           statusModal.targetStatus === 'COMPLETED' &&

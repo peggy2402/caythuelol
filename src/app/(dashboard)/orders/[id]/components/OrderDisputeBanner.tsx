@@ -564,6 +564,36 @@ export default function OrderDisputeBanner({
           </button>
         )}
 
+        {/* Nút Hủy đơn & Hoàn tiền 100% cho Khách nếu đơn Coaching quá hạn 24h chưa bắt đầu */}
+        {(() => {
+          const isCoachingOrder =
+            order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+          const scheduledMs = order.details?.scheduled_start_at
+            ? new Date(order.details.scheduled_start_at).getTime()
+            : NaN;
+          const overlapSec = Number(order.details?.voice_attendance?.overlapSeconds || 0);
+          const isOverdue24h =
+            !Number.isNaN(scheduledMs) && Date.now() - scheduledMs >= 24 * 60 * 60 * 1000;
+          const canCancelOverdueCoaching =
+            isCustomer &&
+            isCoachingOrder &&
+            order.status === 'APPROVED' &&
+            (Boolean(order.details?.customer_can_cancel_overdue) || isOverdue24h) &&
+            overlapSec < 60;
+
+          if (!canCancelOverdueCoaching) return null;
+          return (
+            <button
+              type="button"
+              onClick={onOpenCancelModal}
+              className="w-full py-3 px-4 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 hover:text-rose-200 font-bold rounded-xl flex items-center justify-center gap-2 transition-all border border-rose-500/40 text-xs sm:text-sm cursor-pointer"
+            >
+              <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>Hủy đơn &amp; Hoàn tiền 100% (Quá hạn 24h chưa bắt đầu)</span>
+            </button>
+          );
+        })()}
+
         {/* Nút báo lỗi / khiếu nại:
             - Phía Customer: Hiển thị khi đơn đang thực hiện ('APPROVED', 'IN_PROGRESS') hoặc vừa hoàn thành ('COMPLETED' - trong thời hạn 24h đối soát Escrow)
             - Phía Booster: CHỈ hiển thị trong lúc cày ('APPROVED', 'IN_PROGRESS') để báo sự cố mật khẩu/acc hoặc khiếu nại khách chưa thanh toán nốt.

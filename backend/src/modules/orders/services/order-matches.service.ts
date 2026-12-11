@@ -688,6 +688,12 @@ export class OrderMatchesService {
       if (Number.isNaN(startAt.getTime())) {
         throw new BadRequestException('Thời gian bắt đầu không hợp lệ');
       }
+      // Chặn chốt lịch nếu giờ hẹn dự kiến đã trôi qua quá 5 phút (tránh Discord từ chối tạo Scheduled Event & mất nhắc lịch)
+      if (startAt.getTime() < Date.now() - 5 * 60 * 1000 && !isAdmin) {
+        throw new BadRequestException(
+          'Thời gian bắt đầu dự kiến đã trôi qua. Vui lòng bấm "Đề xuất đổi lịch" để chọn khung giờ mới cho cả 2 bên!'
+        );
+      }
       if (boosterIdStr) {
         const conflict = await findCoachingScheduleConflict({
           orderModel: this.orderModel,

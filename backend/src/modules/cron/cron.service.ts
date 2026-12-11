@@ -453,7 +453,6 @@ export class CronService {
         .find({
           serviceType: 'COACHING',
           status: { $in: [OrderStatus.PAID, OrderStatus.APPROVED, OrderStatus.IN_PROGRESS] },
-          'details.schedule_status': 'CONFIRMED',
           'details.scheduled_start_at': { $exists: true, $ne: null },
         })
         .populate('customerId', 'username email profile')
@@ -480,6 +479,69 @@ export class CronService {
           details.discord_deep_link ||
           details.discord_invite_url ||
           `https://www.leorank.site/orders/${order.orderCode || order._id}`;
+
+        // Quá hạn 24 giờ sau giờ hẹn mà đơn vẫn ở APPROVED (chưa bắt đầu & chưa có thời lượng học chung)
+        if (
+          diffMin <= -24 * 60 &&
+          order.status === OrderStatus.APPROVED &&
+          !details.overdue_24h_flagged &&
+          Number(details.voice_attendance?.overlapSeconds || 0) < 60
+        ) {
+          const participants = Object.values(
+            (details.voice_attendance?.participants || {}) as Record<string, any>,
+          );
+          const hasCust = participants.some((p: any) => p.roleHint === 'CUSTOMER' && (p.inVoice || (p.totalSeconds || 0) >= 60));
+          const hasBoost = participants.some((p: any) => p.roleHint === 'BOOSTER' && (p.inVoice || (p.totalSeconds || 0) >= 60));
+
+          details.overdue_24h_flagged = true;
+          details.customer_can_cancel_overdue = true;
+          details.coaching_state = 'EXPIRED_NO_SHOW';
+          order.details = details;
+          order.markModified('details');
+          await order.save();
+
+          if (userIds.length > 0) {
+            this.notificationsService
+              .notifyUsers(userIds, {
+                title: `Đơn Coaching #${orderCode} đã quá hạn 24 giờ`,
+                message:
+                  'Buổi học đã quá giờ hẹn hơn 24 giờ nhưng chưa được bắt đầu. Học viên hiện đã được mở quyền Hủy đơn & Hoàn tiền 100%, hoặc 2 bên có thể Đề xuất đổi lịch học bù.',
+                type: 'ORDER_UPDATE',
+                variant: 'warning',
+                link: `/orders/${order._id}`,
+                push: {
+                  priority: 'high',
+                  channelId: 'coaching-alarm',
+                  orderId: order._id.toString(),
+                },
+              })
+              .catch(() => {});
+          }
+
+          // Nếu Học viên đã có mặt trong phòng Voice mà Coach vắng mặt hoàn toàn -> báo Admin/Staff xử lý vi phạm
+          if (hasCust && !hasBoost) {
+            const admins = await this.userModel
+              .find({ role: { $in: ['ADMIN', 'STAFF'] } })
+              .select('_id')
+              .lean();
+            const adminIds = admins.map((a: any) => a._id);
+            if (adminIds.length > 0) {
+              this.notificationsService
+                .notifyUsers(adminIds, {
+                  title: `Cảnh báo Coach vắng mặt quá 24h (#${orderCode})`,
+                  message: `Đơn Coaching #${orderCode} có log Học viên đã vào phòng Voice nhưng Coach vắng mặt quá 24 giờ. Cần kiểm tra xử phạt uy tín.`,
+                  type: 'ORDER_UPDATE',
+                  variant: 'error',
+                  link: `/orders/${order._id}`,
+                })
+                .catch(() => {});
+            }
+          }
+          continue;
+        }
+
+        // Các mốc nhắc lịch & T+10p chỉ áp dụng cho đơn đã chốt lịch (CONFIRMED)
+        if (details.schedule_status !== 'CONFIRMED') continue;
 
         // Escalation T+10p: Kiểm tra vắng mặt (NO_SHOW) nếu quá giờ bắt đầu 10 phút
         if (diffMin <= -10 && diffMin >= -45 && !details.noshow_checked && order.status !== OrderStatus.IN_PROGRESS) {

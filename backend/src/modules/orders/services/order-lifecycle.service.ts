@@ -250,16 +250,100 @@ export class OrderLifecycleService {
       throw new ForbiddenException('Bạn không phải là Booster phụ trách đơn hàng này');
     }
 
+    const isCoachingOrder =
+      order.serviceType === 'COACHING' || Boolean((order.details as any)?.is_coaching);
+    let isMakeupLateStart = false;
+
+    if (isCoachingOrder && status === OrderStatus.IN_PROGRESS) {
+      const details: any = order.details || {};
+      if (!isAdmin && details.schedule_status !== 'CONFIRMED') {
+        throw new BadRequestException(
+          'Vui lòng xác nhận chốt lịch Coaching trước khi bắt đầu buổi học!'
+        );
+      }
+      const scheduledMs = details.scheduled_start_at
+        ? new Date(details.scheduled_start_at).getTime()
+        : NaN;
+      isMakeupLateStart =
+        !Number.isNaN(scheduledMs) && Date.now() - scheduledMs > 2 * 60 * 60 * 1000;
+
+      details.coaching_state = 'IN_PROGRESS';
+      if (isMakeupLateStart && !details.makeup_started_at) {
+        details.makeup_started_at = new Date().toISOString();
+      }
+      order.details = details;
+      order.markModified('details');
+    }
+
     order.status = status;
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       status,
       timestamp: new Date(),
       actor: new Types.ObjectId(boosterId),
-      note: `Booster chuyển trạng thái sang ${status}`,
+      note:
+        isCoachingOrder && status === OrderStatus.IN_PROGRESS
+          ? isMakeupLateStart
+            ? 'Coach bắt đầu buổi Coaching học bù (sau giờ hẹn ban đầu > 2 giờ)'
+            : 'Coach bắt đầu buổi huấn luyện Coaching 1-1'
+          : `Booster chuyển trạng thái sang ${status}`,
     });
 
     await order.save();
+
+    // Khi Coach bắt đầu buổi Coaching (đặc biệt là học bù sau giờ hẹn), gọi ngay Học viên bằng Push Alarm + Bell + Discord DM
+    if (isCoachingOrder && status === OrderStatus.IN_PROGRESS) {
+      const details: any = order.details || {};
+      const orderCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      const customerIdStr =
+        (order.customerId as any)?._id?.toString() || order.customerId?.toString();
+      const voiceLink =
+        details.discord_deep_link ||
+        details.discord_invite_url ||
+        `https://www.leorank.site/orders/${orderCode}`;
+
+      if (customerIdStr) {
+        this.notificationsService
+          .notifyUser({
+            userId: customerIdStr,
+            title: isMakeupLateStart
+              ? `Coach vừa mở phòng Coaching học bù #${orderCode}!`
+              : `Buổi Coaching #${orderCode} đã bắt đầu!`,
+            message: isMakeupLateStart
+              ? `Coach vừa mở phòng Voice Discord để học bù đơn #${orderCode}. Hãy bấm vào phòng ngay hoặc liên hệ Chat nếu cần đổi sang khung giờ khác.`
+              : `Coach đã bắt đầu buổi học #${orderCode}. Hãy vào phòng Voice Discord ngay để hệ thống ghi nhận thời lượng!`,
+            type: 'ORDER_UPDATE',
+            variant: isMakeupLateStart ? 'warning' : 'success',
+            link: `/orders/${order._id}`,
+            push: {
+              priority: 'high',
+              channelId: 'coaching-alarm',
+              discordVoiceUrl: details.discord_deep_link || details.discord_invite_url,
+              orderId: order._id.toString(),
+            },
+          })
+          .catch(() => {});
+
+        const customerUser = await this.userModel
+          .findById(customerIdStr)
+          .select('profile.discord_oauth.discord_user_id')
+          .lean()
+          .catch(() => null);
+        const customerDiscordId =
+          details.customer_discord_user_id ||
+          (customerUser as any)?.profile?.discord_oauth?.discord_user_id;
+        if (customerDiscordId) {
+          this.discordService
+            .sendDirectMessage(customerDiscordId, {
+              content: isMakeupLateStart
+                ? `🔔 **Coach vừa mở phòng Coaching học bù #${orderCode}!**\nBấm 1 chạm vào phòng Voice ngay: ${voiceLink}`
+                : `🎧 **Buổi Coaching #${orderCode} đã bắt đầu!**\nVào phòng Voice 1 chạm: ${voiceLink}`,
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     return { success: true, order };
   }
 

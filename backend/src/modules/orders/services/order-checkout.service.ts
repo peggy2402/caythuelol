@@ -662,7 +662,27 @@ export class OrderCheckoutService {
       !hasPlayedAnyMatch &&
       !wasCompletedOrPaidToBooster;
 
-    if (!['PENDING_PAYMENT', 'PAID'].includes(order.status) && !canCancelDuringBoosterDispute) {
+    // Cho phép Khách hàng hủy đơn Coaching & hoàn 100% nếu đã quá giờ hẹn >= 24h mà chưa bắt đầu & chưa có thời lượng học chung
+    const isCoachingOrder =
+      order.serviceType === 'COACHING' || Boolean((order.details as any)?.is_coaching);
+    const scheduledStartMs = (order.details as any)?.scheduled_start_at
+      ? new Date((order.details as any).scheduled_start_at).getTime()
+      : NaN;
+    const voiceOverlapSeconds = Number((order.details as any)?.voice_attendance?.overlapSeconds || 0);
+    const isCoachingOverdue24h =
+      !Number.isNaN(scheduledStartMs) && Date.now() - scheduledStartMs >= 24 * 60 * 60 * 1000;
+    const canCancelOverdueCoaching =
+      isCoachingOrder &&
+      order.status === OrderStatus.APPROVED &&
+      (Boolean((order.details as any)?.customer_can_cancel_overdue) || isCoachingOverdue24h) &&
+      voiceOverlapSeconds < 60 &&
+      !wasCompletedOrPaidToBooster;
+
+    if (
+      !['PENDING_PAYMENT', 'PAID'].includes(order.status) &&
+      !canCancelDuringBoosterDispute &&
+      !canCancelOverdueCoaching
+    ) {
       throw new BadRequestException(
         order.status === OrderStatus.DISPUTED
           ? 'Đơn hàng đã phát sinh trận đấu hoặc đang tranh chấp từ phía khách hàng, vui lòng chờ Admin phân xử.'
@@ -676,7 +696,7 @@ export class OrderCheckoutService {
     const refundAmount = Number(order.pricing?.deposit_amount ?? order.pricing?.total_amount ?? 0);
     const shouldRefund =
       refundAmount > 0 &&
-      (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute);
+      (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute || canCancelOverdueCoaching);
 
     // Hoàn lại tiền vào ví khách hàng
     if (shouldRefund) {
@@ -690,13 +710,15 @@ export class OrderCheckoutService {
         amount: refundAmount,
         balanceAfter: user.wallet_balance,
         status: TransactionStatus.SUCCESS,
-        description: canCancelDuringBoosterDispute
-          ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
-          : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
+        description: canCancelOverdueCoaching
+          ? `Hoàn tiền 100% đơn Coaching #${order.orderCode || order._id.toString().slice(-6)} do quá hạn 24 giờ chưa bắt đầu`
+          : canCancelDuringBoosterDispute
+            ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
+            : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
         metadata: {
           orderId: order._id,
           orderCode: order.orderCode,
-          reason: reason || 'Khách hàng tự hủy đơn',
+          reason: reason || (canCancelOverdueCoaching ? 'Đơn Coaching quá hạn 24h chưa bắt đầu' : 'Khách hàng tự hủy đơn'),
         },
       });
     }
@@ -716,22 +738,40 @@ export class OrderCheckoutService {
       status: OrderStatus.CANCELLED,
       timestamp: new Date(),
       actor: new Types.ObjectId(userId),
-      note: canCancelDuringBoosterDispute
-        ? `Khách hàng chủ động hủy đơn sau báo cáo sự cố tài khoản từ Booster${reason ? `: ${reason}` : ''} — Đã hoàn 100% tiền về ví.`
-        : reason
-          ? `Khách hàng hủy đơn: ${reason}`
-          : 'Khách hàng đã hủy đơn và nhận lại 100% tiền thanh toán vào ví',
+      note: canCancelOverdueCoaching
+        ? `Khách hàng hủy đơn Coaching quá hạn 24 giờ chưa bắt đầu${reason ? `: ${reason}` : ''} — Đã hoàn 100% tiền về ví.`
+        : canCancelDuringBoosterDispute
+          ? `Khách hàng chủ động hủy đơn sau báo cáo sự cố tài khoản từ Booster${reason ? `: ${reason}` : ''} — Đã hoàn 100% tiền về ví.`
+          : reason
+            ? `Khách hàng hủy đơn: ${reason}`
+            : 'Khách hàng đã hủy đơn và nhận lại 100% tiền thanh toán vào ví',
     });
 
     await order.save();
 
-    if (canCancelDuringBoosterDispute && order.boosterId) {
+    // Dọn phòng Voice & Discord Event nếu hủy đơn Coaching
+    if (isCoachingOrder) {
+      const voiceChannelId = (order.details as any)?.discord_voice_channel_id;
+      const eventId = (order.details as any)?.discord_event_id;
+      if (eventId) {
+        this.discordService.deleteCoachingScheduledEvent(eventId).catch(() => {});
+      }
+      if (voiceChannelId) {
+        this.discordService.deleteCoachingRoom(voiceChannelId).catch(() => {});
+      }
+    }
+
+    if ((canCancelDuringBoosterDispute || canCancelOverdueCoaching) && order.boosterId) {
       const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
       this.notificationsService
         .notifyUser({
           userId: order.boosterId,
-          title: `Đơn #${orderCodeDisplay} đã được khách hủy`,
-          message: `Khách hàng đã chủ động hủy đơn hàng #${orderCodeDisplay} sau báo cáo sự cố tài khoản của bạn. Khiếu nại đã được đóng tự động.`,
+          title: canCancelOverdueCoaching
+            ? `Đơn Coaching #${orderCodeDisplay} đã bị hủy (quá hạn 24h)`
+            : `Đơn #${orderCodeDisplay} đã được khách hủy`,
+          message: canCancelOverdueCoaching
+            ? `Khách hàng đã hủy đơn Coaching #${orderCodeDisplay} do quá 24 giờ so với giờ hẹn nhưng buổi học chưa được bắt đầu.`
+            : `Khách hàng đã chủ động hủy đơn hàng #${orderCodeDisplay} sau báo cáo sự cố tài khoản của bạn. Khiếu nại đã được đóng tự động.`,
           type: 'ORDER_UPDATE',
           variant: 'info',
           link: `/orders/${order._id}`,

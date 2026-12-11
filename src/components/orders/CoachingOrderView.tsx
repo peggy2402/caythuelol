@@ -641,15 +641,51 @@ export default function CoachingOrderView({
                             </div>
                         )}
 
+                        {/* Cảnh báo quá hạn 24 giờ chưa bắt đầu buổi Coaching */}
+                        {order?.status === 'APPROVED' &&
+                            (Boolean(details?.customer_can_cancel_overdue) ||
+                                nowMs - scheduledStartMs >= 24 * 60 * 60 * 1000) &&
+                            Number(details?.voice_attendance?.overlapSeconds || 0) < 60 && (
+                                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-[11.5px] text-rose-200 flex items-start gap-2 leading-relaxed">
+                                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong className="text-rose-300">Đơn Coaching đã quá hạn 24 giờ chưa bắt đầu:</strong>{' '}
+                                        {isBooster
+                                            ? 'Hãy dùng "Đề xuất đổi lịch" để chốt giờ học bù mới với Học viên, hoặc Học viên hiện đã có quyền Hủy đơn & Hoàn tiền 100%.'
+                                            : 'Bạn có thể bấm "Hủy đơn & Hoàn tiền 100%" ở đầu trang để nhận lại toàn bộ tiền về ví ngay lập tức, hoặc "Đề xuất đổi lịch" nếu muốn học bù cùng Coach.'}
+                                    </span>
+                                </div>
+                            )}
+
+                        {/* Cảnh báo nếu giờ hẹn dự kiến đã trôi qua nhưng Coach chưa bấm Chốt lịch */}
+                        {isActiveOrder &&
+                            scheduleStatus === 'PENDING_CONFIRM' &&
+                            scheduledStartMs < nowMs - 5 * 60 * 1000 && (
+                                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11.5px] text-amber-200 flex items-start gap-2 leading-relaxed">
+                                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong className="text-amber-300">Giờ hẹn dự kiến đã trôi qua:</strong> Không thể chốt lịch trong quá khứ. Vui lòng bấm <strong>Đề xuất đổi lịch</strong> bên dưới để chọn khung giờ mới cho cả 2 bên.
+                                    </span>
+                                </div>
+                            )}
+
                         {/* Thanh hành động chính */}
                         {isActiveOrder && (
                             <div className="flex flex-wrap items-center gap-2 pt-1">
                                 {scheduleStatus === 'PENDING_CONFIRM' && isBooster && (
                                     <button
                                         type="button"
-                                        disabled={Boolean(actionLoading)}
+                                        disabled={
+                                            Boolean(actionLoading) ||
+                                            scheduledStartMs < nowMs - 5 * 60 * 1000
+                                        }
                                         onClick={() => runCoachingAction({ action: 'confirm_schedule' })}
-                                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
+                                        title={
+                                            scheduledStartMs < nowMs - 5 * 60 * 1000
+                                                ? 'Giờ hẹn đã qua — hãy dùng Đề xuất đổi lịch để chọn giờ mới'
+                                                : undefined
+                                        }
+                                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                         {actionLoading === 'confirm_schedule' ? (
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
