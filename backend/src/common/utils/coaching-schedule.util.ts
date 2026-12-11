@@ -166,6 +166,7 @@ export async function getBoosterCoachingBusySlots(params: {
     .select('_id orderCode status details.scheduled_start_at details.hours details.steps_count details.schedule_status')
     .lean();
 
+  const nowMs = Date.now();
   const slots: CoachingBusySlot[] = [];
   for (const o of orders) {
     const rawStart = (o as any)?.details?.scheduled_start_at;
@@ -176,19 +177,26 @@ export async function getBoosterCoachingBusySlots(params: {
     const existHours = Number((o as any)?.details?.hours || (o as any)?.details?.steps_count || 1);
     const win = computeWindow(existStart, existHours);
 
+    // Bỏ qua các khung giờ đã kết thúc trong quá khứ (kể cả khi đơn cũ chưa bấm Hoàn thành)
+    if (win.bufferEndMs <= nowMs) continue;
+
     // Hiển thị các buổi có phần thời gian nằm trong ngày đang xem
     if (win.startMs <= dayEndMs && win.bufferEndMs >= dayStartMs) {
       const endDate = new Date(win.endMs);
       const bufferEndDate = new Date(win.bufferEndMs);
+      // Nếu buổi bắt đầu từ ngày hôm trước vắt qua nửa đêm -> hiển thị từ 00:00 của ngày đang xem để không gây hiểu nhầm sang tối hôm nay
+      const displayStartDate = win.startMs < dayStartMs ? new Date(dayStartMs) : existStart;
+      const displayBufferEndDate =
+        win.bufferEndMs > dayEndMs ? new Date(dayEndMs) : bufferEndDate;
       slots.push({
         orderId: String(o._id),
         orderCode: (o as any).orderCode || String(o._id).slice(-6).toUpperCase(),
         startAt: existStart.toISOString(),
         endAt: endDate.toISOString(),
         bufferEndAt: bufferEndDate.toISOString(),
-        startLabel: formatTimeVn(existStart),
+        startLabel: formatTimeVn(displayStartDate),
         endLabel: formatTimeVn(endDate),
-        bufferEndLabel: formatTimeVn(bufferEndDate),
+        bufferEndLabel: formatTimeVn(displayBufferEndDate),
         hours: win.safeHours,
         status: String(o.status),
         scheduleStatus: String((o as any)?.details?.schedule_status || 'PENDING_CONFIRM'),

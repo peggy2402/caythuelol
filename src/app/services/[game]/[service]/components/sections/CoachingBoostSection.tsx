@@ -441,7 +441,7 @@ export function CoachingBoostSection({
               <span className="text-rose-500">*</span>
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
-              Sau khi Coach chốt lịch, hệ thống sẽ gửi file lịch báo thức (.ics) qua Email &amp; nhắc trước 60 phút / 15 phút. Đổi lịch miễn phí trước 2 giờ.
+              Sau khi Coach chốt lịch, hệ thống tự tạo phòng Voice Discord riêng tư &amp; nhắc lịch tự động (Discord, App, Email). Đổi lịch miễn phí trước 2 giờ.
             </p>
           </div>
           <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 whitespace-nowrap shrink-0">
