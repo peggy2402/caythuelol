@@ -238,6 +238,76 @@ export class DiscordService {
   }
 
   /**
+   * Cập nhật thời gian của Discord Scheduled Event khi 2 bên đổi lịch Coaching
+   */
+  async updateCoachingScheduledEvent(params: {
+    eventId?: string;
+    startAt: Date;
+    hours: number;
+  }): Promise<boolean> {
+    if (!params.eventId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId) return false;
+
+    const minStart = new Date(Date.now() + 2 * 60 * 1000);
+    const startTime = params.startAt.getTime() > minStart.getTime() ? params.startAt : minStart;
+    const endTime = new Date(startTime.getTime() + Math.max(1, params.hours) * 60 * 60 * 1000);
+
+    try {
+      await axios.patch(
+        `https://discord.com/api/v10/guilds/${guildId}/scheduled-events/${params.eventId}`,
+        {
+          scheduled_start_time: startTime.toISOString(),
+          scheduled_end_time: endTime.toISOString(),
+        },
+        {
+          headers: {
+            Authorization: `Bot ${botToken}`,
+            'Content-Type': 'application/json',
+          },
+          timeout: 6000,
+        },
+      );
+      return true;
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to update Discord Scheduled Event ${params.eventId}: ${err?.response?.data?.message || err?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Xóa Discord Scheduled Event khi đơn Coaching hoàn thành hoặc bị hủy
+   */
+  async deleteCoachingScheduledEvent(eventId?: string): Promise<boolean> {
+    if (!eventId) return false;
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId) return false;
+
+    try {
+      await axios.delete(
+        `https://discord.com/api/v10/guilds/${guildId}/scheduled-events/${eventId}`,
+        {
+          headers: { Authorization: `Bot ${botToken}` },
+          timeout: 6000,
+        },
+      );
+      this.logger.log(`Auto-deleted Discord Scheduled Event ${eventId}`);
+      return true;
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to delete Discord Scheduled Event ${eventId}: ${err?.response?.data?.message || err?.message}`,
+      );
+      return false;
+    }
+  }
+
+  /**
    * Gửi tin nhắn riêng (DM) trực tiếp từ Bot tới người dùng qua Discord Snowflake ID.
    * Trả về false nếu người dùng tắt DM từ thành viên server (error 50007).
    */

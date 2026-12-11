@@ -557,10 +557,15 @@ export class OrderLifecycleService {
 
         await order.save({ session });
 
-        // Tự động dọn dẹp phòng Voice Discord nếu là đơn Coaching đã tạo phòng
+        // Tự động dọn dẹp phòng Voice Discord & Scheduled Event nếu là đơn Coaching đã tạo phòng
         if (order.details?.discord_voice_channel_id) {
           this.discordService
             .deleteCoachingRoom(order.details.discord_voice_channel_id)
+            .catch(() => {});
+        }
+        if (order.details?.discord_event_id) {
+          this.discordService
+            .deleteCoachingScheduledEvent(order.details.discord_event_id)
             .catch(() => {});
         }
 
@@ -597,10 +602,15 @@ export class OrderLifecycleService {
 
         await order.save({ session });
 
-        // Tự động dọn dẹp phòng Voice Discord nếu là đơn Coaching đã tạo phòng
+        // Tự động dọn dẹp phòng Voice Discord & Scheduled Event nếu là đơn Coaching đã tạo phòng
         if (order.details?.discord_voice_channel_id) {
           this.discordService
             .deleteCoachingRoom(order.details.discord_voice_channel_id)
+            .catch(() => {});
+        }
+        if (order.details?.discord_event_id) {
+          this.discordService
+            .deleteCoachingScheduledEvent(order.details.discord_event_id)
             .catch(() => {});
         }
 
@@ -623,6 +633,27 @@ export class OrderLifecycleService {
       // Thông báo cho Customer khi đơn hàng thực sự hoàn thành (Case 1).
       // Lưu ý: Case 2 (đang chờ khách thanh toán nốt) đã gửi thông báo riêng ở trên và chưa đổi sang COMPLETED.
       const completedCode = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+
+      // Với đơn Coaching hoàn thành: gửi Bot DM mời đánh giá 1-5 sao cho Học viên & thông báo hoàn tất cho Coach
+      if (order.status === OrderStatus.COMPLETED && (order.serviceType === 'COACHING' || order.details?.is_coaching)) {
+        const orderLink = `https://www.leorank.site/orders/${order._id}`;
+        const customerDiscordId = order.details?.customer_discord_user_id;
+        const boosterDiscordId = order.details?.booster_discord_user_id;
+        if (customerDiscordId) {
+          this.discordService
+            .sendDirectMessage(customerDiscordId, {
+              content: `✅ **Buổi Coaching #${completedCode} đã hoàn thành!**\nHãy dành 10 giây đánh giá Coach (1–5 sao) để giúp cộng đồng LEORANK và nhận điểm thưởng tích lũy nhé:\n${orderLink}`,
+            })
+            .catch(() => {});
+        }
+        if (boosterDiscordId) {
+          this.discordService
+            .sendDirectMessage(boosterDiscordId, {
+              content: `🎉 **Buổi Coaching #${completedCode} đã được ghi nhận hoàn thành!**\nPhòng Voice & sự kiện Discord đã tự động dọn dẹp. Tiền công sẽ được giải ngân vào ví sau kỳ đối soát Escrow:\n${orderLink}`,
+            })
+            .catch(() => {});
+        }
+      }
       if (order.status === OrderStatus.COMPLETED) {
         if (boosterPenaltyAmount > 0) {
           const totalReturned = escrowRefundAmount + boosterPenaltyAmount;

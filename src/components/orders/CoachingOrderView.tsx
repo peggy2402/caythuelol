@@ -564,6 +564,49 @@ export default function CoachingOrderView({
                                                             </div>
                                                         );
                                                     })}
+
+                                                    {/* Thanh tiến độ thời lượng 2 bên cùng học trong phòng Voice (ngưỡng 80% để hoàn thành) */}
+                                                    {(() => {
+                                                        const va = details?.voice_attendance || {};
+                                                        const bookedSec = Math.max(1, Number(hours || 1)) * 3600;
+                                                        const liveOverlapExtra = va.overlapStartedAt
+                                                            ? Math.max(0, Math.floor((nowMs - new Date(va.overlapStartedAt).getTime()) / 1000))
+                                                            : 0;
+                                                        const liveOverlapSec = Number(va.overlapSeconds || 0) + liveOverlapExtra;
+                                                        const pct = Math.min(100, Math.round((liveOverlapSec / bookedSec) * 100));
+                                                        const isEligible = Boolean(details?.eligible_auto_complete) || pct >= 80;
+
+                                                        return (
+                                                            <div className="pt-2 mt-1 border-t border-zinc-800/80 space-y-1.5">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                                                    <span className="text-zinc-400 font-semibold">
+                                                                        Thời lượng 2 bên học chung:
+                                                                    </span>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="font-mono font-bold text-cyan-300 tabular-nums">
+                                                                            {formatVoiceDuration(liveOverlapSec)} / {formatVoiceDuration(bookedSec)} ({pct}%)
+                                                                        </span>
+                                                                        {isEligible && (
+                                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">
+                                                                                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                                                                Đủ điều kiện hoàn thành
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                                                                    <div
+                                                                        className={`h-full rounded-full transition-all duration-500 ${
+                                                                            isEligible
+                                                                                ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                                                                                : 'bg-gradient-to-r from-indigo-500 to-cyan-400'
+                                                                        }`}
+                                                                        style={{ width: `${pct}%` }}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </div>
                                             ) : (
                                                 <p className="text-[11px] text-zinc-500">
