@@ -282,7 +282,7 @@ export default function AdminSettingsPage() {
   ];
 
   return (
-    <div className="space-y-5 sm:space-y-6 pb-24 md:pb-12 animate-in fade-in duration-500 max-w-6xl mx-auto">
+    <div className="space-y-5 sm:space-y-6 pb-36 md:pb-12 max-w-6xl mx-auto">
       {/* Sticky Top Header with Actions (không còn nút nổi che mất card) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-zinc-800/80">
         <div>
@@ -958,8 +958,8 @@ export default function AdminSettingsPage() {
       </div>
       )}
 
-      {/* Mobile-only Sticky Bottom Save Bar (Desktop đã có nút Lưu gọn gàng ngay trên Header) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800 p-3">
+      {/* Mobile-only Sticky Bottom Save Bar (Nằm phía trên Mobile Bottom Nav của Dashboard, không chồng lấp) */}
+      <div className="md:hidden fixed bottom-[calc(3.9rem+env(safe-area-inset-bottom))] left-0 right-0 z-30 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800 p-3 transform-gpu">
         <button
           type="button"
           onClick={handleSaveAll}

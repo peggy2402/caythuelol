@@ -202,23 +202,23 @@ export default function DiscordConnectBanner({
   return (
     <div
       className={`rounded-2xl border border-indigo-500/35 bg-gradient-to-r from-indigo-950/60 via-zinc-900/90 to-zinc-900/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-        compact ? 'p-3.5' : 'p-4'
+        compact ? 'p-3 sm:p-3.5' : 'p-3.5 sm:p-4'
       }`}
     >
-      <div className="flex items-start gap-3 min-w-0">
+      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-300 shrink-0 mt-0.5">
           <MessageSquare className="w-4 h-4" />
         </div>
-        <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <div className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <span>Kết nối Discord 1 chạm</span>
             {required && (
-              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                 Bắt buộc trước khi đặt đơn
               </span>
             )}
           </div>
-          <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
+          <p className="text-[11px] text-zinc-400 leading-relaxed mt-1">
             Chỉ cần liên kết 1 lần duy nhất — hệ thống tự đưa bạn vào Server LEORANK, mở phòng Voice riêng tư &amp; gửi DM nhắc lịch.
           </p>
         </div>
@@ -228,7 +228,7 @@ export default function DiscordConnectBanner({
         type="button"
         disabled={connecting}
         onClick={handleConnect}
-        className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg shadow-indigo-600/25 transition-colors cursor-pointer disabled:opacity-60"
+        className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg shadow-indigo-600/25 transition-colors cursor-pointer disabled:opacity-60 touch-manipulation"
       >
         {connecting ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />

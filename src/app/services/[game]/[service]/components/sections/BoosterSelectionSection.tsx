@@ -131,11 +131,11 @@ export function BoosterSelectionSection({
     0;
 
   return (
-    <div className="bg-zinc-900/60 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="bg-zinc-900/60 border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-            <Users className="text-blue-400 w-4 h-4" />
+            <Users className="text-blue-400 w-4 h-4 shrink-0" />
             <span>Lựa Chọn Booster</span>
           </h3>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -144,13 +144,13 @@ export function BoosterSelectionSection({
         </div>
         {assignedBooster && (
           <span
-            className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 ${
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 whitespace-nowrap shrink-0 ${
               isManualSelectBooster
                 ? 'bg-purple-500/10 border border-purple-500/20 text-purple-400'
                 : 'bg-blue-500/10 border border-blue-500/20 text-blue-400'
             }`}
           >
-            {isManualSelectBooster ? <Crown size={12} /> : <Zap size={12} />}
+            {isManualSelectBooster ? <Crown size={12} className="shrink-0" /> : <Zap size={12} className="shrink-0" />}
             <span>{isManualSelectBooster ? 'Đang chỉ định' : 'Ghép nhanh'}</span>
           </span>
         )}

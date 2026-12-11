@@ -262,12 +262,12 @@ export function CoachingBoostSection({
 
       {/* 1. Chọn Hình Thức Coaching */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
             <BrainCircuit className="w-4 h-4 text-sky-400 shrink-0" />
             <span>1. Chọn Hình Thức Huấn Luyện</span>
           </h3>
-          <span className="text-[11px] font-semibold text-zinc-400">
+          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
             1-1 với Coach Thách Đấu / Radiant
           </span>
         </div>
@@ -316,8 +316,8 @@ export function CoachingBoostSection({
       </div>
 
       {/* 2. Chọn Thời Lượng & Máy Chủ */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-sky-400" />
@@ -372,7 +372,7 @@ export function CoachingBoostSection({
         </div>
 
         {/* Cụm máy chủ */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 flex flex-col justify-between gap-3">
+        <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 flex flex-col justify-between gap-3">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 mb-2">
               <Globe className="w-3.5 h-3.5 text-cyan-400" />
@@ -397,7 +397,7 @@ export function CoachingBoostSection({
       </div>
 
       {/* 3. Kỹ năng / Mục tiêu muốn cải thiện */}
-      <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+      <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -432,20 +432,21 @@ export function CoachingBoostSection({
       </div>
 
       {/* 4. Chọn Ngày & Giờ Bắt Đầu Dự Kiến (Bắt buộc) */}
-      <div id="coaching-schedule-box" className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-sky-500/25 space-y-3.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
+      <div id="coaching-schedule-box" className="p-3 sm:p-5 rounded-2xl bg-zinc-950/80 border border-sky-500/25 space-y-3.5">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
+          <div className="min-w-0 flex-1">
             <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
               <Clock className="w-4 h-4 text-sky-400 shrink-0" />
               <span>Lịch Bắt Đầu Buổi Học Dự Kiến</span>
               <span className="text-rose-500">*</span>
             </h3>
-            <p className="text-[11px] text-zinc-400 mt-0.5">
+            <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
               Sau khi Coach chốt lịch, hệ thống sẽ gửi file lịch báo thức (.ics) qua Email &amp; nhắc trước 60 phút / 15 phút. Đổi lịch miễn phí trước 2 giờ.
             </p>
           </div>
-          <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 whitespace-nowrap">
-            GMT+7 (Việt Nam)
+          <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 whitespace-nowrap shrink-0">
+            <span className="sm:hidden">GMT+7</span>
+            <span className="hidden sm:inline">GMT+7 (Việt Nam)</span>
           </span>
         </div>
 
@@ -459,7 +460,7 @@ export function CoachingBoostSection({
               value={coachingDate}
               min={new Date().toISOString().split('T')[0]}
               onChange={(e) => setCoachingDate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white outline-none transition-colors [color-scheme:dark]"
+              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white outline-none transition-colors [color-scheme:dark]"
             />
           </div>
           <div>
@@ -470,7 +471,7 @@ export function CoachingBoostSection({
               type="time"
               value={coachingTime}
               onChange={(e) => setCoachingTime(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white outline-none transition-colors font-mono [color-scheme:dark]"
+              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white outline-none transition-colors font-mono [color-scheme:dark]"
             />
           </div>
         </div>
@@ -512,13 +513,13 @@ export function CoachingBoostSection({
       </div>
 
       {/* 5. Thông tin liên hệ Coaching (Discord + Riot ID / Ingame + VOD Link) */}
-      <div id="coaching-contact-box" className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
+      <div id="coaching-contact-box" className="p-3 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
         <div>
           <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-indigo-400 shrink-0" />
             <span>Thông Tin Kết Nối Buổi Coaching</span>
           </h3>
-          <p className="text-[11px] text-zinc-400 mt-0.5">
+          <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
             Kết nối Discord 1 chạm để Bot tự tạo phòng Voice riêng tư, tự thêm vào Server LEORANK và gửi DM nhắc giờ học.
           </p>
         </div>
@@ -542,8 +543,8 @@ export function CoachingBoostSection({
                 type="text"
                 value={discordId}
                 onChange={(e) => setDiscordId(e.target.value)}
-                placeholder="VD: _haruharuki (Tên đăng nhập Discord)"
-                className="w-full bg-zinc-900 border border-zinc-700 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
+                placeholder="VD: _haruharuki (Username Discord)"
+                className="w-full bg-zinc-900 border border-zinc-700 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
               />
             </div>
           </div>
@@ -566,7 +567,7 @@ export function CoachingBoostSection({
                       ? 'VD: TenZ#NA1'
                       : 'VD: Faker#KR1'
                 }
-                className="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors font-mono"
+                className="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-xl pl-9 pr-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors font-mono"
               />
             </div>
           </div>
@@ -584,7 +585,7 @@ export function CoachingBoostSection({
                 value={coachingVodLink}
                 onChange={(e) => setCoachingVodLink(e.target.value)}
                 placeholder="https://youtu.be/... (có thể gửi bổ sung sau trong trang đơn hàng)"
-                className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
+                className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl pl-9 pr-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
               />
             </div>
           </div>
@@ -592,15 +593,15 @@ export function CoachingBoostSection({
 
         <div>
           <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5 mb-1.5">
-            <FileText className="w-3.5 h-3.5 text-zinc-400" />
+            <FileText className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>Ghi chú thêm cho Coach (Khung giờ rảnh, vấn đề đang gặp...)</span>
           </label>
           <textarea
             rows={2}
             value={orderNote}
             onChange={(e) => setOrderNote(e.target.value)}
-            placeholder="VD: Mình đang kẹt ở rank Bạch Kim, muốn học cách kiểm soát lính và macro mid-game sau 20h tối..."
-            className="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors resize-none"
+            placeholder="VD: Mình đang kẹt ở rank Bạch Kim, muốn học kiểm soát lính và macro mid-game sau 20h..."
+            className="w-full bg-zinc-900 border border-zinc-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors resize-none"
           />
         </div>
       </div>

@@ -476,12 +476,12 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* Right: Payment Action */}
+          {/* Right: Payment Action (Giữ trong luồng cuộn tự nhiên trên Mobile để bàn phím iOS/Android khi nhập mã giảm giá không làm vỡ/trôi khung) */}
           <div className="md:col-span-1">
-            <div className="fixed bottom-0 left-0 right-0 z-50 p-4 bg-zinc-900/95 border-t border-white/10 backdrop-blur-xl rounded-t-2xl shadow-[0_-10px_40px_rgba(0,0,0,0.5)] md:relative md:z-auto md:bg-zinc-900 md:border md:border-zinc-800 md:rounded-2xl md:p-6 md:sticky md:top-24 md:shadow-none">
-              <div className="mb-6 hidden md:block">
-                <div className="text-zinc-400 text-sm mb-1">Tổng giá trị ước tính</div>
-                <div className="text-2xl font-bold text-white">{pricing.total_amount.toLocaleString()} đ</div>
+            <div className="bg-zinc-900/95 border border-zinc-800 rounded-2xl p-4 sm:p-6 md:sticky md:top-24 shadow-xl">
+              <div className="mb-4 md:mb-6">
+                <div className="text-zinc-400 text-xs sm:text-sm mb-1">Tổng giá trị ước tính</div>
+                <div className="text-xl sm:text-2xl font-bold text-white font-mono whitespace-nowrap">{pricing.total_amount.toLocaleString()} đ</div>
               </div>
 
               {/* Coupon Section */}
@@ -507,7 +507,7 @@ function CheckoutContent() {
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder="Nhập mã giảm giá..."
                     disabled={!!appliedCoupon}
-                    className="flex-1 min-w-0 bg-transparent border-none px-3 py-2.5 text-sm text-white font-mono font-medium placeholder:text-zinc-600 focus:ring-0 focus:outline-none disabled:opacity-50 uppercase"
+                    className="flex-1 min-w-0 bg-transparent border-none px-3 py-2.5 text-base sm:text-sm text-white font-mono font-medium placeholder:text-zinc-600 focus:ring-0 focus:outline-none disabled:opacity-50 uppercase"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !appliedCoupon && couponCode.trim()) {
                         handleApplyCoupon();
@@ -563,29 +563,20 @@ function CheckoutContent() {
                 )}
               </div>
 
-              <div className="border-t border-zinc-800 my-4 pt-4 hidden md:block">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-zinc-300">{isDepositService ? 'Tiền cọc cần thanh toán:' : 'Thanh toán ngay:'}</span>
-                  <span className="text-xl font-bold text-green-400">{paymentAmount.toLocaleString()} đ</span>
+              <div className="border-t border-zinc-800 my-4 pt-4">
+                <div className="flex justify-between items-center gap-2 mb-2">
+                  <span className="text-xs sm:text-sm text-zinc-300">{isDepositService ? 'Tiền cọc cần thanh toán:' : 'Thanh toán ngay:'}</span>
+                  <span className="text-lg sm:text-xl font-bold text-green-400 font-mono whitespace-nowrap shrink-0">{paymentAmount.toLocaleString()} đ</span>
                 </div>
                 {isLoggedIn && (
-                  <div className="flex justify-between items-center text-xs text-zinc-500">
+                  <div className="flex justify-between items-center gap-2 text-xs text-zinc-500">
                     <span>Số dư ví:</span>
-                    <span className={isSufficient ? 'text-blue-400' : 'text-red-500'}>
+                    <span className={`font-mono whitespace-nowrap shrink-0 ${isSufficient ? 'text-blue-400' : 'text-red-500'}`}>
                       {walletBalance.toLocaleString()} đ
                     </span>
                   </div>
                 )}
               </div>
-              
-              {isLoggedIn && (
-                  <div className="flex justify-between items-center text-xs text-zinc-500 mb-3 md:hidden">
-                    <span>Số dư ví:</span>
-                    <span className={isSufficient ? 'text-blue-400' : 'text-red-500'}>
-                      {walletBalance.toLocaleString()} đ
-                    </span>
-                  </div>
-              )}
 
               {isLoggedIn && !isSufficient && (
                 <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-400 text-center">

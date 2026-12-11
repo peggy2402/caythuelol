@@ -680,13 +680,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 bg-zinc-950">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 bg-zinc-950">
           {children}
         </main>
       </div>
 
-      {/* Mobile & Tablet Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 px-3 py-2 flex items-center justify-around lg:hidden shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
+      {/* Mobile & Tablet Bottom Navigation Bar (Hỗ trợ safe-area-inset-bottom cho iPhone/Android) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around lg:hidden shadow-[0_-10px_30px_rgba(0,0,0,0.8)] transform-gpu">
         {user?.role === 'BOOSTER' ? (
           <>
             <Link

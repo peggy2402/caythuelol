@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import {
   Gamepad2,
@@ -155,6 +156,57 @@ export function OrderSummarySidebar({
   checkedAccount,
   handlePlaceOrder,
 }: OrderSummarySidebarProps) {
+  const [mounted, setMounted] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const [isFooterVisible, setIsFooterVisible] = useState(false);
+  const summaryFooterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Ẩn thanh Sticky Bottom Bar trên iOS/Android khi bàn phím ảo đang mở (focus input/textarea/select)
+  // Tránh triệt để lỗi WebKit đẩy position:fixed trôi lơ lửng giữa màn hình
+  useEffect(() => {
+    const isEditable = (el: EventTarget | null): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    };
+
+    const handleFocusIn = (e: FocusEvent) => {
+      if (isEditable(e.target)) setIsKeyboardOpen(true);
+    };
+    const handleFocusOut = () => {
+      setTimeout(() => {
+        if (!isEditable(document.activeElement)) {
+          setIsKeyboardOpen(false);
+        }
+      }, 120);
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+    };
+  }, []);
+
+  // Tự ẩn thanh Sticky Bottom Bar khi người dùng đã cuộn xuống tới nút Đặt ngay trong Card Tóm Tắt
+  useEffect(() => {
+    const el = summaryFooterRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsFooterVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const isOrderDisabled =
     isSubmitting ||
     calculation.totalPrice <= 0 ||
@@ -165,17 +217,21 @@ export function OrderSummarySidebar({
   const submitButtonLabel =
     isRiotGame && (isRankBoost || isPointBoost || isPromotion || isLeveling || serviceSlug === 'net-wins') && !checkedAccount
       ? 'Cần Kiểm Tra Riot *'
-      : 'Đặt Cày Ngay';
+      : isCoaching
+        ? 'Đặt Coaching Ngay'
+        : 'Đặt Cày Ngay';
+
+  const showFloatingMobileBar = mounted && !isKeyboardOpen && !isFooterVisible;
 
   return (
     <>
-      {/* CỘT PHẢI: BẢNG GIÁ TỔNG, CHI TIẾT BƯỚC NHẢY & THANH TOÁN ESCROW (Fixed / Sticky trên Desktop xl+) */}
-      <div className="xl:col-span-5 xl:sticky xl:top-24 self-start z-20">
-        <div className="bg-zinc-900/90 border border-white/10 rounded-3xl shadow-2xl backdrop-blur-xl flex flex-col max-h-[calc(100vh-7rem)] overflow-hidden">
+      {/* CỘT PHẢI: BẢNG GIÁ TỔNG, CHI TIẾT BƯỚC NHẢY & THANH TOÁN ESCROW (Sticky trên Desktop xl+, tự giãn full chiều cao trên Mobile) */}
+      <div className="xl:col-span-5 xl:sticky xl:top-24 self-start z-20 min-w-0">
+        <div className="bg-zinc-900/90 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl backdrop-blur-xl flex flex-col xl:max-h-[calc(100dvh-7rem)] xl:overflow-hidden">
           {/* 1. HEADER CỐ ĐỊNH Ở ĐẦU CARD */}
-          <div className="p-5 pb-3.5 border-b border-white/5 flex items-center justify-between shrink-0 bg-zinc-900/60">
-            <h3 className="text-base font-extrabold text-white flex items-center justify-between w-full">
-              <span>
+          <div className="p-3.5 sm:p-5 pb-3 border-b border-white/5 flex items-center justify-between gap-2 shrink-0 bg-zinc-900/60 rounded-t-2xl sm:rounded-t-3xl">
+            <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center justify-between gap-2.5 w-full min-w-0">
+              <span className="min-w-0 flex-1 leading-snug">
                 {isCoaching
                   ? 'Tóm Tắt Huấn Luyện Coaching 1-1'
                   : isPromotion
@@ -192,7 +248,7 @@ export function OrderSummarySidebar({
                     : `Tóm Tắt Đơn Cày Điểm ${pointUnit}`
                   : 'Tóm Tắt Đơn Cày Rank'}
               </span>
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span className="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 whitespace-nowrap shrink-0">
                 {isCoaching
                   ? `${coachingHours} ${coachingUnit}`
                   : isPromotion
@@ -210,46 +266,46 @@ export function OrderSummarySidebar({
             </h3>
           </div>
 
-          {/* 2. KHU VỰC CUỘN ĐỘC LẬP: Chi tiết lộ trình, Voucher, Phân rã phụ phí */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-thin scrollbar-thumb-zinc-700/60 scrollbar-track-transparent">
+          {/* 2. KHU VỰC CUỘN ĐỘC LẬP (chỉ cuộn nội bộ trên Desktop xl+; trên Mobile cuộn mượt theo trang) */}
+          <div className="xl:flex-1 xl:min-h-0 xl:overflow-y-auto p-3.5 sm:p-5 space-y-4 custom-dark-scrollbar">
             {/* Chi tiết lộ trình */}
-            <div className="p-3.5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-2 text-xs">
+            <div className="p-3 sm:p-3.5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-2 text-xs">
             {isCoaching ? (
               <>
-                <div className="flex justify-between gap-2 text-zinc-300">
-                  <span>Hình thức:</span>
-                  <span className="font-bold text-sky-300 text-right">{coachingTypeLabel}</span>
+                <div className="flex justify-between items-start gap-2 text-zinc-300">
+                  <span className="shrink-0">Hình thức:</span>
+                  <span className="font-bold text-sky-300 text-right min-w-0 break-words">{coachingTypeLabel}</span>
                 </div>
-                <div className="flex justify-between gap-2 text-zinc-400">
-                  <span>Thời lượng:</span>
-                  <span className="font-bold text-white font-mono">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Thời lượng:</span>
+                  <span className="font-bold text-white font-mono whitespace-nowrap shrink-0">
                     {coachingHours} {coachingUnit}
                   </span>
                 </div>
-                <div className="flex justify-between gap-2 text-zinc-400">
-                  <span>Đơn giá:</span>
-                  <span className="font-mono text-zinc-200">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Đơn giá:</span>
+                  <span className="font-mono text-zinc-200 whitespace-nowrap shrink-0">
                     {unitPrice.toLocaleString('vi-VN')} đ / {coachingUnit}
                   </span>
                 </div>
-                <div className="flex justify-between gap-2 text-zinc-400">
-                  <span>Máy chủ (Server):</span>
-                  <span className="text-zinc-200 flex items-center gap-1.5">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Máy chủ:</span>
+                  <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
                     <ServerFlag code={currentServerObj.code} size="sm" />
-                    <span>{currentServerObj.name} ({currentServerObj.code})</span>
+                    <span className="truncate">{currentServerObj.name} ({currentServerObj.code})</span>
                   </span>
                 </div>
                 {discordId.trim() && (
-                  <div className="flex justify-between gap-2 text-zinc-400">
-                    <span>Discord ID:</span>
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Discord ID:</span>
                     <span className="font-mono font-bold text-indigo-300 truncate max-w-[170px]">
                       {discordId.trim()}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between gap-2 text-zinc-400">
-                  <span>Bảo mật:</span>
-                  <span className="font-semibold text-emerald-400">Không cần mật khẩu game</span>
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Bảo mật:</span>
+                  <span className="font-semibold text-emerald-400 text-right">Không cần mật khẩu game</span>
                 </div>
               </>
             ) : isPromotion ? (
@@ -633,20 +689,20 @@ export function OrderSummarySidebar({
           </div>
 
           {/* Voucher Input */}
-          <div className="pt-2">
+          <div className="pt-1">
             <div className="flex gap-2">
               <input
                 type="text"
                 placeholder="Mã giảm giá (nếu có)"
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white font-mono uppercase focus:border-blue-500 outline-none"
+                className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-base sm:text-xs text-white font-mono uppercase focus:border-blue-500 outline-none"
               />
               <button
                 type="button"
                 disabled={isApplyingCoupon || !couponCode.trim()}
                 onClick={handleApplyCoupon}
-                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:opacity-60 text-xs font-bold text-white transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:opacity-60 text-xs font-bold text-white transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isApplyingCoupon ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -687,18 +743,18 @@ export function OrderSummarySidebar({
           </div>
 
           {/* TỔNG TIỀN VÀ TIỀN CỌC ESCROW */}
-          <div className="p-4 rounded-2xl bg-zinc-950 border border-blue-500/20 space-y-2.5">
-            <div className="flex justify-between items-center text-xs text-zinc-400">
-              <span>Tạm tính gói cày:</span>
-              <span className="font-bold text-white font-mono">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950 border border-blue-500/20 space-y-2.5">
+            <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
+              <span className="min-w-0 truncate">{isCoaching ? 'Tạm tính gói Coaching:' : 'Tạm tính gói cày:'}</span>
+              <span className="font-bold text-white font-mono whitespace-nowrap shrink-0">
                 {calculation.basePrice.toLocaleString('vi-VN')} đ
               </span>
             </div>
 
             {calculation.addonsCost > 0 && (
-              <div className="flex justify-between items-center text-xs text-zinc-400">
-                <span>Phụ phí tùy chọn:</span>
-                <span className="font-bold text-amber-400 font-mono">
+              <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
+                <span className="min-w-0 truncate">Phụ phí tùy chọn:</span>
+                <span className="font-bold text-amber-400 font-mono whitespace-nowrap shrink-0">
                   +{calculation.addonsCost.toLocaleString('vi-VN')} đ
                 </span>
               </div>
@@ -709,9 +765,9 @@ export function OrderSummarySidebar({
               const fixed = appliedCoupon.discountAmount || (appliedCoupon.type === 'FIXED' ? appliedCoupon.value : 0);
               const discountTag = percent > 0 ? ` -${percent}%` : fixed > 0 ? ` -${fixed.toLocaleString('vi-VN')} đ` : '';
               return (
-                <div className="flex justify-between items-center text-xs text-emerald-400 font-medium">
-                  <span>Mã giảm giá ({appliedCoupon.code}{discountTag}):</span>
-                  <span className="font-mono font-bold">
+                <div className="flex justify-between items-center gap-2 text-xs text-emerald-400 font-medium">
+                  <span className="min-w-0 truncate">Mã giảm giá ({appliedCoupon.code}{discountTag}):</span>
+                  <span className="font-mono font-bold whitespace-nowrap shrink-0">
                     -{discountAmount.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
@@ -719,16 +775,16 @@ export function OrderSummarySidebar({
             })()}
 
             {/* Phí dịch vụ */}
-            <div className="flex justify-between items-center text-xs text-zinc-400">
-              <span>Phí dịch vụ ({platformFeePercent}%):</span>
-              <span className="font-mono text-cyan-400 font-bold">
+            <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
+              <span className="min-w-0 truncate">Phí dịch vụ ({platformFeePercent}%):</span>
+              <span className="font-mono text-cyan-400 font-bold whitespace-nowrap shrink-0">
                 +{serviceFee.toLocaleString('vi-VN')} đ
               </span>
             </div>
 
-            <div className="flex justify-between items-center pt-2 border-t border-zinc-800 text-xs">
+            <div className="flex justify-between items-center gap-2 pt-2 border-t border-zinc-800 text-xs">
               <span className="font-bold text-zinc-300">Tổng giá dịch vụ:</span>
-              <span className="text-base font-bold text-white font-mono">
+              <span className="text-base font-bold text-white font-mono whitespace-nowrap shrink-0">
                 {finalPrice.toLocaleString('vi-VN')} đ
               </span>
             </div>
@@ -736,39 +792,42 @@ export function OrderSummarySidebar({
         </div>
 
         {/* 3. FOOTER CỐ ĐỊNH Ở ĐÁY CARD (PINNED CTA & THANH TOÁN ESCROW) */}
-        <div className="p-4 sm:p-5 pt-3.5 bg-zinc-950/95 border-t border-white/10 shrink-0 space-y-3 rounded-b-3xl shadow-[0_-8px_20px_rgba(0,0,0,0.5)]">
+        <div
+          ref={summaryFooterRef}
+          className="p-3.5 sm:p-5 pt-3.5 bg-zinc-950/95 border-t border-white/10 shrink-0 space-y-3 rounded-b-2xl sm:rounded-b-3xl shadow-[0_-8px_20px_rgba(0,0,0,0.5)]"
+        >
           <div className="flex justify-between items-baseline gap-2">
-            <div>
+            <div className="min-w-0">
               <div className="text-xs font-bold text-emerald-400">
                 {finalDeposit < finalPrice ? `Tiền cọc (${effectiveDepositPercent}%):` : 'Thanh toán ngay:'}
               </div>
               <div className="flex items-center gap-1 text-[10px] text-zinc-400 mt-0.5">
                 <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-                <span>
+                <span className="truncate">
                   {finalDeposit < finalPrice
                     ? 'Tạm giữ an toàn Escrow'
                     : 'Tạm giữ an toàn • Hài lòng mới chi'}
                 </span>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tracking-tight">
+            <div className="text-right shrink-0">
+              <div className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tracking-tight whitespace-nowrap">
                 {finalDeposit.toLocaleString('vi-VN')} đ
               </div>
               {finalDeposit < finalPrice && (
-                <div className="text-[10px] text-zinc-500 font-mono">
+                <div className="text-[10px] text-zinc-500 font-mono whitespace-nowrap">
                   Tổng đơn: {finalPrice.toLocaleString('vi-VN')} đ
                 </div>
               )}
             </div>
           </div>
 
-          {/* Nút Đặt đơn (Chỉ hiển thị trên Desktop xl+, trên Mobile/Tablet đã có Sticky Bottom Bar cố định) */}
+          {/* Nút Đặt đơn (Hiển thị cả trên Mobile lẫn Desktop để không phụ thuộc thanh cố định khi đang ở Card Tóm Tắt) */}
           <button
             type="button"
             disabled={isOrderDisabled}
             onClick={handlePlaceOrder}
-            className="hidden xl:flex w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 transition-all hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed items-center justify-center gap-2 cursor-pointer"
+            className="flex w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 transition-all hover:scale-[1.01] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed items-center justify-center gap-2 cursor-pointer touch-manipulation"
           >
             {isSubmitting ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -795,39 +854,43 @@ export function OrderSummarySidebar({
       </div>
     </div>
 
-      {/* STICKY BOTTOM CHECKOUT BAR (Mobile & Tablet) */}
-      <div className="xl:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800 p-3 sm:p-4 shadow-[0_-10px_30px_rgba(0,0,0,0.8)]">
-        <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
-          <div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[11px] text-zinc-400">Tổng:</span>
-              <span className="text-base font-extrabold text-white font-mono">
-                {finalPrice.toLocaleString('vi-VN')} đ
-              </span>
-            </div>
-            <div className="text-[11px] font-semibold text-emerald-400">
-              {finalDeposit < finalPrice ? `Tiền cọc (${effectiveDepositPercent}%): ` : 'Thanh toán: '}
-              {finalDeposit.toLocaleString('vi-VN')} đ
-            </div>
-          </div>
+      {/* STICKY BOTTOM CHECKOUT BAR (Mobile & Tablet — Render qua Portal vào document.body để không bao giờ bị lỗi trôi giữa màn hình trên iOS Safari / Android) */}
+      {showFloatingMobileBar &&
+        createPortal(
+          <div className="xl:hidden fixed bottom-0 left-0 right-0 z-50 bg-zinc-950/96 backdrop-blur-xl border-t border-zinc-800/95 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.85)] transform-gpu">
+            <div className="flex items-center justify-between gap-2.5 max-w-lg mx-auto">
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-[11px] text-zinc-400 shrink-0">Tổng:</span>
+                  <span className="text-sm sm:text-base font-extrabold text-white font-mono whitespace-nowrap tabular-nums">
+                    {finalPrice.toLocaleString('vi-VN')} đ
+                  </span>
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-400 whitespace-nowrap tabular-nums truncate">
+                  {finalDeposit < finalPrice ? `Tiền cọc (${effectiveDepositPercent}%): ` : 'Thanh toán: '}
+                  {finalDeposit.toLocaleString('vi-VN')} đ
+                </div>
+              </div>
 
-          <button
-            type="button"
-            disabled={isOrderDisabled}
-            onClick={handlePlaceOrder}
-            className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            {isSubmitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <>
-                <span>{submitButtonLabel}</span>
-                <ArrowRight size={14} />
-              </>
-            )}
-          </button>
-        </div>
-      </div>
+              <button
+                type="button"
+                disabled={isOrderDisabled}
+                onClick={handlePlaceOrder}
+                className="py-2.5 px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 active:scale-95 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>{submitButtonLabel}</span>
+                    <ArrowRight size={14} className="shrink-0" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

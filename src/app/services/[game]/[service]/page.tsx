@@ -2755,7 +2755,7 @@ function ServiceBookingContent() {
     <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-blue-500/30">
       <Navbar />
 
-      <main className="relative pt-24 pb-36 lg:pb-28 px-4 sm:px-6 max-w-7xl mx-auto">
+      <main className="relative pt-20 sm:pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] xl:pb-24 px-3 sm:px-6 max-w-7xl mx-auto">
         {/* Navigation & Breadcrumbs - Thoáng đãng, không bị bóp nghẹt trên mobile */}
         <div className="flex flex-wrap items-center justify-between gap-3.5 mb-6">
           <BackButton fallbackUrl={`/services/${game.id}`} />
@@ -2773,38 +2773,44 @@ function ServiceBookingContent() {
         </div>
 
         {/* Header Title */}
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-wider mb-2">
-            <Trophy size={14} />
-            <span>{game.shortName} · {renderWithStarIcon(serviceDef.name)}</span>
+        <div className="mb-6 sm:mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-wider mb-2 max-w-full">
+            <Trophy size={14} className="shrink-0" />
+            <span className="truncate">{game.shortName} · {renderWithStarIcon(serviceDef.name)}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Bảng Tính Giá & Đặt Dịch Vụ Cày Rank
+          <h1 className="text-xl sm:text-3xl font-extrabold text-white leading-tight">
+            {isCoaching
+              ? 'Đặt Lịch Huấn Luyện Coaching 1-1'
+              : 'Bảng Tính Giá & Đặt Dịch Vụ Cày Rank'}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-            Hệ thống tự động cộng dồn chi phí theo từng bậc rank. Chọn Booster yêu thích hoặc để hệ thống tự động ghép Booster uy tín nhất.
+            {isCoaching
+              ? 'Chọn hình thức học, khung giờ mong muốn và kết nối Discord 1 chạm cùng Coach Thách Đấu / Radiant.'
+              : 'Hệ thống tự động cộng dồn chi phí theo từng bậc rank. Chọn Booster yêu thích hoặc để hệ thống tự động ghép Booster uy tín nhất.'}
           </p>
         </div>
 
         {/* CẤU HÌNH CHI TIẾT & BẢNG TÍNH GIÁ */}
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+        <div className="flex items-center gap-2.5 mb-5 sm:mb-6">
+          <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
             <Sparkles size={20} />
           </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-xl font-bold text-white tracking-tight">
               Cấu hình chi tiết gói dịch vụ
             </h2>
             <p className="text-xs text-zinc-400">
-              Tùy chỉnh thông số cày rank, chọn Booster và tính toán chi phí theo thời gian thực
+              {isCoaching
+                ? 'Tùy chỉnh hình thức học, chọn Coach và tính toán chi phí theo thời gian thực'
+                : 'Tùy chỉnh thông số cày rank, chọn Booster và tính toán chi phí theo thời gian thực'}
             </p>
           </div>
         </div>
 
         {/* Main Grid: Form Left (7 Cols), Summary Right (5 Cols) on Desktop (xl+) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-8 items-start">
           {/* CỘT TRÁI: FORM CẤU HÌNH DỊCH VỤ */}
-          <div className="xl:col-span-7 space-y-6">
+          <div className="xl:col-span-7 space-y-5 sm:space-y-6 min-w-0">
             <BoosterSelectionSection
               assignedBooster={assignedBooster}
               isManualSelectBooster={isManualSelectBooster}
@@ -2819,7 +2825,7 @@ function ServiceBookingContent() {
             />
 
             {/* 2. KHỐI CẤU HÌNH DỊCH VỤ: VISUAL RANK / POINT / MATCHES / PLACEMENTS */}
-            <div className="bg-zinc-900/60 border border-white/10 rounded-3xl p-6 sm:p-7 shadow-xl backdrop-blur-md space-y-6">
+            <div className="bg-zinc-900/60 border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 lg:p-7 shadow-xl backdrop-blur-md space-y-5 sm:space-y-6">
               <RiotAccountCheckerSection
                 isRiotGame={isRiotGame}
                 isRankBoost={isRankBoost}

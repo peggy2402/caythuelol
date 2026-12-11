@@ -184,7 +184,7 @@ export function AccountCredentialsSection({
             }
             value={ingameAccount}
             onChange={(e) => setIngameAccount(e.target.value)}
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
+            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
           />
         </div>
 
@@ -197,7 +197,7 @@ export function AccountCredentialsSection({
             placeholder="Điền mật khẩu"
             value={ingamePassword}
             onChange={(e) => setIngamePassword(e.target.value)}
-            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
+            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
           />
         </div>
       </div>
@@ -211,7 +211,7 @@ export function AccountCredentialsSection({
           placeholder="Ví dụ: Chỉ cày vào buổi tối sau 20h, không dùng IP lạ, chat với bạn bè..."
           value={orderNote}
           onChange={(e) => setOrderNote(e.target.value)}
-          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
+          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
         />
       </div>
     </div>

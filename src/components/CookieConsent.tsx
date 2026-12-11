@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n';
 import { Cookie, Check, X, ShieldCheck } from 'lucide-react';
 
-// Các trang xác thực tuyệt đối KHÔNG hiển thị banner Cookie để tránh làm vỡ UI form
+// Các trang xác thực & đặt đơn tuyệt đối KHÔNG hiển thị banner Cookie để tránh đè lên thanh đặt đơn / form mobile
 const EXCLUDED_COOKIE_ROUTES = [
   '/login',
   '/register',
@@ -17,6 +17,8 @@ const EXCLUDED_COOKIE_ROUTES = [
   '/google-callback',
   '/banned',
   '/maintenance',
+  '/checkout',
+  '/services/',
 ];
 
 export default function CookieConsent() {
@@ -57,7 +59,7 @@ export default function CookieConsent() {
   }
 
   return (
-    <div className="fixed bottom-20 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 sm:w-[390px] animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 sm:w-[390px] animate-in fade-in slide-in-from-bottom-4 duration-300 transform-gpu">
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/95 backdrop-blur-2xl p-4 shadow-[0_16px_50px_rgba(0,0,0,0.75)] ring-1 ring-cyan-500/15">
         {/* Điểm nhấn ánh sáng tinh tế trên viền */}
         <div className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-cyan-500/15 blur-2xl" />

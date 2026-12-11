@@ -11,7 +11,7 @@ interface FloatingSaveButtonProps {
 
 export const FloatingSaveButton: React.FC<FloatingSaveButtonProps> = ({ saving, onSave }) => {
   return (
-    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 lg:bottom-8 lg:right-8 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 lg:bottom-8 lg:right-8 z-50 animate-in fade-in slide-in-from-bottom-4 duration-300 transform-gpu">
       <button
         type="button"
         onClick={onSave}
