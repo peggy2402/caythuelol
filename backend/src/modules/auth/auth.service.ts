@@ -233,6 +233,7 @@ export class AuthService {
         wallet_balance: user.wallet_balance,
         profile: user.profile,
         staff_permissions: user.staff_permissions || [],
+        listEventJoined: (user as any).listEventJoined || [],
       },
     };
   }

@@ -5,10 +5,10 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, ChevronRight, Sparkles, Flame, Clock, Check, X, 
-  ArrowRight, ShieldCheck 
+  ArrowRight, ShieldCheck, CheckCircle2, Loader2
 } from 'lucide-react';
-import Link from 'next/link';
 import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
+import { useJoinedEvents } from '@/hooks/useJoinedEvents';
 
 export type { PromoEvent };
 export { PROMO_EVENTS };
@@ -21,6 +21,7 @@ export default function PromotionalEventModal() {
   const [selectedDetailEvent, setSelectedDetailEvent] = useState<PromoEvent | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const { isEventJoined, joiningEventId, joinEvent } = useJoinedEvents();
 
   // Client hydration check cho React Portal
   useEffect(() => {
@@ -229,24 +230,23 @@ export default function PromotionalEventModal() {
                 </div>
               </div>
 
-              {/* Hàng Nút Hành Động */}
+              {/* Hàng Nút Hành Động: Mở bảng Thể lệ chi tiết để người dùng đọc kỹ trước khi xác nhận tham gia */}
               <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-                <Link
-                  href={currentEvent.ctaLink}
-                  onClick={handleClose}
-                  className="relative group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40"
-                >
-                  <span>{currentEvent.ctaText}</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                </Link>
-
                 <button
                   type="button"
                   onClick={() => setSelectedDetailEvent(currentEvent)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 transition-all cursor-pointer"
+                  className="relative group inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black tracking-wider uppercase text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 shadow-[0_0_20px_rgba(6,182,212,0.5)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer border border-cyan-300/40 touch-manipulation"
                 >
-                  <span>Xem thể lệ chi tiết</span>
+                  <span>Xem thể lệ &amp; Tham gia</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                 </button>
+
+                {isEventJoined(currentEvent.id) && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 whitespace-nowrap shrink-0">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Đã tham gia</span>
+                  </span>
+                )}
               </div>
             </motion.div>
           </AnimatePresence>
@@ -454,21 +454,41 @@ export default function PromotionalEventModal() {
               <div className="flex items-center justify-end gap-3 mt-4">
                 <button
                   type="button"
+                  disabled={Boolean(joiningEventId)}
                   onClick={() => setSelectedDetailEvent(null)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 transition-colors cursor-pointer touch-manipulation"
                 >
                   Đóng
                 </button>
-                <Link
-                  href={selectedDetailEvent.ctaLink || '/services'}
-                  onClick={() => {
-                    setSelectedDetailEvent(null);
-                    handleClose();
-                  }}
-                  className="px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-lg shadow-cyan-500/30 uppercase tracking-wide"
-                >
-                  Tham Gia Ngay →
-                </Link>
+                {isEventJoined(selectedDetailEvent.id) ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 uppercase tracking-wide cursor-default whitespace-nowrap shrink-0"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Đã Tham Gia</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={joiningEventId === selectedDetailEvent.id}
+                    onClick={() => joinEvent(selectedDetailEvent)}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 disabled:opacity-70 shadow-lg shadow-cyan-500/30 uppercase tracking-wide transition-all cursor-pointer touch-manipulation whitespace-nowrap shrink-0"
+                  >
+                    {joiningEventId === selectedDetailEvent.id ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>Đang xử lý...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Tham Gia Ngay</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </motion.div>
           </div>

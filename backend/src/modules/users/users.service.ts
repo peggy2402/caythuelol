@@ -22,6 +22,9 @@ export class UsersService {
     }
 
     const userObj: any = user.toObject();
+    userObj.listEventJoined = Array.isArray(userObj.listEventJoined)
+      ? userObj.listEventJoined
+      : [];
     if (user.role === 'BOOSTER') {
       const boosterProfile = await this.boosterProfileModel.findOne({ userId: user._id });
       if (boosterProfile) {
@@ -262,6 +265,67 @@ export class UsersService {
     return {
       success: true,
       bookmarks,
+    };
+  }
+
+  async getJoinedEvents(userId: string) {
+    const user = await this.userModel
+      .findById(userId)
+      .select('listEventJoined')
+      .lean();
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    const listEventJoined = Array.isArray((user as any).listEventJoined)
+      ? (user as any).listEventJoined
+      : [];
+
+    return {
+      success: true,
+      listEventJoined,
+    };
+  }
+
+  async joinEvent(userId: string, eventId: string) {
+    const cleanEventId = (eventId || '').trim();
+    if (!cleanEventId) {
+      throw new BadRequestException('Thiếu mã sự kiện cần tham gia');
+    }
+
+    const existingUser = await this.userModel
+      .findById(userId)
+      .select('listEventJoined')
+      .lean();
+    if (!existingUser) {
+      throw new NotFoundException('Không tìm thấy người dùng');
+    }
+
+    const currentJoined: string[] = Array.isArray((existingUser as any).listEventJoined)
+      ? (existingUser as any).listEventJoined
+      : [];
+    const alreadyJoined = currentJoined.includes(cleanEventId);
+
+    const updatedUser = await this.userModel
+      .findByIdAndUpdate(
+        userId,
+        { $addToSet: { listEventJoined: cleanEventId } },
+        { new: true },
+      )
+      .select('listEventJoined')
+      .lean();
+
+    const listEventJoined: string[] = Array.isArray((updatedUser as any)?.listEventJoined)
+      ? (updatedUser as any).listEventJoined
+      : currentJoined;
+
+    return {
+      success: true,
+      joined: true,
+      alreadyJoined,
+      eventId: cleanEventId,
+      listEventJoined,
+      message: alreadyJoined
+        ? 'Bạn đã tham gia sự kiện này rồi'
+        : 'Tham gia sự kiện thành công',
     };
   }
 

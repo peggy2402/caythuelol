@@ -191,6 +191,7 @@ export class AuthController {
         isEmailVerified: user.isEmailVerified,
         wallet_balance: user.wallet_balance || 0,
         profile: user.profile || {},
+        listEventJoined: (user as any).listEventJoined || [],
       };
       const userEncoded = encodeURIComponent(JSON.stringify(userPayload));
       return res.redirect(`${frontendUrl}/google-callback?token=${token}&user=${userEncoded}`);

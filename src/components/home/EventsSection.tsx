@@ -3,18 +3,19 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Sparkles, Flame, Trophy, Percent, Gift, Zap, ArrowRight, 
-  ShieldCheck, Clock, CheckCircle2, ChevronRight, HelpCircle, X, ExternalLink,
-  ChevronDown, ChevronUp
+  Sparkles, Flame, ArrowRight, 
+  ShieldCheck, Clock, CheckCircle2, ChevronRight, HelpCircle, X,
+  ChevronDown, ChevronUp, Loader2
 } from 'lucide-react';
-import Link from 'next/link';
 import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
+import { useJoinedEvents } from '@/hooks/useJoinedEvents';
 
 export default function EventsSection() {
   const [events, setEvents] = useState<PromoEvent[]>(PROMO_EVENTS);
   const [loading, setLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<PromoEvent | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  const { isEventJoined, joiningEventId, joinEvent } = useJoinedEvents();
 
   const loadEvents = async (forceRefresh = false) => {
     try {
@@ -40,6 +41,18 @@ export default function EventsSection() {
     window.addEventListener('events-catalog-updated', handleUpdate);
     return () => window.removeEventListener('events-catalog-updated', handleUpdate);
   }, []);
+
+  // Hỗ trợ đóng modal thể lệ bằng phím ESC (khi không đang gửi API)
+  useEffect(() => {
+    if (!selectedEvent) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !joiningEventId) {
+        setSelectedEvent(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedEvent, joiningEventId]);
 
   // Nếu không có sự kiện nào hoặc đang tắt hết, ẩn toàn bộ section
   if (!loading && events.length === 0) {
@@ -165,18 +178,17 @@ export default function EventsSection() {
                       <button
                         type="button"
                         onClick={() => setSelectedEvent(evt)}
-                        className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer py-1"
+                        className="text-xs font-bold text-zinc-300 hover:text-cyan-300 flex items-center gap-1 transition-colors cursor-pointer py-1 touch-manipulation"
                       >
                         <span>Xem thể lệ</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
-                      <Link
-                        href={data.ctaLinkStr}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-md shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all"
-                      >
-                        <span>Tham gia</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      {isEventJoined(evt.id) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span>Đã tham gia</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -241,18 +253,17 @@ export default function EventsSection() {
                     <button
                       type="button"
                       onClick={() => setSelectedEvent(evt)}
-                      className="text-xs sm:text-sm font-bold text-zinc-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer py-1"
+                      className="text-xs sm:text-sm font-bold text-zinc-300 hover:text-cyan-300 flex items-center gap-1.5 transition-colors cursor-pointer py-1 touch-manipulation"
                     >
                       <span>Xem thể lệ chi tiết</span>
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4 shrink-0" />
                     </button>
-                    <Link
-                      href={data.ctaLinkStr}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 via-cyan-500 to-sky-400 hover:scale-105 active:scale-95 shadow-lg shadow-cyan-500/30 transition-all"
-                    >
-                      <span>Tham gia ngay</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
+                    {isEventJoined(evt.id) && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>Đã tham gia</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -317,24 +328,23 @@ export default function EventsSection() {
                       </p>
                     </div>
 
-                    {/* Bottom Actions */}
+                    {/* Bottom Actions: Chỉ giữ nút Xem thể lệ trên Card chính để người dùng đọc thể lệ trước khi tham gia */}
                     <div className="mt-5 pt-3.5 border-t border-zinc-800/80 flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedEvent(evt)}
-                        className="text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-1 transition-colors cursor-pointer py-1"
+                        className="text-xs font-bold text-zinc-300 hover:text-cyan-300 flex items-center gap-1 transition-colors cursor-pointer py-1 touch-manipulation"
                       >
                         <span>Xem thể lệ</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
 
-                      <Link
-                        href={data.ctaLinkStr}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-md shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all"
-                      >
-                        <span>Tham gia</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      {isEventJoined(evt.id) && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          <span>Đã tham gia</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -361,34 +371,44 @@ export default function EventsSection() {
       {/* Modal Thể Lệ & Hướng Dẫn Tham Gia Chi Tiết */}
       <AnimatePresence>
         {selectedEvent && (
-          <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !joiningEventId) {
+                setSelectedEvent(null);
+              }
+            }}
+            className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md"
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 20 }}
-              className="relative w-full max-w-xl rounded-2xl bg-[#0f1420] border border-cyan-500/40 p-5 sm:p-7 shadow-2xl overflow-hidden"
+              className="relative w-full max-w-xl max-h-[min(90dvh,720px)] overflow-y-auto overscroll-contain custom-dark-scrollbar rounded-2xl bg-[#0f1420] border border-cyan-500/40 p-5 sm:p-7 shadow-2xl"
             >
               {/* Nút Đóng */}
               <button
+                type="button"
+                disabled={Boolean(joiningEventId)}
                 onClick={() => setSelectedEvent(null)}
-                className="absolute top-4 right-4 text-zinc-400 hover:text-white p-1 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 transition-colors cursor-pointer"
+                aria-label="Đóng bảng thể lệ"
+                className="absolute top-4 right-4 text-zinc-400 hover:text-white p-1.5 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer touch-manipulation"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 uppercase mb-3">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 uppercase mb-3 pr-3">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 Hướng Dẫn & Thể Lệ Tham Gia
               </div>
 
-              <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+              <h3 className="text-lg sm:text-2xl font-black text-white uppercase tracking-tight pr-8">
                 {selectedEvent.title}
               </h3>
 
-              <div className="my-4 p-4 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-3">
+              <div className="my-4 p-3.5 sm:p-4 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-3">
                 <div>
-                  <strong className="text-white block mb-0.5 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 text-cyan-400" />
+                  <strong className="text-white mb-0.5 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
                     Thời gian diễn ra:
                   </strong>
                   <p className="text-cyan-300 font-semibold pl-5">
@@ -397,8 +417,8 @@ export default function EventsSection() {
                 </div>
 
                 <div>
-                  <strong className="text-white block mb-0.5 flex items-center gap-1.5">
-                    <HelpCircle className="w-4 h-4 text-amber-400" />
+                  <strong className="text-white mb-0.5 flex items-center gap-1.5">
+                    <HelpCircle className="w-4 h-4 text-amber-400 shrink-0" />
                     1. Người dùng tham gia như thế nào?
                   </strong>
                   <p className="text-zinc-300 pl-5 leading-relaxed">
@@ -407,8 +427,8 @@ export default function EventsSection() {
                 </div>
 
                 <div>
-                  <strong className="text-white block mb-0.5 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <strong className="text-white mb-0.5 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     2. Thể lệ & Cách áp dụng thực tế khi đặt đơn:
                   </strong>
                   <div className="ml-5 mt-1 bg-amber-950/30 p-2.5 rounded-lg border border-amber-500/30 text-amber-300 font-medium leading-relaxed">
@@ -417,22 +437,44 @@ export default function EventsSection() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 mt-6">
+              <div className="flex items-center justify-end gap-2.5 sm:gap-3 mt-6">
                 <button
                   type="button"
+                  disabled={Boolean(joiningEventId)}
                   onClick={() => setSelectedEvent(null)}
-                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 transition-colors cursor-pointer touch-manipulation"
                 >
                   Đóng
                 </button>
-                <Link
-                  href={selectedEvent.ctaLink || '/services'}
-                  onClick={() => setSelectedEvent(null)}
-                  className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 shadow-lg shadow-cyan-500/30 uppercase tracking-wide cursor-pointer"
-                >
-                  <span>Tham Gia Ngay</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                {isEventJoined(selectedEvent.id) ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 uppercase tracking-wide cursor-default whitespace-nowrap shrink-0"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Đã Tham Gia</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={joiningEventId === selectedEvent.id}
+                    onClick={() => joinEvent(selectedEvent)}
+                    className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 disabled:opacity-70 shadow-lg shadow-cyan-500/30 uppercase tracking-wide transition-all cursor-pointer touch-manipulation whitespace-nowrap shrink-0"
+                  >
+                    {joiningEventId === selectedEvent.id ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        <span>Đang xử lý...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Tham Gia Ngay</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </motion.div>
           </div>

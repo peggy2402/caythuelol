@@ -74,6 +74,7 @@ export interface IUser extends Document {
     end_date?: Date;
     note?: string;
   };
+  listEventJoined?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -151,6 +152,7 @@ const UserSchema: Schema = new Schema(
       note: { type: String },
     },
     bookmarks: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    listEventJoined: { type: [String], default: [] },
   },
   { timestamps: true }
 );

@@ -89,6 +89,22 @@ export class UsersController {
     return this.usersService.getBookmarks(user.userId);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('events/joined')
+  @ApiOperation({ summary: 'Get list of event IDs joined by current user' })
+  async getJoinedEvents(@ReqUser() user: any) {
+    return this.usersService.getJoinedEvents(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('events/join')
+  @ApiOperation({ summary: 'Mark an event as joined in user listEventJoined' })
+  async joinEvent(@ReqUser() user: any, @Body('eventId') eventId: string) {
+    return this.usersService.joinEvent(user.userId, eventId);
+  }
+
   @Public()
   @Post('feedback')
   @ApiOperation({ summary: 'Send user feedback' })
