@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Bell, X, CheckCheck, Check, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import {
+  isEventNotification,
+  openEventNotificationModal,
+} from '@/components/home/EventNotificationModal';
 
 export interface NotificationItem {
   _id?: string;
@@ -268,13 +272,22 @@ export default function NotificationDropdownPanel({
           <>
             {displayedNotifications.map((noti, idx) => {
               const isUnread = noti.isRead === false;
+              const isEventNoti = isEventNotification(noti);
               return (
                 <Link
-                  href={noti.link || '#'}
+                  href={isEventNoti ? '#' : (noti.link || '#')}
                   key={noti._id || idx}
-                  onClick={() => {
+                  onClick={(e) => {
                     if (isUnread) onMarkOneRead(noti);
                     onClose();
+                    if (isEventNoti) {
+                      e.preventDefault();
+                      openEventNotificationModal({
+                        title: noti.title,
+                        message: noti.message,
+                        link: noti.link,
+                      });
+                    }
                   }}
                   className={`block px-4 sm:px-5 py-3.5 sm:py-4 transition-all border-l-[3px] ${
                     isUnread

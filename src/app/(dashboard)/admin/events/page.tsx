@@ -226,11 +226,12 @@ export default function AdminEventsPage() {
       const res: any = await apiFetch('/api/admin/events/broadcast', {
         method: 'POST',
         body: JSON.stringify({
+          eventId: evt.id,
           title: evt.title,
           description: evt.description,
           rules: evt.rules,
           bannerUrl: evt.bannerUrl,
-          ctaLink: '/services',
+          ctaLink: `/#events?eventId=${encodeURIComponent(evt.id)}`,
         }),
       });
       toast.success(res?.message || `Đã gửi email thông báo sự kiện tới toàn bộ khách hàng!`);

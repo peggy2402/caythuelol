@@ -8,6 +8,7 @@ import LiveActivityToast from "@/components/LiveActivityToast";
 import { ChatProvider } from "@/contexts/ChatContext"; // Import ChatProvider
 import ApiInterceptor from "@/components/ApiInterceptor";
 import FeedbackModal from "@/components/home/FeedbackModal";
+import EventNotificationModal from "@/components/home/EventNotificationModal";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -257,6 +258,7 @@ export default function RootLayout({
             <LiveActivityToast />
             <CookieConsent />
             <FeedbackModal />
+            <EventNotificationModal />
             <Toaster
               position="top-center"
               richColors

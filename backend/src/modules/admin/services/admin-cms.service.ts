@@ -446,6 +446,7 @@ export class AdminCmsService {
    * Broadcast email thông báo sự kiện / khuyến mãi tới toàn bộ khách hàng
    */
   async broadcastEventEmail(dto: {
+    eventId?: string;
     title: string;
     description: string;
     rules?: string;
@@ -463,15 +464,18 @@ export class AdminCmsService {
       return { success: true, totalUsers: 0, message: 'Không tìm thấy người dùng có email hợp lệ.' };
     }
 
-    // 1. Gửi In-App Notification cho toàn bộ user
+    // 1. Gửi In-App Notification cho toàn bộ user (gắn eventId để bấm thông báo mở popup sự kiện tương ứng)
     const userIds = users.map((u) => u._id);
+    const inAppEventLink = dto.eventId
+      ? `/#events?eventId=${encodeURIComponent(dto.eventId)}`
+      : dto.ctaLink || '/#events';
     this.notificationsService
       .notifyUsers(userIds, {
-        title: `🔥 SỰ KIỆN MỚI: ${dto.title}`,
+        title: `SỰ KIỆN MỚI: ${dto.title}`,
         message: dto.description || 'Tham gia ngay sự kiện để nhận ưu đãi cày rank hấp dẫn!',
         type: 'ORDER_UPDATE',
         variant: 'info',
-        link: dto.ctaLink || '/#events',
+        link: inAppEventLink,
       })
       .catch((err) => {
         this.logger.warn(`Lỗi gửi in-app notification broadcast: ${err?.message}`);

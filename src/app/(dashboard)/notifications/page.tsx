@@ -15,6 +15,10 @@ import {
 import BackButton from '@/components/BackButton';
 import { useNotificationsFeed } from '@/hooks/useNotificationsFeed';
 import { socket } from '@/lib/socket';
+import {
+  isEventNotification,
+  openEventNotificationModal,
+} from '@/components/home/EventNotificationModal';
 
 function NotificationPageSkeleton() {
   return (
@@ -238,13 +242,24 @@ export default function NotificationsPage() {
         <div className="space-y-2.5">
           {displayedNotifications.map((noti, idx) => {
             const isUnread = noti.isRead === false;
-            const href = noti.link || '/orders';
+            const isEventNoti = isEventNotification(noti);
+            const href = isEventNoti ? '#' : (noti.link || '/orders');
 
             return (
               <Link
                 key={noti._id || idx}
                 href={href}
-                onClick={() => handleMarkOneRead(noti)}
+                onClick={(e) => {
+                  handleMarkOneRead(noti);
+                  if (isEventNoti) {
+                    e.preventDefault();
+                    openEventNotificationModal({
+                      title: noti.title,
+                      message: noti.message,
+                      link: noti.link,
+                    });
+                  }
+                }}
                 className={`group block rounded-2xl border p-4 transition-all active:scale-[0.99] ${
                   isUnread
                     ? 'bg-gradient-to-r from-cyan-950/35 via-zinc-900/95 to-zinc-900/90 border-cyan-500/35 border-l-4 border-l-cyan-400 shadow-lg shadow-cyan-950/20'

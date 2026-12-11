@@ -630,6 +630,7 @@ export class AdminController {
   async broadcastEvent(
     @Body()
     body: {
+      eventId?: string;
       title: string;
       description: string;
       rules?: string;
