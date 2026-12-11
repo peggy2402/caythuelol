@@ -84,41 +84,56 @@ export class DiscordService {
     };
 
     try {
-      // 1. Thử lấy invite còn hạn sẵn có trên Server
-      const invRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}/invites`, {
-        headers,
-        timeout: 5000,
-      });
-      const invites = Array.isArray(invRes.data) ? invRes.data : [];
-      const permanent = invites.find((i: any) => i?.code && (i.max_age === 0 || !i.expires_at));
-      const picked = permanent || invites.find((i: any) => i?.code);
-      if (picked?.code) {
-        const url = `https://discord.gg/${picked.code}`;
-        this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
-        return url;
+      // 1. Thử lấy invite còn hạn sẵn có trên Server (bọc try/catch riêng vì cần quyền Manage Server)
+      try {
+        const invRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}/invites`, {
+          headers,
+          timeout: 5000,
+        });
+        const invites = Array.isArray(invRes.data) ? invRes.data : [];
+        const permanent = invites.find((i: any) => i?.code && (i.max_age === 0 || !i.expires_at));
+        const picked = permanent || invites.find((i: any) => i?.code);
+        if (picked?.code) {
+          const url = `https://discord.gg/${picked.code}`;
+          this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
+          return url;
+        }
+      } catch {
+        // Bot không có quyền Manage Server -> chuyển thẳng sang tạo invite từ kênh (chỉ cần Create Instant Invite)
       }
 
-      // 2. Chưa có invite -> tạo invite trên kênh text đầu tiên của Server
+      // 2. Tạo invite trên kênh text (hoặc voice) đầu tiên có quyền tạo lời mời trong Server
       const chRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}/channels`, {
         headers,
         timeout: 5000,
       });
       const channels = Array.isArray(chRes.data) ? chRes.data : [];
-      const textChannel = channels.find((c: any) => c?.type === 0) || channels[0];
-      if (!textChannel?.id) return null;
+      const candidateChannels = [
+        ...channels.filter((c: any) => c?.type === 0), // GUILD_TEXT
+        ...channels.filter((c: any) => c?.type === 5), // GUILD_ANNOUNCEMENT
+        ...channels.filter((c: any) => c?.type === 2), // GUILD_VOICE
+      ];
 
-      const createInv = await axios.post(
-        `https://discord.com/api/v10/channels/${textChannel.id}/invites`,
-        { max_age: 0, max_uses: 0, unique: false },
-        { headers, timeout: 5000 },
-      );
-      if (createInv.data?.code) {
-        const url = `https://discord.gg/${createInv.data.code}`;
-        this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
-        return url;
+      for (const ch of candidateChannels.slice(0, 5)) {
+        if (!ch?.id) continue;
+        try {
+          const createInv = await axios.post(
+            `https://discord.com/api/v10/channels/${ch.id}/invites`,
+            { max_age: 0, max_uses: 0, unique: false },
+            { headers, timeout: 5000 },
+          );
+          if (createInv.data?.code) {
+            const url = `https://discord.gg/${createInv.data.code}`;
+            this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
+            return url;
+          }
+        } catch {
+          // Thử kênh tiếp theo nếu kênh này bị khóa quyền
+        }
       }
       return null;
-    } catch {
+    } catch (err: any) {
+      this.logger.warn(`getOrCreateServerInviteUrl failed: ${err?.message}`);
       return null;
     }
   }
