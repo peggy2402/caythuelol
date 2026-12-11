@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, Flame, ArrowRight, 
   ShieldCheck, Clock, CheckCircle2, ChevronRight, HelpCircle, X,
-  ChevronDown, ChevronUp, Loader2
+  ChevronDown, ChevronUp, Loader2, Users, AlertTriangle
 } from 'lucide-react';
 import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
 import { useJoinedEvents } from '@/hooks/useJoinedEvents';
@@ -61,6 +61,9 @@ export default function EventsSection() {
 
   // Danh sách sự kiện hiển thị theo trạng thái mở rộng (> 4 sự kiện)
   const displayedEvents = events.length > 4 && !isExpanded ? events.slice(0, 4) : events;
+  const activeSelectedEvent = selectedEvent
+    ? events.find((e) => e.id === selectedEvent.id) || selectedEvent
+    : null;
 
   // Helper chuẩn hóa dữ liệu hiển thị cho từng sự kiện
   const getEventData = (evt: any) => {
@@ -183,12 +186,17 @@ export default function EventsSection() {
                         <span>Xem thể lệ</span>
                         <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
-                      {isEventJoined(evt.id) && (
+                      {isEventJoined(evt.id) ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           <span>Đã tham gia</span>
                         </span>
-                      )}
+                      ) : evt.isBudgetExhausted ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>Hết ngân sách</span>
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </motion.div>
@@ -339,12 +347,17 @@ export default function EventsSection() {
                         <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
 
-                      {isEventJoined(evt.id) && (
+                      {isEventJoined(evt.id) ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 whitespace-nowrap shrink-0">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           <span>Đã tham gia</span>
                         </span>
-                      )}
+                      ) : evt.isBudgetExhausted ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/35 whitespace-nowrap shrink-0">
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>Hết ngân sách</span>
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </motion.div>
@@ -370,7 +383,7 @@ export default function EventsSection() {
 
       {/* Modal Thể Lệ & Hướng Dẫn Tham Gia Chi Tiết */}
       <AnimatePresence>
-        {selectedEvent && (
+        {activeSelectedEvent && (
           <div
             onClick={(e) => {
               if (e.target === e.currentTarget && !joiningEventId) {
@@ -402,7 +415,7 @@ export default function EventsSection() {
               </div>
 
               <h3 className="text-lg sm:text-2xl font-black text-white uppercase tracking-tight pr-8">
-                {selectedEvent.title}
+                {activeSelectedEvent.title}
               </h3>
 
               <div className="my-4 p-3.5 sm:p-4 rounded-xl bg-[#141b29] border border-zinc-800 text-xs sm:text-sm text-zinc-300 space-y-3">
@@ -412,7 +425,7 @@ export default function EventsSection() {
                     Thời gian diễn ra:
                   </strong>
                   <p className="text-cyan-300 font-semibold pl-5">
-                    {selectedEvent.timeRange || (selectedEvent.startDate && selectedEvent.endDate ? `${selectedEvent.startDate} → ${selectedEvent.endDate}` : 'Đang diễn ra')}
+                    {activeSelectedEvent.timeRange || (activeSelectedEvent.startDate && activeSelectedEvent.endDate ? `${activeSelectedEvent.startDate} → ${activeSelectedEvent.endDate}` : 'Đang diễn ra')}
                   </p>
                 </div>
 
@@ -422,7 +435,7 @@ export default function EventsSection() {
                     1. Người dùng tham gia như thế nào?
                   </strong>
                   <p className="text-zinc-300 pl-5 leading-relaxed">
-                    {selectedEvent.description}
+                    {activeSelectedEvent.description}
                   </p>
                 </div>
 
@@ -432,8 +445,27 @@ export default function EventsSection() {
                     2. Thể lệ & Cách áp dụng thực tế khi đặt đơn:
                   </strong>
                   <div className="ml-5 mt-1 bg-amber-950/30 p-2.5 rounded-lg border border-amber-500/30 text-amber-300 font-medium leading-relaxed">
-                    {selectedEvent.rules || 'Hệ thống tự động kích hoạt ưu đãi khi thỏa điều kiện đơn hàng. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.'}
+                    {activeSelectedEvent.rules || 'Hệ thống tự động kích hoạt ưu đãi khi thỏa điều kiện đơn hàng. Mọi thắc mắc liên hệ hỗ trợ trực tuyến 24/7.'}
                   </div>
+                </div>
+
+                {/* Trạng thái người tham gia & Ngân sách hệ thống */}
+                <div className="pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-zinc-300 font-semibold">
+                    <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>{(activeSelectedEvent.joinedCount || 0).toLocaleString('vi-VN')} người đã tham gia</span>
+                  </span>
+                  {activeSelectedEvent.isBudgetExhausted ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold whitespace-nowrap shrink-0">
+                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                      <span>Đã hết ngân sách tài trợ</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold whitespace-nowrap shrink-0">
+                      <ShieldCheck className="w-3 h-3 shrink-0" />
+                      <span>Trích từ ngân sách hệ thống</span>
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -446,7 +478,7 @@ export default function EventsSection() {
                 >
                   Đóng
                 </button>
-                {isEventJoined(selectedEvent.id) ? (
+                {isEventJoined(activeSelectedEvent.id) ? (
                   <button
                     type="button"
                     disabled
@@ -455,14 +487,23 @@ export default function EventsSection() {
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Đã Tham Gia</span>
                   </button>
+                ) : activeSelectedEvent.isBudgetExhausted ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-rose-300 bg-rose-500/15 border border-rose-500/40 uppercase tracking-wide cursor-not-allowed whitespace-nowrap shrink-0"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Đã Hết Ngân Sách</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
-                    disabled={joiningEventId === selectedEvent.id}
-                    onClick={() => joinEvent(selectedEvent)}
+                    disabled={joiningEventId === activeSelectedEvent.id}
+                    onClick={() => joinEvent(activeSelectedEvent)}
                     className="inline-flex items-center gap-1.5 px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 disabled:opacity-70 shadow-lg shadow-cyan-500/30 uppercase tracking-wide transition-all cursor-pointer touch-manipulation whitespace-nowrap shrink-0"
                   >
-                    {joiningEventId === selectedEvent.id ? (
+                    {joiningEventId === activeSelectedEvent.id ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                         <span>Đang xử lý...</span>

@@ -5,6 +5,7 @@ import axios from 'axios';
 
 import { IUser } from '../../database/schemas/User';
 import { IBoosterProfile } from '../../database/schemas/BoosterProfile';
+import { EventBudgetService } from '../../common/event-budget.service';
 
 @Injectable()
 export class UsersService {
@@ -13,6 +14,7 @@ export class UsersService {
     @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
     @InjectModel('Order') private orderModel: Model<any>,
     @InjectModel('BoosterService') private boosterServiceModel: Model<any>,
+    private readonly eventBudgetService: EventBudgetService,
   ) {}
 
   async getProfile(userId: string) {
@@ -304,6 +306,13 @@ export class UsersService {
       : [];
     const alreadyJoined = currentJoined.includes(cleanEventId);
 
+    // Kiểm tra sự kiện còn hoạt động & còn ngân sách tài trợ hệ thống trước khi ghi nhận tham gia
+    let budgetRemaining: number | undefined;
+    if (!alreadyJoined) {
+      const check = await this.eventBudgetService.validateEventForJoin(cleanEventId);
+      budgetRemaining = check.budgetRemaining;
+    }
+
     const updatedUser = await this.userModel
       .findByIdAndUpdate(
         userId,
@@ -323,9 +332,10 @@ export class UsersService {
       alreadyJoined,
       eventId: cleanEventId,
       listEventJoined,
+      budgetRemaining,
       message: alreadyJoined
         ? 'Bạn đã tham gia sự kiện này rồi'
-        : 'Tham gia sự kiện thành công',
+        : 'Tham gia sự kiện thành công! Ưu đãi sẽ tự động trích từ ngân sách hệ thống khi bạn phát sinh giao dịch đủ điều kiện.',
     };
   }
 

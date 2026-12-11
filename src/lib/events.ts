@@ -18,6 +18,11 @@ export interface PromoEvent {
   bannerImage?: string;
   bannerUrl?: string;
   status?: string;
+  budgetTotal?: number;
+  budgetSpent?: number;
+  budgetRemaining?: number;
+  isBudgetExhausted?: boolean;
+  joinedCount?: number;
 }
 
 export const PROMO_EVENTS: PromoEvent[] = [

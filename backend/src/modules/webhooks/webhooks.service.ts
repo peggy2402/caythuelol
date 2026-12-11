@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import axios from 'axios';
 import { ChatGateway } from '../chat/chat.gateway';
 import { DiscordService } from '../../common/discord.service';
+import { EventBudgetService } from '../../common/event-budget.service';
 
 import { IUser } from '../../database/schemas/User';
 import {
@@ -46,6 +47,7 @@ export class WebhooksService {
     @InjectModel('Notification') private notificationModel: Model<INotification>,
     private readonly chatGateway: ChatGateway,
     private readonly discordService: DiscordService,
+    private readonly eventBudgetService: EventBudgetService,
   ) {}
 
   /**
@@ -437,6 +439,25 @@ export class WebhooksService {
         );
       } catch (socketErr: any) {
         this.logger.warn(`Failed to broadcast balance update: ${socketErr.message}`);
+      }
+
+      // 8.5 Áp dụng ưu đãi sự kiện (Hoàn tiền nạp ví / Quà Tân Thủ) trích từ ngân sách hệ thống
+      try {
+        const eventReward = await this.eventBudgetService.applyDepositEventBenefits({
+          userId: matchedUser._id.toString(),
+          depositAmount: data.transferAmount,
+          depositTxId: finalTransaction._id?.toString(),
+        });
+
+        if (eventReward.cashbackCredited > 0 && eventReward.newBalance !== undefined) {
+          this.chatGateway.broadcastBalanceUpdate(
+            matchedUser._id.toString(),
+            eventReward.newBalance,
+            `Hoàn tiền sự kiện "${eventReward.cashbackEventTitle}" +${eventReward.cashbackCredited.toLocaleString('vi-VN')} đ`,
+          );
+        }
+      } catch (evtErr: any) {
+        this.logger.warn(`Failed to apply deposit event benefit: ${evtErr?.message}`);
       }
 
       // 9. Bắn thông báo về kênh Discord Admin

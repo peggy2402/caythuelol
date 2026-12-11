@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, ChevronRight, Sparkles, Flame, Clock, Check, X, 
-  ArrowRight, ShieldCheck, CheckCircle2, Loader2
+  ArrowRight, ShieldCheck, CheckCircle2, Loader2, AlertTriangle
 } from 'lucide-react';
 import { PromoEvent, PROMO_EVENTS, getPublicEvents, invalidateEventsCache } from '@/lib/events';
 import { useJoinedEvents } from '@/hooks/useJoinedEvents';
@@ -468,6 +468,15 @@ export default function PromotionalEventModal() {
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Đã Tham Gia</span>
+                  </button>
+                ) : selectedDetailEvent.isBudgetExhausted ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-rose-300 bg-rose-500/15 border border-rose-500/40 uppercase tracking-wide cursor-not-allowed whitespace-nowrap shrink-0"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>Đã Hết Ngân Sách</span>
                   </button>
                 ) : (
                   <button

@@ -5,7 +5,7 @@ import {
   Sparkles, Plus, Calendar, DollarSign, Trophy, Percent, Gift, Flame, 
   CheckCircle2, Clock, X, Edit, Trash2, ExternalLink, AlertCircle, 
   Search, Filter, ChevronRight, ArrowUpRight, BarChart3, ShieldCheck,
-  Mail, Send, Loader2
+  Mail, Send, Loader2, Users
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -25,6 +25,9 @@ interface EventItem {
   description: string;
   rules?: string;
   isFeatured?: boolean;
+  joinedCount?: number;
+  budgetRemaining?: number;
+  isBudgetExhausted?: boolean;
 }
 
 const INITIAL_EVENTS: EventItem[] = [
@@ -151,8 +154,9 @@ export default function AdminEventsPage() {
   // Calculate stats
   const totalAllocated = events.reduce((s, e) => s + e.budgetTotal, 0);
   const totalSpent = events.reduce((s, e) => s + e.budgetSpent, 0);
-  const totalRemaining = totalAllocated - totalSpent;
+  const totalRemaining = Math.max(0, totalAllocated - totalSpent);
   const activeCount = events.filter(e => e.status === 'ACTIVE').length;
+  const totalParticipants = events.reduce((s, e) => s + (e.joinedCount || 0), 0);
 
   const filteredEvents = events.filter(e => {
     if (filterStatus !== 'ALL' && e.status !== filterStatus) return false;
@@ -338,7 +342,9 @@ export default function AdminEventsPage() {
           <div className="text-lg sm:text-2xl font-black text-amber-400 mt-1">
             {activeCount} <span className="text-xs text-zinc-500 font-normal">/ {events.length} sự kiện</span>
           </div>
-          <div className="text-[10px] text-zinc-500 mt-0.5">Thu hút người dùng mới</div>
+          <div className="text-[10px] text-zinc-500 mt-0.5">
+            Tổng {totalParticipants.toLocaleString('vi-VN')} lượt người tham gia
+          </div>
         </div>
       </div>
 
@@ -386,7 +392,7 @@ export default function AdminEventsPage() {
                   <Image src={evt.bannerUrl} alt={evt.title} fill className="object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
                   
-                  <div className="absolute top-3 left-3 flex gap-2">
+                  <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5">
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${typeMeta.color}`}>
                       {typeMeta.label}
                     </span>
@@ -395,6 +401,11 @@ export default function AdminEventsPage() {
                     }`}>
                       {evt.status === 'ACTIVE' ? 'Đang chạy' : evt.status === 'UPCOMING' ? 'Sắp mở' : 'Đã kết thúc'}
                     </span>
+                    {evt.budgetTotal > 0 && evt.budgetSpent >= evt.budgetTotal && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500/90 text-white">
+                        Hết ngân sách
+                      </span>
+                    )}
                   </div>
 
                   <div className="absolute bottom-3 left-4 right-4">
@@ -430,10 +441,14 @@ export default function AdminEventsPage() {
                     </div>
                   </div>
 
-                  {/* Dates */}
-                  <div className="flex items-center justify-between text-xs text-zinc-500">
+                  {/* Dates & Real Participants */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
                     <span className="flex items-center gap-1 font-mono">
-                      <Calendar size={13} /> {evt.startDate} → {evt.endDate}
+                      <Calendar size={13} className="shrink-0" /> {evt.startDate} → {evt.endDate}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[11px] font-bold whitespace-nowrap shrink-0">
+                      <Users size={12} className="shrink-0" />
+                      <span>{(evt.joinedCount || 0).toLocaleString('vi-VN')} đã tham gia</span>
                     </span>
                   </div>
                 </div>

@@ -17,6 +17,7 @@ import {
 } from '../../../database/schemas/Transaction';
 import { MailService } from '../../../common/mail.service';
 import { DiscordService } from '../../../common/discord.service';
+import { EventBudgetService } from '../../../common/event-budget.service';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
@@ -45,6 +46,7 @@ export class OrderCheckoutService {
     private notificationsService: NotificationsService,
     private chatGateway: ChatGateway,
     private discordService: DiscordService,
+    private eventBudgetService: EventBudgetService,
   ) {}
 
   async checkout(userId: string, body: any) {
@@ -98,7 +100,33 @@ export class OrderCheckoutService {
       const user = await this.userModel.findById(userId).session(session);
       if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
-      const amountToDeduct = pricing.deposit_amount || pricing.total_amount;
+      const basePriceEarly = Number(pricing.basePrice || pricing.base_price || 0);
+      const optionFeesEarly = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
+      const listedPriceEarly = Number(
+        pricing.listed_price || pricing.original_price || (basePriceEarly + optionFeesEarly) || totalAmount,
+      );
+      const existingDiscountEarly = Number(pricing.discount_amount || 0);
+      const rawCouponEarly = String(pricing.coupon_code || body.coupon_applied || '').trim().toUpperCase();
+
+      // Áp dụng & trích ngân sách sự kiện hệ thống (Giờ Vàng / Voucher sự kiện) nếu khách đã tham gia sự kiện
+      const eventBenefit = await this.eventBudgetService.applyOrderEventBenefits({
+        userId,
+        listEventJoined: Array.isArray((user as any).listEventJoined)
+          ? (user as any).listEventJoined
+          : [],
+        listedPrice: listedPriceEarly,
+        couponCode: rawCouponEarly || undefined,
+        existingCouponDiscount: existingDiscountEarly,
+        session,
+      });
+
+      const effectiveTotalAmount = Math.max(0, totalAmount - eventBenefit.eventDiscountAmount);
+      const rawAmountToDeduct = pricing.deposit_amount || pricing.total_amount;
+      const isFullPaymentOrder = rawAmountToDeduct >= totalAmount;
+      const amountToDeduct = isFullPaymentOrder
+        ? effectiveTotalAmount
+        : Math.max(0, rawAmountToDeduct - Math.round((eventBenefit.eventDiscountAmount * (pricing.deposit_percent || 30)) / 100));
+
       if (user.wallet_balance < amountToDeduct) {
         throw new BadRequestException({
           statusCode: 400,
@@ -179,10 +207,10 @@ export class OrderCheckoutService {
       const basePrice = Number(pricing.basePrice || pricing.base_price || 0);
       const optionFees = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
       const listedPrice = Number(pricing.listed_price || pricing.original_price || (basePrice + optionFees) || totalAmount);
-      const discountAmount = Number(pricing.discount_amount || 0);
+      const discountAmount = Number(pricing.discount_amount || 0) + eventBenefit.eventDiscountAmount;
       let serviceFee = Number(pricing.service_fee || 0);
 
-      // Phân bổ tài chính và nguồn tài trợ Voucher
+      // Phân bổ tài chính và nguồn tài trợ Voucher / Sự kiện hệ thống
       const rawCoupon = String(pricing.coupon_code || body.coupon_applied || '').trim().toUpperCase();
       let fundingSource: 'PLATFORM' | 'BOOSTER' | 'SHARED' | null = pricing.funding_source || null;
       let platformSubsidy = Number(pricing.platform_subsidy || 0);
@@ -191,40 +219,44 @@ export class OrderCheckoutService {
 
       if (discountAmount > 0 || rawCoupon) {
         if (!fundingSource) {
-          if (rawCoupon.startsWith('LRV-')) {
+          if (eventBenefit.eventDiscountAmount > 0 && Number(pricing.discount_amount || 0) === 0) {
+            fundingSource = 'PLATFORM';
+          } else if (rawCoupon.startsWith('LRV-')) {
             fundingSource = 'PLATFORM';
           } else if (pricing.is_booster_coupon || body.is_booster_coupon) {
-            fundingSource = 'BOOSTER';
+            fundingSource = eventBenefit.eventDiscountAmount > 0 ? 'SHARED' : 'BOOSTER';
           } else {
-            fundingSource = 'PLATFORM'; // Mặc định voucher hệ thống do Sàn tài trợ
+            fundingSource = 'PLATFORM'; // Mặc định voucher/sự kiện hệ thống do Sàn tài trợ
           }
+        } else if (fundingSource === 'BOOSTER' && eventBenefit.eventDiscountAmount > 0) {
+          fundingSource = 'SHARED';
         }
 
         if (fundingSource === 'PLATFORM') {
           platformSubsidy = discountAmount;
           boosterDiscount = 0;
           // Sàn tài trợ 100% -> Thu nhập Booster được bảo toàn nguyên vẹn theo giá niêm yết!
-          boosterEarnings = listedPrice > 0 ? listedPrice : Math.max(0, totalAmount - serviceFee + discountAmount);
+          boosterEarnings = listedPrice > 0 ? listedPrice : Math.max(0, effectiveTotalAmount - serviceFee + discountAmount);
         } else if (fundingSource === 'BOOSTER') {
           platformSubsidy = 0;
           boosterDiscount = discountAmount;
           // Booster tự tài trợ -> Khấu trừ vào thu nhập của Booster
-          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : totalAmount) - boosterDiscount);
+          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
         } else {
-          // SHARED
-          platformSubsidy = Number(pricing.platform_subsidy || 0);
+          // SHARED (VD: kết hợp mã Booster + Trợ giá Sự kiện Sàn)
+          platformSubsidy = Number(pricing.platform_subsidy || 0) + eventBenefit.eventDiscountAmount;
           boosterDiscount = Number(pricing.booster_discount || Math.max(0, discountAmount - platformSubsidy));
-          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : totalAmount) - boosterDiscount);
+          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
         }
       } else {
-        // Đơn không áp voucher
+        // Đơn không áp voucher / sự kiện
         fundingSource = null;
         platformSubsidy = 0;
         boosterDiscount = 0;
         if (serviceFee > 0) {
-          boosterEarnings = Math.max(0, totalAmount - serviceFee);
+          boosterEarnings = Math.max(0, effectiveTotalAmount - serviceFee);
         } else {
-          boosterEarnings = listedPrice > 0 ? listedPrice : totalAmount;
+          boosterEarnings = listedPrice > 0 ? listedPrice : effectiveTotalAmount;
         }
       }
 
@@ -254,20 +286,24 @@ export class OrderCheckoutService {
           platform_fee_percent: resolvedPlatformFeePercent,
           original_price: listedPrice,
           listed_price: listedPrice,
+          total_amount: effectiveTotalAmount,
+          final_amount: effectiveTotalAmount,
           deposit_amount: amountToDeduct,
-          remaining_amount: Math.max(0, totalAmount - amountToDeduct),
+          remaining_amount: Math.max(0, effectiveTotalAmount - amountToDeduct),
           discount_amount: discountAmount,
           funding_source: fundingSource,
           platform_subsidy: platformSubsidy,
+          event_subsidy_id: eventBenefit.eventId,
+          event_subsidy_amount: eventBenefit.eventDiscountAmount,
           booster_discount: boosterDiscount,
           booster_order_value: boosterOrderValue,
           booster_earnings: boosterEarnings,
-          settlement_status: amountToDeduct >= totalAmount ? SettlementStatus.SETTLED : SettlementStatus.DEPOSIT_HELD,
+          settlement_status: amountToDeduct >= effectiveTotalAmount ? SettlementStatus.SETTLED : SettlementStatus.DEPOSIT_HELD,
         },
         payment: {
           is_locked: true,
           deposit_paid: true,
-          final_paid: amountToDeduct >= totalAmount,
+          final_paid: amountToDeduct >= effectiveTotalAmount,
           booster_received_pending: false,
         },
         snapshot: orderSnapshot,
@@ -278,7 +314,10 @@ export class OrderCheckoutService {
             status: OrderStatus.PAID,
             timestamp: new Date(),
             actor: user._id,
-            note: 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
+            note:
+              eventBenefit.eventDiscountAmount > 0
+                ? `Khách hàng thanh toán qua Escrow Hold (Trợ giá sự kiện "${eventBenefit.eventTitle}": -${eventBenefit.eventDiscountAmount.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`
+                : 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
           },
         ],
       });

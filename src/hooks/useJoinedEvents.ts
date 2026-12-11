@@ -151,8 +151,11 @@ export function useJoinedEvents() {
             detail: updatedList,
           })
         );
+        window.dispatchEvent(new Event('events-catalog-updated'));
 
-        toast.success(`Đã tham gia sự kiện "${evt.title}" thành công!`);
+        toast.success(
+          data?.message || `Đã tham gia sự kiện "${evt.title}" thành công!`
+        );
         return true;
       } catch {
         toast.error('Lỗi kết nối khi tham gia sự kiện. Vui lòng thử lại!');
