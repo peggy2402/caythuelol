@@ -214,10 +214,18 @@ function ServiceBookingContent() {
   const [coachingVodLink, setCoachingVodLink] = useState<string>('');
   const [coachingGoals, setCoachingGoals] = useState<string[]>([]);
   const [coachingDate, setCoachingDate] = useState<string>(() => {
-    const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
-    return d.toISOString().split('T')[0];
+    const d = new Date(Date.now() + 30 * 60 * 1000);
+    return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
   });
-  const [coachingTime, setCoachingTime] = useState<string>('20:00');
+  const [coachingTime, setCoachingTime] = useState<string>(() => {
+    const d = new Date(Date.now() + 30 * 60 * 1000);
+    return d.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+  });
 
   // States cho Cày Theo Số Trận (Matches: 1 - 10 trận)
   const [matchCount, setMatchCount] = useState<number>(() => {

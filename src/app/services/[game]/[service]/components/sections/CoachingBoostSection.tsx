@@ -523,7 +523,7 @@ export function CoachingBoostSection({
               <input
                 type="date"
                 value={coachingDate}
-                min={new Date().toISOString().split('T')[0]}
+                min={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })}
                 onChange={(e) => setCoachingDate(e.target.value)}
                 className="block w-full max-w-full min-w-0 h-11 appearance-none bg-transparent px-3 py-2 text-base sm:text-sm text-white outline-none [color-scheme:dark]"
               />
