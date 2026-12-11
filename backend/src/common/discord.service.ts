@@ -657,7 +657,9 @@ export class DiscordService {
         year: 'numeric',
         timeZone: 'Asia/Ho_Chi_Minh',
       });
-      const orderUrl = params.orderId
+      const orderUrl = params.orderCode
+        ? `https://www.leorank.site/orders/${params.orderCode}`
+        : params.orderId
         ? `https://www.leorank.site/orders/${params.orderId}`
         : 'https://www.leorank.site/orders';
 

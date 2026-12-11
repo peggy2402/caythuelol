@@ -727,7 +727,7 @@ export class OrderLifecycleService {
 
       // Với đơn Coaching hoàn thành: gửi Bot DM mời đánh giá 1-5 sao cho Học viên & thông báo hoàn tất cho Coach
       if (order.status === OrderStatus.COMPLETED && (order.serviceType === 'COACHING' || order.details?.is_coaching)) {
-        const orderLink = `https://www.leorank.site/orders/${order._id}`;
+        const orderLink = `https://www.leorank.site/orders/${order.orderCode || order._id}`;
         const customerDiscordId = order.details?.customer_discord_user_id;
         const boosterDiscordId = order.details?.booster_discord_user_id;
         if (customerDiscordId) {

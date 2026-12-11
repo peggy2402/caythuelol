@@ -479,7 +479,7 @@ export class CronService {
         const voiceLink =
           details.discord_deep_link ||
           details.discord_invite_url ||
-          `https://www.leorank.site/orders/${order._id}`;
+          `https://www.leorank.site/orders/${order.orderCode || order._id}`;
 
         // Escalation T+10p: Kiểm tra vắng mặt (NO_SHOW) nếu quá giờ bắt đầu 10 phút
         if (diffMin <= -10 && diffMin >= -45 && !details.noshow_checked && order.status !== OrderStatus.IN_PROGRESS) {
