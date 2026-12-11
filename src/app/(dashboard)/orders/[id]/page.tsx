@@ -2442,18 +2442,22 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'
                 }`}
               >
-                Thông tin đơn hàng
+                {order.serviceType === 'COACHING' || order.details?.is_coaching
+                  ? 'Thông tin & Lịch buổi Coaching'
+                  : 'Thông tin đơn hàng'}
               </button>
-              <button
-                onClick={() => setActiveTab('PROGRESS')}
-                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 ${
-                  activeTab === 'PROGRESS'
-                    ? 'bg-zinc-800/50 text-white border-blue-500'
-                    : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'
-                }`}
-              >
-                Tiến độ & Trận đấu
-              </button>
+              {!(order.serviceType === 'COACHING' || order.details?.is_coaching) && (
+                <button
+                  onClick={() => setActiveTab('PROGRESS')}
+                  className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 ${
+                    activeTab === 'PROGRESS'
+                      ? 'bg-zinc-800/50 text-white border-blue-500'
+                      : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'
+                  }`}
+                >
+                  Tiến độ & Trận đấu
+                </button>
+              )}
             </div>
 
             <div className="p-3 sm:p-6">

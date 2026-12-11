@@ -121,6 +121,7 @@ interface CoachingBoostSectionProps {
   setCoachingTime: (time: string) => void;
   currentServerObj: any;
   setIsServerModalOpen: (open: boolean) => void;
+  onDiscordStatusChange?: (connected: boolean, username?: string) => void;
 }
 
 export function CoachingBoostSection({
@@ -148,6 +149,7 @@ export function CoachingBoostSection({
   setCoachingTime,
   currentServerObj,
   setIsServerModalOpen,
+  onDiscordStatusChange,
 }: CoachingBoostSectionProps) {
   const isValorant = (gameCode || '').toUpperCase().includes('VAL');
   const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes((gameCode || '').toUpperCase());
@@ -422,8 +424,10 @@ export function CoachingBoostSection({
 
         <DiscordConnectBanner
           compact
-          onConnected={(uname) => {
-            if (!discordId.trim()) setDiscordId(uname);
+          required
+          onStatusChange={(connected, uname) => {
+            if (onDiscordStatusChange) onDiscordStatusChange(connected, uname);
+            if (connected && uname && !discordId.trim()) setDiscordId(uname);
           }}
         />
 

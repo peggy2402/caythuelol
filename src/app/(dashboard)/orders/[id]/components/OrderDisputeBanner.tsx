@@ -468,13 +468,21 @@ export default function OrderDisputeBanner({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                onClick={onOpenEditAccount}
-                className="w-full py-3 bg-zinc-800 hover:bg-zinc-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-zinc-700 text-sm shadow-md cursor-pointer"
-              >
-                <Pencil className="w-4 h-4 text-blue-400" /> Chỉnh sửa thông tin tài khoản
-              </button>
+            <div
+              className={`grid grid-cols-1 ${
+                order.serviceType === 'COACHING' || order.details?.is_coaching
+                  ? ''
+                  : 'sm:grid-cols-2'
+              } gap-3`}
+            >
+              {!(order.serviceType === 'COACHING' || order.details?.is_coaching) && (
+                <button
+                  onClick={onOpenEditAccount}
+                  className="w-full py-3 bg-zinc-800 hover:bg-zinc-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-zinc-700 text-sm shadow-md cursor-pointer"
+                >
+                  <Pencil className="w-4 h-4 text-blue-400" /> Chỉnh sửa thông tin tài khoản
+                </button>
+              )}
               <button
                 onClick={onOpenCancelModal}
                 className="w-full py-3 bg-red-950/40 hover:bg-red-900/60 text-red-400 hover:text-red-300 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-red-500/30 text-sm shadow-md cursor-pointer"

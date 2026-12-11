@@ -17,13 +17,17 @@ interface DiscordStatus {
 interface DiscordConnectBannerProps {
   returnTo?: string;
   compact?: boolean;
+  required?: boolean;
   onConnected?: (username: string, discordUserId: string) => void;
+  onStatusChange?: (connected: boolean, username?: string, discordUserId?: string) => void;
 }
 
 export default function DiscordConnectBanner({
   returnTo,
   compact = false,
+  required = false,
   onConnected,
+  onStatusChange,
 }: DiscordConnectBannerProps) {
   const [status, setStatus] = useState<DiscordStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,6 +42,13 @@ export default function DiscordConnectBanner({
         const data: DiscordStatus = await res.json();
         if (!active) return;
         setStatus(data);
+        if (onStatusChange) {
+          onStatusChange(
+            Boolean(data.connected),
+            data.username || undefined,
+            data.discordUserId || undefined,
+          );
+        }
         if (data.connected && data.username && data.discordUserId && onConnected) {
           onConnected(data.username, data.discordUserId);
         }
@@ -91,6 +102,9 @@ export default function DiscordConnectBanner({
           ? { ...prev, connected: false, discordUserId: null, avatar: null, connectedAt: null }
           : prev,
       );
+      if (onStatusChange) {
+        onStatusChange(false);
+      }
       toast.success('Đã ngắt kết nối Discord.');
     } catch {
       toast.error('Không thể ngắt kết nối Discord lúc này.');
@@ -174,8 +188,13 @@ export default function DiscordConnectBanner({
           <MessageSquare className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <div className="text-xs sm:text-sm font-extrabold text-white">
-            Kết nối Discord 1 chạm (Tự động hóa Coaching 1-1)
+          <div className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
+            <span>Kết nối Discord 1 chạm (Tự động hóa Coaching 1-1)</span>
+            {required && (
+              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+                Bắt buộc trước khi đặt đơn
+              </span>
+            )}
           </div>
           <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">
             Tự động vào Server LEORANK, cấp quyền phòng Voice riêng tư và nhận tin nhắn nhắc lịch + chuông sự kiện từ Bot (không cần tải file lịch).
