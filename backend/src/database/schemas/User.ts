@@ -31,6 +31,8 @@ export interface IUser extends Document {
   profile: {
     avatar?: string;
     discord_id?: string;
+    discord_link_code?: string;
+    discord_link_expires_at?: Date;
     discord_oauth?: {
       discord_user_id: string;
       username: string;
@@ -124,6 +126,8 @@ const UserSchema: Schema = new Schema(
     profile: {
       avatar: { type: String, default: '' },
       discord_id: { type: String },
+      discord_link_code: { type: String },
+      discord_link_expires_at: { type: Date },
       discord_oauth: {
         discord_user_id: { type: String },
         username: { type: String },

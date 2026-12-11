@@ -1,9 +1,12 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Client, GatewayIntentBits, VoiceState } from 'discord.js';
+import { Client, GatewayIntentBits, Interaction, VoiceState } from 'discord.js';
+import axios from 'axios';
 import { IOrder, OrderStatus } from '../database/schemas/Order';
+import { IUser } from '../database/schemas/User';
 import { ISystemSetting } from '../database/schemas/SystemSetting';
+import { DiscordService } from './discord.service';
 import { decryptSecret } from './utils/crypto.util';
 
 export interface VoiceParticipantRecord {
@@ -27,7 +30,9 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
 
   constructor(
     @Optional() @InjectModel('Order') private readonly orderModel?: Model<IOrder>,
+    @Optional() @InjectModel('User') private readonly userModel?: Model<IUser>,
     @Optional() @InjectModel('SystemSetting') private readonly settingModel?: Model<ISystemSetting>,
+    @Optional() private readonly discordService?: DiscordService,
   ) {}
 
   async onModuleInit() {
@@ -92,10 +97,19 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
         this.logger.log(
           `Discord Voice Tracker connected as ${client.user?.tag || 'LEORANK Bot'}`,
         );
+        this.registerSlashCommands(client, token).catch((err) => {
+          this.logger.warn(`Failed to register /link slash command: ${err?.message}`);
+        });
       });
 
       client.on('error', (err) => {
         this.logger.warn(`Discord Gateway error: ${err?.message}`);
+      });
+
+      client.on('interactionCreate', (interaction: Interaction) => {
+        this.handleInteraction(interaction).catch((err) => {
+          this.logger.warn(`interactionCreate handler error: ${err?.message}`);
+        });
       });
 
       client.on('voiceStateUpdate', (oldState: VoiceState, newState: VoiceState) => {
@@ -293,5 +307,116 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
     order.details = details;
     order.markModified('details');
     await order.save();
+  }
+
+  /**
+   * Đăng ký Slash Command /link ngay trên Server LEORANK (hiệu lực tức thì)
+   */
+  private async registerSlashCommands(client: Client, botToken: string) {
+    const appId = client.application?.id || client.user?.id;
+    const cfg = await this.discordService?.getOAuthConfig().catch(() => null);
+    const guildId = cfg?.guildId || (process.env.DISCORD_GUILD_ID || '').trim();
+    if (!appId || !guildId) return;
+
+    await axios.put(
+      `https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`,
+      [
+        {
+          name: 'link',
+          description: 'Liên kết tài khoản Discord này với tài khoản LEORANK bằng mã 6 số',
+          options: [
+            {
+              name: 'code',
+              description: 'Mã 6 số hiển thị trên website LEORANK (VD: 482910)',
+              type: 3, // STRING
+              required: true,
+            },
+          ],
+        },
+      ],
+      {
+        headers: {
+          Authorization: `Bot ${botToken}`,
+          'Content-Type': 'application/json',
+        },
+        timeout: 6000,
+      },
+    );
+    this.logger.log(`Registered /link slash command on guild ${guildId}`);
+  }
+
+  /**
+   * Xử lý lệnh /link <code> trực tiếp trên App Discord (không cần đăng nhập Discord qua trình duyệt!)
+   */
+  private async handleInteraction(interaction: Interaction) {
+    if (!interaction.isChatInputCommand() || interaction.commandName !== 'link') return;
+
+    await interaction.deferReply({ ephemeral: true });
+
+    if (!this.userModel) {
+      await interaction.editReply('Hệ thống tạm thời chưa sẵn sàng. Vui lòng thử lại sau.');
+      return;
+    }
+
+    const rawCode = String(interaction.options.getString('code') || '')
+      .replace(/[^0-9]/g, '')
+      .trim();
+    if (rawCode.length !== 6) {
+      await interaction.editReply(
+        'Mã không hợp lệ. Vui lòng nhập đúng 6 chữ số hiển thị trên website LEORANK (VD: `/link 482910`).',
+      );
+      return;
+    }
+
+    const user = await this.userModel.findOne({
+      'profile.discord_link_code': rawCode,
+      'profile.discord_link_expires_at': { $gt: new Date() },
+    });
+
+    if (!user) {
+      await interaction.editReply(
+        'Mã xác thực không đúng hoặc đã hết hạn (10 phút). Vui lòng quay lại website LEORANK bấm tạo mã mới nhé!',
+      );
+      return;
+    }
+
+    const discordUser = interaction.user;
+    if (!user.profile) user.profile = {};
+    user.profile.discord_id = discordUser.username;
+    user.profile.discord_link_code = undefined;
+    user.profile.discord_link_expires_at = undefined;
+    user.profile.discord_oauth = {
+      ...(user.profile.discord_oauth || {}),
+      discord_user_id: discordUser.id,
+      username: discordUser.username,
+      global_name: discordUser.globalName || discordUser.username,
+      avatar: discordUser.displayAvatarURL({ extension: 'png', size: 128 }),
+      connected_at: new Date(),
+      scopes: ['bot_slash_link'],
+    };
+    user.markModified('profile');
+    await user.save();
+
+    // Tự gán Role Customer / Booster trên Server LEORANK nếu đã cấu hình trong /admin/settings
+    if (this.discordService) {
+      const cfg = await this.discordService.getOAuthConfig().catch(() => null);
+      const roleId = user.role === 'BOOSTER' ? cfg?.boosterRoleId : cfg?.customerRoleId;
+      if (roleId && cfg?.guildId && cfg?.botToken) {
+        await axios
+          .put(
+            `https://discord.com/api/v10/guilds/${cfg.guildId}/members/${discordUser.id}/roles/${roleId}`,
+            {},
+            {
+              headers: { Authorization: `Bot ${cfg.botToken}` },
+              timeout: 5000,
+            },
+          )
+          .catch(() => {});
+      }
+    }
+
+    await interaction.editReply(
+      `✅ **Liên kết thành công!** Tài khoản LEORANK **@${user.username}** đã được kết nối với Discord của bạn. Bạn có thể quay lại trình duyệt ngay bây giờ!`,
+    );
   }
 }

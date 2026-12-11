@@ -65,15 +65,45 @@ export class DiscordAuthController {
       this.userModel.findById(reqUser.userId).select('profile').lean(),
     ]);
     const oauth = (user as any)?.profile?.discord_oauth;
-    const configured = Boolean(cfg.clientId && cfg.clientSecret);
+    const oauthConfigured = Boolean(cfg.clientId && cfg.clientSecret);
+    const botConfigured = Boolean(cfg.botToken && cfg.guildId);
     return {
-      configured,
+      configured: oauthConfigured || botConfigured,
+      oauthConfigured,
+      botConfigured,
       connected: Boolean(oauth?.discord_user_id),
       discordUserId: oauth?.discord_user_id || null,
       username: oauth?.username || (user as any)?.profile?.discord_id || null,
       globalName: oauth?.global_name || null,
       avatar: oauth?.avatar || null,
       connectedAt: oauth?.connected_at || null,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('link-code')
+  @ApiOperation({ summary: 'Generate 6-digit code to link Discord directly via /link Slash Command in Discord App' })
+  async generateLinkCode(@ReqUser() reqUser: any) {
+    const user = await this.userModel.findById(reqUser.userId);
+    if (!user) throw new BadRequestException('Không tìm thấy tài khoản');
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    if (!user.profile) user.profile = {};
+    user.profile.discord_link_code = code;
+    user.profile.discord_link_expires_at = expiresAt;
+    user.markModified('profile');
+    await user.save();
+
+    const serverInviteUrl = await this.discordService.getOrCreateServerInviteUrl().catch(() => null);
+    return {
+      success: true,
+      code,
+      command: `/link ${code}`,
+      expiresAt: expiresAt.toISOString(),
+      serverInviteUrl,
     };
   }
 

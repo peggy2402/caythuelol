@@ -62,6 +62,67 @@ export class DiscordService {
     this.configCache = null;
   }
 
+  private serverInviteCache: { url: string; expiresAt: number } | null = null;
+
+  /**
+   * Lấy hoặc tự tạo link mời vào Server LEORANK (discord.gg/...) để mở thẳng App Discord native trên iOS/Android/Mac/PC
+   */
+  async getOrCreateServerInviteUrl(): Promise<string | null> {
+    const now = Date.now();
+    if (this.serverInviteCache && this.serverInviteCache.expiresAt > now) {
+      return this.serverInviteCache.url;
+    }
+
+    const cfg = await this.loadDiscordSettings();
+    const botToken = cfg.DISCORD_BOT_TOKEN;
+    const guildId = cfg.DISCORD_GUILD_ID;
+    if (!botToken || !guildId) return null;
+
+    const headers = {
+      Authorization: `Bot ${botToken}`,
+      'Content-Type': 'application/json',
+    };
+
+    try {
+      // 1. Thử lấy invite còn hạn sẵn có trên Server
+      const invRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}/invites`, {
+        headers,
+        timeout: 5000,
+      });
+      const invites = Array.isArray(invRes.data) ? invRes.data : [];
+      const permanent = invites.find((i: any) => i?.code && (i.max_age === 0 || !i.expires_at));
+      const picked = permanent || invites.find((i: any) => i?.code);
+      if (picked?.code) {
+        const url = `https://discord.gg/${picked.code}`;
+        this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
+        return url;
+      }
+
+      // 2. Chưa có invite -> tạo invite trên kênh text đầu tiên của Server
+      const chRes = await axios.get(`https://discord.com/api/v10/guilds/${guildId}/channels`, {
+        headers,
+        timeout: 5000,
+      });
+      const channels = Array.isArray(chRes.data) ? chRes.data : [];
+      const textChannel = channels.find((c: any) => c?.type === 0) || channels[0];
+      if (!textChannel?.id) return null;
+
+      const createInv = await axios.post(
+        `https://discord.com/api/v10/channels/${textChannel.id}/invites`,
+        { max_age: 0, max_uses: 0, unique: false },
+        { headers, timeout: 5000 },
+      );
+      if (createInv.data?.code) {
+        const url = `https://discord.gg/${createInv.data.code}`;
+        this.serverInviteCache = { url, expiresAt: now + 10 * 60_000 };
+        return url;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   async getOAuthConfig(): Promise<{
     clientId: string;
     clientSecret: string;
