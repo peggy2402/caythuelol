@@ -136,7 +136,7 @@ export default function ContactPage() {
               <div className="text-xs uppercase tracking-wider text-zinc-500 font-bold">Mạng xã hội & Kênh cộng đồng</div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
-                  href="https://facebook.com/leorank.site"
+                  href="https://facebook.com/leorankgg.vn"
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Facebook Fanpage"
@@ -163,19 +163,19 @@ export default function ContactPage() {
                   <FaDiscord size={18} />
                 </a>
                 <a
-                  href="https://tiktok.com/@leorank.site"
+                  href="https://tiktok.com/@leorankgg.vn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="TikTok @leorank.site"
+                  title="TikTok @leorankgg.vn"
                   className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md"
                 >
                   <FaTiktok size={16} />
                 </a>
                 <a
-                  href="https://instagram.com/leorank.site"
+                  href="https://instagram.com/leorankgg.vn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Instagram @leorank.site"
+                  title="Instagram @leorankgg.vn"
                   className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white hover:border-transparent transition-all shadow-md"
                 >
                   <FaInstagram size={18} />
@@ -190,10 +190,10 @@ export default function ContactPage() {
                   <FaThreads size={16} />
                 </a>
                 <a
-                  href="https://x.com/leorank_site"
+                  href="https://x.com/leorankgg.vn"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="X (Twitter) @leorank_site"
+                  title="X (Twitter) @leorankgg.vn"
                   className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md"
                 >
                   <FaXTwitter size={16} />

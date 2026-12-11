@@ -69,7 +69,7 @@ export default function EsportsFooter() {
             {/* Social Channels - Bổ sung Zalo, Facebook, X, Instagram, Threads, TikTok, Messenger, Discord */}
             <div className="flex flex-wrap items-center gap-2.5">
               <a
-                href="https://facebook.com/leorank.site"
+                href="https://facebook.com/leorankgg.vn"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Facebook Fanpage"
@@ -78,7 +78,7 @@ export default function EsportsFooter() {
                 <FaFacebook size={18} />
               </a>
               <a
-                href="https://zalo.me/0862587229"
+                href="https://zalo.me/g/pnwrml1xczj5n3ygiyg2"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Zalo Hotline: 0862.587.229"
@@ -87,7 +87,7 @@ export default function EsportsFooter() {
                 <ZaloIcon size={19} />
               </a>
               <a
-                href="https://discord.gg/leorank"
+                href="https://discord.gg/QKjmtKae9R"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Discord Community"
@@ -96,37 +96,37 @@ export default function EsportsFooter() {
                 <FaDiscord size={18} />
               </a>
               <a
-                href="https://tiktok.com/@leorank.site"
+                href="https://tiktok.com/@leorankgg.vn"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="TikTok @leorank.site"
+                title="TikTok @leorankgg.vn"
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
               >
                 <FaTiktok size={16} />
               </a>
               <a
-                href="https://instagram.com/leorank.site"
+                href="https://instagram.com/leorankgg.vn"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Instagram @leorank.site"
+                title="Instagram @leorankgg.vn"
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white hover:border-transparent transition-all shadow-md group"
               >
                 <FaInstagram size={18} />
               </a>
               <a
-                href="https://threads.net/@leorank.site"
+                href="https://threads.net/@leorankgg.vn"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Threads @leorank.site"
+                title="Threads @leorankgg.vn"
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
               >
                 <FaThreads size={16} />
               </a>
               <a
-                href="https://x.com/leorank_site"
+                href="https://x.com/leorankgg.vn"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="X (Twitter) @leorank_site"
+                title="X (Twitter) @leorankgg.vn"
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
               >
                 <FaXTwitter size={16} />

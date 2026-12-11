@@ -266,7 +266,7 @@ export default function HelpCenterPage() {
               <ZaloIcon size={16} /> <span>Zalo Hỗ Trợ</span>
             </a>
             <a
-              href="https://facebook.com/leorank.site"
+              href="https://facebook.com/leorankgg.vn"
               target="_blank"
               rel="noopener noreferrer"
               className="px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md"
