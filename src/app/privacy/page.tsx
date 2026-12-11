@@ -111,11 +111,32 @@ export default function PrivacyPage() {
       color: 'text-pink-400',
       bg: 'bg-pink-500/10 border-pink-500/20',
       content: (
-        <>
+        <div className="space-y-4">
           <p className="leading-relaxed">
-            Chúng tôi sử dụng LocalStorage và Cookie kỹ thuật cần thiết để duy trì trạng thái đăng nhập an toàn (JWT Token) và ghi nhớ tùy chọn ngôn ngữ, giao diện của bạn. Bạn có thể xóa Cookie bất kỳ lúc nào thông qua cài đặt trình duyệt của mình mà không ảnh hưởng tới số dư ví của tài khoản.
+            Chúng tôi chỉ sử dụng các tệp <strong>Cookie kỹ thuật</strong> và <strong>Local Storage</strong> thiết yếu nhằm duy trì phiên đăng nhập an toàn và tối ưu trải nghiệm sử dụng:
           </p>
-        </>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/90 space-y-1.5">
+              <div className="text-xs font-extrabold text-cyan-300 uppercase tracking-wider">
+                Cookie Phiên (HttpOnly JWT)
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Giữ trạng thái đăng nhập bảo mật, chống giả mạo phiên truy cập (CSRF/XSS) và bảo vệ giao dịch nạp/rút.
+              </p>
+            </div>
+            <div className="p-4 rounded-xl bg-zinc-950/70 border border-zinc-800/90 space-y-1.5">
+              <div className="text-xs font-extrabold text-pink-300 uppercase tracking-wider">
+                Local Storage Tùy Chọn
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Ghi nhớ ngôn ngữ hiển thị, giao diện Dark Mode và trạng thái thông báo để bạn không phải thiết lập lại.
+              </p>
+            </div>
+          </div>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+            Bạn có thể xóa Cookie bất kỳ lúc nào trong cài đặt trình duyệt mà <strong>không ảnh hưởng</strong> tới số dư ví hay lịch sử đơn hàng của tài khoản.
+          </p>
+        </div>
       ),
     },
   ];
