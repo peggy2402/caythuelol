@@ -237,6 +237,13 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       existing.displayName = displayName;
       existing.lastEventAt = nowIso;
       existing.roleHint = resolvedRole;
+
+      // Tự động điểm danh (Auto Check-in) ngay khi vào phòng Voice Discord — không cần quay lại web bấm nút Check-in tay!
+      if (resolvedRole === 'CUSTOMER' && !details.customer_checkin_at) {
+        details.customer_checkin_at = nowIso;
+      } else if (resolvedRole === 'BOOSTER' && !details.booster_checkin_at) {
+        details.booster_checkin_at = nowIso;
+      }
     } else {
       if (existing.joinedAt) {
         const joinedMs = new Date(existing.joinedAt).getTime();

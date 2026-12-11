@@ -231,8 +231,21 @@ export default function CoachingOrderView({
   const rescheduleCount = Number(details?.reschedule_count || 0);
   const canCheckIn = Boolean(scheduledStartMs && nowMs >= scheduledStartMs - 30 * 60 * 1000);
   const isPastGracePeriod = Boolean(scheduledStartMs && nowMs >= scheduledStartMs + 15 * 60 * 1000);
-  const myCheckedIn = isBooster ? Boolean(details?.booster_checkin_at) : Boolean(details?.customer_checkin_at);
-  const otherCheckedIn = isBooster ? Boolean(details?.customer_checkin_at) : Boolean(details?.booster_checkin_at);
+  const voiceParticipantsList = Object.values(
+    (details?.voice_attendance?.participants || {}) as Record<string, any>,
+  );
+  const voiceCustomer = voiceParticipantsList.find(
+    (p: any) => p?.roleHint === 'CUSTOMER' && (p?.inVoice || (p?.totalSeconds || 0) > 0 || (p?.joinCount || 0) > 0),
+  );
+  const voiceBooster = voiceParticipantsList.find(
+    (p: any) => p?.roleHint === 'BOOSTER' && (p?.inVoice || (p?.totalSeconds || 0) > 0 || (p?.joinCount || 0) > 0),
+  );
+  const effectiveCustomerCheckinAt =
+    details?.customer_checkin_at || voiceCustomer?.joinedAt || voiceCustomer?.lastEventAt || null;
+  const effectiveBoosterCheckinAt =
+    details?.booster_checkin_at || voiceBooster?.joinedAt || voiceBooster?.lastEventAt || null;
+  const myCheckedIn = isBooster ? Boolean(effectiveBoosterCheckinAt) : Boolean(effectiveCustomerCheckinAt);
+  const otherCheckedIn = isBooster ? Boolean(effectiveCustomerCheckinAt) : Boolean(effectiveBoosterCheckinAt);
   const isActiveOrder = ['PAID', 'APPROVED', 'IN_PROGRESS'].includes(order.status);
   const orderCodeDisplay = order.orderCode || order._id?.slice(-6)?.toUpperCase() || 'COACH';
   const gameDisplay = String(details?.game || order.snapshot?.gameCode || 'LOL').toUpperCase();
@@ -506,20 +519,20 @@ export default function CoachingOrderView({
                             return (
                                 <div className="space-y-2.5">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.customer_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${effectiveCustomerCheckinAt ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
                                             <span className="font-semibold">Học viên:</span>
                                             <span className="font-mono text-[11px] font-bold">
-                                                {details?.customer_checkin_at
-                                                    ? `Đã sẵn sàng (${new Date(details.customer_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
-                                                    : 'Chưa điểm danh'}
+                                                {effectiveCustomerCheckinAt
+                                                    ? `${voiceCustomer?.inVoice ? 'Đang trong Voice' : 'Đã sẵn sàng'} (${new Date(effectiveCustomerCheckinAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                                    : 'Chưa vào phòng'}
                                             </span>
                                         </div>
-                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${details?.booster_checkin_at ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
+                                        <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 ${effectiveBoosterCheckinAt ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'}`}>
                                             <span className="font-semibold">Coach:</span>
                                             <span className="font-mono text-[11px] font-bold">
-                                                {details?.booster_checkin_at
-                                                    ? `Đã sẵn sàng (${new Date(details.booster_checkin_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
-                                                    : 'Chưa điểm danh'}
+                                                {effectiveBoosterCheckinAt
+                                                    ? `${voiceBooster?.inVoice ? 'Đang trong Voice' : 'Đã sẵn sàng'} (${new Date(effectiveBoosterCheckinAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                                                    : 'Chưa vào phòng'}
                                             </span>
                                         </div>
                                     </div>
