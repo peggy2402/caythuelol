@@ -514,29 +514,33 @@ export function CoachingBoostSection({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+          <div className="min-w-0 w-full">
             <label className="text-xs font-bold text-zinc-300 block mb-1.5">
               Ngày học dự kiến <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="date"
-              value={coachingDate}
-              min={new Date().toISOString().split('T')[0]}
-              onChange={(e) => setCoachingDate(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white outline-none transition-colors [color-scheme:dark]"
-            />
+            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-zinc-700 focus-within:border-sky-400 bg-zinc-900 transition-colors">
+              <input
+                type="date"
+                value={coachingDate}
+                min={new Date().toISOString().split('T')[0]}
+                onChange={(e) => setCoachingDate(e.target.value)}
+                className="block w-full max-w-full min-w-0 h-11 appearance-none bg-transparent px-3 py-2 text-base sm:text-sm text-white outline-none [color-scheme:dark]"
+              />
+            </div>
           </div>
-          <div>
+          <div className="min-w-0 w-full">
             <label className="text-xs font-bold text-zinc-300 block mb-1.5">
               Giờ bắt đầu <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="time"
-              value={coachingTime}
-              onChange={(e) => setCoachingTime(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 focus:border-sky-400 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white outline-none transition-colors font-mono [color-scheme:dark]"
-            />
+            <div className="w-full min-w-0 overflow-hidden rounded-xl border border-zinc-700 focus-within:border-sky-400 bg-zinc-900 transition-colors">
+              <input
+                type="time"
+                value={coachingTime}
+                onChange={(e) => setCoachingTime(e.target.value)}
+                className="block w-full max-w-full min-w-0 h-11 appearance-none bg-transparent px-3 py-2 text-base sm:text-sm text-white outline-none font-mono [color-scheme:dark]"
+              />
+            </div>
           </div>
         </div>
 

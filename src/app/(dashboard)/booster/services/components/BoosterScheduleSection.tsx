@@ -150,28 +150,32 @@ export const BoosterScheduleSection: React.FC<BoosterScheduleSectionProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+              <div className="min-w-0 w-full">
                 <label className="text-[10px] text-zinc-400 uppercase font-semibold block mb-1">
                   Giờ bắt đầu
                 </label>
-                <input
-                  type="time"
-                  value={workingSchedule.fromTime || '08:00'}
-                  onChange={(e) => onUpdateWorkingSchedule({ fromTime: e.target.value, isFullTime: false })}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold outline-none focus:border-cyan-500 cursor-pointer"
-                />
+                <div className="w-full min-w-0 overflow-hidden rounded-xl border border-zinc-700 focus-within:border-cyan-500 bg-zinc-900 transition-colors">
+                  <input
+                    type="time"
+                    value={workingSchedule.fromTime || '08:00'}
+                    onChange={(e) => onUpdateWorkingSchedule({ fromTime: e.target.value, isFullTime: false })}
+                    className="block w-full max-w-full min-w-0 h-10 appearance-none bg-transparent px-3 py-2 text-base sm:text-xs text-white font-mono font-bold outline-none cursor-pointer [color-scheme:dark]"
+                  />
+                </div>
               </div>
-              <div>
+              <div className="min-w-0 w-full">
                 <label className="text-[10px] text-zinc-400 uppercase font-semibold block mb-1">
                   Giờ kết thúc
                 </label>
-                <input
-                  type="time"
-                  value={workingSchedule.toTime || '17:30'}
-                  onChange={(e) => onUpdateWorkingSchedule({ toTime: e.target.value, isFullTime: false })}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold outline-none focus:border-cyan-500 cursor-pointer"
-                />
+                <div className="w-full min-w-0 overflow-hidden rounded-xl border border-zinc-700 focus-within:border-cyan-500 bg-zinc-900 transition-colors">
+                  <input
+                    type="time"
+                    value={workingSchedule.toTime || '17:30'}
+                    onChange={(e) => onUpdateWorkingSchedule({ toTime: e.target.value, isFullTime: false })}
+                    className="block w-full max-w-full min-w-0 h-10 appearance-none bg-transparent px-3 py-2 text-base sm:text-xs text-white font-mono font-bold outline-none cursor-pointer [color-scheme:dark]"
+                  />
+                </div>
               </div>
             </div>
 
