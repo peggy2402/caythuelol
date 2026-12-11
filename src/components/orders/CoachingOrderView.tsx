@@ -896,7 +896,9 @@ export default function CoachingOrderView({
         <div className="flex items-center gap-3 p-4 rounded-xl bg-sky-900/10 border border-sky-500/20 text-sky-200">
             <ShieldCheck className="w-5 h-5 shrink-0 text-sky-400" />
             <p className="text-sm">
-                Buổi Coaching sẽ được thực hiện bởi Booster có kinh nghiệm, giúp bạn cải thiện kỹ năng và tư duy chiến thuật một cách hiệu quả.
+                {isBooster
+                    ? 'Hãy vào phòng Voice Discord đúng giờ để Bot tự động ghi nhận thời lượng học chung (≥80% gói) và đảm bảo giải ngân Escrow thuận lợi.'
+                    : 'Buổi Coaching sẽ được thực hiện bởi Coach giàu kinh nghiệm qua Discord Voice & Share Screen, giúp bạn cải thiện kỹ năng và tư duy chiến thuật hiệu quả.'}
             </p>
         </div>
 

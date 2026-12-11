@@ -230,6 +230,12 @@ export default function MessageItem({
     }
 
     if (commandType === 'ORDER_INFO') {
+      const isCoaching = Boolean(
+        meta.isCoaching ||
+          meta.serviceType === 'COACHING' ||
+          orderContext?.serviceType === 'COACHING' ||
+          orderContext?.details?.is_coaching,
+      );
       const isLeveling = Boolean(
         meta.isLeveling ||
           meta.serviceType === 'LEVELING' ||
@@ -243,37 +249,78 @@ export default function MessageItem({
       const gainedLevels = Math.max(0, currentLv - startLv);
       const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
 
+      const coachingHours = Math.max(
+        1,
+        Number(meta.coachingHours ?? orderContext?.details?.hours ?? orderContext?.details?.steps_count ?? 1),
+      );
+      const coachingUnit = meta.coachingUnit || orderContext?.details?.unit || 'Giờ học';
+      const rawCoachingMode =
+        orderContext?.details?.coaching_type_label ||
+        orderContext?.details?.coaching_type ||
+        '';
+      const COACHING_MODE_MAP: Record<string, string> = {
+        LIVE_COACHING: 'Kèm Trực Tiếp (Live)',
+        VOD_REVIEW: 'Phân Tích Replay (VOD)',
+        DUO_COACHING: 'Thực Chiến Cùng Coach',
+        CUSTOM_ROADMAP: 'Soi Hồ Sơ & Sửa Lỗi Tổng Thể',
+      };
+      const coachingModeLabel = COACHING_MODE_MAP[rawCoachingMode] || rawCoachingMode;
+      const coachingScheduledRaw = meta.scheduledStartAt || orderContext?.details?.scheduled_start_at;
+      const coachingScheduledText = coachingScheduledRaw
+        ? new Date(coachingScheduledRaw).toLocaleString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+            timeZone: 'Asia/Ho_Chi_Minh',
+          })
+        : null;
+
+      const resolvedStatusLabel = (() => {
+        const rawLabel = meta.statusLabel || meta.status;
+        if (isCoaching) {
+          if (meta.status === 'IN_PROGRESS' || rawLabel === 'Đang cày') return 'Đang Coaching';
+          if (meta.status === 'APPROVED' || rawLabel === 'Đã nhận đơn') return 'Đã chốt Coach';
+        }
+        return rawLabel;
+      })();
+
       return (
         <div
           className={`${commandCardWidth} rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs`}
           title={timeAgo}
         >
-          <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-zinc-800/80">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 mb-2 border-b border-zinc-800/80">
             <span className="inline-flex items-center gap-1 font-bold text-blue-400 whitespace-nowrap shrink-0 text-[11px]">
               <FileText size={12} className="shrink-0" />
               Đơn #{meta.orderCode}
             </span>
-            <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-[10px] font-semibold text-blue-300 truncate min-w-0">
-              {meta.statusLabel || meta.status}
+            <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 text-[10px] font-semibold text-blue-300 whitespace-nowrap shrink-0">
+              {resolvedStatusLabel}
             </span>
           </div>
           <div className="space-y-1.5 text-[11px]">
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Game / SV:</span>
-              <span className="text-zinc-200 font-semibold">
+              <span className="text-zinc-500 whitespace-nowrap shrink-0">Game / SV:</span>
+              <span className="text-zinc-200 font-semibold text-right truncate">
                 {meta.game} • {meta.server}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500">Dịch vụ:</span>
-              <span className="text-zinc-200 font-medium truncate max-w-[150px]">
+              <span className="text-zinc-500 whitespace-nowrap shrink-0">Dịch vụ:</span>
+              <span className="text-zinc-200 font-medium text-right truncate">
                 {formatServiceNameVi(meta.serviceType || orderContext?.serviceType, orderContext?.details)}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
+              <span className="text-zinc-500 whitespace-nowrap shrink-0">Mục tiêu:</span>
               <span className="text-cyan-300 font-semibold text-right break-words">
                 {(() => {
+                  if (isCoaching) {
+                    return coachingModeLabel
+                      ? `${coachingHours} ${coachingUnit} • ${coachingModeLabel}`
+                      : `${coachingHours} ${coachingUnit}`;
+                  }
                   if (isLeveling) {
                     return `Lv. ${startLv} → Lv. ${targetLv}`;
                   }
@@ -327,17 +374,24 @@ export default function MessageItem({
                 })()}
               </span>
             </div>
-            {isLeveling ? (
+            {isCoaching ? (
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-500">Tiến độ:</span>
-                <span className="font-mono font-bold text-emerald-400">
+                <span className="text-zinc-500 whitespace-nowrap shrink-0">Lịch hẹn:</span>
+                <span className="font-mono font-bold text-emerald-400 text-right whitespace-nowrap">
+                  {coachingScheduledText || 'Chờ chốt lịch'}
+                </span>
+              </div>
+            ) : isLeveling ? (
+              <div className="flex justify-between gap-2">
+                <span className="text-zinc-500 whitespace-nowrap shrink-0">Tiến độ:</span>
+                <span className="font-mono font-bold text-emerald-400 whitespace-nowrap">
                   Lv. {currentLv} / {targetLv} ({levelPercent}%)
                 </span>
               </div>
             ) : (
               <div className="flex justify-between gap-2">
-                <span className="text-zinc-500">Trận đã đấu:</span>
-                <span className="font-mono font-bold">
+                <span className="text-zinc-500 whitespace-nowrap shrink-0">Trận đã đấu:</span>
+                <span className="font-mono font-bold whitespace-nowrap">
                   <span className="text-emerald-400">{meta.wins || 0}W</span>
                   <span className="text-zinc-500"> / </span>
                   <span className="text-rose-400">{meta.losses || 0}L</span>
@@ -408,6 +462,12 @@ export default function MessageItem({
 
     if (commandType === 'PROGRESS_REPORT') {
       const winRate = Number(meta.winRate || 0);
+      const isCoaching = Boolean(
+        meta.isCoaching ||
+          meta.serviceType === 'COACHING' ||
+          orderContext?.serviceType === 'COACHING' ||
+          orderContext?.details?.is_coaching,
+      );
       const isLeveling = Boolean(
         meta.isLeveling ||
           meta.serviceType === 'LEVELING' ||
@@ -421,6 +481,39 @@ export default function MessageItem({
       const gainedLevels = Math.max(0, currentLv - startLv);
       const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
 
+      const coachingHours = Math.max(
+        1,
+        Number(meta.coachingHours ?? orderContext?.details?.hours ?? orderContext?.details?.steps_count ?? 1),
+      );
+      const coachingUnit = meta.coachingUnit || orderContext?.details?.unit || 'Giờ học';
+      const bookedSec = coachingHours * 3600;
+      const va = orderContext?.details?.voice_attendance || {};
+      const liveExtra =
+        va.overlapStartedAt && !['COMPLETED', 'SETTLED', 'CANCELLED', 'REFUNDED'].includes(String((orderContext as any)?.status || meta.status || '').toUpperCase())
+          ? Math.max(0, Math.floor((Date.now() - new Date(va.overlapStartedAt).getTime()) / 1000))
+          : 0;
+      const coachingOverlapSec = Math.max(
+        Number(meta.overlapSeconds || 0),
+        Number(va.overlapSeconds || 0) + liveExtra,
+      );
+      const coachingPercent = Math.min(100, Math.round((coachingOverlapSec / bookedSec) * 100));
+      const fmtSec = (s: number) => {
+        const safe = Math.max(0, Math.floor(s));
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return `${pad(Math.floor(safe / 3600))}:${pad(Math.floor((safe % 3600) / 60))}:${pad(safe % 60)}`;
+      };
+      const rawCoachingMode =
+        orderContext?.details?.coaching_type_label ||
+        orderContext?.details?.coaching_type ||
+        '';
+      const COACHING_MODE_MAP: Record<string, string> = {
+        LIVE_COACHING: 'Kèm Trực Tiếp (Live)',
+        VOD_REVIEW: 'Phân Tích Replay (VOD)',
+        DUO_COACHING: 'Thực Chiến Cùng Coach',
+        CUSTOM_ROADMAP: 'Soi Hồ Sơ & Sửa Lỗi Tổng Thể',
+      };
+      const coachingModeLabel = COACHING_MODE_MAP[rawCoachingMode] || rawCoachingMode;
+
       return (
         <div
           className={`${commandCardWidth} rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-zinc-900 to-zinc-950 p-3 shadow-lg text-xs`}
@@ -428,21 +521,29 @@ export default function MessageItem({
         >
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-zinc-800/80">
             <span className="inline-flex items-center gap-1.5 font-bold text-emerald-400">
-              <BarChart3 size={13} />
-              {isLeveling ? 'Báo cáo tiến độ Cấp độ' : 'Báo cáo tiến độ'}
+              <BarChart3 size={13} className="shrink-0" />
+              {isCoaching
+                ? 'Báo cáo buổi Coaching'
+                : isLeveling
+                  ? 'Báo cáo tiến độ Cấp độ'
+                  : 'Báo cáo tiến độ'}
             </span>
-            <span className={`text-[10px] font-mono ${isLeveling ? 'text-emerald-400 font-bold' : 'text-zinc-400'}`}>
-              {isLeveling ? `${levelPercent}%` : `${winRate}% WR`}
+            <span className={`text-[10px] font-mono whitespace-nowrap shrink-0 ${isCoaching || isLeveling ? 'text-emerald-400 font-bold' : 'text-zinc-400'}`}>
+              {isCoaching ? `${coachingPercent}%` : isLeveling ? `${levelPercent}%` : `${winRate}% WR`}
             </span>
           </div>
 
           <div className="space-y-1.5 text-[11px]">
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500 shrink-0">Hiện tại:</span>
-              <span className="text-white font-semibold text-right break-words">
-                {isLeveling
-                  ? `Lv. ${currentLv}`
-                  : (() => {
+              <span className="text-zinc-500 whitespace-nowrap shrink-0">
+                {isCoaching ? 'Đã học chung:' : 'Hiện tại:'}
+              </span>
+              <span className="text-white font-semibold font-mono text-right break-words">
+                {isCoaching
+                  ? `${fmtSec(coachingOverlapSec)} / ${fmtSec(bookedSec)}`
+                  : isLeveling
+                    ? `Lv. ${currentLv}`
+                    : (() => {
                   const gameUpper = String(
                     meta.game ||
                       orderContext?.game ||
@@ -472,11 +573,15 @@ export default function MessageItem({
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-zinc-500 shrink-0">Mục tiêu:</span>
+              <span className="text-zinc-500 whitespace-nowrap shrink-0">Mục tiêu:</span>
               <span className="text-cyan-300 font-semibold text-right break-words">
-                {isLeveling
-                  ? `Lv. ${targetLv}`
-                  : (() => {
+                {isCoaching
+                  ? coachingModeLabel
+                    ? `${coachingHours} ${coachingUnit} • ${coachingModeLabel}`
+                    : `${coachingHours} ${coachingUnit}`
+                  : isLeveling
+                    ? `Lv. ${targetLv}`
+                    : (() => {
                   const isPointOrOddStar = Boolean(
                     meta.isOddStar ||
                       orderContext?.details?.is_odd_star ||
@@ -522,7 +627,22 @@ export default function MessageItem({
                 })()}
               </span>
             </div>
-            {isLeveling ? (
+            {isCoaching ? (
+              <>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Phòng Voice:</span>
+                  <span className={`font-semibold text-right ${coachingPercent >= 80 ? 'text-emerald-400' : 'text-sky-300'}`}>
+                    {coachingPercent >= 80 ? 'Đủ điều kiện (≥80%)' : 'Đang chấm công tự động'}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden mt-1">
+                  <div
+                    className={`h-full rounded-full transition-all ${coachingPercent >= 80 ? 'bg-emerald-500' : 'bg-cyan-400'}`}
+                    style={{ width: `${coachingPercent}%` }}
+                  />
+                </div>
+              </>
+            ) : isLeveling ? (
               <>
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-500">Đã cày:</span>

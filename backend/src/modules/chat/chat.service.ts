@@ -553,11 +553,18 @@ export class ChatService {
     ).toUpperCase();
     const server = order.details?.server || 'VN';
 
+    const isCoaching = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
     const isLeveling = order.serviceType === 'LEVELING' || Boolean(order.details?.is_leveling);
     const isMatches = order.serviceType === 'MATCHES' || order.details?.is_matches;
     const isPlacements = order.serviceType === 'PLACEMENTS' || order.details?.is_placements;
     const targetDisplay = resolveOrderTargetDisplay(order);
     const serviceName = formatServiceName(order.serviceType, order.details);
+    const effectiveStatusLabel =
+      isCoaching && order.status === OrderStatus.IN_PROGRESS
+        ? 'Đang Coaching'
+        : isCoaching && order.status === OrderStatus.APPROVED
+          ? 'Đã chốt Coach'
+          : statusLabel;
 
     const startLevel = Number(order.details?.current_level ?? order.details?.start_level ?? 1);
     const targetLevel = Number(order.details?.desired_level ?? order.details?.target_level ?? 30);
@@ -566,14 +573,26 @@ export class ChatService {
     const gainedLevels = Math.max(0, currentLevel - startLevel);
     const levelPercent = Math.min(100, Math.round((gainedLevels / totalLevels) * 100));
 
+    const coachingHours = Math.max(1, Number(order.details?.hours || order.details?.steps_count || 1));
+    const coachingUnit = order.details?.unit || 'Giờ học';
+    const scheduledStartAt = order.details?.scheduled_start_at || null;
+    const vaInfo = order.details?.voice_attendance || {};
+    const liveOverlapExtra =
+      vaInfo.overlapStartedAt && order.status === OrderStatus.IN_PROGRESS
+        ? Math.max(0, Math.floor((Date.now() - new Date(vaInfo.overlapStartedAt).getTime()) / 1000))
+        : 0;
+    const coachingOverlapSeconds = Number(vaInfo.overlapSeconds || 0) + liveOverlapExtra;
+
     const summaryLines = [
       `Đơn hàng #${code} (${game} - ${server})`,
       `Dịch vụ: ${serviceName}`,
-      `Trạng thái: ${statusLabel}`,
+      `Trạng thái: ${effectiveStatusLabel}`,
       `Mục tiêu: ${targetDisplay}`,
-      isLeveling
-        ? `Tiến độ: Lv. ${currentLevel} / Lv. ${targetLevel} (+${gainedLevels}/${totalLevels} cấp • ${levelPercent}%)`
-        : `Trận đã đấu: ${wins}W / ${losses}L (${matches.length} trận)`,
+      isCoaching
+        ? `Lịch hẹn: ${scheduledStartAt ? new Date(scheduledStartAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'Chờ chốt lịch'}`
+        : isLeveling
+          ? `Tiến độ: Lv. ${currentLevel} / Lv. ${targetLevel} (+${gainedLevels}/${totalLevels} cấp • ${levelPercent}%)`
+          : `Trận đã đấu: ${wins}W / ${losses}L (${matches.length} trận)`,
     ];
 
     const populated = await this.saveAndBroadcastMessage(order, userId, {
@@ -584,6 +603,15 @@ export class ChatService {
         orderCode: code,
         serviceType: order.serviceType,
         targetDisplay,
+        isCoaching,
+        ...(isCoaching
+          ? {
+              coachingHours,
+              coachingUnit,
+              scheduledStartAt,
+              overlapSeconds: coachingOverlapSeconds,
+            }
+          : {}),
         isLeveling,
         ...(isLeveling
           ? {
@@ -600,7 +628,7 @@ export class ChatService {
         matchCount: order.details?.match_count || order.details?.matches || 1,
         queueType: order.details?.queue_type || 'SOLO_DUO',
         status: order.status,
-        statusLabel,
+        statusLabel: effectiveStatusLabel,
         game,
         server,
         currentRank,
@@ -1041,7 +1069,32 @@ export class ChatService {
     }
 
     const normalizedCode = (statusCode || 'PLAYING').toUpperCase() as BoosterChatStatusCode;
-    const statusMeta = BOOSTER_STATUS_CATALOG[normalizedCode];
+    const isCoachingOrder =
+      order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+    const COACHING_STATUS_MAP: Record<
+      BoosterChatStatusCode,
+      { label: string; description: string }
+    > = {
+      PLAYING: {
+        label: 'Đang trong phòng Voice / Hướng dẫn',
+        description: 'Coach đã vào phòng Voice Discord và đang hướng dẫn buổi học.',
+      },
+      BREAK: {
+        label: 'Nghỉ giải lao ngắn',
+        description: 'Coach thông báo nghỉ giải lao 5–10 phút rồi tiếp tục buổi học.',
+      },
+      ALMOST_DONE: {
+        label: 'Chuẩn bị tổng kết buổi Coaching',
+        description: 'Buổi học sắp hoàn tất thời lượng, đang tổng kết kiến thức & bài tập.',
+      },
+      NEED_LOGIN: {
+        label: 'Mời Học viên vào phòng Voice Discord',
+        description: 'Coach đang chờ trong phòng Voice Discord — hãy bấm vào phòng ngay.',
+      },
+    };
+    const statusMeta = isCoachingOrder
+      ? COACHING_STATUS_MAP[normalizedCode]
+      : BOOSTER_STATUS_CATALOG[normalizedCode];
     if (!statusMeta) {
       throw new BadRequestException(
         'Trạng thái không hợp lệ (hỗ trợ: PLAYING, BREAK, ALMOST_DONE, NEED_LOGIN)',
@@ -1165,21 +1218,45 @@ export class ChatService {
         ? `${currentRank} (${currentLp} ${unit})`
         : currentRank;
 
-    const summaryLines = isLeveling
+    const isCoaching = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
+    const coachingHours = Math.max(1, Number(order.details?.hours || order.details?.steps_count || 1));
+    const coachingUnit = order.details?.unit || 'Giờ học';
+    const bookedSec = coachingHours * 3600;
+    const vaProgress = order.details?.voice_attendance || {};
+    const liveOverlapExtra =
+      vaProgress.overlapStartedAt && order.status === OrderStatus.IN_PROGRESS
+        ? Math.max(0, Math.floor((Date.now() - new Date(vaProgress.overlapStartedAt).getTime()) / 1000))
+        : 0;
+    const overlapSeconds = Number(vaProgress.overlapSeconds || 0) + liveOverlapExtra;
+    const coachingPercent = Math.min(100, Math.round((overlapSeconds / bookedSec) * 100));
+    const fmtSec = (s: number) => {
+      const safe = Math.max(0, Math.floor(s));
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${pad(Math.floor(safe / 3600))}:${pad(Math.floor((safe % 3600) / 60))}:${pad(safe % 60)}`;
+    };
+
+    const summaryLines = isCoaching
       ? [
-          `Báo cáo tiến độ Cày Cấp Độ #${orderCode}`,
-          `Cấp độ hiện tại: Lv. ${currentLevel} → Mục tiêu: Lv. ${targetLevel}`,
-          `Tiến độ: +${gainedLevels} / ${totalLevels} cấp (${levelPercent}%) • ${totalMatches} trận`,
+          `Báo cáo buổi Coaching #${orderCode}`,
+          `Thời lượng 2 bên học chung: ${fmtSec(overlapSeconds)} / ${fmtSec(bookedSec)} (${coachingPercent}%)`,
+          `Mục tiêu: ${targetDisplay}`,
           ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
         ]
-      : [
-          `Báo cáo tiến độ đơn #${orderCode}`,
-          isMatches || isPlacements
-            ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRankSummary})`
-            : `Rank hiện tại: ${currentRankSummary} → Mục tiêu: ${targetDisplay}`,
-          `Thành tích: ${wins} Thắng / ${losses} Thua (${winRate}% WR)`,
-          ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
-        ];
+      : isLeveling
+        ? [
+            `Báo cáo tiến độ Cày Cấp Độ #${orderCode}`,
+            `Cấp độ hiện tại: Lv. ${currentLevel} → Mục tiêu: Lv. ${targetLevel}`,
+            `Tiến độ: +${gainedLevels} / ${totalLevels} cấp (${levelPercent}%) • ${totalMatches} trận`,
+            ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
+          ]
+        : [
+            `Báo cáo tiến độ đơn #${orderCode}`,
+            isMatches || isPlacements
+              ? `Mục tiêu: ${targetDisplay} (Hiện tại: ${currentRankSummary})`
+              : `Rank hiện tại: ${currentRankSummary} → Mục tiêu: ${targetDisplay}`,
+            `Thành tích: ${wins} Thắng / ${losses} Thua (${winRate}% WR)`,
+            ...(cleanNote ? [`Ghi chú: ${cleanNote}`] : []),
+          ];
 
     const populated = await this.saveAndBroadcastMessage(order, userId, {
       content: summaryLines.join('\n'),
@@ -1192,6 +1269,15 @@ export class ChatService {
         isOddStar: Boolean(order.details?.is_odd_star),
         serviceType: order.serviceType,
         targetDisplay,
+        isCoaching,
+        ...(isCoaching
+          ? {
+              coachingHours,
+              coachingUnit,
+              overlapSeconds,
+              coachingPercent,
+            }
+          : {}),
         isLeveling,
         ...(isLeveling
           ? {

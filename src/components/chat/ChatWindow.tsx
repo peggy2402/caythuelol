@@ -65,13 +65,19 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
 
   // Ref chống trùng lặp tin nhắn và sự kiện socket bắn nhiều lần
   const processedMessageIdsRef = useRef<Set<string>>(new Set());
+  const isNearBottomRef = useRef<boolean>(true);
+  const lastAutoScrolledMsgIdRef = useRef<string | null>(null);
+  const isCoachingOrder =
+    String(orderContext?.serviceType || '').toUpperCase() === 'COACHING' ||
+    Boolean(orderContext?.details?.is_coaching);
 
   // Xử lý sự kiện cuộn để hiện nút "Về dưới cùng"
   const handleScroll = () => {
     if (!scrollViewportRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollViewportRef.current;
-    // Nếu cách đáy quá 100px thì hiện nút
+    // Nếu cách đáy quá 100px thì hiện nút và dừng auto-scroll
     const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+    isNearBottomRef.current = isNearBottom;
     setShowScrollButton(!isNearBottom);
   };
 
@@ -84,7 +90,12 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
   }, [messages, searchTerm]);
 
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
-    messagesEndRef.current?.scrollIntoView({ behavior });
+    const viewport = scrollViewportRef.current;
+    if (viewport) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+      return;
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior, block: 'nearest' });
   };
 
   // --- Drag and Drop Handlers ---
@@ -143,26 +154,33 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
   // Effect 1: Cuộn xuống đáy NGAY LẬP TỨC khi mở lần đầu (Fix lỗi cuộn từ trên xuống)
   useEffect(() => {
     if (isOpen && !isMinimized && isFirstLoad && messages.length > 0) {
-        scrollToBottom('auto'); // 'auto' = instant jump
-        setIsFirstLoad(false);
+      scrollToBottom('auto'); // 'auto' = instant jump
+      const lastMsg = messages[messages.length - 1];
+      lastAutoScrolledMsgIdRef.current = lastMsg?._id || null;
+      isNearBottomRef.current = true;
+      setShowScrollButton(false);
+      setIsFirstLoad(false);
     }
   }, [isOpen, isMinimized, messages, isFirstLoad]);
 
-  // Effect 2: Cuộn mượt khi có tin nhắn MỚI
+  // Effect 2: CHỈ cuộn mượt khi thực sự có tin nhắn MỚI (tránh polling / đổi trạng thái Đã xem kéo người dùng xuống đáy khi đang vuốt lên)
   useEffect(() => {
-    if (isFirstLoad || !isOpen || isMinimized) return;
+    if (isFirstLoad || !isOpen || isMinimized || messages.length === 0) return;
 
     const lastMsg = messages[messages.length - 1];
-    const isMe = lastMsg?.sender_id?._id === currentUser?._id || lastMsg?.sender_id === currentUser?._id;
+    const lastMsgId = lastMsg?._id || null;
+    if (!lastMsgId || lastMsgId === lastAutoScrolledMsgIdRef.current) return;
 
-    // Nếu là mình gửi -> Luôn cuộn xuống
-    // Nếu người khác gửi -> Chỉ cuộn nếu đang ở gần đáy (để không làm phiền khi đang đọc tin cũ)
-    if (isMe || !showScrollButton) {
-        scrollToBottom('smooth');
-    } else {
-        // Có thể thêm toast thông báo tin nhắn mới ở đây nếu muốn
+    lastAutoScrolledMsgIdRef.current = lastMsgId;
+    const isMe =
+      lastMsg?.sender_id?._id === currentUser?._id || lastMsg?.sender_id === currentUser?._id;
+
+    // Nếu là tin nhắn mình vừa gửi -> Cuộn xuống
+    // Nếu là tin nhắn mới từ đối phương -> Chỉ cuộn nếu đang ở gần đáy
+    if (isMe || isNearBottomRef.current) {
+      scrollToBottom('smooth');
     }
-  }, [messages, isOpen, isMinimized, currentUser?._id]); // FIX: Bỏ isFirstLoad khỏi dependency để tránh chạy lại khi state này thay đổi
+  }, [messages, isOpen, isMinimized, currentUser?._id]);
 
   // Socket & Polling
   useEffect(() => {
@@ -485,7 +503,11 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
       }
       appendUniqueMessage(data.message);
       playMessageSound();
-      toast.success('Đã gửi cập nhật trạng thái cày cho khách hàng!');
+      toast.success(
+        isCoachingOrder
+          ? 'Đã gửi cập nhật trạng thái buổi Coaching!'
+          : 'Đã gửi cập nhật trạng thái cày cho khách hàng!'
+      );
       return true;
     } catch {
       toast.error('Lỗi kết nối khi cập nhật trạng thái');
@@ -508,7 +530,11 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
       }
       appendUniqueMessage(data.message);
       playMessageSound();
-      toast.success('Đã gửi báo cáo tiến độ trận đấu vào phòng chat!');
+      toast.success(
+        isCoachingOrder
+          ? 'Đã gửi báo cáo tiến độ buổi Coaching vào phòng chat!'
+          : 'Đã gửi báo cáo tiến độ trận đấu vào phòng chat!'
+      );
     } catch {
       toast.error('Lỗi kết nối khi gửi báo cáo tiến độ');
     }
@@ -602,7 +628,15 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
                 ? "bg-red-600 animate-shake shadow-[0_0_20px_rgba(220,38,38,0.6)]"
                 : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-[0_0_20px_rgba(37,99,235,0.4)]"
             }`}
-            title="Mở kênh chat với Booster"
+            title={
+              participantRole === 'BOOSTER'
+                ? isCoachingOrder
+                  ? 'Mở kênh chat với Học viên'
+                  : 'Mở kênh chat với Khách hàng'
+                : isCoachingOrder
+                  ? 'Mở kênh chat với Coach'
+                  : 'Mở kênh chat với Booster'
+            }
         >
             {/* hiệu ứng glow */}
             <div className="absolute inset-0 rounded-full bg-white/20 animate-ping opacity-0 group-hover:opacity-30 duration-1000"></div>
@@ -805,7 +839,7 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
                         onReply={() => setReplyingTo(msg)}
                         onDelete={() => handleDelete(msg._id)}
                         onImageLoad={() => {
-                          if (!showScrollButton) scrollToBottom('smooth');
+                          if (isNearBottomRef.current) scrollToBottom('smooth');
                         }}
                     />
                 )})}
@@ -844,6 +878,7 @@ export default function ChatWindow({ orderId, currentUser, title, initialMessage
                 onCancelReply={() => setReplyingTo(null)}
                 participantRole={participantRole}
                 capabilities={capabilities}
+                isCoaching={isCoachingOrder}
                 onSendTip={handleSendTip}
                 onSendOrderInfo={handleSendOrderInfo}
                 onSendBoosterStatus={handleSendBoosterStatus}

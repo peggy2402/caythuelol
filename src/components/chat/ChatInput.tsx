@@ -39,6 +39,7 @@ interface ChatInputProps {
   onCancelReply?: () => void;
   participantRole?: OrderParticipantRole;
   capabilities?: OrderChatCapabilities;
+  isCoaching?: boolean;
   onSendTip?: (amount: number, note?: string) => Promise<boolean>;
   onSendOrderInfo?: () => Promise<void>;
   onSendBoosterStatus?: (statusCode: BoosterStatusCode, note?: string) => Promise<boolean>;
@@ -91,6 +92,43 @@ const BOOSTER_STATUS_OPTIONS: Array<{
   },
 ];
 
+const COACHING_STATUS_OPTIONS: Array<{
+  code: BoosterStatusCode;
+  label: string;
+  desc: string;
+  icon: any;
+  color: string;
+}> = [
+  {
+    code: 'PLAYING',
+    label: 'Đang trong phòng Voice / Hướng dẫn',
+    desc: 'Báo Học viên Coach đã vào phòng & đang hướng dẫn',
+    icon: Gamepad2,
+    color: 'text-emerald-400',
+  },
+  {
+    code: 'BREAK',
+    label: 'Nghỉ giải lao ngắn',
+    desc: 'Thông báo nghỉ 5–10 phút rồi tiếp tục buổi học',
+    icon: Coffee,
+    color: 'text-amber-400',
+  },
+  {
+    code: 'ALMOST_DONE',
+    label: 'Chuẩn bị tổng kết buổi Coaching',
+    desc: 'Sắp hết thời lượng, tổng kết & dặn dò bài tập',
+    icon: Trophy,
+    color: 'text-cyan-400',
+  },
+  {
+    code: 'NEED_LOGIN',
+    label: 'Mời Học viên vào phòng Voice Discord',
+    desc: 'Nhắc Học viên bấm nút vào phòng Voice để bắt đầu',
+    icon: KeyRound,
+    color: 'text-rose-400',
+  },
+];
+
 export default function ChatInput({
   onSend,
   disabled,
@@ -99,6 +137,7 @@ export default function ChatInput({
   onCancelReply,
   participantRole,
   capabilities,
+  isCoaching = false,
   onSendTip,
   onSendOrderInfo,
   onSendBoosterStatus,
@@ -422,13 +461,19 @@ export default function ChatInput({
                 >
                   <Gamepad2 size={17} className="text-emerald-400 shrink-0" />
                   <div>
-                    <div className="font-medium text-[13px]">Cập nhật trạng thái cày</div>
-                    <div className="text-[10px] text-zinc-500">Báo đang trận, tạm nghỉ, cần OTP...</div>
+                    <div className="font-medium text-[13px]">
+                      {isCoaching ? 'Cập nhật trạng thái buổi học' : 'Cập nhật trạng thái cày'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500">
+                      {isCoaching
+                        ? 'Báo vào Voice, đang dạy, nghỉ giải lao...'
+                        : 'Báo đang trận, tạm nghỉ, cần OTP...'}
+                    </div>
                   </div>
                 </button>
               )}
 
-              {/* Chỉ Booster: Gửi báo cáo tiến độ trận đấu */}
+              {/* Chỉ Booster: Gửi báo cáo tiến độ */}
               {canSendProgressReport && (
                 <button
                   type="button"
@@ -438,8 +483,14 @@ export default function ChatInput({
                 >
                   <BarChart3 size={17} className="text-cyan-400 shrink-0" />
                   <div>
-                    <div className="font-medium text-[13px]">Gửi báo cáo tiến độ</div>
-                    <div className="text-[10px] text-zinc-500">Tổng hợp Win/Loss & Rank hiện tại</div>
+                    <div className="font-medium text-[13px]">
+                      {isCoaching ? 'Gửi báo cáo buổi Coaching' : 'Gửi báo cáo tiến độ'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500">
+                      {isCoaching
+                        ? 'Tổng hợp thời lượng Voice & tiến độ buổi học'
+                        : 'Tổng hợp Win/Loss & Rank hiện tại'}
+                    </div>
                   </div>
                 </button>
               )}
@@ -626,7 +677,8 @@ export default function ChatInput({
           >
             <div className="flex justify-between items-center mb-3">
               <h3 className="font-bold text-white text-sm flex items-center gap-2">
-                <Gamepad2 className="w-4 h-4 text-emerald-400" /> Cập nhật trạng thái cày
+                <Gamepad2 className="w-4 h-4 text-emerald-400" />{' '}
+                {isCoaching ? 'Cập nhật trạng thái buổi học' : 'Cập nhật trạng thái cày'}
               </h3>
               <button
                 type="button"
@@ -639,7 +691,7 @@ export default function ChatInput({
 
             <div className="space-y-2.5">
               <div className="grid gap-1.5">
-                {BOOSTER_STATUS_OPTIONS.map((opt) => {
+                {(isCoaching ? COACHING_STATUS_OPTIONS : BOOSTER_STATUS_OPTIONS).map((opt) => {
                   const Icon = opt.icon;
                   const active = selectedStatus === opt.code;
                   return (
