@@ -430,15 +430,17 @@ export class AdminCmsService {
    * Cập nhật danh mục sự kiện vào Database MongoDB (Admin)
    */
   async saveAdminEvents(events: any[]): Promise<{ success: boolean; message: string; data: any[] }> {
+    const sanitized = this.eventBudgetService.sanitizeEventsForStorage(events);
     await this.updateSetting(
       'PLATFORM_EVENTS_CONFIG',
-      events,
+      sanitized,
       'Danh sách các chương trình khuyến mãi & sự kiện kích cầu do Admin quản lý'
     );
+    const enriched = await this.eventBudgetService.getEnrichedEvents(false);
     return {
       success: true,
       message: 'Cập nhật danh mục sự kiện vào Database thành công!',
-      data: events,
+      data: enriched,
     };
   }
 

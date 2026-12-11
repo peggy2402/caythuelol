@@ -104,7 +104,11 @@ export interface IOrder {
     booster_order_value?: number;
     booster_earnings: number;
     funding_source?: 'PLATFORM' | 'BOOSTER' | 'SHARED' | string;
-    platform_subsidy?: number; // Số tiền sàn tài trợ bù cho voucher (Booster được nhận nguyên vẹn)
+    platform_subsidy?: number; // Số tiền sàn tài trợ bù cho voucher/sự kiện (Booster được nhận nguyên vẹn)
+    event_subsidy_id?: string; // ID sự kiện DISCOUNT đã tài trợ cho đơn hàng
+    event_subsidy_amount?: number; // Số tiền sự kiện DISCOUNT đã trợ giá cho đơn hàng
+    event_voucher_event_id?: string; // ID sự kiện GIFTCODE đã phát voucher dùng trên đơn hàng
+    event_voucher_amount?: number; // Số tiền voucher sự kiện đã khấu trừ trên đơn hàng
     booster_discount?: number; // Số tiền giảm do Booster tự chịu (nếu là coupon riêng của booster)
     coupon_code?: string;
     discount_amount?: number;
@@ -235,6 +239,10 @@ const OrderSchema = new Schema<IOrder>(
       booster_earnings: Number,
       funding_source: { type: String, enum: ['PLATFORM', 'BOOSTER', 'SHARED', null], default: null },
       platform_subsidy: { type: Number, default: 0 },
+      event_subsidy_id: { type: String, index: true, sparse: true },
+      event_subsidy_amount: { type: Number, default: 0 },
+      event_voucher_event_id: { type: String, index: true, sparse: true },
+      event_voucher_amount: { type: Number, default: 0 },
       booster_discount: { type: Number, default: 0 },
       coupon_code: String,
       discount_amount: { type: Number, default: 0 },

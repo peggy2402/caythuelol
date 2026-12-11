@@ -5,13 +5,13 @@ import {
   Sparkles, Plus, Calendar, DollarSign, Trophy, Percent, Gift, Flame, 
   CheckCircle2, Clock, X, Edit, Trash2, ExternalLink, AlertCircle, 
   Search, Filter, ChevronRight, ArrowUpRight, BarChart3, ShieldCheck,
-  Mail, Send, Loader2, Users
+  Mail, Send, Loader2, Users, Lock, RotateCcw
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { apiFetch } from '@/lib/api';
-import EventEditorModal from '@/components/admin/EventEditorModal';
+import EventEditorModal, { EventBudgetBreakdown } from '@/components/admin/EventEditorModal';
 
 interface EventItem {
   id: string;
@@ -20,6 +20,7 @@ interface EventItem {
   status: 'ACTIVE' | 'UPCOMING' | 'ENDED';
   budgetTotal: number;
   budgetSpent: number;
+  budgetBreakdown?: EventBudgetBreakdown;
   startDate: string;
   endDate: string;
   bannerUrl: string;
@@ -41,7 +42,7 @@ const INITIAL_EVENTS: EventItem[] = [
     type: 'LEADERBOARD',
     status: 'ACTIVE',
     budgetTotal: 10000000,
-    budgetSpent: 4500000,
+    budgetSpent: 0,
     startDate: '2026-11-20',
     endDate: '2026-12-20',
     bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
@@ -55,7 +56,7 @@ const INITIAL_EVENTS: EventItem[] = [
     type: 'DISCOUNT',
     status: 'ACTIVE',
     budgetTotal: 8000000,
-    budgetSpent: 6200000,
+    budgetSpent: 0,
     startDate: '2026-11-25',
     endDate: '2026-12-05',
     bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&auto=format&fit=crop&q=60',
@@ -69,7 +70,7 @@ const INITIAL_EVENTS: EventItem[] = [
     type: 'GIFTCODE',
     status: 'ACTIVE',
     budgetTotal: 5000000,
-    budgetSpent: 2150000,
+    budgetSpent: 0,
     startDate: '2026-11-01',
     endDate: '2026-12-31',
     bannerUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=800&auto=format&fit=crop&q=60',
@@ -140,13 +141,16 @@ export default function AdminEventsPage() {
     fetchEvents();
   }, []);
 
-  // Hàm lưu danh mục sự kiện vào Database MongoDB
+  // Hàm lưu danh mục sự kiện vào Database MongoDB (và đồng bộ lại số liệu sổ cái tự động từ Server)
   const saveEventsToDb = async (updatedList: EventItem[]) => {
     try {
-      await apiFetch('/api/admin/events', {
+      const res: any = await apiFetch('/api/admin/events', {
         method: 'POST',
         body: JSON.stringify({ events: updatedList }),
       });
+      if (res && Array.isArray(res.data)) {
+        setEvents(res.data);
+      }
       // Phát event để trang chủ hoặc các tab khác cập nhật tức thì
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('events-catalog-updated'));
@@ -254,18 +258,26 @@ export default function AdminEventsPage() {
     let updated: EventItem[];
 
     const normalizedBudgetTotal = Math.max(0, Math.round(Number(formData.budgetTotal) || 0));
-    const normalizedBudgetSpent = Math.max(0, Math.round(Number(formData.budgetSpent) || 0));
     const normalizedMaxSlots = Math.max(0, Math.floor(Number(formData.maxSlots) || 0));
+    // budgetSpent luôn được tính tự động từ sổ cái backend (không cho client sửa tay)
+    const authoritativeBudgetSpent = editingEvent
+      ? Math.max(0, Math.round(Number(editingEvent.budgetSpent) || 0))
+      : 0;
 
     if (editingEvent) {
       const savedEvt: EventItem = {
         ...editingEvent,
         ...formData,
         budgetTotal: normalizedBudgetTotal,
-        budgetSpent: normalizedBudgetSpent,
+        budgetSpent: authoritativeBudgetSpent,
+        budgetBreakdown: editingEvent.budgetBreakdown,
         maxSlots: normalizedMaxSlots,
-        isBudgetExhausted: normalizedBudgetTotal > 0 && normalizedBudgetSpent >= normalizedBudgetTotal,
-        budgetRemaining: Math.max(0, normalizedBudgetTotal - normalizedBudgetSpent),
+        isBudgetExhausted:
+          normalizedBudgetTotal > 0 && authoritativeBudgetSpent >= normalizedBudgetTotal,
+        budgetRemaining:
+          normalizedBudgetTotal > 0
+            ? Math.max(0, normalizedBudgetTotal - authoritativeBudgetSpent)
+            : 0,
         isSlotsFull: normalizedMaxSlots > 0 && (editingEvent.joinedCount || 0) >= normalizedMaxSlots,
         slotsRemaining:
           normalizedMaxSlots > 0
@@ -275,7 +287,7 @@ export default function AdminEventsPage() {
       updated = events.map(e => e.id === editingEvent.id ? savedEvt : e);
       setEvents(updated);
       toast.success("Cập nhật sự kiện thành công!");
-      saveEventsToDb(updated);
+      await saveEventsToDb(updated);
     } else {
       const newEvt: EventItem = {
         id: `evt-${Date.now().toString().slice(-4)}`,
@@ -283,13 +295,13 @@ export default function AdminEventsPage() {
         type: formData.type || 'DISCOUNT',
         status: formData.status || 'ACTIVE',
         budgetTotal: normalizedBudgetTotal,
-        budgetSpent: normalizedBudgetSpent,
+        budgetSpent: 0,
         maxSlots: normalizedMaxSlots,
         joinedCount: 0,
         slotsRemaining: normalizedMaxSlots > 0 ? normalizedMaxSlots : null,
         isSlotsFull: false,
-        budgetRemaining: Math.max(0, normalizedBudgetTotal - normalizedBudgetSpent),
-        isBudgetExhausted: normalizedBudgetTotal > 0 && normalizedBudgetSpent >= normalizedBudgetTotal,
+        budgetRemaining: normalizedBudgetTotal,
+        isBudgetExhausted: false,
         startDate: formData.startDate || '',
         endDate: formData.endDate || '',
         bannerUrl: formData.bannerUrl || 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
@@ -299,7 +311,7 @@ export default function AdminEventsPage() {
       updated = [newEvt, ...events];
       setEvents(updated);
       toast.success("Thêm sự kiện mới thành công!");
-      saveEventsToDb(updated);
+      await saveEventsToDb(updated);
     }
     setShowModal(false);
 
@@ -353,12 +365,14 @@ export default function AdminEventsPage() {
 
         <div className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 shadow-sm">
           <div className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-rose-400" /> Đã Chi Trả / Thưởng
+            <Flame className="w-3.5 h-3.5 text-rose-400" /> Đã Chi Thực Tế (Sổ Cái)
           </div>
-          <div className="text-lg sm:text-2xl font-black text-rose-400 mt-1">
+          <div className="text-lg sm:text-2xl font-black text-rose-400 mt-1 tabular-nums">
             {totalSpent.toLocaleString('vi-VN')} đ
           </div>
-          <div className="text-[10px] text-zinc-500 mt-0.5">Tỉ lệ giải ngân: {((totalSpent / (totalAllocated || 1)) * 100).toFixed(1)}%</div>
+          <div className="text-[10px] text-zinc-500 mt-0.5">
+            Tự động từ đơn &amp; ví • Giải ngân {((totalSpent / (totalAllocated || 1)) * 100).toFixed(1)}%
+          </div>
         </div>
 
         <div className="p-4 rounded-2xl bg-zinc-900/70 border border-emerald-500/30 bg-emerald-950/20 shadow-sm">
@@ -462,11 +476,14 @@ export default function AdminEventsPage() {
                     {evt.description}
                   </p>
 
-                  {/* Budget Progress Bar */}
-                  <div className="p-3 bg-zinc-950 rounded-xl border border-zinc-800/80 space-y-1.5">
+                  {/* Budget Progress Bar (Auto Ledger) */}
+                  <div className="p-3 bg-zinc-950 rounded-xl border border-zinc-800/80 space-y-2">
                     <div className="flex justify-between items-center gap-2 text-xs">
-                      <span className="text-zinc-500">Ngân sách trích chi:</span>
-                      <span className="font-mono font-bold text-white whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1 text-zinc-400">
+                        <Lock size={11} className="text-amber-400 shrink-0" />
+                        <span>Đã chi sổ cái:</span>
+                      </span>
+                      <span className="font-mono font-bold text-white whitespace-nowrap shrink-0 tabular-nums">
                         {evt.budgetSpent.toLocaleString('vi-VN')} đ /{' '}
                         <b className="text-amber-400">
                           {evt.budgetTotal > 0 ? `${evt.budgetTotal.toLocaleString('vi-VN')} đ` : 'Không giới hạn'}
@@ -480,13 +497,49 @@ export default function AdminEventsPage() {
                       />
                     </div>
                     <div className="flex justify-between items-center text-[10px] text-zinc-500">
-                      <span>{evt.budgetTotal > 0 ? `Đã tiêu hao ${percentSpent}%` : 'Ngân sách mở'}</span>
                       <span>
+                        {evt.budgetTotal > 0 ? `Đã giải ngân ${percentSpent}%` : 'Ngân sách mở'}
+                        {evt.budgetBreakdown && evt.budgetBreakdown.disbursementCount > 0
+                          ? ` • ${evt.budgetBreakdown.disbursementCount} lượt`
+                          : ''}
+                      </span>
+                      <span className="tabular-nums">
                         {evt.budgetTotal > 0
                           ? `Còn lại: ${Math.max(0, evt.budgetTotal - evt.budgetSpent).toLocaleString('vi-VN')} đ`
                           : 'Không giới hạn'}
                       </span>
                     </div>
+
+                    {evt.budgetBreakdown && (
+                      <div className="pt-2 border-t border-zinc-800/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-400 font-mono">
+                        <span>
+                          Đơn hàng:{' '}
+                          <strong className="text-cyan-300 tabular-nums">
+                            {evt.budgetBreakdown.orderDiscountSpent.toLocaleString('vi-VN')}đ
+                          </strong>
+                        </span>
+                        <span>
+                          Voucher:{' '}
+                          <strong className="text-purple-300 tabular-nums">
+                            {evt.budgetBreakdown.voucherSpent.toLocaleString('vi-VN')}đ
+                          </strong>
+                        </span>
+                        <span>
+                          Hoàn/Thưởng:{' '}
+                          <strong className="text-emerald-300 tabular-nums">
+                            {evt.budgetBreakdown.cashRewardSpent.toLocaleString('vi-VN')}đ
+                          </strong>
+                        </span>
+                        {evt.budgetBreakdown.reclaimedFromCancelled > 0 && (
+                          <span className="inline-flex items-center gap-1 text-emerald-400">
+                            <RotateCcw size={10} className="shrink-0" />
+                            <span>
+                              Hoàn đơn hủy: +{evt.budgetBreakdown.reclaimedFromCancelled.toLocaleString('vi-VN')}đ
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Dates & Real Participants / Slot Limit */}

@@ -12,6 +12,7 @@ export enum TransactionType {
   BOOSTER_REGISTRATION_FEE = 'BOOSTER_REGISTRATION_FEE',
   TIP_SENT = 'TIP_SENT',
   TIP_RECEIVED = 'TIP_RECEIVED',
+  EVENT_REWARD = 'EVENT_REWARD',
 }
 
 export enum TransactionStatus {

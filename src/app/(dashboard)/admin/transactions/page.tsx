@@ -222,6 +222,7 @@ export default function AdminTransactionsPage() {
           <option value="PAYMENT_HOLD">Giữ tiền</option>
           <option value="TIP_SENT">Gửi tiền Tip</option>
           <option value="TIP_RECEIVED">Nhận tiền Tip</option>
+          <option value="EVENT_REWARD">Thưởng sự kiện</option>
         </select>
       </div>
 
@@ -262,9 +263,9 @@ export default function AdminTransactionsPage() {
                       </div>
                     </td>
                     <td className={`px-6 py-4 font-bold ${
-                      ['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED'].includes(tx.type) ? 'text-green-500' : 'text-red-500'
+                      ['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED', 'EVENT_REWARD'].includes(tx.type) ? 'text-green-500' : 'text-red-500'
                     }`}>
-                      {['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED'].includes(tx.type) ? '+' : ''}{formatCurrency(tx.amount)}
+                      {['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED', 'EVENT_REWARD'].includes(tx.type) ? '+' : ''}{formatCurrency(tx.amount)}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
@@ -335,9 +336,9 @@ export default function AdminTransactionsPage() {
                         </div>
                      </div>
                      <div className={`text-sm font-bold whitespace-nowrap ${
-                        ['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED'].includes(tx.type) ? 'text-green-500' : 'text-red-500'
+                        ['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED', 'EVENT_REWARD'].includes(tx.type) ? 'text-green-500' : 'text-red-500'
                       }`}>
-                        {['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED'].includes(tx.type) ? '+' : ''}{formatCurrency(tx.amount)}
+                        {['DEPOSIT', 'PAYMENT_RELEASE', 'REFUND', 'TIP_RECEIVED', 'EVENT_REWARD'].includes(tx.type) ? '+' : ''}{formatCurrency(tx.amount)}
                      </div>
                   </div>
 

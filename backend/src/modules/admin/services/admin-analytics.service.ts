@@ -158,12 +158,22 @@ export class AdminAnalyticsService {
               { $ne: ['$metadata.adjustedBy', ''] },
             ],
           },
+          isEventReward: {
+            $or: [
+              { $eq: ['$type', TransactionType.EVENT_REWARD] },
+              { $eq: ['$metadata.isEventReward', true] },
+            ],
+          },
           withdrawFee: { $ifNull: ['$metadata.fee', 0] },
         },
       },
       {
         $group: {
-          _id: { type: '$type', isAdminAdjusted: '$isAdminAdjusted' },
+          _id: {
+            type: '$type',
+            isAdminAdjusted: '$isAdminAdjusted',
+            isEventReward: '$isEventReward',
+          },
           totalAmount: { $sum: '$amount' },
           totalAbsAmount: { $sum: { $abs: '$amount' } },
           totalWithdrawFee: { $sum: '$withdrawFee' },
@@ -172,21 +182,28 @@ export class AdminAnalyticsService {
       },
     ]);
 
+    // Tiền thật từ ngân hàng nạp vào: loại trừ điều chỉnh tay của Admin và thưởng sự kiện (EVENT_REWARD)
     const realBankDeposits =
-      allTimeTxAgg.find(
-        (t) => t._id.type === TransactionType.DEPOSIT && !t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
+      allTimeTxAgg
+        .filter(
+          (t) =>
+            t._id.type === TransactionType.DEPOSIT &&
+            !t._id.isAdminAdjusted &&
+            !t._id.isEventReward,
+        )
+        .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
     const allTimeBoosterRegFees = allTimeTxAgg
       .filter((t) => t._id.type === TransactionType.BOOSTER_REGISTRATION_FEE)
       .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
-    const adminManualAdds =
-      allTimeTxAgg.find(
-        (t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
-    const adminManualSubtracts =
-      allTimeTxAgg.find(
-        (t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
+    const allTimeEventCashRewards = allTimeTxAgg
+      .filter((t) => t._id.isEventReward)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const adminManualAdds = allTimeTxAgg
+      .filter((t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const adminManualSubtracts = allTimeTxAgg
+      .filter((t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
 
     const withdrawAllTime = allTimeTxAgg.filter(
       (t) => t._id.type === TransactionType.WITHDRAWAL,
@@ -274,30 +291,45 @@ export class AdminAnalyticsService {
               { $ne: ['$metadata.adjustedBy', ''] },
             ],
           },
+          isEventReward: {
+            $or: [
+              { $eq: ['$type', TransactionType.EVENT_REWARD] },
+              { $eq: ['$metadata.isEventReward', true] },
+            ],
+          },
           withdrawFee: { $ifNull: ['$metadata.fee', 0] },
         },
       },
       {
         $group: {
-          _id: { type: '$type', isAdminAdjusted: '$isAdminAdjusted' },
+          _id: {
+            type: '$type',
+            isAdminAdjusted: '$isAdminAdjusted',
+            isEventReward: '$isEventReward',
+          },
           totalAbsAmount: { $sum: { $abs: '$amount' } },
           totalWithdrawFee: { $sum: '$withdrawFee' },
         },
       },
     ]);
 
-    const periodBankDeposits =
-      periodTxAgg.find(
-        (t) => t._id.type === TransactionType.DEPOSIT && !t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
-    const periodAdminManualAdds =
-      periodTxAgg.find(
-        (t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
-    const periodAdminManualSubtracts =
-      periodTxAgg.find(
-        (t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted,
-      )?.totalAbsAmount || 0;
+    const periodBankDeposits = periodTxAgg
+      .filter(
+        (t) =>
+          t._id.type === TransactionType.DEPOSIT &&
+          !t._id.isAdminAdjusted &&
+          !t._id.isEventReward,
+      )
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const periodEventCashRewards = periodTxAgg
+      .filter((t) => t._id.isEventReward)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const periodAdminManualAdds = periodTxAgg
+      .filter((t) => t._id.type === TransactionType.DEPOSIT && t._id.isAdminAdjusted)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
+    const periodAdminManualSubtracts = periodTxAgg
+      .filter((t) => t._id.type === TransactionType.DISPUTE_PENALTY && t._id.isAdminAdjusted)
+      .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
     const periodWithdrawalsGross = periodTxAgg
       .filter((t) => t._id.type === TransactionType.WITHDRAWAL)
       .reduce((sum, t) => sum + (t.totalAbsAmount || 0), 0);
@@ -366,7 +398,8 @@ export class AdminAnalyticsService {
 
     const grossAdminRevenue =
       totalPlatformFees + totalWithdrawalFees + totalVipRevenue + totalBoosterRegFees;
-    const netAdminRevenue = grossAdminRevenue - totalPlatformSubsidy;
+    // Doanh thu ròng sau khi trừ cả trợ giá đơn hàng (voucher/giờ vàng) lẫn hoàn tiền/thưởng sự kiện (EVENT_REWARD)
+    const netAdminRevenue = grossAdminRevenue - totalPlatformSubsidy - periodEventCashRewards;
     const operatingProfitBeforeTax = netAdminRevenue - periodOperatingExpenses;
 
     // Cấu hình thuế (mặc định: 7% trên doanh thu hoặc 20% trên lợi nhuận)
@@ -527,11 +560,12 @@ export class AdminAnalyticsService {
       },
     ]);
 
-    // 8. Top Users by Real Bank Deposit (không tính tiền Admin cộng tay)
+    // 8. Top Users by Real Bank Deposit (không tính tiền Admin cộng tay hay thưởng sự kiện)
     const topDepositorsMatch: any = {
       type: TransactionType.DEPOSIT,
       status: TransactionStatus.SUCCESS,
       'metadata.adjustedBy': { $exists: false },
+      'metadata.isEventReward': { $ne: true },
     };
     if (hasDateFilter) {
       topDepositorsMatch.createdAt = dateFilter;
@@ -708,6 +742,8 @@ export class AdminAnalyticsService {
         totalBoosterRegFees,
         boosterRegCount,
         totalPlatformSubsidy,
+        allTimeEventCashRewards,
+        periodEventCashRewards,
         totalGmv,
         completedOrdersCount,
         // Operational Counters & Debt Snapshots
@@ -754,6 +790,7 @@ export class AdminAnalyticsService {
           type: TransactionType.DEPOSIT,
           status: TransactionStatus.SUCCESS,
           'metadata.adjustedBy': { $exists: false },
+          'metadata.isEventReward': { $ne: true },
         };
         if (hasDateFilter) match.createdAt = dateFilter;
 

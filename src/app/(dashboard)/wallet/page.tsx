@@ -511,6 +511,13 @@ export default function WalletPage() {
           bg: 'bg-emerald-500/10 border-emerald-500/20',
           icon: ArrowDownLeft,
         };
+      case 'EVENT_REWARD':
+        return {
+          label: 'Thưởng sự kiện',
+          color: 'text-emerald-300',
+          bg: 'bg-emerald-500/15 border-emerald-500/30',
+          icon: Sparkles,
+        };
       case 'WITHDRAWAL':
         return {
           label: 'Rút tiền',
@@ -613,6 +620,9 @@ export default function WalletPage() {
     }
     if (tx.type === 'DEPOSIT') {
       return `Nạp tiền vào tài khoản (${formatCurrency(Math.abs(tx.amount))})`;
+    }
+    if (tx.type === 'EVENT_REWARD') {
+      return desc || `Thưởng / Hoàn tiền sự kiện (${formatCurrency(Math.abs(tx.amount))})`;
     }
     if (tx.type === 'WITHDRAWAL') {
       return `Yêu cầu rút tiền (${formatCurrency(Math.abs(tx.amount))})`;

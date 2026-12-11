@@ -15,7 +15,21 @@ import {
   Mail,
   ChevronDown,
   Save,
+  Lock,
+  Receipt,
+  Ticket,
+  Wallet,
+  RotateCcw,
 } from 'lucide-react';
+
+export interface EventBudgetBreakdown {
+  orderDiscountSpent: number;
+  voucherSpent: number;
+  cashRewardSpent: number;
+  reclaimedFromCancelled: number;
+  pendingVoucherCommitted?: number;
+  disbursementCount: number;
+}
 
 export interface EventFormModel {
   id?: string;
@@ -24,6 +38,7 @@ export interface EventFormModel {
   status?: 'ACTIVE' | 'UPCOMING' | 'ENDED';
   budgetTotal?: number;
   budgetSpent?: number;
+  budgetBreakdown?: EventBudgetBreakdown;
   maxSlots?: number;
   joinedCount?: number;
   startDate?: string;
@@ -101,8 +116,23 @@ export default function EventEditorModal({
   if (!mounted) return null;
 
   const budgetTotal = Math.max(0, Number(formData.budgetTotal) || 0);
-  const budgetSpent = Math.max(0, Number(formData.budgetSpent) || 0);
-  const budgetRemaining = Math.max(0, budgetTotal - budgetSpent);
+  const breakdown = formData.budgetBreakdown;
+  const orderDiscountSpent = Math.max(0, Math.round(Number(breakdown?.orderDiscountSpent) || 0));
+  const voucherSpent = Math.max(0, Math.round(Number(breakdown?.voucherSpent) || 0));
+  const cashRewardSpent = Math.max(0, Math.round(Number(breakdown?.cashRewardSpent) || 0));
+  const reclaimedFromCancelled = Math.max(
+    0,
+    Math.round(Number(breakdown?.reclaimedFromCancelled) || 0),
+  );
+  const pendingVoucherCommitted = Math.max(
+    0,
+    Math.round(Number(breakdown?.pendingVoucherCommitted) || 0),
+  );
+  const disbursementCount = Math.max(0, Math.floor(Number(breakdown?.disbursementCount) || 0));
+  const budgetSpent = breakdown
+    ? orderDiscountSpent + voucherSpent + cashRewardSpent
+    : Math.max(0, Math.round(Number(formData.budgetSpent) || 0));
+  const budgetRemaining = budgetTotal > 0 ? Math.max(0, budgetTotal - budgetSpent) : 0;
   const percentSpent =
     budgetTotal > 0 ? Math.min(100, Math.round((budgetSpent / budgetTotal) * 100)) : 0;
   const maxSlots = Math.max(0, Math.floor(Number(formData.maxSlots) || 0));
@@ -319,28 +349,99 @@ export default function EventEditorModal({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-zinc-400 mb-1.5">
-                      Đã chi / Giải ngân (VND)
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="number"
-                        min={0}
-                        step={10000}
-                        value={budgetSpent}
-                        onChange={(e) =>
-                          onChange((prev) => ({
-                            ...prev,
-                            budgetSpent: Math.max(0, Number(e.target.value) || 0),
-                          }))
-                        }
-                        className="w-full bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 focus:border-rose-500 rounded-xl pl-3.5 pr-9 py-2.5 text-sm text-rose-400 font-mono font-bold outline-none transition-colors"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-zinc-500 pointer-events-none">
-                        đ
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
+                        <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                        <span>Đã chi / Giải ngân (Tự động)</span>
+                      </label>
+                      <span className="text-[10px] font-semibold text-amber-400/90 whitespace-nowrap">
+                        Khóa sửa tay
+                      </span>
+                    </div>
+                    <div
+                      title="Tự động tổng hợp trực tiếp từ sổ cái Đơn hàng & Giao dịch thưởng ví. Không cho phép chỉnh sửa thủ công."
+                      className="relative flex items-center justify-between bg-zinc-900/55 border border-zinc-800/90 rounded-xl px-3.5 py-2.5 select-none cursor-not-allowed"
+                    >
+                      <span className="text-sm text-rose-400 font-mono font-bold tabular-nums">
+                        {budgetSpent.toLocaleString('vi-VN')}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-500 shrink-0">
+                        <span>đ</span>
+                        <Lock className="w-3.5 h-3.5 text-zinc-500" />
                       </span>
                     </div>
                   </div>
+                </div>
+
+                {/* Bảng đối soát tự động 3 nguồn chi từ Sổ Cái */}
+                <div className="rounded-xl bg-zinc-900/55 border border-zinc-800/80 p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+                    <span className="font-bold uppercase tracking-wider text-zinc-400">
+                      Đối soát sổ cái tự động
+                    </span>
+                    <span className="font-mono text-zinc-500">
+                      {disbursementCount.toLocaleString('vi-VN')} lượt giải ngân hợp lệ
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="rounded-lg bg-zinc-950/75 border border-zinc-800/80 px-2.5 py-2">
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-400">
+                        <Receipt className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="truncate">Trợ giá đơn hàng</span>
+                      </div>
+                      <div className="text-xs font-mono font-bold text-white mt-1 tabular-nums">
+                        {orderDiscountSpent.toLocaleString('vi-VN')} đ
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-zinc-950/75 border border-zinc-800/80 px-2.5 py-2">
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-400">
+                        <Ticket className="w-3 h-3 text-purple-400 shrink-0" />
+                        <span className="truncate">Voucher sự kiện</span>
+                      </div>
+                      <div className="text-xs font-mono font-bold text-white mt-1 tabular-nums">
+                        {voucherSpent.toLocaleString('vi-VN')} đ
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-zinc-950/75 border border-zinc-800/80 px-2.5 py-2">
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-zinc-400">
+                        <Wallet className="w-3 h-3 text-emerald-400 shrink-0" />
+                        <span className="truncate">Hoàn &amp; Thưởng ví</span>
+                      </div>
+                      <div className="text-xs font-mono font-bold text-white mt-1 tabular-nums">
+                        {cashRewardSpent.toLocaleString('vi-VN')} đ
+                      </div>
+                    </div>
+                  </div>
+
+                  {(reclaimedFromCancelled > 0 || pendingVoucherCommitted > 0) && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 border-t border-zinc-800/70 text-[10.5px]">
+                      {reclaimedFromCancelled > 0 && (
+                        <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                          <RotateCcw className="w-3 h-3 shrink-0" />
+                          <span>
+                            Đã hoàn ngân sách từ đơn hủy:{' '}
+                            <strong className="font-mono tabular-nums">
+                              +{reclaimedFromCancelled.toLocaleString('vi-VN')} đ
+                            </strong>
+                          </span>
+                        </span>
+                      )}
+                      {pendingVoucherCommitted > 0 && (
+                        <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
+                          <Ticket className="w-3 h-3 shrink-0" />
+                          <span>
+                            Voucher đã phát chờ dùng:{' '}
+                            <strong className="font-mono tabular-nums">
+                              {pendingVoucherCommitted.toLocaleString('vi-VN')} đ
+                            </strong>
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Preset ngân sách nằm gọn đúng 1 hàng */}

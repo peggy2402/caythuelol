@@ -5,8 +5,24 @@ import * as crypto from 'crypto';
 
 import { ISystemSetting } from '../database/schemas/SystemSetting';
 import { IUser } from '../database/schemas/User';
+import { IOrder, OrderStatus } from '../database/schemas/Order';
 import { IVoucher, VoucherStatus, VoucherType } from '../database/schemas/Voucher';
 import { ITransaction, TransactionStatus, TransactionType } from '../database/schemas/Transaction';
+
+export interface EventBudgetBreakdown {
+  /** Tổng tiền trợ giá trực tiếp trên đơn hàng hợp lệ (không bị hủy/hoàn) */
+  orderDiscountSpent: number;
+  /** Tổng tiền voucher sự kiện đã được sử dụng trên đơn hàng hợp lệ */
+  voucherSpent: number;
+  /** Tổng tiền hoàn ví / thưởng tiền mặt đã giải ngân (EVENT_REWARD) */
+  cashRewardSpent: number;
+  /** Số tiền đã tự động hoàn lại vào ngân sách do đơn hàng bị hủy/hoàn tiền */
+  reclaimedFromCancelled: number;
+  /** Giá trị voucher sự kiện đã phát cho khách nhưng chưa sử dụng (cam kết dự phòng, chưa tính vào thực chi) */
+  pendingVoucherCommitted: number;
+  /** Số lượt đơn hàng / giao dịch phát sinh giải ngân thực tế */
+  disbursementCount: number;
+}
 
 export interface PlatformEventConfig {
   id: string;
@@ -17,6 +33,7 @@ export interface PlatformEventConfig {
   badge?: string;
   discountHighlight?: string;
   budgetTotal: number;
+  /** LUÔN được tính tự động từ sổ cái Order + Transaction (không cho sửa tay) */
   budgetSpent: number;
   startDate?: string;
   endDate?: string;
@@ -30,8 +47,8 @@ export interface PlatformEventConfig {
   accentColor?: string;
   bgGradient?: string;
   isFeatured?: boolean;
-  // Thông số ưu đãi tùy chọn (có thể mở rộng trong Admin)
-  maxSlots?: number; // 0 hoặc không đặt = Không giới hạn slot tham gia
+  // Thông số ưu đãi tùy chọn
+  maxSlots?: number; // 0 = Không giới hạn slot tham gia
   discountPercent?: number;
   cashbackPercent?: number;
   maxCashback?: number;
@@ -41,15 +58,120 @@ export interface PlatformEventConfig {
   startHour?: number;
   endHour?: number;
   weekendOnly?: boolean;
-  // Trường tính toán động trả về cho UI
+  // Chỉ số tài chính & tham gia tính toán tự động từ DB
   joinedCount?: number;
   slotsRemaining?: number | null;
   isSlotsFull?: boolean;
   budgetRemaining?: number;
   isBudgetExhausted?: boolean;
+  budgetBreakdown?: EventBudgetBreakdown;
 }
 
 export const PLATFORM_EVENTS_SETTING_KEY = 'PLATFORM_EVENTS_CONFIG';
+
+export const EMPTY_BUDGET_BREAKDOWN: EventBudgetBreakdown = {
+  orderDiscountSpent: 0,
+  voucherSpent: 0,
+  cashRewardSpent: 0,
+  reclaimedFromCancelled: 0,
+  pendingVoucherCommitted: 0,
+  disbursementCount: 0,
+};
+
+/**
+ * Hàm tính toán thuần túy (pure accounting function) phục vụ cả runtime & kiểm thử kế toán:
+ * - Đảm bảo mọi giá trị là số nguyên VND không âm.
+ * - budgetSpent = orderDiscountSpent + voucherSpent + cashRewardSpent (không sai lệch 1đ).
+ * - budgetRemaining = max(0, budgetTotal - budgetSpent) khi budgetTotal > 0.
+ * - isBudgetExhausted = budgetTotal > 0 && budgetSpent >= budgetTotal.
+ */
+export function computeEventFinancialSummary(params: {
+  budgetTotal: number;
+  breakdown?: Partial<EventBudgetBreakdown>;
+  joinedCount?: number;
+  maxSlots?: number;
+}) {
+  const budgetTotal = Math.max(0, Math.round(Number(params.budgetTotal) || 0));
+  const orderDiscountSpent = Math.max(
+    0,
+    Math.round(Number(params.breakdown?.orderDiscountSpent) || 0),
+  );
+  const voucherSpent = Math.max(0, Math.round(Number(params.breakdown?.voucherSpent) || 0));
+  const cashRewardSpent = Math.max(0, Math.round(Number(params.breakdown?.cashRewardSpent) || 0));
+  const reclaimedFromCancelled = Math.max(
+    0,
+    Math.round(Number(params.breakdown?.reclaimedFromCancelled) || 0),
+  );
+  const pendingVoucherCommitted = Math.max(
+    0,
+    Math.round(Number(params.breakdown?.pendingVoucherCommitted) || 0),
+  );
+  const disbursementCount = Math.max(
+    0,
+    Math.floor(Number(params.breakdown?.disbursementCount) || 0),
+  );
+
+  const budgetSpent = orderDiscountSpent + voucherSpent + cashRewardSpent;
+  const budgetRemaining = budgetTotal > 0 ? Math.max(0, budgetTotal - budgetSpent) : 0;
+  const isBudgetExhausted = budgetTotal > 0 && budgetSpent >= budgetTotal;
+
+  const joinedCount = Math.max(0, Math.floor(Number(params.joinedCount) || 0));
+  const maxSlots = Math.max(0, Math.floor(Number(params.maxSlots) || 0));
+  const slotsRemaining = maxSlots > 0 ? Math.max(0, maxSlots - joinedCount) : null;
+  const isSlotsFull = maxSlots > 0 && joinedCount >= maxSlots;
+
+  return {
+    budgetTotal,
+    budgetSpent,
+    budgetRemaining,
+    isBudgetExhausted,
+    joinedCount,
+    maxSlots,
+    slotsRemaining,
+    isSlotsFull,
+    budgetBreakdown: {
+      orderDiscountSpent,
+      voucherSpent,
+      cashRewardSpent,
+      reclaimedFromCancelled,
+      pendingVoucherCommitted,
+      disbursementCount,
+    },
+  };
+}
+
+/**
+ * Hàm tính chiết khấu/hoàn tiền chuẩn kế toán (không bao giờ vượt ngân sách còn lại hoặc giá trị đơn).
+ */
+export function calculateCappedEventSubsidy(params: {
+  baseAmount: number;
+  percent: number;
+  budgetTotal: number;
+  currentBudgetSpent: number;
+  maxPerTransaction?: number;
+  maxAllowedAmount?: number;
+}): number {
+  const base = Math.max(0, Math.round(Number(params.baseAmount) || 0));
+  const pct = Number(params.percent) || 0;
+  if (base <= 0 || pct <= 0 || pct > 100) return 0;
+
+  const budgetTotal = Math.max(0, Math.round(Number(params.budgetTotal) || 0));
+  const currentSpent = Math.max(0, Math.round(Number(params.currentBudgetSpent) || 0));
+  const remaining =
+    budgetTotal > 0 ? Math.max(0, budgetTotal - currentSpent) : Number.MAX_SAFE_INTEGER;
+  if (budgetTotal > 0 && remaining <= 0) return 0;
+
+  let calculated = Math.round((base * pct) / 100);
+  if (typeof params.maxPerTransaction === 'number' && params.maxPerTransaction > 0) {
+    calculated = Math.min(calculated, Math.round(params.maxPerTransaction));
+  }
+  if (typeof params.maxAllowedAmount === 'number') {
+    calculated = Math.min(calculated, Math.max(0, Math.round(params.maxAllowedAmount)));
+  }
+  calculated = Math.min(calculated, remaining);
+
+  return Math.max(0, Math.round(calculated));
+}
 
 export const DEFAULT_PLATFORM_EVENTS: PlatformEventConfig[] = [
   {
@@ -61,7 +183,8 @@ export const DEFAULT_PLATFORM_EVENTS: PlatformEventConfig[] = [
     badge: 'GIỜ VÀNG 19:00 - 23:00',
     discountHighlight: 'GIẢM 15% TRỰC TIẾP',
     budgetTotal: 8000000,
-    budgetSpent: 6200000,
+    budgetSpent: 0,
+    maxSlots: 0,
     startDate: '2026-11-25',
     endDate: '2026-12-30',
     timeRange: '27.11 - 30.12.2026',
@@ -88,7 +211,8 @@ export const DEFAULT_PLATFORM_EVENTS: PlatformEventConfig[] = [
     badge: 'TỔNG THƯỞNG 10 TRIỆU ĐỒNG',
     discountHighlight: 'TOP 1 NHẬN 5.000.000Đ',
     budgetTotal: 10000000,
-    budgetSpent: 4500000,
+    budgetSpent: 0,
+    maxSlots: 0,
     startDate: '2026-11-20',
     endDate: '2026-12-31',
     timeRange: '01.12 - 31.12.2026',
@@ -112,7 +236,8 @@ export const DEFAULT_PLATFORM_EVENTS: PlatformEventConfig[] = [
     badge: 'TẶNG VOUCHER 50.000Đ',
     discountHighlight: 'VOUCHER TRỢ GIÁ 50K',
     budgetTotal: 5000000,
-    budgetSpent: 2150000,
+    budgetSpent: 0,
+    maxSlots: 0,
     startDate: '2026-11-01',
     endDate: '2026-12-31',
     timeRange: 'DÀI HẠN • TOÀN SÀN',
@@ -139,6 +264,7 @@ export const DEFAULT_PLATFORM_EVENTS: PlatformEventConfig[] = [
     discountHighlight: 'CỘNG THÊM 10% VÍ',
     budgetTotal: 12000000,
     budgetSpent: 0,
+    maxSlots: 0,
     startDate: '2026-12-10',
     endDate: '2026-12-31',
     timeRange: 'ÁP DỤNG THỨ 6, 7 & CN',
@@ -166,6 +292,7 @@ export class EventBudgetService {
   constructor(
     @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
     @InjectModel('User') private userModel: Model<IUser>,
+    @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('Voucher') private voucherModel: Model<IVoucher>,
     @InjectModel('Transaction') private transactionModel: Model<ITransaction>,
   ) {}
@@ -181,7 +308,7 @@ export class EventBudgetService {
     };
   }
 
-  /** Đọc danh sách sự kiện chuẩn từ MongoDB (hoặc seed mặc định) */
+  /** Đọc cấu hình danh mục sự kiện từ MongoDB (không dùng số budgetSpent lưu tĩnh) */
   async getEventsRaw(session?: ClientSession): Promise<PlatformEventConfig[]> {
     const query = this.settingModel.findOne({ key: PLATFORM_EVENTS_SETTING_KEY });
     if (session) query.session(session);
@@ -202,10 +329,233 @@ export class EventBudgetService {
 
     return events.map((e: any) => ({
       ...e,
-      budgetTotal: Math.max(0, Number(e?.budgetTotal) || 0),
-      budgetSpent: Math.max(0, Number(e?.budgetSpent) || 0),
+      budgetTotal: Math.max(0, Math.round(Number(e?.budgetTotal) || 0)),
+      budgetSpent: 0, // Luôn được ghi đè bằng số liệu tự động từ sổ cái Order + Transaction
       maxSlots: Math.max(0, Math.floor(Number(e?.maxSlots) || 0)),
     }));
+  }
+
+  /**
+   * Làm sạch dữ liệu trước khi Admin lưu cấu hình sự kiện:
+   * - Tuyệt đối KHÔNG cho phép client ghi đè số liệu kế toán tự động (budgetSpent, joinedCount, budgetBreakdown).
+   */
+  sanitizeEventsForStorage(events: any[]): any[] {
+    if (!Array.isArray(events)) return [];
+    return events.map((e) => {
+      const {
+        budgetSpent: _ignoredSpent,
+        budgetRemaining: _ignoredRemaining,
+        isBudgetExhausted: _ignoredExhausted,
+        joinedCount: _ignoredJoined,
+        slotsRemaining: _ignoredSlotsRem,
+        isSlotsFull: _ignoredFull,
+        budgetBreakdown: _ignoredBreakdown,
+        ...cleanConfig
+      } = e || {};
+
+      return {
+        ...cleanConfig,
+        budgetTotal: Math.max(0, Math.round(Number(cleanConfig.budgetTotal) || 0)),
+        maxSlots: Math.max(0, Math.floor(Number(cleanConfig.maxSlots) || 0)),
+      };
+    });
+  }
+
+  /**
+   * SỔ CÁI KẾ TOÁN TỰ ĐỘNG (Single Source of Truth):
+   * Tính chính xác 100% "Đã chi / Giải ngân" của từng sự kiện từ:
+   * 1. Order.pricing.event_subsidy_amount (đơn không bị CANCELLED / REFUNDED)
+   * 2. Order.pricing.event_voucher_amount (voucher sự kiện dùng trên đơn không bị CANCELLED / REFUNDED)
+   * 3. Transaction (type = EVENT_REWARD hoặc metadata.isEventReward = true, status = SUCCESS)
+   * Đồng thời theo dõi số tiền đã hoàn ngân sách từ các đơn CANCELLED / REFUNDED.
+   */
+  async getLedgerBreakdownByEvent(
+    session?: ClientSession,
+  ): Promise<Map<string, EventBudgetBreakdown>> {
+    const map = new Map<string, EventBudgetBreakdown>();
+
+    const ensureEntry = (eventId: string): EventBudgetBreakdown => {
+      let entry = map.get(eventId);
+      if (!entry) {
+        entry = { ...EMPTY_BUDGET_BREAKDOWN };
+        map.set(eventId, entry);
+      }
+      return entry;
+    };
+
+    const excludedStatuses = [
+      OrderStatus.PENDING_PAYMENT,
+      OrderStatus.CANCELLED,
+      OrderStatus.REFUNDED,
+      OrderStatus.REJECTED,
+    ];
+    const reclaimedStatuses = [
+      OrderStatus.CANCELLED,
+      OrderStatus.REFUNDED,
+      OrderStatus.REJECTED,
+    ];
+
+    const runAgg = async <T = any>(model: Model<any>, pipeline: any[]): Promise<T[]> => {
+      const agg = model.aggregate(pipeline);
+      if (session) agg.session(session);
+      return agg.exec();
+    };
+
+    const [
+      orderDiscountAgg,
+      orderDiscountReversedAgg,
+      voucherSpentAgg,
+      voucherReversedAgg,
+      cashRewardAgg,
+      pendingVoucherAgg,
+    ] = await Promise.all([
+      // 1a. Trợ giá đơn hàng hợp lệ (đang giữ / đang chạy / đã hoàn thành)
+      runAgg(this.orderModel, [
+        {
+          $match: {
+            'pricing.event_subsidy_id': { $exists: true, $nin: [null, ''] },
+            'pricing.event_subsidy_amount': { $gt: 0 },
+            status: { $nin: excludedStatuses },
+          },
+        },
+        {
+          $group: {
+            _id: '$pricing.event_subsidy_id',
+            total: { $sum: '$pricing.event_subsidy_amount' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      // 1b. Trợ giá đơn hàng đã được hoàn ngân sách (đơn CANCELLED / REFUNDED / REJECTED)
+      runAgg(this.orderModel, [
+        {
+          $match: {
+            'pricing.event_subsidy_id': { $exists: true, $nin: [null, ''] },
+            'pricing.event_subsidy_amount': { $gt: 0 },
+            status: { $in: reclaimedStatuses },
+          },
+        },
+        {
+          $group: {
+            _id: '$pricing.event_subsidy_id',
+            total: { $sum: '$pricing.event_subsidy_amount' },
+          },
+        },
+      ]),
+      // 2a. Voucher sự kiện đã sử dụng trên đơn hàng hợp lệ
+      runAgg(this.orderModel, [
+        {
+          $match: {
+            'pricing.event_voucher_event_id': { $exists: true, $nin: [null, ''] },
+            'pricing.event_voucher_amount': { $gt: 0 },
+            status: { $nin: excludedStatuses },
+          },
+        },
+        {
+          $group: {
+            _id: '$pricing.event_voucher_event_id',
+            total: { $sum: '$pricing.event_voucher_amount' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      // 2b. Voucher sự kiện trên đơn hàng bị hủy/hoàn/từ chối
+      runAgg(this.orderModel, [
+        {
+          $match: {
+            'pricing.event_voucher_event_id': { $exists: true, $nin: [null, ''] },
+            'pricing.event_voucher_amount': { $gt: 0 },
+            status: { $in: reclaimedStatuses },
+          },
+        },
+        {
+          $group: {
+            _id: '$pricing.event_voucher_event_id',
+            total: { $sum: '$pricing.event_voucher_amount' },
+          },
+        },
+      ]),
+      // 3. Tiền hoàn nạp ví / thưởng tiền mặt sự kiện đã giải ngân thực tế (SUCCESS)
+      // Dùng $sum: '$amount' để hỗ trợ bút toán âm (clawback/thu hồi thưởng) nếu có
+      runAgg(this.transactionModel, [
+        {
+          $match: {
+            status: TransactionStatus.SUCCESS,
+            'metadata.eventId': { $exists: true, $nin: [null, ''] },
+            $or: [
+              { type: TransactionType.EVENT_REWARD },
+              { 'metadata.isEventReward': true },
+            ],
+          },
+        },
+        {
+          $group: {
+            _id: '$metadata.eventId',
+            total: { $sum: '$amount' },
+            count: { $sum: { $cond: [{ $gt: ['$amount', 0] }, 1, 0] } },
+          },
+        },
+      ]),
+      // 4. Voucher sự kiện đã phát hành nhưng chưa sử dụng (cam kết dự phòng — chưa tính vào thực chi)
+      runAgg(this.voucherModel, [
+        {
+          $match: {
+            status: VoucherStatus.ACTIVE,
+            rewardId: { $regex: '^EVENT_' },
+            expiresAt: { $gt: new Date() },
+          },
+        },
+        {
+          $group: {
+            _id: '$rewardId',
+            total: { $sum: { $ifNull: ['$maxDiscount', '$value'] } },
+          },
+        },
+      ]),
+    ]);
+
+    for (const row of orderDiscountAgg) {
+      if (!row?._id) continue;
+      const entry = ensureEntry(String(row._id));
+      entry.orderDiscountSpent += Math.round(Number(row.total) || 0);
+      entry.disbursementCount += Number(row.count) || 0;
+    }
+
+    for (const row of orderDiscountReversedAgg) {
+      if (!row?._id) continue;
+      const entry = ensureEntry(String(row._id));
+      entry.reclaimedFromCancelled += Math.round(Number(row.total) || 0);
+    }
+
+    for (const row of voucherSpentAgg) {
+      if (!row?._id) continue;
+      const entry = ensureEntry(String(row._id));
+      entry.voucherSpent += Math.round(Number(row.total) || 0);
+      entry.disbursementCount += Number(row.count) || 0;
+    }
+
+    for (const row of voucherReversedAgg) {
+      if (!row?._id) continue;
+      const entry = ensureEntry(String(row._id));
+      entry.reclaimedFromCancelled += Math.round(Number(row.total) || 0);
+    }
+
+    for (const row of cashRewardAgg) {
+      if (!row?._id) continue;
+      const entry = ensureEntry(String(row._id));
+      entry.cashRewardSpent += Math.round(Number(row.total) || 0);
+      entry.disbursementCount += Number(row.count) || 0;
+    }
+
+    for (const row of pendingVoucherAgg) {
+      if (!row?._id) continue;
+      const eventId = String(row._id).replace(/^EVENT_/, '');
+      if (!eventId) continue;
+      const entry = ensureEntry(eventId);
+      entry.pendingVoucherCommitted += Math.round(Number(row.total) || 0);
+    }
+
+    return map;
   }
 
   /** Đếm số lượng người dùng thực tế đã tham gia từng sự kiện từ User.listEventJoined */
@@ -228,33 +578,26 @@ export class EventBudgetService {
     return map;
   }
 
-  /** Gắn chỉ số ngân sách còn lại, trạng thái hết ngân sách & số người tham gia thực tế */
+  /** Gắn chỉ số kế toán tự động (budgetSpent, budgetRemaining, budgetBreakdown) & số người tham gia thực tế */
   async getEnrichedEvents(onlyActive = false): Promise<PlatformEventConfig[]> {
-    const [events, countsMap] = await Promise.all([
+    const [events, countsMap, ledgerMap] = await Promise.all([
       this.getEventsRaw(),
       this.getParticipantCountsMap(),
+      this.getLedgerBreakdownByEvent(),
     ]);
 
     const enriched = events.map((evt) => {
-      const budgetTotal = Math.max(0, Number(evt.budgetTotal) || 0);
-      const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
-      const budgetRemaining = Math.max(0, budgetTotal - budgetSpent);
-      const isBudgetExhausted = budgetTotal > 0 && budgetRemaining <= 0;
-      const joinedCount = countsMap.get(evt.id) || 0;
-      const maxSlots = Math.max(0, Math.floor(Number(evt.maxSlots) || 0));
-      const slotsRemaining = maxSlots > 0 ? Math.max(0, maxSlots - joinedCount) : null;
-      const isSlotsFull = maxSlots > 0 && joinedCount >= maxSlots;
+      const breakdown = ledgerMap.get(evt.id) || EMPTY_BUDGET_BREAKDOWN;
+      const metrics = computeEventFinancialSummary({
+        budgetTotal: evt.budgetTotal,
+        breakdown,
+        joinedCount: countsMap.get(evt.id) || 0,
+        maxSlots: evt.maxSlots || 0,
+      });
 
       return {
         ...evt,
-        budgetTotal,
-        budgetSpent,
-        budgetRemaining,
-        isBudgetExhausted,
-        joinedCount,
-        maxSlots,
-        slotsRemaining,
-        isSlotsFull,
+        ...metrics,
       };
     });
 
@@ -262,16 +605,17 @@ export class EventBudgetService {
   }
 
   /**
-   * Kiểm tra sự kiện có hợp lệ, còn ngân sách hệ thống và còn slot tham gia hay không
+   * Kiểm tra sự kiện có hợp lệ, còn ngân sách hệ thống (tính từ sổ cái thật) và còn slot tham gia hay không
    */
   async validateEventForJoin(eventId: string): Promise<{
     event: PlatformEventConfig;
     budgetRemaining: number;
     slotsRemaining: number | null;
   }> {
-    const [events, countsMap] = await Promise.all([
+    const [events, countsMap, ledgerMap] = await Promise.all([
       this.getEventsRaw(),
       this.getParticipantCountsMap(),
+      this.getLedgerBreakdownByEvent(),
     ]);
     const evt = events.find((e) => e.id === eventId);
 
@@ -283,103 +627,40 @@ export class EventBudgetService {
       throw new BadRequestException('Sự kiện hiện chưa mở hoặc đã kết thúc.');
     }
 
-    const budgetTotal = Math.max(0, Number(evt.budgetTotal) || 0);
-    const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
-    const budgetRemaining = Math.max(0, budgetTotal - budgetSpent);
+    const metrics = computeEventFinancialSummary({
+      budgetTotal: evt.budgetTotal,
+      breakdown: ledgerMap.get(evt.id),
+      joinedCount: countsMap.get(evt.id) || 0,
+      maxSlots: evt.maxSlots || 0,
+    });
 
-    if (budgetTotal > 0 && budgetRemaining <= 0) {
+    if (metrics.isBudgetExhausted) {
       throw new BadRequestException(
         `Sự kiện "${evt.title}" đã hết ngân sách tài trợ từ hệ thống!`,
       );
     }
 
-    const joinedCount = countsMap.get(evt.id) || 0;
-    const maxSlots = Math.max(0, Math.floor(Number(evt.maxSlots) || 0));
-    const slotsRemaining = maxSlots > 0 ? Math.max(0, maxSlots - joinedCount) : null;
-
-    if (maxSlots > 0 && joinedCount >= maxSlots) {
+    if (metrics.isSlotsFull) {
       throw new BadRequestException(
-        `Sự kiện "${evt.title}" đã đủ ${maxSlots.toLocaleString('vi-VN')} slot tham gia tối đa!`,
+        `Sự kiện "${evt.title}" đã đủ ${metrics.maxSlots.toLocaleString('vi-VN')} slot tham gia tối đa!`,
       );
     }
 
-    return { event: evt, budgetRemaining, slotsRemaining };
-  }
-
-  /**
-   * Trích ngân sách thực tế của 1 sự kiện trong PLATFORM_EVENTS_CONFIG (tăng budgetSpent)
-   * Đảm bảo không bao giờ chi vượt quá budgetTotal.
-   */
-  async deductEventBudget(
-    eventId: string,
-    requestedAmount: number,
-    session?: ClientSession,
-  ): Promise<{
-    deducted: number;
-    remainingAfter: number;
-    eventTitle?: string;
-  }> {
-    const amount = Math.round(Number(requestedAmount) || 0);
-    if (!eventId || amount <= 0) {
-      return { deducted: 0, remainingAfter: 0 };
-    }
-
-    const events = await this.getEventsRaw(session);
-    const idx = events.findIndex((e) => e.id === eventId);
-    if (idx === -1) {
-      return { deducted: 0, remainingAfter: 0 };
-    }
-
-    const evt = events[idx];
-    if (evt.status !== 'ACTIVE') {
-      return { deducted: 0, remainingAfter: 0, eventTitle: evt.title };
-    }
-
-    const budgetTotal = Math.max(0, Number(evt.budgetTotal) || 0);
-    const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
-    const remaining = budgetTotal > 0 ? Math.max(0, budgetTotal - budgetSpent) : amount;
-
-    const deducted = Math.min(amount, remaining);
-    if (deducted <= 0) {
-      return { deducted: 0, remainingAfter: 0, eventTitle: evt.title };
-    }
-
-    events[idx] = {
-      ...evt,
-      budgetSpent: budgetSpent + deducted,
-    };
-
-    const remainingAfter =
-      budgetTotal > 0 ? Math.max(0, budgetTotal - events[idx].budgetSpent) : 0;
-
-    await this.settingModel.findOneAndUpdate(
-      { key: PLATFORM_EVENTS_SETTING_KEY },
-      {
-        $set: {
-          value: events,
-          description:
-            'Danh sách các chương trình khuyến mãi & sự kiện kích cầu do Admin quản lý',
-        },
-      },
-      { upsert: true, new: true, session },
-    );
-
-    this.logger.log(
-      `[EventBudget] Deducted ${deducted.toLocaleString('vi-VN')} VND from event "${evt.id}" (Remaining: ${remainingAfter.toLocaleString('vi-VN')} VND)`,
-    );
-
     return {
-      deducted,
-      remainingAfter,
-      eventTitle: evt.title,
+      event: { ...evt, ...metrics },
+      budgetRemaining: metrics.budgetRemaining,
+      slotsRemaining: metrics.slotsRemaining,
     };
   }
 
   /**
-   * Trích ngân sách sự kiện khi phát sinh ĐƠN HÀNG THẬT:
-   * 1. Nếu khách dùng Voucher sự kiện (rewardId bắt đầu bằng EVENT_) -> trừ ngân sách của sự kiện cấp voucher đó.
-   * 2. Nếu khách đã tham gia sự kiện DISCOUNT đang chạy (VD: Giờ Vàng 19:00-23:00 giảm 15%) và còn ngân sách ->
-   *    tự động tính mức trợ giá & trích từ ngân sách sự kiện hệ thống (không trừ vào thu nhập Booster).
+   * Tính toán & ghi nhận ưu đãi sự kiện trên ĐƠN HÀNG THẬT trong cùng MongoDB Session:
+   * 1. Nếu khách dùng Voucher sự kiện (rewardId = EVENT_<eventId>):
+   *    - Xác định eventId cấp voucher & số tiền thực tế nằm trong hạn mức ngân sách còn lại của sự kiện đó.
+   * 2. Nếu khách đã tham gia sự kiện DISCOUNT đang chạy (VD: Giờ Vàng 19:00-23:00 giảm 15%):
+   *    - Tính đúng mức giảm giá không vượt quá ngân sách còn lại (đọc live từ sổ cái).
+   * - Khi Order lưu với pricing.event_subsidy_* & pricing.event_voucher_*, sổ cái tự động tăng budgetSpent;
+   *   nếu Order sau này bị CANCELLED / REFUNDED, sổ cái tự động hoàn trả đúng khoản này vào ngân sách!
    */
   async applyOrderEventBenefits(params: {
     userId: string;
@@ -392,7 +673,8 @@ export class EventBudgetService {
     eventDiscountAmount: number;
     eventId?: string;
     eventTitle?: string;
-    voucherEventDeducted: number;
+    voucherEventId?: string;
+    voucherEventAmount: number;
   }> {
     const {
       userId,
@@ -403,47 +685,64 @@ export class EventBudgetService {
       session,
     } = params;
 
-    let voucherEventDeducted = 0;
+    const [events, ledgerMap] = await Promise.all([
+      this.getEventsRaw(session),
+      this.getLedgerBreakdownByEvent(session),
+    ]);
 
-    // 1. Nếu đơn hàng dùng Voucher được cấp từ Sự kiện (rewardId = EVENT_<eventId>) -> trừ ngân sách sự kiện
+    const getLiveSpent = (id: string) => {
+      const b = ledgerMap.get(id);
+      if (!b) return 0;
+      return b.orderDiscountSpent + b.voucherSpent + b.cashRewardSpent;
+    };
+
+    let voucherEventId: string | undefined;
+    let voucherEventAmount = 0;
+
+    // 1. Đối soát Voucher được cấp từ Sự kiện (rewardId = EVENT_<eventId>)
     if (couponCode && existingCouponDiscount > 0) {
       const normalizedCode = couponCode.trim().toUpperCase();
       const vQuery = this.voucherModel.findOne({
         userId: new Types.ObjectId(userId),
         code: normalizedCode,
+        status: VoucherStatus.ACTIVE,
       });
       if (session) vQuery.session(session);
       const voucher = await vQuery.lean();
 
       if (voucher?.rewardId && String(voucher.rewardId).startsWith('EVENT_')) {
         const sourceEventId = String(voucher.rewardId).replace(/^EVENT_/, '');
-        const res = await this.deductEventBudget(
-          sourceEventId,
-          existingCouponDiscount,
-          session,
-        );
-        voucherEventDeducted = res.deducted;
+        const sourceEvt = events.find((e) => e.id === sourceEventId);
+        if (sourceEvt) {
+          const maxVoucherCap =
+            voucher.type === VoucherType.FIXED
+              ? Math.round(Number(voucher.value) || existingCouponDiscount)
+              : Math.round(Number(voucher.maxDiscount) || existingCouponDiscount);
+          // Ghi nhận đúng số tiền thực tế Voucher sự kiện đã khấu trừ trên đơn (đảm bảo đối soát 0đ với platform_subsidy)
+          voucherEventId = sourceEvt.id;
+          voucherEventAmount = Math.max(
+            0,
+            Math.min(
+              Math.round(existingCouponDiscount),
+              maxVoucherCap,
+              Math.max(0, Math.round(listedPrice)),
+            ),
+          );
+        }
       }
     }
 
-    // 2. Kiểm tra sự kiện DISCOUNT người dùng đã tham gia (listEventJoined)
+    // 2. Tính ưu đãi sự kiện DISCOUNT người dùng đã tham gia (listEventJoined)
     if (!Array.isArray(listEventJoined) || listEventJoined.length === 0 || listedPrice <= 0) {
-      return { eventDiscountAmount: 0, voucherEventDeducted };
+      return { eventDiscountAmount: 0, voucherEventId, voucherEventAmount };
     }
 
-    const events = await this.getEventsRaw(session);
     const { hour: vnHour } = this.getVietnamNow();
 
     for (const evt of events) {
       if (evt.status !== 'ACTIVE' || evt.type !== 'DISCOUNT') continue;
       if (!listEventJoined.includes(evt.id)) continue;
 
-      const budgetTotal = Math.max(0, Number(evt.budgetTotal) || 0);
-      const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
-      const remaining = budgetTotal > 0 ? Math.max(0, budgetTotal - budgetSpent) : listedPrice;
-      if (budgetTotal > 0 && remaining <= 0) continue;
-
-      // Kiểm tra khung giờ vàng (mặc định 19:00 - 23:00 cho aic-golden-hour hoặc nếu có cấu hình startHour/endHour)
       const startHour =
         typeof evt.startHour === 'number'
           ? evt.startHour
@@ -463,7 +762,6 @@ export class EventBudgetService {
         }
       }
 
-      // Parse % giảm giá từ cấu hình hoặc tiêu đề/highlight (mặc định 15% cho Giờ Vàng)
       let percent = typeof evt.discountPercent === 'number' ? evt.discountPercent : 0;
       if (percent <= 0) {
         const match = `${evt.discountHighlight || ''} ${evt.title || ''}`.match(/(\d+)\s*%/);
@@ -471,30 +769,39 @@ export class EventBudgetService {
       }
       if (percent <= 0 || percent > 50) continue;
 
-      const rawDiscount = Math.round((listedPrice * percent) / 100);
-      const cappedDiscount = Math.min(rawDiscount, remaining, Math.max(0, listedPrice - existingCouponDiscount));
-      if (cappedDiscount <= 0) continue;
+      // Tính liveSpent cộng thêm voucherEventAmount nếu trùng chính event này
+      const currentSpent =
+        getLiveSpent(evt.id) + (voucherEventId === evt.id ? voucherEventAmount : 0);
 
-      const deductRes = await this.deductEventBudget(evt.id, cappedDiscount, session);
-      if (deductRes.deducted > 0) {
+      const eventDiscountAmount = calculateCappedEventSubsidy({
+        baseAmount: listedPrice,
+        percent,
+        budgetTotal: evt.budgetTotal,
+        currentBudgetSpent: currentSpent,
+        maxAllowedAmount: Math.max(0, listedPrice - existingCouponDiscount),
+      });
+
+      if (eventDiscountAmount > 0) {
+        this.logger.log(
+          `[EventLedger] Reserved order subsidy ${eventDiscountAmount.toLocaleString('vi-VN')} VND from event "${evt.id}"`,
+        );
         return {
-          eventDiscountAmount: deductRes.deducted,
+          eventDiscountAmount,
           eventId: evt.id,
           eventTitle: evt.title,
-          voucherEventDeducted,
+          voucherEventId,
+          voucherEventAmount,
         };
       }
     }
 
-    return { eventDiscountAmount: 0, voucherEventDeducted };
+    return { eventDiscountAmount: 0, voucherEventId, voucherEventAmount };
   }
 
   /**
    * Trích ngân sách sự kiện khi phát sinh GIAO DỊCH NẠP VÍ THẬT (SePay Webhook thành công):
-   * 1. Sự kiện CASHBACK (VD: Siêu Hoàn Tiền 10% nạp từ 500k, tối đa 200k):
-   *    - Trích ngân sách sự kiện, cộng trực tiếp tiền hoàn vào ví người dùng & ghi sổ Transaction.
-   * 2. Sự kiện GIFTCODE (VD: Quà Tân Thủ 50k cho nạp lần đầu):
-   *    - Cấp Voucher 50k vào kho voucher (khi khách áp voucher đặt đơn, ngân sách sẽ tự động trừ).
+   * - Ghi nhận bằng TransactionType.EVENT_REWARD (tách bạch hoàn toàn với DEPOSIT tiền mặt ngân hàng
+   *   để Bảng Cân Đối Kế Toán & Quỹ tiền mặt ngân hàng cân bằng tuyệt đối 0đ sai lệch).
    */
   async applyDepositEventBenefits(params: {
     userId: string;
@@ -522,7 +829,10 @@ export class EventBudgetService {
       : [];
     if (joinedIds.length === 0) return { cashbackCredited: 0 };
 
-    const events = await this.getEventsRaw();
+    const [events, ledgerMap] = await Promise.all([
+      this.getEventsRaw(),
+      this.getLedgerBreakdownByEvent(),
+    ]);
     const { dayOfWeek } = this.getVietnamNow();
 
     let cashbackCredited = 0;
@@ -534,13 +844,25 @@ export class EventBudgetService {
     for (const evt of events) {
       if (evt.status !== 'ACTIVE' || !joinedIds.includes(evt.id)) continue;
 
-      const budgetTotal = Math.max(0, Number(evt.budgetTotal) || 0);
-      const budgetSpent = Math.max(0, Number(evt.budgetSpent) || 0);
-      const remaining = budgetTotal > 0 ? Math.max(0, budgetTotal - budgetSpent) : Number.MAX_SAFE_INTEGER;
-      if (budgetTotal > 0 && remaining <= 0) continue;
+      const breakdown = ledgerMap.get(evt.id);
+      const currentSpent = breakdown
+        ? breakdown.orderDiscountSpent + breakdown.voucherSpent + breakdown.cashRewardSpent
+        : 0;
+      const remaining =
+        evt.budgetTotal > 0 ? Math.max(0, evt.budgetTotal - currentSpent) : Number.MAX_SAFE_INTEGER;
+      if (evt.budgetTotal > 0 && remaining <= 0) continue;
 
-      // 1. Hoàn tiền nạp ví (CASHBACK)
+      // 1. Hoàn tiền nạp ví (CASHBACK) — chống phát trùng bằng sourceDepositTxId
       if (evt.type === 'CASHBACK' && cashbackCredited === 0) {
+        if (depositTxId) {
+          const alreadyRewarded = await this.transactionModel.exists({
+            userId: user._id,
+            'metadata.eventId': evt.id,
+            'metadata.sourceDepositTxId': depositTxId,
+          });
+          if (alreadyRewarded) continue;
+        }
+
         const minDeposit =
           typeof evt.minDeposit === 'number'
             ? evt.minDeposit
@@ -560,48 +882,51 @@ export class EventBudgetService {
           const match = `${evt.discountHighlight || ''} ${evt.title || ''}`.match(/(\d+)\s*%/);
           percent = match ? Number(match[1]) : 10;
         }
-        const maxCashback =
-          typeof evt.maxCashback === 'number' ? evt.maxCashback : 200000;
+        const maxCashback = typeof evt.maxCashback === 'number' ? evt.maxCashback : 200000;
 
-        const rawCashback = Math.min(
-          Math.round((depositAmount * percent) / 100),
-          maxCashback,
-          remaining,
+        const cashbackAmount = calculateCappedEventSubsidy({
+          baseAmount: depositAmount,
+          percent,
+          budgetTotal: evt.budgetTotal,
+          currentBudgetSpent: currentSpent,
+          maxPerTransaction: maxCashback,
+        });
+        if (cashbackAmount <= 0) continue;
+
+        const updatedUser = await this.userModel.findByIdAndUpdate(
+          user._id,
+          { $inc: { wallet_balance: cashbackAmount } },
+          { new: true },
         );
-        if (rawCashback <= 0) continue;
+        if (updatedUser) {
+          cashbackCredited = cashbackAmount;
+          newBalance = updatedUser.wallet_balance;
+          cashbackEventTitle = evt.title;
 
-        const deductRes = await this.deductEventBudget(evt.id, rawCashback);
-        if (deductRes.deducted > 0) {
-          const updatedUser = await this.userModel.findByIdAndUpdate(
-            user._id,
-            { $inc: { wallet_balance: deductRes.deducted } },
-            { new: true },
+          await this.transactionModel.create({
+            userId: user._id,
+            type: TransactionType.EVENT_REWARD,
+            amount: cashbackAmount,
+            status: TransactionStatus.SUCCESS,
+            balanceAfter: updatedUser.wallet_balance,
+            description: `Hoàn tiền sự kiện "${evt.title}" (+${cashbackAmount.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`,
+            metadata: {
+              isEventReward: true,
+              eventId: evt.id,
+              eventTitle: evt.title,
+              fundingSource: 'PLATFORM_EVENT_BUDGET',
+              sourceDepositTxId: depositTxId,
+              sourceDepositAmount: depositAmount,
+            },
+          });
+
+          this.logger.log(
+            `[EventLedger] Credited EVENT_REWARD ${cashbackAmount.toLocaleString('vi-VN')} VND to ${user.username} for event "${evt.id}"`,
           );
-          if (updatedUser) {
-            cashbackCredited = deductRes.deducted;
-            newBalance = updatedUser.wallet_balance;
-            cashbackEventTitle = evt.title;
-
-            await this.transactionModel.create({
-              userId: user._id,
-              type: TransactionType.DEPOSIT,
-              amount: deductRes.deducted,
-              status: TransactionStatus.SUCCESS,
-              balanceAfter: updatedUser.wallet_balance,
-              description: `Hoàn tiền sự kiện "${evt.title}" (+${deductRes.deducted.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`,
-              metadata: {
-                isEventReward: true,
-                eventId: evt.id,
-                fundingSource: 'PLATFORM_EVENT_BUDGET',
-                sourceDepositTxId: depositTxId,
-                sourceDepositAmount: depositAmount,
-              },
-            });
-          }
         }
       }
 
-      // 2. Quà tân thủ / Voucher (GIFTCODE) khi hoàn tất nạp ví đầu tiên
+      // 2. Quà tân thủ / Voucher (GIFTCODE) khi hoàn tất nạp ví thật lần đầu
       if (evt.type === 'GIFTCODE' && !voucherIssuedCode) {
         const rewardId = `EVENT_${evt.id}`;
         const alreadyHasVoucher = await this.voucherModel.exists({
@@ -610,14 +935,18 @@ export class EventBudgetService {
         });
         if (alreadyHasVoucher) continue;
 
-        const rewardAmount =
-          typeof evt.rewardAmount === 'number' ? evt.rewardAmount : 50000;
+        const rewardAmount = typeof evt.rewardAmount === 'number' ? evt.rewardAmount : 50000;
         const minOrderAmount =
           typeof evt.minOrderAmount === 'number' ? evt.minOrderAmount : 100000;
 
-        if (budgetTotal > 0 && remaining < rewardAmount) continue;
+        // Tránh phát hành vượt ngân sách: kiểm tra cả thực chi lẫn voucher đã phát nhưng chưa dùng
+        const pendingCommitted = breakdown?.pendingVoucherCommitted || 0;
+        const availableForIssuance =
+          evt.budgetTotal > 0
+            ? Math.max(0, evt.budgetTotal - currentSpent - pendingCommitted)
+            : Number.MAX_SAFE_INTEGER;
+        if (evt.budgetTotal > 0 && availableForIssuance < rewardAmount) continue;
 
-        // Kiểm tra nạp lần đầu (tính các giao dịch DEPOSIT thật, không tính tiền thưởng sự kiện)
         const realDepositCount = await this.transactionModel.countDocuments({
           userId: user._id,
           type: TransactionType.DEPOSIT,
@@ -645,7 +974,7 @@ export class EventBudgetService {
         voucherIssuedCode = code;
         voucherEventTitle = evt.title;
         this.logger.log(
-          `[EventBudget] Issued newbie event voucher ${code} (${rewardAmount} VND) to ${user.username} for event "${evt.id}"`,
+          `[EventLedger] Issued newbie event voucher ${code} (${rewardAmount} VND) to ${user.username} for event "${evt.id}"`,
         );
       }
     }

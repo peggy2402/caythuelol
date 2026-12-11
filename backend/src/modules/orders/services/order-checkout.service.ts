@@ -123,9 +123,15 @@ export class OrderCheckoutService {
       const effectiveTotalAmount = Math.max(0, totalAmount - eventBenefit.eventDiscountAmount);
       const rawAmountToDeduct = pricing.deposit_amount || pricing.total_amount;
       const isFullPaymentOrder = rawAmountToDeduct >= totalAmount;
+      const depositPercentNormalized = isFullPaymentOrder
+        ? 100
+        : Math.max(1, Math.min(100, Number(pricing.deposit_percent) || 30));
       const amountToDeduct = isFullPaymentOrder
         ? effectiveTotalAmount
-        : Math.max(0, rawAmountToDeduct - Math.round((eventBenefit.eventDiscountAmount * (pricing.deposit_percent || 30)) / 100));
+        : Math.min(
+            effectiveTotalAmount,
+            Math.max(0, Math.round((effectiveTotalAmount * depositPercentNormalized) / 100)),
+          );
 
       if (user.wallet_balance < amountToDeduct) {
         throw new BadRequestException({
@@ -166,7 +172,7 @@ export class OrderCheckoutService {
         unitLabel: details?.unit || (normalizedGameCode === 'VALORANT' ? 'RR' : 'LP'),
         lpGainMultiplier: Number(details?.lp_gain_multiplier || 1) || 1,
         platformFeePercent: snapshotFeePercent,
-        discountAmount: Number(pricing.discount_amount || 0),
+        discountAmount: Number(pricing.discount_amount || 0) + eventBenefit.eventDiscountAmount,
         addonsSnapshot:
           snapshotAddonsCost > 0
             ? [
@@ -180,8 +186,8 @@ export class OrderCheckoutService {
                 },
               ]
             : [],
-        depositPercent: pricing.deposit_percent || (amountToDeduct >= pricing.total_amount ? 100 : 30),
-        estimatedAmount: pricing.total_amount,
+        depositPercent: depositPercentNormalized,
+        estimatedAmount: effectiveTotalAmount,
         depositAmount: amountToDeduct,
         overTargetPolicySnapshot: {
           allowOverTarget:
@@ -244,8 +250,12 @@ export class OrderCheckoutService {
           boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
         } else {
           // SHARED (VD: kết hợp mã Booster + Trợ giá Sự kiện Sàn)
-          platformSubsidy = Number(pricing.platform_subsidy || 0) + eventBenefit.eventDiscountAmount;
-          boosterDiscount = Number(pricing.booster_discount || Math.max(0, discountAmount - platformSubsidy));
+          // Đảm bảo bất biến kế toán: platformSubsidy + boosterDiscount === discountAmount
+          platformSubsidy = Math.min(
+            discountAmount,
+            Math.max(0, Math.round(Number(pricing.platform_subsidy || 0)) + eventBenefit.eventDiscountAmount),
+          );
+          boosterDiscount = Math.max(0, discountAmount - platformSubsidy);
           boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
         }
       } else {
@@ -295,6 +305,8 @@ export class OrderCheckoutService {
           platform_subsidy: platformSubsidy,
           event_subsidy_id: eventBenefit.eventId,
           event_subsidy_amount: eventBenefit.eventDiscountAmount,
+          event_voucher_event_id: eventBenefit.voucherEventId,
+          event_voucher_amount: eventBenefit.voucherEventAmount,
           booster_discount: boosterDiscount,
           booster_order_value: boosterOrderValue,
           booster_earnings: boosterEarnings,
