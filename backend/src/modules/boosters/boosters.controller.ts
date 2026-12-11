@@ -22,7 +22,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { ReqUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { UserRole } from '../../database/schemas/User';
+import { IUser, UserRole } from '../../database/schemas/User';
 
 @ApiTags('Boosters')
 @Controller('boosters')
@@ -30,6 +30,7 @@ export class BoostersController {
   constructor(
     private boostersService: BoostersService,
     @InjectModel('Order') private orderModel: Model<IOrder>,
+    @InjectModel('User') private userModel: Model<IUser>,
   ) {}
 
   @Public()
@@ -176,21 +177,33 @@ export class BoostersController {
 
   @Public()
   @Get(':id/coaching-busy-slots')
-  @ApiOperation({ summary: 'Get busy Coaching time slots for a Booster on a given GMT+7 date' })
+  @ApiOperation({ summary: 'Get busy Coaching time slots and working schedule for a Booster on a given GMT+7 date' })
   async getCoachingBusySlots(
     @Param('id') id: string,
     @Query('date') date?: string,
   ): Promise<any> {
-    const slots = await getBoosterCoachingBusySlots({
-      orderModel: this.orderModel,
-      boosterId: id,
-      dateStr: date,
-    });
+    const [slots, boosterDoc] = await Promise.all([
+      getBoosterCoachingBusySlots({
+        orderModel: this.orderModel,
+        boosterId: id,
+        dateStr: date,
+      }),
+      /^[0-9a-fA-F]{24}$/.test(id)
+        ? this.userModel
+            .findById(id)
+            .select('booster_info.service_settings.workingSchedule')
+            .lean()
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const workingSchedule =
+      (boosterDoc as any)?.booster_info?.service_settings?.workingSchedule || null;
     return {
       boosterId: id,
       date: date || null,
       bufferMinutes: COACHING_BUFFER_MINUTES,
       slots,
+      workingSchedule,
     };
   }
 

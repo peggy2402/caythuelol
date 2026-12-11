@@ -1039,6 +1039,9 @@ caythuelol/
         - Chặn chốt lịch giờ quá khứ (`confirm_schedule` trong `order-matches.service.ts` & disable nút + cảnh báo trên `CoachingOrderView.tsx`) để bắt buộc dùng **Đề xuất đổi lịch** sang khung giờ tương lai.
         - Khi Coach bấm **Bắt đầu buổi Coaching** (`updateOrderStatus` trong `order-lifecycle.service.ts`), bắt buộc đã chốt lịch; nếu quá giờ hẹn > 2 tiếng (học bù) ghi nhận `makeup_started_at`, hiển thị cảnh báo học bù trên `StatusConfirmModal.tsx` và lập tức bắn **Expo Push Alarm + Discord DM + Bell** mời Học viên vào phòng Voice.
         - Cron quá hạn 24h (`cron.service.ts`) tự gắn cờ `EXPIRED_NO_SHOW` + `customer_can_cancel_overdue` (và báo Admin nếu Học viên đã vào Voice mà Coach vắng mặt), mở nút **Hủy đơn & Hoàn tiền 100%** trên `OrderDisputeBanner.tsx` & `order-checkout.service.ts` (tự động hoàn 100% ví + xóa phòng Voice/Event Discord).
+      - **Liên kết Lịch trực Booster (Working Hours) & Full-time 24/7 với Coaching đa tựa game:**
+        - Bổ sung chế độ **`Full-time 24/7 (Cả ngày)`** (`00:00–23:59`, tự bật `T2–CN` + `isFullTime: true`) và **`Full-time (08:00–23:00)`** trong `BoosterScheduleSection.tsx` & `booster-helpers.ts`.
+        - Mở rộng `GET /api/boosters/:id/coaching-busy-slots` (`boosters.controller.ts`) trả thêm `workingSchedule` của Coach; hiển thị trực tiếp badge **Lịch làm việc của Coach** (hoặc **Full-time 24/7**) + cảnh báo mềm khi Khách chọn ngày/giờ ngoài ca trực trên `CoachingBoostSection.tsx` (áp dụng cho cả LOL, Valorant và mọi tựa game Coaching).
 
 - **Admin UX, Dispute Audit & Match Multi-Select Polish:**
   - **Admin Sidebar & Realtime Notifications:** Thêm badge số đếm trực tiếp cho `Quản lý Tranh chấp` & `Quản lý Rút tiền` + tự động bắn Bell Notification & Socket Toast cho Admin/Staff khi có khiếu nại hoặc lệnh rút tiền mới.

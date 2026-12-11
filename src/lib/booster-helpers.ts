@@ -2,6 +2,7 @@
 
 export interface BoosterWorkingSchedule {
   enabled?: boolean;
+  isFullTime?: boolean;
   daysOfWeek?: string[]; // e.g. ['T2', 'T3', 'T4', 'T5', 'T6', 'T7']
   fromTime?: string; // '08:00'
   toTime?: string; // '17:30'
@@ -9,6 +10,14 @@ export interface BoosterWorkingSchedule {
   note?: string; // 'Làm từ 8:00 -> 17:30 các ngày trong tuần trừ CN'
   allowScheduledBoost?: boolean;
   scheduleSurchargePercent?: number;
+}
+
+export function isFullTime247Schedule(ws?: BoosterWorkingSchedule | null): boolean {
+  if (!ws) return false;
+  if (ws.isFullTime) return true;
+  const from = (ws.fromTime || '').trim();
+  const to = (ws.toTime || '').trim();
+  return from === '00:00' && (to === '23:59' || to === '24:00');
 }
 
 export const ALL_WEEKDAYS = [
@@ -67,14 +76,25 @@ export function formatWorkingDays(days?: string[]): string {
 export function generateWorkingScheduleNote(
   fromTime: string = '08:00',
   toTime: string = '17:30',
-  days: string[] = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+  days: string[] = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
+  isFullTime?: boolean
 ): string {
+  const daysText = formatWorkingDays(days);
+  const full24 =
+    Boolean(isFullTime) ||
+    ((fromTime || '').trim() === '00:00' &&
+      ((toTime || '').trim() === '23:59' || (toTime || '').trim() === '24:00'));
+
+  if (full24) {
+    if (daysText === 'Hàng ngày') return 'Làm Full-time 24/7 (Cả tuần)';
+    return `Làm Full-time 24/24 (${daysText})`;
+  }
+
   const formatTimePart = (t: string) => {
     return (t || '').replace(/^0(\d:)/, '$1');
   };
   const from = formatTimePart(fromTime || '08:00');
   const to = formatTimePart(toTime || '17:30');
-  const daysText = formatWorkingDays(days);
 
   if (daysText === 'Hàng ngày') {
     return `Làm từ ${from} -> ${to} hàng ngày`;

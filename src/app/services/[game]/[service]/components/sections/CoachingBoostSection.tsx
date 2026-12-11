@@ -3,6 +3,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 import {
+  BoosterWorkingSchedule,
+  generateWorkingScheduleNote,
+  isFullTime247Schedule,
+} from '@/lib/booster-helpers';
+import {
   AlertTriangle,
   BrainCircuit,
   MonitorPlay,
@@ -169,11 +174,14 @@ export function CoachingBoostSection({
   onScheduleConflictChange,
 }: CoachingBoostSectionProps) {
   const [busySlots, setBusySlots] = useState<BusySlotItem[]>([]);
+  const [coachWorkingSchedule, setCoachWorkingSchedule] =
+    useState<BoosterWorkingSchedule | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
   useEffect(() => {
     if (!selectedBoosterId || !coachingDate) {
       setBusySlots([]);
+      setCoachWorkingSchedule(null);
       return;
     }
     let active = true;
@@ -183,9 +191,13 @@ export function CoachingBoostSection({
       .then((data) => {
         if (!active) return;
         setBusySlots(Array.isArray(data?.slots) ? data.slots : []);
+        setCoachWorkingSchedule(data?.workingSchedule || null);
       })
       .catch(() => {
-        if (active) setBusySlots([]);
+        if (active) {
+          setBusySlots([]);
+          setCoachWorkingSchedule(null);
+        }
       })
       .finally(() => {
         if (active) setLoadingSlots(false);
@@ -194,6 +206,57 @@ export function CoachingBoostSection({
       active = false;
     };
   }, [selectedBoosterId, coachingDate]);
+
+  // Kiểm tra khung giờ khách chọn có nằm ngoài Lịch làm việc của Coach hay không (Cảnh báo mềm)
+  const workingHoursNotice = useMemo(() => {
+    if (!coachWorkingSchedule || !coachingDate || !coachingTime) return null;
+    if (isFullTime247Schedule(coachWorkingSchedule)) return null;
+
+    const startDate = new Date(`${coachingDate}T${coachingTime}:00+07:00`);
+    if (Number.isNaN(startDate.getTime())) return null;
+
+    // 1. Kiểm tra Thứ trong tuần (GMT+7)
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const vnDayIdx = new Date(startDate.getTime() + 7 * 3600 * 1000).getUTCDay();
+    const selectedDayCode = dayNames[vnDayIdx];
+    const allowedDays = (coachWorkingSchedule.daysOfWeek || []).map((d) =>
+      String(d).toUpperCase().replace('THỨ ', 'T')
+    );
+
+    const scheduleLabel =
+      coachWorkingSchedule.note ||
+      generateWorkingScheduleNote(
+        coachWorkingSchedule.fromTime,
+        coachWorkingSchedule.toTime,
+        coachWorkingSchedule.daysOfWeek,
+        coachWorkingSchedule.isFullTime
+      );
+
+    if (allowedDays.length > 0 && allowedDays.length < 7 && !allowedDays.includes(selectedDayCode)) {
+      return `Ngày bạn chọn (${selectedDayCode}) nằm ngoài lịch làm việc thường lệ của Coach (${scheduleLabel}). Coach vẫn có thể nhận nếu rảnh hoặc đề xuất đổi giờ — bạn có thể chọn ngày trong ca trực để được chốt lịch nhanh hơn.`;
+    }
+
+    // 2. Kiểm tra khung giờ hàng ngày (hỗ trợ cả ca đêm vắt qua nửa đêm VD 23:00 -> 04:00)
+    const parseMinutes = (hhmm?: string) => {
+      if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm.trim())) return null;
+      const [h, m] = hhmm.trim().split(':').map(Number);
+      return h * 60 + m;
+    };
+    const fromMin = parseMinutes(coachWorkingSchedule.fromTime);
+    const toMin = parseMinutes(coachWorkingSchedule.toTime);
+    const selMin = parseMinutes(coachingTime);
+
+    if (fromMin !== null && toMin !== null && selMin !== null && fromMin !== toMin) {
+      const isOvernight = toMin < fromMin;
+      const inWindow = isOvernight
+        ? selMin >= fromMin || selMin <= toMin
+        : selMin >= fromMin && selMin <= toMin;
+      if (!inWindow) {
+        return `Giờ bạn chọn (${coachingTime}) nằm ngoài khung giờ làm việc thường lệ của Coach (${coachWorkingSchedule.fromTime} – ${coachWorkingSchedule.toTime}). Coach vẫn có thể nhận nếu sắp xếp được, hoặc bạn chọn giờ trong ca trực để được chốt nhanh nhất.`;
+      }
+    }
+    return null;
+  }, [coachWorkingSchedule, coachingDate, coachingTime]);
 
   const conflictMessage = useMemo(() => {
     if (!busySlots.length || !coachingDate || !coachingTime) return null;
@@ -477,6 +540,34 @@ export function CoachingBoostSection({
           </div>
         </div>
 
+        {/* Hiển thị Lịch làm việc (Working Hours) của Coach đang chọn */}
+        {selectedBoosterId && coachWorkingSchedule && (
+          <div className="pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center gap-2 text-[11px]">
+            {isFullTime247Schedule(coachWorkingSchedule) ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold">
+                <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Coach làm Full-time 24/7 — Đặt lịch linh hoạt mọi khung giờ</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 font-semibold">
+                <Clock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>
+                  Lịch làm việc của Coach:{' '}
+                  <strong className="text-white">
+                    {coachWorkingSchedule.note ||
+                      generateWorkingScheduleNote(
+                        coachWorkingSchedule.fromTime,
+                        coachWorkingSchedule.toTime,
+                        coachWorkingSchedule.daysOfWeek,
+                        coachWorkingSchedule.isFullTime
+                      )}
+                  </strong>
+                </span>
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Hiển thị các khung giờ Coach đã kín trong ngày (kèm 15p nghỉ đệm) */}
         {selectedBoosterId && (loadingSlots || busySlots.length > 0) && (
           <div className="pt-3 border-t border-zinc-800/80 space-y-2">
@@ -502,6 +593,13 @@ export function CoachingBoostSection({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {workingHoursNotice && !conflictMessage && (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 flex items-start gap-2 leading-relaxed">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>{workingHoursNotice}</span>
           </div>
         )}
 

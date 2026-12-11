@@ -28,7 +28,7 @@ export const BoosterScheduleSection: React.FC<BoosterScheduleSectionProps> = ({
             <span>3. Lịch trực & Thời gian làm việc (Working Hours)</span>
           </h3>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Thiết lập khung giờ và các ngày trong tuần bạn sẵn sàng cày rank để hiển thị công khai cho khách hàng.
+            Thiết lập khung giờ và các ngày trong tuần bạn sẵn sàng cày rank &amp; nhận lịch Coaching 1-1 cho tất cả tựa game.
           </p>
         </div>
         <span className="text-[11px] text-cyan-400 font-bold bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20 w-fit">
@@ -158,7 +158,7 @@ export const BoosterScheduleSection: React.FC<BoosterScheduleSectionProps> = ({
                 <input
                   type="time"
                   value={workingSchedule.fromTime || '08:00'}
-                  onChange={(e) => onUpdateWorkingSchedule({ fromTime: e.target.value })}
+                  onChange={(e) => onUpdateWorkingSchedule({ fromTime: e.target.value, isFullTime: false })}
                   className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold outline-none focus:border-cyan-500 cursor-pointer"
                 />
               </div>
@@ -169,7 +169,7 @@ export const BoosterScheduleSection: React.FC<BoosterScheduleSectionProps> = ({
                 <input
                   type="time"
                   value={workingSchedule.toTime || '17:30'}
-                  onChange={(e) => onUpdateWorkingSchedule({ toTime: e.target.value })}
+                  onChange={(e) => onUpdateWorkingSchedule({ toTime: e.target.value, isFullTime: false })}
                   className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold outline-none focus:border-cyan-500 cursor-pointer"
                 />
               </div>
@@ -182,25 +182,39 @@ export const BoosterScheduleSection: React.FC<BoosterScheduleSectionProps> = ({
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
-                  { label: 'Hành chính (08:00 – 17:30)', from: '08:00', to: '17:30' },
-                  { label: 'Ca Sáng (08:00 – 12:00)', from: '08:00', to: '12:00' },
-                  { label: 'Ca Chiều (13:30 – 17:30)', from: '13:30', to: '17:30' },
-                  { label: 'Ca Tối (19:00 – 23:00)', from: '19:00', to: '23:00' },
-                  { label: 'Ca Đêm (23:00 – 04:00)', from: '23:00', to: '04:00' },
+                  { label: 'Full-time 24/7 (Cả ngày)', from: '00:00', to: '23:59', fullTime: true, allWeek: true },
+                  { label: 'Full-time (08:00 – 23:00)', from: '08:00', to: '23:00', fullTime: false, allWeek: false },
+                  { label: 'Hành chính (08:00 – 17:30)', from: '08:00', to: '17:30', fullTime: false, allWeek: false },
+                  { label: 'Ca Sáng (08:00 – 12:00)', from: '08:00', to: '12:00', fullTime: false, allWeek: false },
+                  { label: 'Ca Chiều (13:30 – 17:30)', from: '13:30', to: '17:30', fullTime: false, allWeek: false },
+                  { label: 'Ca Tối (19:00 – 23:00)', from: '19:00', to: '23:00', fullTime: false, allWeek: false },
+                  { label: 'Ca Đêm (23:00 – 04:00)', from: '23:00', to: '04:00', fullTime: false, allWeek: false },
                 ].map((item, idx) => {
                   const isActive =
-                    workingSchedule.fromTime === item.from &&
-                    workingSchedule.toTime === item.to;
+                    (item.fullTime && Boolean(workingSchedule.isFullTime)) ||
+                    (workingSchedule.fromTime === item.from &&
+                      workingSchedule.toTime === item.to);
                   return (
                     <button
                       key={idx}
                       type="button"
-                      onClick={() =>
-                        onUpdateWorkingSchedule({ fromTime: item.from, toTime: item.to })
-                      }
+                      onClick={() => {
+                        const nextDays = item.allWeek
+                          ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+                          : workingSchedule.daysOfWeek || ['T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+                        onUpdateWorkingSchedule({
+                          fromTime: item.from,
+                          toTime: item.to,
+                          isFullTime: item.fullTime,
+                          ...(item.allWeek ? { daysOfWeek: nextDays } : {}),
+                          note: generateWorkingScheduleNote(item.from, item.to, nextDays, item.fullTime),
+                        });
+                      }}
                       className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         isActive
-                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.25)]'
+                          ? item.fullTime
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+                            : 'bg-cyan-500/20 text-cyan-300 border-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.25)]'
                           : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border-zinc-800'
                       }`}
                     >
