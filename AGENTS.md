@@ -94,3 +94,19 @@ LeoRank là nền tảng đa tựa game (**Multi-Game Boosting Platform**), **KH
   - Phóng to ảnh: `@/components/ui/ImageLightbox`
 - Trên thiết bị di động (`< md`), các khu vực nội dung dài như **Thông báo (`/notifications`)** phải chuyển sang trang riêng có `<BackButton />` thay vì popup dropdown chật hẹp che khuất màn hình.
 - Tách biệt rõ các section UI phức tạp thành component con trong thư mục `components/` và tách state/API logic dài thành custom hooks trong `hooks/`.
+
+---
+
+## 🔍 BẮT BUỘC: KIỂM THỬ ĐA VAI TRÒ TRƯỚC KHI BÀN GIAO (MULTI-ROLE ZERO-DEFECT QA)
+Sau khi hoàn tất bất kỳ tính năng mới hoặc bản sửa lỗi nào, AI Agent **BẮT BUỘC** phải đóng vai các chuyên môn liên quan để rà soát và kiểm thử triệt để, không để sót lỗi dù nhỏ nhất:
+- **Tài chính / Kế toán (CPA):** Đối chiếu công thức tiền, làm tròn VND, hoàn/hủy giao dịch, tách bạch tiền thật và khuyến mãi, đảm bảo sai lệch `0 đ`.
+- **Bảo mật (Security Auditor):** Kiểm tra phân quyền RBAC, lọc dữ liệu nội bộ khỏi Public API, chống XSS/HTML Injection (email & UI), chống sửa tay số liệu tự tính từ client, chống gửi trùng/double-submit.
+- **Trải nghiệm đa thiết bị (iOS / Android / Tablet / Laptop / Desktop):** Tuân thủ chuẩn `responsive-design-system` (`360px`–`1440px+`), `viewportFit: 'cover'`, `env(safe-area-inset-bottom)`, `text-base` (`16px`) cho input mobile tránh iOS auto-zoom, React Portal cho modal & sticky bar.
+- **Kỹ thuật & Biên dịch:** Chạy đầy đủ kiểm thử tự động liên quan, `npx tsc --noEmit` (Frontend & Backend), `nest build` (khi sửa Backend) và `eslint` trên file đã sửa trước khi báo cáo kết quả. Báo cáo trung thực phạm vi đã kiểm thử và phần nào chưa thể chạy thực tế (nếu có).
+
+---
+
+## 📝 BẮT BUỘC: TỰ ĐỘNG CẬP NHẬT NHẬT KÝ VÀO `memories.md`
+Mỗi khi thêm tính năng, nâng cấp kiến trúc hoặc sửa lỗi xong, AI Agent **BẮT BUỘC** phải tự động cập nhật vào file `memories.md`:
+1. Cập nhật dòng `Last updated: YYYY-MM-DD HH:mm (GMT+7)` ở đầu file theo đúng giờ thực tế.
+2. Ghi rõ **ngày & khung giờ cụ thể (`HH:mm GMT+7`)**, tóm tắt thay đổi theo từng module/file chính, quyết định kỹ thuật, commit hash (nếu đã commit) và kết quả kiểm thử.
