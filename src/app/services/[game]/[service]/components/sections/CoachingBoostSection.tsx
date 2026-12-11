@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 import {
+  AlertTriangle,
   BrainCircuit,
   MonitorPlay,
   Video,
@@ -121,7 +122,21 @@ interface CoachingBoostSectionProps {
   setCoachingTime: (time: string) => void;
   currentServerObj: any;
   setIsServerModalOpen: (open: boolean) => void;
+  selectedBoosterId?: string;
   onDiscordStatusChange?: (connected: boolean, username?: string) => void;
+  onScheduleConflictChange?: (conflictMessage: string | null) => void;
+}
+
+interface BusySlotItem {
+  orderId: string;
+  orderCode: string;
+  startAt: string;
+  endAt: string;
+  bufferEndAt: string;
+  startLabel: string;
+  endLabel: string;
+  bufferEndLabel: string;
+  hours: number;
 }
 
 export function CoachingBoostSection({
@@ -149,8 +164,59 @@ export function CoachingBoostSection({
   setCoachingTime,
   currentServerObj,
   setIsServerModalOpen,
+  selectedBoosterId,
   onDiscordStatusChange,
+  onScheduleConflictChange,
 }: CoachingBoostSectionProps) {
+  const [busySlots, setBusySlots] = useState<BusySlotItem[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+
+  useEffect(() => {
+    if (!selectedBoosterId || !coachingDate) {
+      setBusySlots([]);
+      return;
+    }
+    let active = true;
+    setLoadingSlots(true);
+    fetch(`/api/boosters/${selectedBoosterId}/coaching-busy-slots?date=${encodeURIComponent(coachingDate)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        setBusySlots(Array.isArray(data?.slots) ? data.slots : []);
+      })
+      .catch(() => {
+        if (active) setBusySlots([]);
+      })
+      .finally(() => {
+        if (active) setLoadingSlots(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedBoosterId, coachingDate]);
+
+  const conflictMessage = useMemo(() => {
+    if (!busySlots.length || !coachingDate || !coachingTime) return null;
+    const startDate = new Date(`${coachingDate}T${coachingTime}:00+07:00`);
+    if (Number.isNaN(startDate.getTime())) return null;
+    const newStartMs = startDate.getTime();
+    const newBufferEndMs = newStartMs + (Math.max(1, coachingHours) * 60 + 15) * 60 * 1000;
+
+    for (const slot of busySlots) {
+      const existStartMs = new Date(slot.startAt).getTime();
+      const existBufferEndMs = new Date(slot.bufferEndAt).getTime();
+      if (newStartMs < existBufferEndMs && newBufferEndMs > existStartMs) {
+        return `Khung giờ bạn chọn bị trùng với lịch Coaching của Coach (${slot.startLabel} – ${slot.endLabel}, nghỉ đệm 15p tới ${slot.bufferEndLabel}). Vui lòng chọn giờ khác hoặc đổi Coach khác!`;
+      }
+    }
+    return null;
+  }, [busySlots, coachingDate, coachingTime, coachingHours]);
+
+  useEffect(() => {
+    if (onScheduleConflictChange) {
+      onScheduleConflictChange(conflictMessage);
+    }
+  }, [conflictMessage, onScheduleConflictChange]);
   const isValorant = (gameCode || '').toUpperCase().includes('VAL');
   const isAov = ['AOV', 'LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes((gameCode || '').toUpperCase());
   const goalSuggestions = getCoachingGoalSuggestions(gameCode);
@@ -408,6 +474,41 @@ export function CoachingBoostSection({
             />
           </div>
         </div>
+
+        {/* Hiển thị các khung giờ Coach đã kín trong ngày (kèm 15p nghỉ đệm) */}
+        {selectedBoosterId && (loadingSlots || busySlots.length > 0) && (
+          <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-zinc-300 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Khung giờ Coach đã kín trong ngày (gồm 15p nghỉ đệm):</span>
+              </span>
+              {loadingSlots && <span className="text-zinc-500">Đang kiểm tra...</span>}
+            </div>
+            {busySlots.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {busySlots.map((slot) => (
+                  <span
+                    key={slot.orderId}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] font-mono font-bold"
+                  >
+                    <span>
+                      {slot.startLabel} – {slot.bufferEndLabel}
+                    </span>
+                    <span className="text-[10px] font-sans font-semibold text-rose-400/90">Đã kín</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {conflictMessage && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2 leading-relaxed">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <span>{conflictMessage}</span>
+          </div>
+        )}
       </div>
 
       {/* 5. Thông tin liên hệ Coaching (Discord + Riot ID / Ingame + VOD Link) */}

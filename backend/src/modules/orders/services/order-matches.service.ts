@@ -23,6 +23,7 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { ChatGateway } from '../../chat/chat.gateway';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import { buildCoachingIcsContent } from '../../../common/utils/ics.util';
+import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import {
   AOV_RANK_LADDER,
   matchAovLadderIndex,
@@ -687,6 +688,18 @@ export class OrderMatchesService {
       if (Number.isNaN(startAt.getTime())) {
         throw new BadRequestException('Thời gian bắt đầu không hợp lệ');
       }
+      if (boosterIdStr) {
+        const conflict = await findCoachingScheduleConflict({
+          orderModel: this.orderModel,
+          boosterId: boosterIdStr,
+          startAt,
+          hours,
+          excludeOrderId: order._id as Types.ObjectId,
+        });
+        if (conflict) {
+          throw new BadRequestException(conflict.message);
+        }
+      }
 
       details.schedule_status = 'CONFIRMED';
       details.coaching_state = 'SCHEDULED';
@@ -821,6 +834,18 @@ export class OrderMatchesService {
       if (Number.isNaN(nextDate.getTime()) || nextDate.getTime() < Date.now() + 10 * 60 * 1000) {
         throw new BadRequestException('Thời gian đề xuất mới phải sau hiện tại ít nhất 10 phút');
       }
+      if (boosterIdStr) {
+        const conflict = await findCoachingScheduleConflict({
+          orderModel: this.orderModel,
+          boosterId: boosterIdStr,
+          startAt: nextDate,
+          hours,
+          excludeOrderId: order._id as Types.ObjectId,
+        });
+        if (conflict) {
+          throw new BadRequestException(conflict.message);
+        }
+      }
 
       const currentCount = Number(details.reschedule_count || 0);
       if (currentCount >= 2 && !isAdmin) {
@@ -884,6 +909,18 @@ export class OrderMatchesService {
       }
 
       const nextDate = new Date(pending.proposedStartAt);
+      if (boosterIdStr) {
+        const conflict = await findCoachingScheduleConflict({
+          orderModel: this.orderModel,
+          boosterId: boosterIdStr,
+          startAt: nextDate,
+          hours,
+          excludeOrderId: order._id as Types.ObjectId,
+        });
+        if (conflict) {
+          throw new BadRequestException(conflict.message);
+        }
+      }
       details.scheduled_start_at = nextDate.toISOString();
       details.schedule_status = 'CONFIRMED';
       details.coaching_state = 'SCHEDULED';

@@ -204,6 +204,7 @@ function ServiceBookingContent() {
   // States cho Huấn Luyện Coaching 1-1 (Đa tựa game)
   const [coachingType, setCoachingType] = useState<CoachingTypeKey>('LIVE_COACHING');
   const [isDiscordConnected, setIsDiscordConnected] = useState<boolean>(false);
+  const [coachingScheduleConflict, setCoachingScheduleConflict] = useState<string | null>(null);
   const [coachingHours, setCoachingHours] = useState<number>(() => {
     const qHours = Number(searchParams.get('hours'));
     return Number.isFinite(qHours) && qHours >= 1 && qHours <= 20 ? Math.floor(qHours) : 2;
@@ -2379,6 +2380,12 @@ function ServiceBookingContent() {
         if (schEl) schEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
+      if (coachingScheduleConflict) {
+        toast.error(coachingScheduleConflict);
+        const schEl = document.getElementById('coaching-schedule-box');
+        if (schEl) schEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       if (!isDiscordConnected) {
         toast.error(
           'Bạn bắt buộc phải bấm "Kết nối Discord" trước khi đặt lịch Coaching để hệ thống tự tạo phòng Voice riêng tư & gửi thông báo nhắc lịch!',
@@ -2905,6 +2912,8 @@ function ServiceBookingContent() {
                   setCoachingTime={setCoachingTime}
                   currentServerObj={currentServerObj}
                   setIsServerModalOpen={setIsServerModalOpen}
+                  selectedBoosterId={assignedBooster?.user?._id || assignedBooster?._id}
+                  onScheduleConflictChange={setCoachingScheduleConflict}
                   onDiscordStatusChange={(connected, uname) => {
                     setIsDiscordConnected(connected);
                     if (connected && uname && !discordId.trim()) setDiscordId(uname);

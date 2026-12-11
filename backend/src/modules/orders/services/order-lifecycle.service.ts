@@ -17,6 +17,7 @@ import {
 } from '../../../database/schemas/Transaction';
 import { MailService } from '../../../common/mail.service';
 import { DiscordService } from '../../../common/discord.service';
+import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
@@ -57,6 +58,22 @@ export class OrderLifecycleService {
 
     if (order.boosterId && order.boosterId.toString() !== boosterId) {
       throw new BadRequestException('Đơn hàng này đã được chỉ định hoặc đã có Booster khác nhận');
+    }
+
+    // Chống trùng lịch Coaching khi Booster nhận đơn (đơn chỉ định hoặc đơn công khai)
+    if ((order.serviceType === 'COACHING' || order.details?.is_coaching) && order.details?.scheduled_start_at) {
+      const requestedStart = new Date(order.details.scheduled_start_at);
+      const requestedHours = Number(order.details.hours || order.details.steps_count || 1);
+      const conflict = await findCoachingScheduleConflict({
+        orderModel: this.orderModel,
+        boosterId,
+        startAt: requestedStart,
+        hours: requestedHours,
+        excludeOrderId: order._id as Types.ObjectId,
+      });
+      if (conflict) {
+        throw new BadRequestException(conflict.message);
+      }
     }
 
     const boosterUser = await this.userModel.findById(boosterId).lean();

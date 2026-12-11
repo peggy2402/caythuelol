@@ -17,6 +17,7 @@ import {
 } from '../../../database/schemas/Transaction';
 import { MailService } from '../../../common/mail.service';
 import { DiscordService } from '../../../common/discord.service';
+import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import { EventBudgetService } from '../../../common/event-budget.service';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
@@ -157,6 +158,21 @@ export class OrderCheckoutService {
           details.customer_discord_user_id = verifiedDiscordId;
           if (!details.discord_id && user.profile?.discord_oauth?.username) {
             details.discord_id = user.profile.discord_oauth.username;
+          }
+        }
+        // Chống trùng lịch Coaching (chạy trực tiếp trong MongoDB Transaction để chống Race Condition)
+        if (boosterId && details?.scheduled_start_at) {
+          const requestedStart = new Date(details.scheduled_start_at);
+          const requestedHours = Number(details.hours || details.steps_count || 1);
+          const conflict = await findCoachingScheduleConflict({
+            orderModel: this.orderModel,
+            boosterId,
+            startAt: requestedStart,
+            hours: requestedHours,
+            session,
+          });
+          if (conflict) {
+            throw new BadRequestException(conflict.message);
           }
         }
       }

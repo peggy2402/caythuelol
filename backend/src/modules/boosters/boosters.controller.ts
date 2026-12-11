@@ -9,7 +9,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { BoostersService } from './boosters.service';
+import { IOrder } from '../../database/schemas/Order';
+import {
+  COACHING_BUFFER_MINUTES,
+  getBoosterCoachingBusySlots,
+} from '../../common/utils/coaching-schedule.util';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ReqUser } from '../../common/decorators/current-user.decorator';
@@ -20,7 +27,10 @@ import { UserRole } from '../../database/schemas/User';
 @ApiTags('Boosters')
 @Controller('boosters')
 export class BoostersController {
-  constructor(private boostersService: BoostersService) {}
+  constructor(
+    private boostersService: BoostersService,
+    @InjectModel('Order') private orderModel: Model<IOrder>,
+  ) {}
 
   @Public()
   @Get('marketplace/services')
@@ -162,6 +172,26 @@ export class BoostersController {
   @ApiOperation({ summary: 'Register and upgrade role to BOOSTER' })
   async becomeBooster(@ReqUser() user: any, @Body() body: any) {
     return this.boostersService.becomeBooster(user.userId, body);
+  }
+
+  @Public()
+  @Get(':id/coaching-busy-slots')
+  @ApiOperation({ summary: 'Get busy Coaching time slots for a Booster on a given GMT+7 date' })
+  async getCoachingBusySlots(
+    @Param('id') id: string,
+    @Query('date') date?: string,
+  ): Promise<any> {
+    const slots = await getBoosterCoachingBusySlots({
+      orderModel: this.orderModel,
+      boosterId: id,
+      dateStr: date,
+    });
+    return {
+      boosterId: id,
+      date: date || null,
+      bufferMinutes: COACHING_BUFFER_MINUTES,
+      slots,
+    };
   }
 
   @Public()
