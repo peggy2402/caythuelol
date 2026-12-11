@@ -298,7 +298,7 @@ export function CoachingBoostSection({
                     >
                       <Icon className="w-4 h-4" />
                     </div>
-                    <span className={`text-xs sm:text-sm font-extrabold truncate ${active ? 'text-white' : 'text-zinc-200'}`}>
+                    <span className={`text-xs sm:text-sm font-extrabold leading-snug line-clamp-2 ${active ? 'text-white' : 'text-zinc-200'}`}>
                       {mode.label}
                     </span>
                   </div>
@@ -318,9 +318,9 @@ export function CoachingBoostSection({
       {/* 2. Chọn Thời Lượng & Máy Chủ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
         <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-sky-400" />
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               Thời lượng ({coachingUnit})
             </span>
             <span className="text-xs font-mono font-bold text-cyan-300 whitespace-nowrap">
@@ -435,10 +435,11 @@ export function CoachingBoostSection({
       <div id="coaching-schedule-box" className="p-3 sm:p-5 rounded-2xl bg-zinc-950/80 border border-sky-500/25 space-y-3.5">
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-sky-400 shrink-0" />
-              <span>Lịch Bắt Đầu Buổi Học Dự Kiến</span>
-              <span className="text-rose-500">*</span>
+            <h3 className="text-sm font-extrabold text-white flex items-start gap-2 leading-snug">
+              <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+              <span>
+                Lịch Bắt Đầu Buổi Học Dự Kiến <span className="text-rose-500">*</span>
+              </span>
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">
               Sau khi Coach chốt lịch, hệ thống tự tạo phòng Voice Discord riêng tư &amp; nhắc lịch tự động (Discord, App, Email). Đổi lịch miễn phí trước 2 giờ.
@@ -543,7 +544,7 @@ export function CoachingBoostSection({
                 type="text"
                 value={discordId}
                 onChange={(e) => setDiscordId(e.target.value)}
-                placeholder="VD: _haruharuki (Username Discord)"
+                placeholder="VD: _haruharuki"
                 className="w-full bg-zinc-900 border border-zinc-700 focus:border-indigo-400 rounded-xl pl-9 pr-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
               />
             </div>
@@ -597,7 +598,7 @@ export function CoachingBoostSection({
             <span>Ghi chú thêm cho Coach (Khung giờ rảnh, vấn đề đang gặp...)</span>
           </label>
           <textarea
-            rows={2}
+            rows={3}
             value={orderNote}
             onChange={(e) => setOrderNote(e.target.value)}
             placeholder="VD: Mình đang kẹt ở rank Bạch Kim, muốn học kiểm soát lính và macro mid-game sau 20h..."

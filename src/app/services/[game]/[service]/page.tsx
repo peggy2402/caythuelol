@@ -2755,20 +2755,21 @@ function ServiceBookingContent() {
     <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-blue-500/30">
       <Navbar />
 
-      <main className="relative pt-20 sm:pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] xl:pb-24 px-3 sm:px-6 max-w-7xl mx-auto">
+      <main className="relative pt-20 sm:pt-24 pb-[calc(8.5rem+env(safe-area-inset-bottom))] xl:pb-24 px-3 sm:px-6 max-w-7xl mx-auto">
         {/* Navigation & Breadcrumbs - Thoáng đãng, không bị bóp nghẹt trên mobile */}
-        <div className="flex flex-wrap items-center justify-between gap-3.5 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <BackButton fallbackUrl={`/services/${game.id}`} />
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-zinc-400 overflow-x-auto whitespace-nowrap py-1 scrollbar-none max-w-full">
-            <Link href="/services" className="hover:text-white transition-colors shrink-0">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400 py-1 max-w-full min-w-0">
+            <Link href="/services" className="hover:text-white transition-colors whitespace-nowrap">
               Sàn Dịch Vụ
             </Link>
             <ChevronRight size={13} className="text-zinc-600 shrink-0" />
-            <Link href={`/services/${game.id}`} className="hover:text-white transition-colors shrink-0">
-              {game.name}
+            <Link href={`/services/${game.id}`} className="hover:text-white transition-colors whitespace-nowrap">
+              <span className="sm:hidden">{game.shortName}</span>
+              <span className="hidden sm:inline">{game.name}</span>
             </Link>
             <ChevronRight size={13} className="text-zinc-600 shrink-0" />
-            <span className="text-white font-bold truncate shrink-0">{renderWithStarIcon(serviceDef.name)}</span>
+            <span className="text-white font-bold break-words">{renderWithStarIcon(serviceDef.name)}</span>
           </nav>
         </div>
 

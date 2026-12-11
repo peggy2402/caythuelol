@@ -147,7 +147,7 @@ export default function EsportsFooter() {
             <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Dịch Vụ Nổi Bật</h4>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li><Link href="/services/lol/rank-boost" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Cày Rank / Elo LMHT</Link></li>
-              <li><Link href="/services/val" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Valorant Radiant Boost</Link></li>
+              <li><Link href="/services/valorant" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Valorant Radiant Boost</Link></li>
               <li><Link href="/services/tft" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> ĐTCL / TFT Rank</Link></li>
               <li><Link href="/services/wildrift" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Tốc Chiến Rank</Link></li>
               <li><Link href="/services/lol/coaching" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Huấn Luyện & Duo 1-1</Link></li>

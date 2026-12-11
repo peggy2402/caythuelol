@@ -15,7 +15,7 @@ export default function QuickServicesHub() {
       title: 'Valorant Radiant Boost',
       tag: 'Bảo mật VPN',
       border: 'hover:border-rose-500/50',
-      link: '/services/val'
+      link: '/services/valorant'
     },
     {
       title: 'ĐTCL / TFT Mùa Mới',
@@ -46,7 +46,7 @@ export default function QuickServicesHub() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {quickServices.map((item, idx) => (
           <Link
             key={idx}

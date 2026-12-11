@@ -297,8 +297,8 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
           </div>
         ) : (
           <>
-            {/* Mobile View: High-tech Card List */}
-            <div className="grid gap-3 p-4 md:hidden">
+            {/* Mobile & Tablet View: High-tech Card List */}
+            <div className="grid gap-3 p-3.5 sm:p-4 lg:hidden">
               {paginatedOrders.map((order) => {
                 const statusInfo = getOrderStatusInfo(order.status, undefined, order.serviceType);
                 const gameCode = order.snapshot?.gameCode || order.details?.game || 'LOL';
@@ -367,7 +367,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
             </div>
 
             {/* Desktop View: Styled Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-zinc-950/80 text-zinc-400 text-xs uppercase tracking-wider border-b border-zinc-800">
                   <tr>

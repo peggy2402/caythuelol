@@ -921,12 +921,12 @@ export default function ProfilePage() {
       {/* =========================================================================
           ROLE-BASED HEADER HERO BANNER
       ========================================================================= */}
-      <div className="relative rounded-3xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-zinc-950 p-6 md:p-8 backdrop-blur-xl shadow-2xl overflow-hidden">
+      <div className="relative rounded-3xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-zinc-950 p-4 sm:p-6 md:p-8 backdrop-blur-xl shadow-2xl overflow-hidden">
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="relative group w-20 h-20 md:w-24 md:h-24 shrink-0">
+        <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 lg:gap-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 w-full min-w-0">
+            <div className="relative group w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 shrink-0">
               <img
                 src={avatarUrl || `https://ui-avatars.com/api/?name=${username}&background=050505&color=fff`}
                 alt="Avatar"
@@ -943,10 +943,10 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 w-full">
               {/* Tên + Huy hiệu gắn liền cạnh tên */}
               <div className="flex flex-wrap items-center gap-2 mb-1.5 min-w-0">
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight break-all sm:break-normal leading-tight">
+                <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tight truncate max-w-full leading-tight">
                   {username}
                 </h1>
                 <UserBadge
@@ -958,45 +958,44 @@ export default function ProfilePage() {
               </div>
 
               {/* Badge chức danh và thông tin đặt ở dòng dưới */}
-              <div className="flex flex-wrap items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2 min-w-0">
                 {user.role === 'BOOSTER' && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-gradient-to-r from-blue-600/30 to-indigo-600/30 text-blue-400 border border-blue-500/40 shadow-sm">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                    Booster Pro
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase bg-gradient-to-r from-blue-600/30 to-indigo-600/30 text-blue-400 border border-blue-500/40 shadow-sm max-w-full">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    <span className="truncate">Booster Pro</span>
                   </span>
                 )}
                 {user.role === 'CUSTOMER' && (
                   <>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      {user.vip_info?.is_vip ? user.vip_info?.package_type || 'Hội Viên VIP' : 'Khách Hàng Thành Viên'}
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold tracking-wider uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 max-w-full">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span className="truncate">{user.vip_info?.is_vip ? user.vip_info?.package_type || 'Hội Viên VIP' : 'Khách Hàng Thành Viên'}</span>
                     </span>
                     {pendingBoosterApp && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-amber-500/15 text-amber-300 border border-amber-500/40 shadow-sm animate-pulse">
-                        <Clock className="w-3.5 h-3.5 text-amber-400" />
-                        Ứng Viên Booster (Chờ Duyệt)
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase bg-amber-500/15 text-amber-300 border border-amber-500/40 shadow-sm animate-pulse max-w-full">
+                        <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="truncate">Ứng Viên Booster (Chờ Duyệt)</span>
                       </span>
                     )}
                   </>
                 )}
                 {user.role === 'STAFF' && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wider uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                    <Shield className="w-3.5 h-3.5 text-amber-400" />
-                    Ban Điều Hành / Staff
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold tracking-wider uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30 max-w-full">
+                    <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span className="truncate">Ban Điều Hành / Staff</span>
                   </span>
                 )}
                 {user.role === 'ADMIN' && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-rose-500/10 text-rose-400 border border-rose-500/30">
-                    <Flame className="w-3.5 h-3.5 text-rose-400" />
-                    Super Admin
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black tracking-wider uppercase bg-rose-500/10 text-rose-400 border border-rose-500/30 max-w-full">
+                    <Flame className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                    <span className="truncate">Super Admin</span>
                   </span>
                 )}
               </div>
 
-              <div className="text-xs md:text-sm text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              <div className="text-xs md:text-sm text-zinc-400 flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                 <span className="truncate max-w-full">{email}</span>
-                <span className="hidden sm:inline">•</span>
-                <span className="text-[11px] sm:text-xs text-zinc-500 sm:text-zinc-400">
+                <span className="text-[11px] sm:text-xs text-zinc-500 sm:text-zinc-400 whitespace-nowrap">
                   Gia nhập:{' '}
                   {user.createdAt
                     ? new Date(user.createdAt).toLocaleDateString('vi-VN')
@@ -1051,19 +1050,19 @@ export default function ProfilePage() {
           )}
 
           {user.role === 'CUSTOMER' && (
-            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-              <div className="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-2.5 min-w-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
+              <div className="px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-2.5 min-w-0">
                 <Wallet className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-[10px] text-zinc-400 font-bold uppercase">Số dư ví</div>
-                  <div className="text-sm sm:text-base font-black text-emerald-400 truncate">
+                  <div className="text-[10px] text-zinc-400 font-bold uppercase whitespace-nowrap">Số dư ví</div>
+                  <div className="text-sm sm:text-base font-black text-emerald-400 whitespace-nowrap">
                     {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
                   </div>
                 </div>
               </div>
               <Link
                 href="/services"
-                className="flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap"
+                className="justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
                 Thuê Booster
@@ -1710,15 +1709,15 @@ export default function ProfilePage() {
         <div className="space-y-6">
           {/* VIP PASS STATUS BANNER FOR CUSTOMER */}
           {user.vip_info?.is_vip ? (
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-zinc-900 to-zinc-950 border border-emerald-500/40 shadow-xl shadow-emerald-950/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 backdrop-blur-md">
-              <div className="flex items-start gap-3.5">
-                <div className="p-3 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0 shadow-lg shadow-emerald-500/10">
-                  <Crown className="w-6 h-6" />
+            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-zinc-900 to-zinc-950 border border-emerald-500/40 shadow-xl shadow-emerald-950/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 backdrop-blur-md">
+              <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0 shadow-lg shadow-emerald-500/10">
+                  <Crown className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-base font-black text-white">{user.vip_info?.package_type || 'LeoRank VIP Pass'}</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm sm:text-base font-black text-white leading-snug">{user.vip_info?.package_type || 'LeoRank VIP Pass'}</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm whitespace-nowrap shrink-0">
                       Đang Hoạt Động
                     </span>
                   </div>
@@ -1772,13 +1771,13 @@ export default function ProfilePage() {
           )}
 
           {/* Customer Dashboard Quick Actions */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5 backdrop-blur-md">
-              <div className="flex items-center justify-between text-zinc-400 mb-2">
-                <span className="text-xs font-bold uppercase">Số Dư Khả Dụng</span>
-                <Wallet className="w-4 h-4 text-emerald-400" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4 sm:p-5 backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2 text-zinc-400 mb-2">
+                <span className="text-xs font-bold uppercase truncate">Số Dư Khả Dụng</span>
+                <Wallet className="w-4 h-4 text-emerald-400 shrink-0" />
               </div>
-              <div className="text-2xl font-black text-emerald-400">
+              <div className="text-xl sm:text-2xl font-black text-emerald-400 whitespace-nowrap">
                 {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
               </div>
               <Link

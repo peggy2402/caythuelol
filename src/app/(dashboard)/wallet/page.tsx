@@ -729,17 +729,16 @@ export default function WalletPage() {
   // Thay vào đó ta dùng loading state để làm mờ bảng hoặc hiện skeleton
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 pb-24 lg:pb-8">
       <Banner />
 
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">{t('walletTitle')}</h1>
-        <p className="text-zinc-400">Quản lý số dư và lịch sử giao dịch của bạn.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">{t('walletTitle')}</h1>
+        <p className="text-sm sm:text-base text-zinc-400">Quản lý số dư và lịch sử giao dịch của bạn.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Balance Card */}
-        <div className="md:col-span-2 bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-6 relative overflow-hidden">
+      {/* Balance Card */}
+      <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <Wallet className="w-32 h-32 text-white" />
           </div>
@@ -772,26 +771,24 @@ export default function WalletPage() {
               )}
             </div>
             
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-2.5 sm:gap-3">
               <button 
                 onClick={() => setIsDepositModalOpen(true)}
-                className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-2.5 rounded-lg font-semibold transition-colors"
+                className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
               >
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 shrink-0" />
                 {t('deposit')}
               </button>
               <button 
                 onClick={handleWithdrawClick}
-                className="flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors"
+                className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition-colors whitespace-nowrap shrink-0"
               >
-                <ArrowDownLeft className="w-4 h-4" />
+                <ArrowDownLeft className="w-4 h-4 shrink-0" />
                 {t('withdraw')}
               </button>
             </div>
           </div>
         </div>
-
-      </div>
 
       {/* Transaction History (Card List Feed) */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
@@ -981,19 +978,15 @@ export default function WalletPage() {
                         {getTransactionTitle(tx)}
                       </h4>
 
-                      <div className="flex items-center gap-2 text-xs text-zinc-400 font-medium mt-1 flex-wrap">
-                        <span className="font-mono text-zinc-300">{fullDateTime}</span>
-                        <span className="text-zinc-600">•</span>
-                        <span className={`${typeMeta.color} font-semibold`}>{typeMeta.label}</span>
+                      <div className="flex items-center gap-x-3 gap-y-1 text-xs text-zinc-400 font-medium mt-1 flex-wrap">
+                        <span className="font-mono text-zinc-300 whitespace-nowrap">{fullDateTime}</span>
+                        <span className={`${typeMeta.color} font-semibold whitespace-nowrap`}>{typeMeta.label}</span>
 
                         {tx.type === 'WITHDRAWAL' && (
-                          <>
-                            <span className="text-zinc-600">•</span>
-                            <span className="text-zinc-400 text-[11px] bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-                              Thực nhận: <b className="text-white">{formatCurrency(Math.abs(tx.amount) - (tx.metadata?.fee || 0))}</b>
-                              {tx.metadata?.fee ? ` (Phí: ${formatCurrency(tx.metadata.fee)})` : ''}
-                            </span>
-                          </>
+                          <span className="text-zinc-400 text-[11px] bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800 whitespace-nowrap">
+                            Thực nhận: <b className="text-white">{formatCurrency(Math.abs(tx.amount) - (tx.metadata?.fee || 0))}</b>
+                            {tx.metadata?.fee ? ` (Phí: ${formatCurrency(tx.metadata.fee)})` : ''}
+                          </span>
                         )}
                       </div>
                     </div>

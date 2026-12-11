@@ -202,7 +202,7 @@ export default function PromotionalEventModal() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
-              className="relative z-20 max-w-xl"
+              className={`relative z-20 max-w-xl ${events.length > 1 ? 'px-7 sm:px-10' : ''}`}
             >
               {/* Badge Tag & Thời hạn */}
               <div className="flex flex-wrap items-center gap-2 mb-2">

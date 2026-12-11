@@ -170,19 +170,19 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-3 rounded-full border border-cyan-500/30 bg-cyan-950/30 px-4 py-2 text-xs md:text-sm font-semibold text-cyan-300 mb-8 backdrop-blur-xl shadow-[0_0_20px_rgba(6,182,212,0.15)]"
+            className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-2xl sm:rounded-full border border-cyan-500/30 bg-cyan-950/30 px-3.5 py-2 sm:px-4 text-[11px] sm:text-xs md:text-sm font-semibold text-cyan-300 mb-7 sm:mb-8 backdrop-blur-xl shadow-[0_0_20px_rgba(6,182,212,0.15)] max-w-full"
           >
-            <div className="flex items-center gap-1 text-amber-400">
+            <div className="flex items-center gap-0.5 text-amber-400 shrink-0">
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
               <Star className="w-3.5 h-3.5 fill-current" />
             </div>
-            <span className="text-zinc-400">|</span>
+            <span className="hidden sm:inline text-zinc-500">|</span>
             <span className="text-zinc-200">{copy.trustRating}</span>
-            <span className="text-zinc-400">|</span>
-            <span className="text-cyan-400 font-bold">{copy.trustCompleted}</span>
+            <span className="hidden sm:inline text-zinc-500">|</span>
+            <span className="text-cyan-400 font-bold whitespace-nowrap">{copy.trustCompleted}</span>
           </motion.div>
 
           {/* Main Headline */}
@@ -203,9 +203,9 @@ export default function HeroSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.2 }}
-            className="h-8 mb-8 text-lg sm:text-xl md:text-2xl font-medium text-zinc-300 flex items-center justify-center gap-2"
+            className="min-h-[2rem] mb-8 text-base sm:text-xl md:text-2xl font-medium text-zinc-300 flex items-start sm:items-center justify-center gap-2 text-center"
           >
-            <Shield className="w-5 h-5 text-cyan-400 shrink-0" />
+            <Shield className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5 sm:mt-0" />
             <Typewriter words={copy.typewriterWords} resetKey={language} />
           </motion.div>
 
@@ -253,15 +253,25 @@ export default function HeroSection() {
             <span className="text-zinc-500 font-semibold uppercase tracking-wider mr-2">
               {copy.topGame}
             </span>
-            {copy.tags.map((tag, i) => (
-              <Link
-                key={i}
-                href="/services/lol"
-                className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors"
-              >
-                {tag}
-              </Link>
-            ))}
+            {copy.tags.map((tag, i) => {
+              const tagRoutes = [
+                '/services/lol',
+                '/services/valorant',
+                '/services/tft',
+                '/services/wildrift',
+                '/services/cs2',
+                '/services/lol/coaching',
+              ];
+              return (
+                <Link
+                  key={i}
+                  href={tagRoutes[i] || '/services'}
+                  className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors"
+                >
+                  {tag}
+                </Link>
+              );
+            })}
           </div>
         </div>
       </div>
