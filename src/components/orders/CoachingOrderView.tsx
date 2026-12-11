@@ -21,6 +21,9 @@ import {
   X,
   BellRing,
   Headphones,
+  HeadphoneOff,
+  MicOff,
+  MonitorUp,
   Lock,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -576,6 +579,32 @@ export default function CoachingOrderView({
                                                                     <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] text-zinc-400 whitespace-nowrap shrink-0">
                                                                         {p.roleHint === 'CUSTOMER' ? 'Học viên' : 'Coach'}
                                                                     </span>
+                                                                    {!isOrderFinalized && p.inVoice && p.isStreaming && (
+                                                                        <span
+                                                                            title="Đang chia sẻ màn hình (Share Screen)"
+                                                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/35 text-[10px] text-cyan-300 font-semibold whitespace-nowrap shrink-0"
+                                                                        >
+                                                                            <MonitorUp className="w-3 h-3 shrink-0" />
+                                                                            <span className="hidden sm:inline">Share</span>
+                                                                        </span>
+                                                                    )}
+                                                                    {!isOrderFinalized && p.inVoice && p.isDeafened ? (
+                                                                        <span
+                                                                            title="Đang tắt loa (Deafened)"
+                                                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-[10px] text-rose-300 font-semibold whitespace-nowrap shrink-0"
+                                                                        >
+                                                                            <HeadphoneOff className="w-3 h-3 shrink-0" />
+                                                                            <span className="hidden sm:inline">Tắt loa</span>
+                                                                        </span>
+                                                                    ) : !isOrderFinalized && p.inVoice && p.isMuted ? (
+                                                                        <span
+                                                                            title="Đang tắt mic (Muted)"
+                                                                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[10px] text-amber-300 font-semibold whitespace-nowrap shrink-0"
+                                                                        >
+                                                                            <MicOff className="w-3 h-3 shrink-0" />
+                                                                            <span className="hidden sm:inline">Tắt mic</span>
+                                                                        </span>
+                                                                    ) : null}
                                                                 </div>
                                                                 <div className="flex items-center gap-2 shrink-0 font-mono pl-4 sm:pl-0">
                                                                     <span className="text-emerald-400 font-bold whitespace-nowrap">

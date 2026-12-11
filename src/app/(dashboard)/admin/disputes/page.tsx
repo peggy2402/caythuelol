@@ -26,6 +26,9 @@ import {
   User,
   Award,
   Ban,
+  MicOff,
+  HeadphoneOff,
+  MonitorUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import BarLoader from '@/components/ui/BarLoader';
@@ -1086,54 +1089,122 @@ export default function AdminDisputesPage() {
                         Boolean(selectedDispute.details?.is_coaching);
 
                       if (isCoachingSvc) {
+                        const voiceAttendance = selectedDispute.details?.voice_attendance || {};
                         const voiceParticipants = Object.values(
-                          (selectedDispute.details?.voice_attendance?.participants || {}) as Record<string, any>,
+                          (voiceAttendance.participants || {}) as Record<string, any>,
                         );
-                        const voiceLogs = Array.isArray(selectedDispute.details?.voice_attendance?.logs)
-                          ? selectedDispute.details.voice_attendance.logs
+                        const voiceLogs = Array.isArray(voiceAttendance.logs)
+                          ? voiceAttendance.logs
                           : [];
+                        const bookedSec = Math.max(1, Number(selectedDispute.details?.hours || 1)) * 3600;
+                        const overlapSec = Number(voiceAttendance.overlapSeconds || 0);
+                        const overlapPct = Math.min(100, Math.round((overlapSec / bookedSec) * 100));
+                        const fmtMinSec = (sec: number) => {
+                          const s = Math.max(0, Math.floor(sec));
+                          return `${Math.floor(s / 60)}p ${s % 60}s`;
+                        };
+                        const LOG_ACTION_LABELS: Record<string, { text: string; cls: string }> = {
+                          JOIN: { text: 'VÀO', cls: 'text-emerald-400' },
+                          LEAVE: { text: 'RA', cls: 'text-rose-400' },
+                          STREAM_ON: { text: 'BẬT SHARE', cls: 'text-cyan-400' },
+                          STREAM_OFF: { text: 'TẮT SHARE', cls: 'text-zinc-400' },
+                          DEAF_ON: { text: 'TẮT LOA (AFK)', cls: 'text-rose-400' },
+                          DEAF_OFF: { text: 'BẬT LOA', cls: 'text-emerald-400' },
+                        };
+
                         return (
                           <div className="pt-2 border-t border-zinc-800/80 space-y-2">
-                            <span className="text-[11px] font-bold text-indigo-300 uppercase block">
-                              Đối soát phòng Voice Discord (Bot tự ghi nhận)
-                            </span>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[11px] font-bold text-indigo-300 uppercase">
+                                Đối soát phòng Voice Discord (Bot tự ghi nhận)
+                              </span>
+                              <span
+                                className={`text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                                  overlapPct >= 80
+                                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                                    : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                                }`}
+                              >
+                                Học chung: {fmtMinSec(overlapSec)} ({overlapPct}%)
+                              </span>
+                            </div>
                             {voiceParticipants.length > 0 ? (
                               <div className="space-y-1.5">
                                 {voiceParticipants.map((p: any) => {
-                                  const mins = Math.floor(Number(p.totalSeconds || 0) / 60);
-                                  const secs = Math.floor(Number(p.totalSeconds || 0) % 60);
+                                  const totalSec = Number(p.totalSeconds || 0);
+                                  const mutedSec = Number(p.mutedSeconds || 0);
+                                  const deafSec = Number(p.deafenedSeconds || 0);
+                                  const streamSec = Number(p.streamingSeconds || 0);
+                                  const highMuteWarning =
+                                    p.roleHint === 'BOOSTER' && totalSec >= 120 && mutedSec / totalSec >= 0.5;
+                                  const highDeafWarning = deafSec >= 60;
+
                                   return (
                                     <div
                                       key={p.discordUserId}
-                                      className="p-2.5 rounded-xl bg-black/50 border border-indigo-500/30 text-xs flex items-center justify-between gap-2"
+                                      className="p-2.5 rounded-xl bg-black/50 border border-indigo-500/30 text-xs space-y-1.5"
                                     >
-                                      <div className="min-w-0">
-                                        <span className="font-mono font-bold text-white">
-                                          {p.displayName || p.username}
-                                        </span>
-                                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
-                                          {p.roleHint === 'CUSTOMER' ? 'Học viên' : 'Coach'}
-                                        </span>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="min-w-0 flex items-center gap-2">
+                                          <span className="font-mono font-bold text-white truncate">
+                                            {p.displayName || p.username}
+                                          </span>
+                                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 whitespace-nowrap shrink-0">
+                                            {p.roleHint === 'CUSTOMER' ? 'Học viên' : 'Coach'}
+                                          </span>
+                                        </div>
+                                        <div className="font-mono text-emerald-400 font-bold whitespace-nowrap shrink-0">
+                                          {fmtMinSec(totalSec)} ({p.joinCount || 1} lần vào)
+                                        </div>
                                       </div>
-                                      <div className="font-mono text-emerald-400 font-bold shrink-0">
-                                        {mins}p {secs}s ({p.joinCount || 1} lần vào)
+
+                                      {/* Anti-AFK Telemetry Badges (Share Screen / Mute / Deaf) */}
+                                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+                                          <MonitorUp className="w-3 h-3 shrink-0" />
+                                          Share Screen: {fmtMinSec(streamSec)}
+                                        </span>
+                                        <span
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                                            highMuteWarning
+                                              ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold'
+                                              : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                                          }`}
+                                        >
+                                          <MicOff className="w-3 h-3 shrink-0" />
+                                          Tắt mic: {fmtMinSec(mutedSec)}
+                                        </span>
+                                        <span
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${
+                                            highDeafWarning
+                                              ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold'
+                                              : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                          }`}
+                                        >
+                                          <HeadphoneOff className="w-3 h-3 shrink-0" />
+                                          Tắt loa (AFK): {fmtMinSec(deafSec)}
+                                        </span>
                                       </div>
                                     </div>
                                   );
                                 })}
                                 {voiceLogs.length > 0 && (
                                   <div className="max-h-28 overflow-y-auto space-y-1 pt-1">
-                                    {voiceLogs.slice(-8).reverse().map((log: any, idx: number) => (
-                                      <div key={idx} className="text-[10.5px] font-mono text-zinc-400 flex justify-between gap-2">
-                                        <span>
-                                          <strong className={log.action === 'JOIN' ? 'text-emerald-400' : 'text-rose-400'}>
-                                            {log.action === 'JOIN' ? 'VÀO' : 'RA'}
-                                          </strong>{' '}
-                                          {log.displayName || log.username}
-                                        </span>
-                                        <span>{new Date(log.at).toLocaleTimeString('vi-VN')}</span>
-                                      </div>
-                                    ))}
+                                    {voiceLogs.slice(-8).reverse().map((log: any, idx: number) => {
+                                      const metaAction = LOG_ACTION_LABELS[log.action] || {
+                                        text: log.action,
+                                        cls: 'text-zinc-300',
+                                      };
+                                      return (
+                                        <div key={idx} className="text-[10.5px] font-mono text-zinc-400 flex justify-between gap-2">
+                                          <span>
+                                            <strong className={metaAction.cls}>{metaAction.text}</strong>{' '}
+                                            {log.displayName || log.username}
+                                          </span>
+                                          <span>{new Date(log.at).toLocaleTimeString('vi-VN')}</span>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 )}
                               </div>

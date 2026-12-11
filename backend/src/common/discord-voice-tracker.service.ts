@@ -19,6 +19,22 @@ export interface VoiceParticipantRecord {
   totalSeconds: number;
   joinCount: number;
   lastEventAt: string;
+  // Telemetry chống AFK / xác thực chất lượng Coaching
+  isMuted?: boolean;
+  mutedAt?: string | null;
+  mutedSeconds?: number;
+  isDeafened?: boolean;
+  deafenedAt?: string | null;
+  deafenedSeconds?: number;
+  isStreaming?: boolean;
+  streamingStartedAt?: string | null;
+  streamingSeconds?: number;
+}
+
+interface VoiceTelemetryFlags {
+  isMuted: boolean;
+  isDeafened: boolean;
+  isStreaming: boolean;
 }
 
 @Injectable()
@@ -144,26 +160,69 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
 
     const oldChannelId = oldState.channelId || null;
     const newChannelId = newState.channelId || null;
-    if (oldChannelId === newChannelId) return;
+
+    const oldFlags: VoiceTelemetryFlags = {
+      isMuted: Boolean(oldState.selfMute || oldState.serverMute),
+      isDeafened: Boolean(oldState.selfDeaf || oldState.serverDeaf),
+      isStreaming: Boolean(oldState.streaming),
+    };
+    const newFlags: VoiceTelemetryFlags = {
+      isMuted: Boolean(newState.selfMute || newState.serverMute),
+      isDeafened: Boolean(newState.selfDeaf || newState.serverDeaf),
+      isStreaming: Boolean(newState.streaming),
+    };
 
     const discordUserId = member.id;
     const username = member.user?.username || discordUserId;
     const displayName = member.displayName || member.user?.globalName || username;
 
+    if (oldChannelId === newChannelId) {
+      if (!newChannelId) return;
+      const flagsChanged =
+        oldFlags.isMuted !== newFlags.isMuted ||
+        oldFlags.isDeafened !== newFlags.isDeafened ||
+        oldFlags.isStreaming !== newFlags.isStreaming;
+      if (!flagsChanged) return;
+      await this.recordChannelEvent(
+        newChannelId,
+        'STATE_UPDATE',
+        discordUserId,
+        username,
+        displayName,
+        newFlags,
+      );
+      return;
+    }
+
     if (oldChannelId) {
-      await this.recordChannelEvent(oldChannelId, 'LEAVE', discordUserId, username, displayName);
+      await this.recordChannelEvent(
+        oldChannelId,
+        'LEAVE',
+        discordUserId,
+        username,
+        displayName,
+        oldFlags,
+      );
     }
     if (newChannelId) {
-      await this.recordChannelEvent(newChannelId, 'JOIN', discordUserId, username, displayName);
+      await this.recordChannelEvent(
+        newChannelId,
+        'JOIN',
+        discordUserId,
+        username,
+        displayName,
+        newFlags,
+      );
     }
   }
 
   private async recordChannelEvent(
     voiceChannelId: string,
-    action: 'JOIN' | 'LEAVE',
+    action: 'JOIN' | 'LEAVE' | 'STATE_UPDATE',
     discordUserId: string,
     username: string,
     displayName: string,
+    flags: VoiceTelemetryFlags = { isMuted: false, isDeafened: false, isStreaming: false },
   ) {
     if (!this.orderModel) return;
 
@@ -228,7 +287,16 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       lastEventAt: nowIso,
     };
 
+    const flushElapsed = (startedAt?: string | null): number => {
+      if (!startedAt) return 0;
+      const ms = new Date(startedAt).getTime();
+      if (!Number.isFinite(ms) || ms <= 0) return 0;
+      return Math.max(0, Math.round((now - ms) / 1000));
+    };
+
     let sessionSeconds: number | undefined;
+    let stateLogAction: string | null = null;
+
     if (action === 'JOIN') {
       existing.inVoice = true;
       existing.joinedAt = nowIso;
@@ -238,22 +306,88 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
       existing.lastEventAt = nowIso;
       existing.roleHint = resolvedRole;
 
+      existing.isMuted = flags.isMuted;
+      existing.mutedAt = flags.isMuted ? nowIso : null;
+      existing.mutedSeconds = Number(existing.mutedSeconds || 0);
+
+      existing.isDeafened = flags.isDeafened;
+      existing.deafenedAt = flags.isDeafened ? nowIso : null;
+      existing.deafenedSeconds = Number(existing.deafenedSeconds || 0);
+
+      existing.isStreaming = flags.isStreaming;
+      existing.streamingStartedAt = flags.isStreaming ? nowIso : null;
+      existing.streamingSeconds = Number(existing.streamingSeconds || 0);
+
       // Tự động điểm danh (Auto Check-in) ngay khi vào phòng Voice Discord — không cần quay lại web bấm nút Check-in tay!
       if (resolvedRole === 'CUSTOMER' && !details.customer_checkin_at) {
         details.customer_checkin_at = nowIso;
       } else if (resolvedRole === 'BOOSTER' && !details.booster_checkin_at) {
         details.booster_checkin_at = nowIso;
       }
-    } else {
+    } else if (action === 'LEAVE') {
       if (existing.joinedAt) {
-        const joinedMs = new Date(existing.joinedAt).getTime();
-        if (Number.isFinite(joinedMs) && joinedMs > 0) {
-          sessionSeconds = Math.max(0, Math.round((now - joinedMs) / 1000));
-          existing.totalSeconds = (existing.totalSeconds || 0) + sessionSeconds;
-        }
+        sessionSeconds = flushElapsed(existing.joinedAt);
+        existing.totalSeconds = (existing.totalSeconds || 0) + sessionSeconds;
+      }
+      if (existing.isMuted && existing.mutedAt) {
+        existing.mutedSeconds = Number(existing.mutedSeconds || 0) + flushElapsed(existing.mutedAt);
+      }
+      if (existing.isDeafened && existing.deafenedAt) {
+        existing.deafenedSeconds =
+          Number(existing.deafenedSeconds || 0) + flushElapsed(existing.deafenedAt);
+      }
+      if (existing.isStreaming && existing.streamingStartedAt) {
+        existing.streamingSeconds =
+          Number(existing.streamingSeconds || 0) + flushElapsed(existing.streamingStartedAt);
       }
       existing.inVoice = false;
       existing.joinedAt = null;
+      existing.isMuted = false;
+      existing.mutedAt = null;
+      existing.isDeafened = false;
+      existing.deafenedAt = null;
+      existing.isStreaming = false;
+      existing.streamingStartedAt = null;
+      existing.username = username;
+      existing.displayName = displayName;
+      existing.lastEventAt = nowIso;
+      existing.roleHint = resolvedRole;
+    } else {
+      // STATE_UPDATE: Cập nhật trạng thái Mute / Deaf / Share Screen khi vẫn ở trong phòng Voice
+      const prevMuted = Boolean(existing.isMuted);
+      const prevDeaf = Boolean(existing.isDeafened);
+      const prevStream = Boolean(existing.isStreaming);
+
+      if (prevMuted && !flags.isMuted) {
+        existing.mutedSeconds = Number(existing.mutedSeconds || 0) + flushElapsed(existing.mutedAt);
+        existing.mutedAt = null;
+      } else if (!prevMuted && flags.isMuted) {
+        existing.mutedAt = nowIso;
+      }
+      existing.isMuted = flags.isMuted;
+
+      if (prevDeaf && !flags.isDeafened) {
+        existing.deafenedSeconds =
+          Number(existing.deafenedSeconds || 0) + flushElapsed(existing.deafenedAt);
+        existing.deafenedAt = null;
+        stateLogAction = 'DEAF_OFF';
+      } else if (!prevDeaf && flags.isDeafened) {
+        existing.deafenedAt = nowIso;
+        stateLogAction = 'DEAF_ON';
+      }
+      existing.isDeafened = flags.isDeafened;
+
+      if (prevStream && !flags.isStreaming) {
+        existing.streamingSeconds =
+          Number(existing.streamingSeconds || 0) + flushElapsed(existing.streamingStartedAt);
+        existing.streamingStartedAt = null;
+        stateLogAction = 'STREAM_OFF';
+      } else if (!prevStream && flags.isStreaming) {
+        existing.streamingStartedAt = nowIso;
+        stateLogAction = 'STREAM_ON';
+      }
+      existing.isStreaming = flags.isStreaming;
+
       existing.username = username;
       existing.displayName = displayName;
       existing.lastEventAt = nowIso;
@@ -261,15 +395,17 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
     }
 
     participants[discordUserId] = existing;
-    logs.push({
-      action,
-      discordUserId,
-      username,
-      displayName,
-      roleHint: existing.roleHint,
-      at: nowIso,
-      ...(sessionSeconds !== undefined ? { sessionSeconds } : {}),
-    });
+    if (action !== 'STATE_UPDATE' || stateLogAction) {
+      logs.push({
+        action: stateLogAction || action,
+        discordUserId,
+        username,
+        displayName,
+        roleHint: existing.roleHint,
+        at: nowIso,
+        ...(sessionSeconds !== undefined ? { sessionSeconds } : {}),
+      });
+    }
 
     // Tính thời gian cả 2 bên cùng có mặt song song (overlapSeconds) & Auto State Machine
     const allParticipants = Object.values(participants);

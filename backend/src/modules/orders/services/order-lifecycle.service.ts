@@ -680,8 +680,32 @@ export class OrderLifecycleService {
                 p.totalSeconds = Number(p.totalSeconds || 0) + Math.max(0, Math.round((finalizeNow - joinedMs) / 1000));
               }
             }
+            if (p.isMuted && p.mutedAt) {
+              const mMs = new Date(p.mutedAt).getTime();
+              if (Number.isFinite(mMs) && mMs > 0) {
+                p.mutedSeconds = Number(p.mutedSeconds || 0) + Math.max(0, Math.round((finalizeNow - mMs) / 1000));
+              }
+            }
+            if (p.isDeafened && p.deafenedAt) {
+              const dMs = new Date(p.deafenedAt).getTime();
+              if (Number.isFinite(dMs) && dMs > 0) {
+                p.deafenedSeconds = Number(p.deafenedSeconds || 0) + Math.max(0, Math.round((finalizeNow - dMs) / 1000));
+              }
+            }
+            if (p.isStreaming && p.streamingStartedAt) {
+              const sMs = new Date(p.streamingStartedAt).getTime();
+              if (Number.isFinite(sMs) && sMs > 0) {
+                p.streamingSeconds = Number(p.streamingSeconds || 0) + Math.max(0, Math.round((finalizeNow - sMs) / 1000));
+              }
+            }
             p.inVoice = false;
             p.joinedAt = null;
+            p.isMuted = false;
+            p.mutedAt = null;
+            p.isDeafened = false;
+            p.deafenedAt = null;
+            p.isStreaming = false;
+            p.streamingStartedAt = null;
             participants[key] = p;
           }
           let overlapSeconds = Number(va.overlapSeconds || 0);
@@ -762,8 +786,32 @@ export class OrderLifecycleService {
                 p.totalSeconds = Number(p.totalSeconds || 0) + Math.max(0, Math.round((finalizeNow - joinedMs) / 1000));
               }
             }
+            if (p.isMuted && p.mutedAt) {
+              const mMs = new Date(p.mutedAt).getTime();
+              if (Number.isFinite(mMs) && mMs > 0) {
+                p.mutedSeconds = Number(p.mutedSeconds || 0) + Math.max(0, Math.round((finalizeNow - mMs) / 1000));
+              }
+            }
+            if (p.isDeafened && p.deafenedAt) {
+              const dMs = new Date(p.deafenedAt).getTime();
+              if (Number.isFinite(dMs) && dMs > 0) {
+                p.deafenedSeconds = Number(p.deafenedSeconds || 0) + Math.max(0, Math.round((finalizeNow - dMs) / 1000));
+              }
+            }
+            if (p.isStreaming && p.streamingStartedAt) {
+              const sMs = new Date(p.streamingStartedAt).getTime();
+              if (Number.isFinite(sMs) && sMs > 0) {
+                p.streamingSeconds = Number(p.streamingSeconds || 0) + Math.max(0, Math.round((finalizeNow - sMs) / 1000));
+              }
+            }
             p.inVoice = false;
             p.joinedAt = null;
+            p.isMuted = false;
+            p.mutedAt = null;
+            p.isDeafened = false;
+            p.deafenedAt = null;
+            p.isStreaming = false;
+            p.streamingStartedAt = null;
             participants[key] = p;
           }
           let overlapSeconds = Number(va.overlapSeconds || 0);
