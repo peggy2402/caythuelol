@@ -445,7 +445,86 @@ export class AdminCmsService {
   }
 
   /**
-   * Broadcast email thông báo sự kiện / khuyến mãi tới toàn bộ khách hàng
+   * Bật / Tắt từng sự kiện (ACTIVE <-> ENDED) và tự động phát động gửi Email + Thông báo hệ thống LeoRank
+   */
+  async toggleAdminEventStatus(
+    eventId: string,
+    dto: { status?: 'ACTIVE' | 'ENDED' | 'UPCOMING'; notifyUsers?: boolean },
+  ): Promise<{
+    success: boolean;
+    event: any;
+    data: any[];
+    broadcast: { success: boolean; totalUsers: number; emailRecipients: number; inAppRecipients: number; message: string } | null;
+    message: string;
+  }> {
+    const rawEvents = await this.eventBudgetService.getEventsRaw();
+    const targetIdx = rawEvents.findIndex((e) => e.id === eventId);
+    if (targetIdx === -1) {
+      throw new NotFoundException(`Không tìm thấy sự kiện "${eventId}" trên hệ thống.`);
+    }
+
+    const currentEvt = rawEvents[targetIdx];
+    const nextStatus: 'ACTIVE' | 'ENDED' | 'UPCOMING' =
+      dto?.status === 'ACTIVE' || dto?.status === 'ENDED' || dto?.status === 'UPCOMING'
+        ? dto.status
+        : currentEvt.status === 'ACTIVE'
+          ? 'ENDED'
+          : 'ACTIVE';
+
+    const updatedRaw = rawEvents.map((e, idx) =>
+      idx === targetIdx ? { ...e, status: nextStatus } : e,
+    );
+
+    const sanitized = this.eventBudgetService.sanitizeEventsForStorage(updatedRaw);
+    await this.updateSetting(
+      'PLATFORM_EVENTS_CONFIG',
+      sanitized,
+      'Danh sách các chương trình khuyến mãi & sự kiện kích cầu do Admin quản lý',
+    );
+
+    const enriched = await this.eventBudgetService.getEnrichedEvents(false);
+    const updatedEvent = enriched.find((e) => e.id === eventId) || updatedRaw[targetIdx];
+
+    const shouldNotify = dto?.notifyUsers !== false;
+    let broadcast: {
+      success: boolean;
+      totalUsers: number;
+      emailRecipients: number;
+      inAppRecipients: number;
+      message: string;
+    } | null = null;
+
+    if (shouldNotify) {
+      const triggerAction: 'ACTIVATED' | 'PAUSED' =
+        nextStatus === 'ACTIVE' ? 'ACTIVATED' : 'PAUSED';
+      broadcast = await this.broadcastEventEmail({
+        eventId: updatedEvent.id,
+        title: updatedEvent.title,
+        description: updatedEvent.description || '',
+        rules: updatedEvent.rules,
+        bannerUrl: updatedEvent.bannerUrl || updatedEvent.bannerImage,
+        ctaLink: `/#events?eventId=${encodeURIComponent(updatedEvent.id)}${nextStatus === 'ENDED' ? '&status=ENDED' : ''}`,
+        eventStatus: nextStatus,
+        triggerAction,
+      });
+    }
+
+    const actionText = nextStatus === 'ACTIVE' ? 'Đã BẬT sự kiện' : 'Đã TẮT sự kiện';
+    const message = broadcast
+      ? `${actionText} "${updatedEvent.title}" và phát động gửi Email (${broadcast.emailRecipients}) + Thông báo LeoRank (${broadcast.inAppRecipients} người dùng)!`
+      : `${actionText} "${updatedEvent.title}" và lưu vào hệ thống.`;
+
+    return {
+      success: true,
+      event: updatedEvent,
+      data: enriched,
+      broadcast,
+      message,
+    };
+  }
+
+  /**
+   * Broadcast email & thông báo hệ thống LeoRank tới toàn bộ người dùng (hỗ trợ cả khi Bật/Tắt sự kiện)
    */
   async broadcastEventEmail(dto: {
     eventId?: string;
@@ -454,64 +533,140 @@ export class AdminCmsService {
     rules?: string;
     bannerUrl?: string;
     ctaLink?: string;
-  }): Promise<{ success: boolean; totalUsers: number; message: string }> {
+    eventStatus?: string;
+    triggerAction?: 'ACTIVATED' | 'PAUSED' | 'BROADCAST';
+  }): Promise<{
+    success: boolean;
+    totalUsers: number;
+    emailRecipients: number;
+    inAppRecipients: number;
+    message: string;
+  }> {
     const users = await this.userModel
-      .find({
-        email: { $exists: true, $ne: '' },
-      })
+      .find({})
       .select('_id email username')
       .lean();
 
     if (!users || users.length === 0) {
-      return { success: true, totalUsers: 0, message: 'Không tìm thấy người dùng có email hợp lệ.' };
+      return {
+        success: true,
+        totalUsers: 0,
+        emailRecipients: 0,
+        inAppRecipients: 0,
+        message: 'Không tìm thấy người dùng nào trên hệ thống.',
+      };
     }
 
-    // 1. Gửi In-App Notification cho toàn bộ user (gắn eventId để bấm thông báo mở popup sự kiện tương ứng)
+    const triggerAction = dto.triggerAction || 'BROADCAST';
+    const isPaused = triggerAction === 'PAUSED' || dto.eventStatus === 'ENDED';
+    const isActivated = triggerAction === 'ACTIVATED';
+
+    // 1. Gửi In-App Notification trên hệ thống LeoRank cho toàn bộ người dùng
     const userIds = users.map((u) => u._id);
     const inAppEventLink = dto.eventId
-      ? `/#events?eventId=${encodeURIComponent(dto.eventId)}`
+      ? `/#events?eventId=${encodeURIComponent(dto.eventId)}${isPaused ? '&status=ENDED' : ''}`
       : dto.ctaLink || '/#events';
+
+    const notiTitle =
+      triggerAction === 'PAUSED'
+        ? `TẠM DỪNG SỰ KIỆN: ${dto.title}`
+        : isPaused
+          ? `THÔNG BÁO SỰ KIỆN: ${dto.title}`
+          : isActivated
+            ? `SỰ KIỆN ĐÃ MỞ: ${dto.title}`
+            : `SỰ KIỆN MỚI: ${dto.title}`;
+
+    const notiMessage =
+      triggerAction === 'PAUSED'
+        ? `Sự kiện "${dto.title}" vừa được tạm dừng trên hệ thống LeoRank. Bấm để xem chi tiết thông báo và thể lệ.`
+        : isPaused
+          ? dto.description || `Thông báo từ hệ thống LeoRank về sự kiện "${dto.title}" (hiện đang tạm dừng).`
+          : isActivated
+            ? dto.description || `Sự kiện "${dto.title}" đã chính thức kích hoạt! Bấm để xem thể lệ và tham gia ngay.`
+            : dto.description || 'Tham gia ngay sự kiện để nhận ưu đãi cày rank hấp dẫn!';
+
+    const notiVariant: 'info' | 'success' | 'warning' = isPaused
+      ? 'warning'
+      : isActivated
+        ? 'success'
+        : 'info';
+
     this.notificationsService
       .notifyUsers(userIds, {
-        title: `SỰ KIỆN MỚI: ${dto.title}`,
-        message: dto.description || 'Tham gia ngay sự kiện để nhận ưu đãi cày rank hấp dẫn!',
+        title: notiTitle,
+        message: notiMessage,
         type: 'ORDER_UPDATE',
-        variant: 'info',
+        variant: notiVariant,
         link: inAppEventLink,
       })
       .catch((err) => {
         this.logger.warn(`Lỗi gửi in-app notification broadcast: ${err?.message}`);
       });
 
-    // 2. Gửi Email nền bất đồng bộ (batching để không block thread)
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
-    const ctaLink = dto.ctaLink || `${frontendUrl}/#events`;
+    // 2. Gửi Email nền bất đồng bộ tới toàn bộ tài khoản có email hợp lệ (lọc trùng & chống vượt rate-limit)
+    const seenEmails = new Set<string>();
+    const emailUsers: Array<{ email: string; username: string }> = [];
+    for (const u of users) {
+      if (typeof u.email !== 'string') continue;
+      const normalized = u.email.trim().toLowerCase();
+      if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) continue;
+      if (seenEmails.has(normalized)) continue;
+      seenEmails.add(normalized);
+      emailUsers.push({
+        email: normalized,
+        username: u.username || 'Game thủ',
+      });
+    }
+
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://leorank.site').replace(/\/+$/, '');
+    const rawCta = dto.ctaLink || inAppEventLink;
+    const ctaLink =
+      rawCta.startsWith('http://') || rawCta.startsWith('https://')
+        ? rawCta
+        : `${frontendUrl}${rawCta.startsWith('/') ? rawCta : `/${rawCta}`}`;
 
     (async () => {
-      this.logger.log(`Bắt đầu broadcast email sự kiện "${dto.title}" tới ${users.length} khách hàng...`);
-      for (const u of users) {
-        if (!u.email) continue;
+      this.logger.log(
+        `Bắt đầu broadcast [${triggerAction}/${dto.eventStatus || 'ACTIVE'}] email sự kiện "${dto.title}" tới ${emailUsers.length} email...`,
+      );
+      let sentCount = 0;
+      let failedCount = 0;
+      const shouldThrottle = emailUsers.length > 5;
+      for (let i = 0; i < emailUsers.length; i++) {
+        const recipient = emailUsers[i];
         try {
-          await this.mailService.sendEventBroadcastEmail({
-            to: u.email,
-            username: u.username || 'Game thủ',
+          const ok = await this.mailService.sendEventBroadcastEmail({
+            to: recipient.email,
+            username: recipient.username,
             eventTitle: dto.title,
             description: dto.description,
             rules: dto.rules,
             bannerUrl: dto.bannerUrl,
             ctaLink,
+            eventStatus: dto.eventStatus,
+            triggerAction,
           });
+          if (ok) sentCount++;
+          else failedCount++;
         } catch (e: any) {
-          this.logger.warn(`Lỗi gửi email sự kiện cho ${u.email}: ${e?.message}`);
+          failedCount++;
+          this.logger.warn(`Lỗi gửi email sự kiện cho ${recipient.email}: ${e?.message}`);
+        }
+        if (shouldThrottle && i < emailUsers.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 80));
         }
       }
-      this.logger.log(`Hoàn tất broadcast email sự kiện "${dto.title}".`);
+      this.logger.log(
+        `Hoàn tất broadcast email sự kiện "${dto.title}": thành công ${sentCount}/${emailUsers.length}, thất bại ${failedCount}.`,
+      );
     })().catch(() => {});
 
     return {
       success: true,
       totalUsers: users.length,
-      message: `Đã kích hoạt gửi email và thông báo sự kiện "${dto.title}" tới ${users.length} khách hàng!`,
+      emailRecipients: emailUsers.length,
+      inAppRecipients: userIds.length,
+      message: `Đã phát động gửi Email (${emailUsers.length} email) và Thông báo hệ thống LeoRank (${userIds.length} người dùng) cho sự kiện "${dto.title}"!`,
     };
   }
 }

@@ -59,6 +59,10 @@ export class PublicService {
     return this.configService.getPublicEvents(...args);
   }
 
+  getPublicEventById(...args: Parameters<PublicConfigService['getPublicEventById']>) {
+    return this.configService.getPublicEventById(...args);
+  }
+
   submitContact(...args: Parameters<PublicConfigService['submitContact']>) {
     return this.configService.submitContact(...args);
   }

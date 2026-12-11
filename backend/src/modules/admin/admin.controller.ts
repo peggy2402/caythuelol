@@ -624,6 +624,27 @@ export class AdminController {
     return res;
   }
 
+  @Post('events/:eventId/toggle')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bật / Tắt sự kiện kèm phát động gửi Email & Thông báo hệ thống LeoRank' })
+  async toggleAdminEventStatus(
+    @Param('eventId') eventId: string,
+    @Body() body: { status?: 'ACTIVE' | 'ENDED' | 'UPCOMING'; notifyUsers?: boolean },
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminService.toggleAdminEventStatus(eventId, body || {});
+    if (admin?.userId) {
+      this.adminService.createAuditLog({
+        actorId: admin.userId,
+        action: 'TOGGLE_PLATFORM_EVENT',
+        description: `${res.event?.status === 'ACTIVE' ? 'Bật' : 'Tắt'} sự kiện "${res.event?.title || eventId}"${body?.notifyUsers === false ? ' (không gửi thông báo)' : ' + phát động gửi Email & Thông báo LeoRank'}`,
+        ipAddress: getClientIp(req),
+      });
+    }
+    return res;
+  }
+
   @Post('events/broadcast')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Gửi Email & Thông báo broadcast sự kiện tới toàn bộ khách hàng' })
@@ -636,6 +657,8 @@ export class AdminController {
       rules?: string;
       bannerUrl?: string;
       ctaLink?: string;
+      eventStatus?: string;
+      triggerAction?: 'ACTIVATED' | 'PAUSED' | 'BROADCAST';
     },
     @ReqUser() admin?: any,
     @Req() req?: any,
@@ -645,7 +668,7 @@ export class AdminController {
       this.adminService.createAuditLog({
         actorId: admin.userId,
         action: 'BROADCAST_EVENT_EMAIL',
-        description: `Gửi email thông báo sự kiện "${body.title}" tới khách hàng`,
+        description: `Gửi email & thông báo LeoRank cho sự kiện "${body.title}" (${body.eventStatus || 'ACTIVE'})`,
         ipAddress: getClientIp(req),
       });
     }

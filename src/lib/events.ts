@@ -138,3 +138,24 @@ export function invalidateEventsCache() {
   cachedEvents = null;
   inFlightPromise = null;
 }
+
+/**
+ * Tra cứu chi tiết 1 sự kiện theo ID (kể cả sự kiện đang Tạm dừng / ENDED khi mở từ thông báo)
+ */
+export async function getPublicEventById(eventId: string): Promise<PromoEvent | null> {
+  if (!eventId) return null;
+  try {
+    const res = await fetch(`/api/public/events/${encodeURIComponent(eventId)}`, {
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.success && json.data) {
+        return json.data as PromoEvent;
+      }
+    }
+  } catch {
+    // Ignore network fallback
+  }
+  return null;
+}

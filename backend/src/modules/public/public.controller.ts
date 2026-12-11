@@ -181,6 +181,13 @@ export class PublicController {
     return this.publicService.getPublicEvents();
   }
 
+  @Public()
+  @Get('public/events/:eventId')
+  @ApiOperation({ summary: 'Tra cứu chi tiết 1 sự kiện theo ID (hỗ trợ cả sự kiện đã tạm dừng khi mở từ thông báo)' })
+  async getPublicEventById(@Param('eventId') eventId: string) {
+    return this.publicService.getPublicEventById(eventId);
+  }
+
   // 4. Form Liên hệ & Đánh giá
   @Public()
   @Post('contact')

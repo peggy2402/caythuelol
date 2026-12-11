@@ -501,8 +501,28 @@ export class MailService {
     return this.sendEmail(boosterEmail, subject, html);
   }
 
+  private escapeHtml(raw: string): string {
+    return String(raw ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private escapeHtmlWithBreaks(raw: string): string {
+    return this.escapeHtml(raw).replace(/\r?\n/g, '<br />');
+  }
+
+  private sanitizeHttpUrl(raw?: string): string | null {
+    if (!raw) return null;
+    const trimmed = String(raw).trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return null;
+  }
+
   /**
-   * Email Broadcast tiếp thị Sự Kiện & Khuyến Mãi toàn sàn (Giữ chân khách hàng)
+   * Email Broadcast thông báo Sự Kiện & Trạng thái Bật/Tắt toàn sàn (Giữ chân khách hàng)
    */
   async sendEventBroadcastEmail(params: {
     to: string;
@@ -512,11 +532,89 @@ export class MailService {
     rules?: string;
     bannerUrl?: string;
     ctaLink?: string;
+    eventStatus?: string;
+    triggerAction?: 'ACTIVATED' | 'PAUSED' | 'BROADCAST';
   }): Promise<boolean> {
-    const { to, username, eventTitle, description, rules, bannerUrl, ctaLink } = params;
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
-    const link = ctaLink || `${frontendUrl}/#events`;
-    const subject = `[LEORANK HOT] 🔥 ${eventTitle}`;
+    const {
+      to,
+      username,
+      eventTitle,
+      description,
+      rules,
+      bannerUrl,
+      ctaLink,
+      eventStatus,
+      triggerAction = 'BROADCAST',
+    } = params;
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://leorank.site').replace(/\/+$/, '');
+    const rawLink = ctaLink
+      ? ctaLink.startsWith('http://') || ctaLink.startsWith('https://')
+        ? ctaLink
+        : `${frontendUrl}${ctaLink.startsWith('/') ? ctaLink : `/${ctaLink}`}`
+      : `${frontendUrl}/#events`;
+    const safeLink = this.escapeHtml(this.sanitizeHttpUrl(rawLink) || `${frontendUrl}/#events`);
+    const safeBannerUrl = this.sanitizeHttpUrl(bannerUrl);
+    const safeTitle = this.escapeHtml(eventTitle);
+    const safeUsername = this.escapeHtml(username || 'Game thủ');
+    const safeDescription = this.escapeHtmlWithBreaks(description || '');
+    const safeRules = rules ? this.escapeHtmlWithBreaks(rules) : '';
+
+    const isPaused = triggerAction === 'PAUSED' || eventStatus === 'ENDED';
+    const isActivated = triggerAction === 'ACTIVATED';
+
+    const subject =
+      triggerAction === 'PAUSED'
+        ? `[LEORANK THÔNG BÁO] Tạm dừng sự kiện: ${eventTitle}`
+        : isPaused
+          ? `[LEORANK THÔNG BÁO] Sự kiện (Tạm dừng): ${eventTitle}`
+          : isActivated
+            ? `[LEORANK SỰ KIỆN] Chính thức mở: ${eventTitle}`
+            : `[LEORANK HOT] ${eventTitle}`;
+
+    const badgeText =
+      triggerAction === 'PAUSED'
+        ? 'THÔNG BÁO TẠM DỪNG SỰ KIỆN'
+        : isPaused
+          ? 'THÔNG BÁO SỰ KIỆN • ĐANG TẠM DỪNG'
+          : isActivated
+            ? 'SỰ KIỆN CHÍNH THỨC MỞ'
+            : 'SỰ KIỆN ĐẶC BIỆT';
+
+    const headerGradient = isPaused
+      ? 'linear-gradient(135deg, #4c0519 0%, #881337 50%, #18181b 100%)'
+      : isActivated
+        ? 'linear-gradient(135deg, #064e3b 0%, #0e7490 50%, #1e1b4b 100%)'
+        : 'linear-gradient(135deg, #7c2d12 0%, #b45309 50%, #1e1b4b 100%)';
+
+    const badgeStyle = isPaused
+      ? 'background-color: rgba(244,63,94,0.18); border: 1px solid #f43f5e; color: #fda4af;'
+      : isActivated
+        ? 'background-color: rgba(16,185,129,0.2); border: 1px solid #10b981; color: #6ee7b7;'
+        : 'background-color: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #fbbf24;';
+
+    const statusNoticeHtml = isPaused
+      ? `<div style="background-color: #27111a; border: 1px solid rgba(244,63,94,0.45); border-left: 4px solid #f43f5e; padding: 14px 16px; border-radius: 10px; margin-bottom: 20px;">
+          <p style="margin: 0; color: #fecdd3; font-size: 13px; line-height: 1.6;">
+            <strong>Trạng thái hiện tại:</strong> Sự kiện này hiện đang được <strong>tạm dừng / đóng đăng ký mới</strong> trên hệ thống LeoRank. Mọi ưu đãi đã ghi nhận trên đơn hàng hợp lệ trước đó vẫn được bảo toàn đầy đủ.
+          </p>
+        </div>`
+      : isActivated
+        ? `<div style="background-color: #0b241d; border: 1px solid rgba(16,185,129,0.45); border-left: 4px solid #10b981; padding: 14px 16px; border-radius: 10px; margin-bottom: 20px;">
+            <p style="margin: 0; color: #a7f3d0; font-size: 13px; line-height: 1.6;">
+              <strong>Trạng thái hiện tại:</strong> Sự kiện đã <strong>chính thức kích hoạt</strong> trên hệ thống LeoRank. Hãy đọc thể lệ và bấm tham gia ngay để không bỏ lỡ ưu đãi từ ngân sách hệ thống!
+            </p>
+          </div>`
+        : '';
+
+    const ctaText = isPaused
+      ? 'Xem Thông Tin & Sự Kiện Khác →'
+      : 'Tham Gia Nhận Ưu Đãi Ngay →';
+
+    const ctaStyle = isPaused
+      ? 'background: linear-gradient(135deg, #334155 0%, #475569 100%); color: #ffffff; box-shadow: 0 4px 16px rgba(51,65,85,0.4);'
+      : isActivated
+        ? 'background: linear-gradient(135deg, #059669 0%, #06b6d4 100%); color: #ffffff; box-shadow: 0 4px 20px rgba(6,182,212,0.4);'
+        : 'background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); color: #000000; box-shadow: 0 4px 20px rgba(245,158,11,0.4);';
 
     const html = `
       <!DOCTYPE html>
@@ -524,7 +622,7 @@ export class MailService {
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${eventTitle}</title>
+        <title>${safeTitle}</title>
       </head>
       <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
@@ -532,21 +630,21 @@ export class MailService {
             <td align="center">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
                 ${
-                  bannerUrl
+                  safeBannerUrl
                     ? `<tr>
                         <td>
-                          <img src="${bannerUrl}" alt="${eventTitle}" style="width: 100%; max-height: 260px; object-fit: cover; display: block;" />
+                          <img src="${this.escapeHtml(safeBannerUrl)}" alt="${safeTitle}" style="width: 100%; max-height: 260px; object-fit: cover; display: block;" />
                         </td>
                       </tr>`
                     : ''
                 }
                 <!-- Header Banner -->
                 <tr>
-                  <td style="background: linear-gradient(135deg, #7c2d12 0%, #b45309 50%, #1e1b4b 100%); padding: 30px; text-align: center;">
-                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(245,158,11,0.2); border: 1px solid #f59e0b; border-radius: 9999px; margin-bottom: 10px;">
-                      <span style="color: #fbbf24; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">SỰ KIỆN ĐẶC BIỆT</span>
+                  <td style="background: ${headerGradient}; padding: 30px; text-align: center;">
+                    <div style="display: inline-block; padding: 6px 16px; ${badgeStyle} border-radius: 9999px; margin-bottom: 10px;">
+                      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase;">${badgeText}</span>
                     </div>
-                    <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">${eventTitle}</h1>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">${safeTitle}</h1>
                   </td>
                 </tr>
 
@@ -554,17 +652,18 @@ export class MailService {
                 <tr>
                   <td style="padding: 30px;">
                     <p style="margin: 0 0 16px; color: #f1f5f9; font-size: 15px;">
-                      Xin chào <strong style="color: #38bdf8;">${username}</strong>,
+                      Xin chào <strong style="color: #38bdf8;">${safeUsername}</strong>,
                     </p>
+                    ${statusNoticeHtml}
                     <p style="margin: 0 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
-                      ${description}
+                      ${safeDescription}
                     </p>
 
                     ${
-                      rules
+                      safeRules
                         ? `<div style="background-color: #161c28; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; margin-bottom: 24px;">
                             <p style="margin: 0; color: #fcd34d; font-size: 12.5px; line-height: 1.5;">
-                              📜 <strong>Thể lệ tham gia:</strong> ${rules}
+                              <strong>Thể lệ &amp; Điều kiện:</strong> ${safeRules}
                             </p>
                           </div>`
                         : ''
@@ -572,8 +671,8 @@ export class MailService {
 
                     <!-- CTA Button -->
                     <div style="text-align: center; margin: 30px 0 10px;">
-                      <a href="${link}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); color: #000000; text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 36px; border-radius: 12px; box-shadow: 0 4px 20px rgba(245,158,11,0.4); text-transform: uppercase; letter-spacing: 0.5px;">
-                        Tham Gia Nhận Ưu Đãi Ngay →
+                      <a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="display: inline-block; ${ctaStyle} text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 36px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        ${ctaText}
                       </a>
                     </div>
                   </td>

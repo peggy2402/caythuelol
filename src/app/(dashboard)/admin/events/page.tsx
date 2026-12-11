@@ -1,17 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { 
-  Sparkles, Plus, Calendar, DollarSign, Trophy, Percent, Gift, Flame, 
-  CheckCircle2, Clock, X, Edit, Trash2, ExternalLink, AlertCircle, 
-  Search, Filter, ChevronRight, ArrowUpRight, BarChart3, ShieldCheck,
-  Mail, Send, Loader2, Users, Lock, RotateCcw
+  Sparkles, Plus, Calendar, DollarSign, Trophy, Flame, 
+  Edit, Trash2, Search, ShieldCheck,
+  Mail, Send, Loader2, Users, Lock, RotateCcw, Bell, PowerOff
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
 import Image from 'next/image';
 import { apiFetch } from '@/lib/api';
 import EventEditorModal, { EventBudgetBreakdown } from '@/components/admin/EventEditorModal';
+import EventToggleConfirmModal from '@/components/admin/EventToggleConfirmModal';
 
 interface EventItem {
   id: string;
@@ -37,35 +37,35 @@ interface EventItem {
 
 const INITIAL_EVENTS: EventItem[] = [
   {
-    id: 'evt-001',
+    id: 'top-challenger',
     title: 'Đua Top Thách Đấu - Nhận Thưởng Tiền Mặt',
     type: 'LEADERBOARD',
     status: 'ACTIVE',
     budgetTotal: 10000000,
     budgetSpent: 0,
     startDate: '2026-11-20',
-    endDate: '2026-12-20',
-    bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
+    endDate: '2026-12-31',
+    bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&auto=format&fit=crop&q=60',
     description: 'Sự kiện vinh danh top 10 Booster có số đơn hoàn thành cao nhất và khách hàng có thứ hạng cao nhất trong tháng.',
     rules: 'Top 1 nhận 5.000.000đ, Top 2 nhận 3.000.000đ, Top 3-5 nhận 1.000.000đ.',
     isFeatured: true,
   },
   {
-    id: 'evt-002',
+    id: 'aic-golden-hour',
     title: 'Giờ Vàng Cày Thuê - Giảm 15% Toàn Sàn',
     type: 'DISCOUNT',
     status: 'ACTIVE',
     budgetTotal: 8000000,
     budgetSpent: 0,
     startDate: '2026-11-25',
-    endDate: '2026-12-05',
-    bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&auto=format&fit=crop&q=60',
+    endDate: '2026-12-30',
+    bannerUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&auto=format&fit=crop&q=60',
     description: 'Khung giờ vàng 19:00 - 23:00 mỗi tối, toàn bộ đơn hàng được trợ giá 15% trích trực tiếp từ Quỹ Admin.',
     rules: 'Áp dụng cho tất cả tựa game LMHT, Valorant, Liên Quân, TFT.',
     isFeatured: false,
   },
   {
-    id: 'evt-003',
+    id: 'newbie-gift',
     title: 'Quà Tân Thủ - Tặng 50.000đ Cho Đơn Đầu Tiên',
     type: 'GIFTCODE',
     status: 'ACTIVE',
@@ -79,14 +79,14 @@ const INITIAL_EVENTS: EventItem[] = [
     isFeatured: false,
   },
   {
-    id: 'evt-004',
+    id: 'cashback-deposit',
     title: 'Siêu Hoàn Tiền 10% Nạp Ví Qua Chuyển Khoản',
     type: 'CASHBACK',
-    status: 'UPCOMING',
+    status: 'ACTIVE',
     budgetTotal: 12000000,
     budgetSpent: 0,
     startDate: '2026-12-10',
-    endDate: '2026-12-25',
+    endDate: '2026-12-31',
     bannerUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=60',
     description: 'Chương trình tri ân cuối năm: Khách nạp ví từ 500.000đ được hoàn trực tiếp 10% vào ví LeoRank.',
     rules: 'Tối đa hoàn 200.000đ/giao dịch.',
@@ -96,17 +96,25 @@ const INITIAL_EVENTS: EventItem[] = [
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState<string>('ALL');
+  const [, setLoading] = useState(true);
+  const [filterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   
   // Modal states
+  const [mounted, setMounted] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
+  const [toggleModalEvent, setToggleModalEvent] = useState<EventItem | null>(null);
+  const [notifyOnToggle, setNotifyOnToggle] = useState(true);
+  const [isTogglingEvent, setIsTogglingEvent] = useState(false);
+  const [deleteModalEvent, setDeleteModalEvent] = useState<EventItem | null>(null);
+  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
   const [broadcastModalEvent, setBroadcastModalEvent] = useState<EventItem | null>(null);
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const [autoBroadcastOnSave, setAutoBroadcastOnSave] = useState(false);
+  const toggleLockRef = useRef(false);
+  const broadcastLockRef = useRef(false);
   const [formData, setFormData] = useState<Partial<EventItem>>({
     title: '',
     type: 'DISCOUNT',
@@ -138,8 +146,27 @@ export default function AdminEventsPage() {
   };
 
   useEffect(() => {
+    setMounted(true);
     fetchEvents();
   }, []);
+
+  // ESC đóng modal broadcast / xóa khi không đang thực thi API
+  useEffect(() => {
+    if (!broadcastModalEvent && !deleteModalEvent) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (broadcastModalEvent && !isBroadcasting) setBroadcastModalEvent(null);
+        if (deleteModalEvent && !isDeletingEvent) setDeleteModalEvent(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [broadcastModalEvent, isBroadcasting, deleteModalEvent, isDeletingEvent]);
 
   // Hàm lưu danh mục sự kiện vào Database MongoDB (và đồng bộ lại số liệu sổ cái tự động từ Server)
   const saveEventsToDb = async (updatedList: EventItem[]) => {
@@ -209,25 +236,74 @@ export default function AdminEventsPage() {
     setShowModal(true);
   };
 
-  const handleToggleStatus = (id: string) => {
-    const updated = events.map((e) =>
-      e.id === id ? ({ ...e, status: e.status === 'ACTIVE' ? 'ENDED' : 'ACTIVE' } as EventItem) : e
-    );
-    setEvents(updated);
-    saveEventsToDb(updated);
-    toast.success('Đã cập nhật trạng thái sự kiện và lưu vào Database!');
+  const handleOpenToggleModal = (evt: EventItem) => {
+    setToggleModalEvent(evt);
+    setNotifyOnToggle(true);
   };
 
-  const handleDelete = (id: string) => {
-    const updated = events.filter((e) => e.id !== id);
-    setEvents(updated);
-    saveEventsToDb(updated);
-    toast.success('Đã xóa sự kiện khỏi Database!');
+  const handleConfirmToggleStatus = async () => {
+    if (!toggleModalEvent || toggleLockRef.current) return;
+    toggleLockRef.current = true;
+    const nextStatus: EventItem['status'] =
+      toggleModalEvent.status === 'ACTIVE' ? 'ENDED' : 'ACTIVE';
+
+    setIsTogglingEvent(true);
+    try {
+      const res: any = await apiFetch(
+        `/api/admin/events/${encodeURIComponent(toggleModalEvent.id)}/toggle`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            status: nextStatus,
+            notifyUsers: notifyOnToggle,
+          }),
+        },
+      );
+      if (res && Array.isArray(res.data)) {
+        setEvents(res.data);
+      } else {
+        setEvents((prev) =>
+          prev.map((e) => (e.id === toggleModalEvent.id ? { ...e, status: nextStatus } : e)),
+        );
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('events-catalog-updated'));
+      }
+      toast.success(
+        res?.message ||
+          (nextStatus === 'ACTIVE'
+            ? 'Đã bật sự kiện và phát động thông báo thành công!'
+            : 'Đã tắt sự kiện và phát động thông báo thành công!'),
+      );
+      setToggleModalEvent(null);
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi bật/tắt sự kiện');
+    } finally {
+      toggleLockRef.current = false;
+      setIsTogglingEvent(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteModalEvent) return;
+    setIsDeletingEvent(true);
+    try {
+      const updated = events.filter((e) => e.id !== deleteModalEvent.id);
+      setEvents(updated);
+      await saveEventsToDb(updated);
+      toast.success(`Đã xóa sự kiện "${deleteModalEvent.title}" khỏi Database!`);
+      setDeleteModalEvent(null);
+    } finally {
+      setIsDeletingEvent(false);
+    }
   };
 
   const handleBroadcast = async (evt: EventItem) => {
+    if (broadcastLockRef.current) return;
+    broadcastLockRef.current = true;
     setIsBroadcasting(true);
     try {
+      const isPaused = evt.status === 'ENDED';
       const res: any = await apiFetch('/api/admin/events/broadcast', {
         method: 'POST',
         body: JSON.stringify({
@@ -236,14 +312,20 @@ export default function AdminEventsPage() {
           description: evt.description,
           rules: evt.rules,
           bannerUrl: evt.bannerUrl,
-          ctaLink: `/#events?eventId=${encodeURIComponent(evt.id)}`,
+          eventStatus: evt.status,
+          triggerAction: 'BROADCAST',
+          ctaLink: `/#events?eventId=${encodeURIComponent(evt.id)}${isPaused ? '&status=ENDED' : ''}`,
         }),
       });
-      toast.success(res?.message || `Đã gửi email thông báo sự kiện tới toàn bộ khách hàng!`);
+      toast.success(
+        res?.message ||
+          `Đã phát động gửi Email & Thông báo hệ thống LeoRank cho sự kiện "${evt.title}"!`,
+      );
       setBroadcastModalEvent(null);
     } catch (err: any) {
-      toast.error(err.message || 'Lỗi gửi broadcast email');
+      toast.error(err.message || 'Lỗi phát động gửi thông báo sự kiện');
     } finally {
+      broadcastLockRef.current = false;
       setIsBroadcasting(false);
     }
   };
@@ -571,35 +653,60 @@ export default function AdminEventsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="p-3.5 bg-zinc-950/80 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+              <div className="p-3.5 bg-zinc-950/80 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+                {/* Công tắc Bật / Tắt sự kiện (tự động mở modal kèm tùy chọn phát động Email & Thông báo LeoRank) */}
                 <button
-                  onClick={() => handleToggleStatus(evt.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    evt.status === 'ACTIVE' ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300' : 'bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30'
+                  type="button"
+                  onClick={() => handleOpenToggleModal(evt)}
+                  title={
+                    evt.status === 'ACTIVE'
+                      ? 'Tắt sự kiện (có thể phát động gửi Email & Thông báo LeoRank)'
+                      : 'Bật sự kiện (có thể phát động gửi Email & Thông báo LeoRank)'
+                  }
+                  className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer touch-manipulation ${
+                    evt.status === 'ACTIVE'
+                      ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'bg-zinc-900 border-zinc-700/80 text-zinc-400 hover:text-white hover:border-zinc-600'
                   }`}
                 >
-                  {evt.status === 'ACTIVE' ? 'Tạm dừng sự kiện' : 'Kích hoạt lại'}
+                  <span
+                    className={`relative inline-flex h-4.5 w-8 items-center rounded-full transition-colors shrink-0 ${
+                      evt.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-zinc-700'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform ${
+                        evt.status === 'ACTIVE' ? 'translate-x-4' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                  <span className="whitespace-nowrap">
+                    {evt.status === 'ACTIVE' ? 'Đang Bật' : 'Đang Tắt'}
+                  </span>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
+                    type="button"
                     onClick={() => setBroadcastModalEvent(evt)}
-                    className="px-2.5 py-1.5 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 hover:text-white border border-cyan-700/60 text-xs font-bold flex items-center gap-1.5 transition-colors"
-                    title="Gửi Email broadcast sự kiện này tới toàn bộ khách hàng"
+                    className="px-2.5 py-1.5 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 hover:text-white border border-cyan-700/60 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation"
+                    title="Phát động gửi Email & Thông báo hệ thống LeoRank (hoạt động kể cả khi sự kiện đang Tắt)"
                   >
-                    <Mail size={13} />
-                    <span className="hidden sm:inline">Gửi Email Toàn Sàn</span>
+                    <Send size={13} className="shrink-0" />
+                    <span className="hidden sm:inline">Phát Động Gửi</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleOpenEdit(evt)}
-                    className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors"
+                    className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors cursor-pointer touch-manipulation"
                     title="Chỉnh sửa"
                   >
                     <Edit size={14} />
                   </button>
                   <button
-                    onClick={() => handleDelete(evt.id)}
-                    className="p-2 rounded-lg bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition-colors"
+                    type="button"
+                    onClick={() => setDeleteModalEvent(evt)}
+                    className="p-2 rounded-lg bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-zinc-800 transition-colors cursor-pointer touch-manipulation"
                     title="Xóa sự kiện"
                   >
                     <Trash2 size={14} />
@@ -623,65 +730,190 @@ export default function AdminEventsPage() {
         onSubmit={handleSave}
       />
 
-      {/* CONFIRM BROADCAST EMAIL MODAL */}
-      {broadcastModalEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-[#0f1420] border border-cyan-500/40 rounded-3xl w-full max-w-lg shadow-[0_0_50px_rgba(6,182,212,0.25)] p-5 sm:p-7 space-y-4 relative">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center text-cyan-400 mx-auto shadow-lg shadow-cyan-500/20">
-              <Mail className="w-6 h-6 animate-pulse" />
-            </div>
+      {/* TOGGLE ON/OFF + DUAL-CHANNEL BROADCAST MODAL */}
+      <EventToggleConfirmModal
+        event={toggleModalEvent}
+        notifyUsers={notifyOnToggle}
+        onToggleNotify={setNotifyOnToggle}
+        isSubmitting={isTogglingEvent}
+        onClose={() => setToggleModalEvent(null)}
+        onConfirm={handleConfirmToggleStatus}
+      />
 
-            <div className="text-center">
-              <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight">
-                Gửi Email Sự Kiện Toàn Sàn?
-              </h3>
-              <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
-                Hệ thống sẽ gửi email tiếp thị và thông báo In-App sự kiện <strong className="text-cyan-300">"{broadcastModalEvent.title}"</strong> tới tất cả người dùng đã đăng ký tài khoản trên LeoRank nhằm kích cầu leo rank và giữ chân khách hàng.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-zinc-500">Tiêu đề email:</span>
-                <span className="font-bold text-white text-right truncate max-w-[250px]">{broadcastModalEvent.title}</span>
+      {/* CONFIRM BROADCAST EMAIL & LEORANK NOTIFICATION MODAL (Portal) */}
+      {mounted &&
+        broadcastModalEvent &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isBroadcasting) {
+                setBroadcastModalEvent(null);
+              }
+            }}
+            className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in"
+          >
+            <div className="bg-[#0f1420] border border-cyan-500/40 rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto sidebar-scrollbar shadow-[0_0_50px_rgba(6,182,212,0.25)] p-5 sm:p-7 space-y-4 relative">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center text-cyan-400 mx-auto shadow-lg shadow-cyan-500/20">
+                <Send className="w-6 h-6" />
               </div>
-              <div className="flex justify-between">
-                <span className="text-zinc-500">Thời gian sự kiện:</span>
-                <span className="font-semibold text-amber-300">{broadcastModalEvent.startDate} → {broadcastModalEvent.endDate}</span>
+
+              <div className="text-center">
+                <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-tight">
+                  Phát Động Gửi Email &amp; Thông Báo LeoRank?
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
+                  Hệ thống sẽ đồng thời gửi <strong className="text-cyan-300">Email</strong> và{' '}
+                  <strong className="text-amber-300">Thông báo trong hệ thống LeoRank</strong> về sự kiện{' '}
+                  <strong className="text-white">&ldquo;{broadcastModalEvent.title}&rdquo;</strong> tới toàn bộ người dùng.
+                </p>
+              </div>
+
+              {broadcastModalEvent.status === 'ENDED' && (
+                <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/35 text-xs text-amber-200 flex items-start gap-2">
+                  <PowerOff className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span>
+                    Sự kiện này hiện đang <strong>Tắt (Tạm dừng)</strong> trên trang chủ, nhưng vẫn cho phép phát động gửi thông báo tới Email và hệ thống LeoRank.
+                  </span>
+                </div>
+              )}
+
+              <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-xs text-zinc-300 space-y-2">
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">Sự kiện:</span>
+                  <span className="font-bold text-white text-right truncate max-w-[260px]">
+                    {broadcastModalEvent.title}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">Trạng thái:</span>
+                  <span
+                    className={`font-bold ${
+                      broadcastModalEvent.status === 'ACTIVE'
+                        ? 'text-emerald-400'
+                        : broadcastModalEvent.status === 'UPCOMING'
+                          ? 'text-blue-400'
+                          : 'text-rose-400'
+                    }`}
+                  >
+                    {broadcastModalEvent.status === 'ACTIVE'
+                      ? 'Đang Bật'
+                      : broadcastModalEvent.status === 'UPCOMING'
+                        ? 'Sắp mở'
+                        : 'Đang Tắt (Tạm dừng)'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">Kênh phát động:</span>
+                  <span className="inline-flex items-center gap-2 font-semibold text-cyan-300">
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="w-3 h-3" /> Email
+                    </span>
+                    <span className="text-zinc-600">+</span>
+                    <span className="inline-flex items-center gap-1 text-amber-300">
+                      <Bell className="w-3 h-3" /> Hệ thống LeoRank
+                    </span>
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-zinc-500 shrink-0">Thời gian sự kiện:</span>
+                  <span className="font-semibold text-amber-300">
+                    {broadcastModalEvent.startDate} → {broadcastModalEvent.endDate}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-zinc-800">
+                <button
+                  type="button"
+                  disabled={isBroadcasting}
+                  onClick={() => setBroadcastModalEvent(null)}
+                  className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="button"
+                  disabled={isBroadcasting}
+                  onClick={() => handleBroadcast(broadcastModalEvent)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {isBroadcasting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang phát động...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Xác Nhận Phát Động</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
+          </div>,
+          document.body,
+        )}
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-zinc-800">
-              <button
-                type="button"
-                disabled={isBroadcasting}
-                onClick={() => setBroadcastModalEvent(null)}
-                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors"
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                disabled={isBroadcasting}
-                onClick={() => handleBroadcast(broadcastModalEvent)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-black text-xs shadow-lg shadow-cyan-500/25 transition-all cursor-pointer disabled:opacity-50"
-              >
-                {isBroadcasting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gửi email...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Xác Nhận Gửi Toàn Sàn</span>
-                  </>
-                )}
-              </button>
+      {/* CONFIRM DELETE EVENT MODAL (Portal — Không xóa nhầm 1 chạm) */}
+      {mounted &&
+        deleteModalEvent &&
+        createPortal(
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isDeletingEvent) {
+                setDeleteModalEvent(null);
+              }
+            }}
+            className="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
+          >
+            <div className="bg-[#0d111a] border border-rose-500/40 rounded-2xl sm:rounded-3xl w-full max-w-md shadow-[0_24px_75px_rgba(244,63,94,0.2)] p-5 sm:p-6 space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400 mx-auto">
+                <Trash2 className="w-6 h-6" />
+              </div>
+
+              <div className="text-center space-y-1.5">
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  Xác Nhận Xóa Sự Kiện?
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                  Bạn có chắc muốn gỡ bỏ sự kiện{' '}
+                  <strong className="text-rose-300">&ldquo;{deleteModalEvent.title}&rdquo;</strong> khỏi cấu hình hệ thống? Lịch sử sổ cái đơn hàng và giao dịch cũ vẫn được giữ nguyên trong Database.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-zinc-800">
+                <button
+                  type="button"
+                  disabled={isDeletingEvent}
+                  onClick={() => setDeleteModalEvent(null)}
+                  className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={isDeletingEvent}
+                  onClick={handleConfirmDelete}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-lg shadow-rose-500/25 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {isDeletingEvent ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang xóa...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xác Nhận Xóa</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

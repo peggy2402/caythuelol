@@ -32,7 +32,7 @@ export default function PromotionalEventModal() {
   const loadEvents = async (forceRefresh = false) => {
     try {
       const data = await getPublicEvents(forceRefresh);
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         setEvents(data);
       }
     } catch {
@@ -70,6 +70,12 @@ export default function PromotionalEventModal() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (events.length === 0) {
+      setIsOpen(false);
+      return;
+    }
+
+    const combinedUrl = `${window.location.search || ''}${window.location.hash || ''}`;
+    if (/[?&]eventId=/.test(combinedUrl)) {
       setIsOpen(false);
       return;
     }

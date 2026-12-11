@@ -255,6 +255,10 @@ export class AdminService {
     return this.cmsService.saveAdminEvents(...args);
   }
 
+  toggleAdminEventStatus(...args: Parameters<AdminCmsService['toggleAdminEventStatus']>) {
+    return this.cmsService.toggleAdminEventStatus(...args);
+  }
+
   broadcastEventEmail(...args: Parameters<AdminCmsService['broadcastEventEmail']>) {
     return this.cmsService.broadcastEventEmail(...args);
   }

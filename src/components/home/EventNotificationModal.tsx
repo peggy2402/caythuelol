@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -15,8 +15,9 @@ import {
   ShieldCheck,
   Users,
   AlertTriangle,
+  PauseCircle,
 } from 'lucide-react';
-import { PromoEvent, PROMO_EVENTS, getPublicEvents } from '@/lib/events';
+import { PromoEvent, PROMO_EVENTS, getPublicEvents, getPublicEventById } from '@/lib/events';
 import { useJoinedEvents } from '@/hooks/useJoinedEvents';
 
 const OPEN_EVENT_NOTI_MODAL_EVENT = 'leorank:open-event-notification-modal';
@@ -41,6 +42,9 @@ export function isEventNotification(noti?: {
   const link = (noti.link || '').toLowerCase();
   return (
     title.includes('sự kiện mới:') ||
+    title.includes('sự kiện đã mở:') ||
+    title.includes('tạm dừng sự kiện:') ||
+    title.includes('thông báo sự kiện:') ||
     title.includes('sự kiện:') ||
     link.includes('eventid=') ||
     link.includes('#events')
@@ -49,7 +53,10 @@ export function isEventNotification(noti?: {
 
 function stripEventTitlePrefix(rawTitle: string): string {
   return rawTitle
-    .replace(/^[^a-zA-Z0-9À-ỹ]*sự kiện(?: mới)?:\s*/i, '')
+    .replace(
+      /^[^a-zA-Z0-9À-ỹ]*(?:tạm dừng sự kiện|thông báo sự kiện|sự kiện đã mở|sự kiện mới|sự kiện):\s*/i,
+      '',
+    )
     .trim();
 }
 
@@ -81,6 +88,7 @@ export default function EventNotificationModal() {
   const [eventData, setEventData] = useState<PromoEvent | null>(null);
   const [loadingEvent, setLoadingEvent] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const handledDeepLinkRef = useRef<string | null>(null);
   const { isEventJoined, joiningEventId, joinEvent } = useJoinedEvents();
 
   useEffect(() => {
@@ -94,20 +102,31 @@ export default function EventNotificationModal() {
     const targetEventId = payload.eventId || extractEventIdFromLink(payload.link);
     const cleanedTitle = stripEventTitlePrefix(payload.title || '');
     const cleanedTitleLower = cleanedTitle.toLowerCase();
+    const isPausedHint =
+      /[?&]status=ENDED\b/i.test(payload.link || '') ||
+      /tạm dừng sự kiện/i.test(payload.title || '');
 
     try {
       const liveEvents = await getPublicEvents(true);
-      const pool = Array.isArray(liveEvents) && liveEvents.length > 0 ? liveEvents : PROMO_EVENTS;
+      const liveList = Array.isArray(liveEvents) ? liveEvents : [];
 
       let matched: PromoEvent | undefined;
       if (targetEventId) {
-        matched = pool.find((e) => e.id === targetEventId);
+        // 1. Ưu tiên tìm trong danh sách sự kiện đang ACTIVE từ server
+        matched = liveList.find((e) => e.id === targetEventId);
+        // 2. Nếu không thấy (VD: sự kiện đã Tạm dừng / ENDED hoặc toàn bộ sự kiện đang tắt),
+        //    LUÔN tra cứu trực tiếp từ server theo ID trước khi fallback sang dữ liệu mẫu!
+        if (!matched) {
+          const byId = await getPublicEventById(targetEventId);
+          if (byId) matched = byId;
+        }
       }
       if (!matched && cleanedTitleLower) {
+        const searchPool = liveList.length > 0 ? liveList : isPausedHint ? [] : PROMO_EVENTS;
         matched =
-          pool.find((e) => (e.title || '').trim().toLowerCase() === cleanedTitleLower) ||
-          pool.find((e) => (e.title || '').trim().toLowerCase().includes(cleanedTitleLower)) ||
-          pool.find((e) => cleanedTitleLower.includes((e.title || '').trim().toLowerCase()));
+          searchPool.find((e) => (e.title || '').trim().toLowerCase() === cleanedTitleLower) ||
+          searchPool.find((e) => (e.title || '').trim().toLowerCase().includes(cleanedTitleLower)) ||
+          searchPool.find((e) => cleanedTitleLower.includes((e.title || '').trim().toLowerCase()));
       }
 
       if (matched) {
@@ -117,9 +136,10 @@ export default function EventNotificationModal() {
         setEventData({
           id: targetEventId || `noti-evt-${Date.now()}`,
           title: cleanedTitle || payload.title || 'Sự kiện LeoRank',
-          badge: 'SỰ KIỆN NỔI BẬT',
-          discountHighlight: 'ƯU ĐÃI ĐẶC BIỆT',
-          timeRange: 'Đang diễn ra',
+          status: isPausedHint ? 'ENDED' : 'ACTIVE',
+          badge: isPausedHint ? 'ĐÃ TẠM DỪNG' : 'SỰ KIỆN NỔI BẬT',
+          discountHighlight: isPausedHint ? 'TẠM DỪNG ĐĂNG KÝ' : 'ƯU ĐÃI ĐẶC BIỆT',
+          timeRange: isPausedHint ? 'Đã tạm dừng' : 'Đang diễn ra',
           description:
             payload.message || 'Tham gia ngay sự kiện để nhận ưu đãi hấp dẫn từ hệ thống LeoRank.',
           rules:
@@ -132,9 +152,10 @@ export default function EventNotificationModal() {
       setEventData({
         id: targetEventId || `noti-evt-${Date.now()}`,
         title: cleanedTitle || payload.title || 'Sự kiện LeoRank',
-        badge: 'SỰ KIỆN NỔI BẬT',
-        discountHighlight: 'ƯU ĐÃI ĐẶC BIỆT',
-        timeRange: 'Đang diễn ra',
+        status: isPausedHint ? 'ENDED' : 'ACTIVE',
+        badge: isPausedHint ? 'ĐÃ TẠM DỪNG' : 'SỰ KIỆN NỔI BẬT',
+        discountHighlight: isPausedHint ? 'TẠM DỪNG ĐĂNG KÝ' : 'ƯU ĐÃI ĐẶC BIỆT',
+        timeRange: isPausedHint ? 'Đã tạm dừng' : 'Đang diễn ra',
         description:
           payload.message || 'Tham gia ngay sự kiện để nhận ưu đãi hấp dẫn từ hệ thống LeoRank.',
         bannerImage:
@@ -172,6 +193,28 @@ export default function EventNotificationModal() {
     };
   }, [resolveEventFromPayload, eventData]);
 
+  // Hỗ trợ deep-link trực tiếp từ nút CTA trong Email (VD: https://leorank.site/#events?eventId=...&status=ENDED)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const checkUrlForEventDeepLink = () => {
+      const combined = `${window.location.search || ''}${window.location.hash || ''}`;
+      const deepEventId = extractEventIdFromLink(combined);
+      if (!deepEventId) return;
+      if (handledDeepLinkRef.current === combined) return;
+      handledDeepLinkRef.current = combined;
+
+      resolveEventFromPayload({
+        eventId: deepEventId,
+        link: combined,
+      });
+    };
+
+    checkUrlForEventDeepLink();
+    window.addEventListener('hashchange', checkUrlForEventDeepLink);
+    return () => window.removeEventListener('hashchange', checkUrlForEventDeepLink);
+  }, [resolveEventFromPayload]);
+
   // Đóng bằng phím ESC (khi không đang gửi API)
   useEffect(() => {
     if (!eventData && !loadingEvent) return;
@@ -189,6 +232,7 @@ export default function EventNotificationModal() {
 
   const isJoined = eventData ? isEventJoined(eventData.id) : false;
   const isJoining = Boolean(eventData && joiningEventId === eventData.id);
+  const isPausedEvent = eventData?.status === 'ENDED';
   const bannerSrc =
     eventData?.bannerImage ||
     eventData?.bannerUrl ||
@@ -255,11 +299,17 @@ export default function EventNotificationModal() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0c1017] via-[#0c1017]/50 to-transparent" />
 
-              <div className="absolute top-3 left-3 right-12 z-10 flex items-start">
+              <div className="absolute top-3 left-3 right-12 z-10 flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-400/45 truncate">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span className="truncate">{badgeStr}</span>
                 </span>
+                {isPausedEvent && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-950/90 text-rose-300 border border-rose-500/50 backdrop-blur-md whitespace-nowrap">
+                    <PauseCircle className="w-3 h-3 shrink-0" />
+                    <span>Đã tạm dừng</span>
+                  </span>
+                )}
               </div>
 
               <div className="absolute bottom-3 left-3 right-3 z-10 flex items-end">
@@ -294,6 +344,15 @@ export default function EventNotificationModal() {
               <h3 className="text-lg sm:text-xl font-black text-cyan-300 uppercase leading-snug tracking-tight">
                 {eventData.title}
               </h3>
+
+              {isPausedEvent && (
+                <div className="p-2.5 rounded-xl bg-rose-950/35 border border-rose-500/35 text-[11.5px] text-rose-200/95 leading-relaxed flex items-start gap-2">
+                  <PauseCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span>
+                    Sự kiện hiện đang tạm dừng nhận lượt tham gia mới trên LeoRank. Các ưu đãi đã áp dụng trên đơn hàng hợp lệ trước đó vẫn được bảo toàn.
+                  </span>
+                </div>
+              )}
 
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
                 {eventData.description}
@@ -350,6 +409,15 @@ export default function EventNotificationModal() {
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>Đã tham gia</span>
+                </button>
+              ) : isPausedEvent ? (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black uppercase tracking-wider text-zinc-300 bg-zinc-800/80 border border-zinc-700 cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  <PauseCircle className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <span>Đã tạm dừng</span>
                 </button>
               ) : eventData.isSlotsFull ? (
                 <button

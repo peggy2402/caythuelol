@@ -11,6 +11,9 @@ import {
   PLATFORM_EVENTS_SETTING_KEY,
   PlatformEventConfig,
 } from '../src/common/event-budget.service';
+import { AdminCmsService } from '../src/modules/admin/services/admin-cms.service';
+import { MailService } from '../src/common/mail.service';
+import { PublicConfigService } from '../src/modules/public/services/public-config.service';
 import { OrderStatus } from '../src/database/schemas/Order';
 import { TransactionStatus, TransactionType } from '../src/database/schemas/Transaction';
 import { VoucherStatus, VoucherType } from '../src/database/schemas/Voucher';
@@ -815,6 +818,265 @@ async function main() {
     assert.strictEqual(bankSolvency, -125_000);
     assert.strictEqual(netAdminRevenue, -125_000);
     assert.strictEqual(variance, 0, `Sai lệch kế toán kép: ${variance}đ (kỳ vọng 0đ)`);
+  });
+
+  // ------------------------------------------------------------------
+  // 9. TOGGLE EVENT ON/OFF + DUAL-CHANNEL BROADCAST (EMAIL + LEORANK IN-APP)
+  // ------------------------------------------------------------------
+  console.log('\n9. Kiểm thử Bật / Tắt từng sự kiện kèm phát động Email & Thông báo hệ thống LeoRank:');
+
+  await runTest('Tắt sự kiện (ENDED) -> lưu DB + gửi cả Thông báo LeoRank (mọi user) & Email (user có email) với URL tuyệt đối', async () => {
+    const env = createInMemoryEnv();
+    env.settings.push({
+      key: PLATFORM_EVENTS_SETTING_KEY,
+      value: [
+        {
+          id: 'aic-golden-hour',
+          title: 'Giờ Vàng Cày Thuê - Giảm 15%',
+          type: 'DISCOUNT',
+          status: 'ACTIVE',
+          budgetTotal: 8_000_000,
+          description: 'Giảm 15% toàn sàn khung giờ vàng.',
+          rules: 'Áp dụng 19:00 - 23:00.',
+        } as PlatformEventConfig,
+      ],
+    });
+
+    const uWithEmail = { _id: new Types.ObjectId(), username: 'viet', email: 'viet@example.com' };
+    const uNoEmail = { _id: new Types.ObjectId(), username: 'guest_oauth', email: '' };
+    env.users.push(uWithEmail, uNoEmail);
+
+    const sentNotis: any[] = [];
+    const sentEmails: any[] = [];
+
+    const mockUserModel: any = {
+      find: () => ({
+        select: () => ({
+          lean: async () => env.users,
+        }),
+      }),
+    };
+    const mockSettingModel: any = {
+      findOneAndUpdate: async (q: any, update: any) => {
+        const existing = env.settings.find((s) => s.key === q.key);
+        if (existing) {
+          existing.value = update.$set.value;
+          return existing;
+        }
+        const doc = { key: q.key, value: update.$set.value };
+        env.settings.push(doc);
+        return doc;
+      },
+    };
+    const mockNotificationsService: any = {
+      notifyUsers: async (ids: any[], payload: any) => {
+        sentNotis.push({ ids, payload });
+      },
+    };
+    const mockMailService: any = {
+      sendEventBroadcastEmail: async (params: any) => {
+        sentEmails.push(params);
+        return true;
+      },
+    };
+
+    const cms = new AdminCmsService(
+      mockUserModel,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      mockSettingModel,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      mockNotificationsService,
+      mockMailService,
+      {} as any,
+      {} as any,
+      env.service,
+    );
+
+    // 1. Tắt sự kiện kèm phát động
+    const offRes = await cms.toggleAdminEventStatus('aic-golden-hour', {
+      status: 'ENDED',
+      notifyUsers: true,
+    });
+    await new Promise((r) => setTimeout(r, 20)); // đợi async email loop hoàn tất
+
+    assert.strictEqual(offRes.success, true);
+    assert.strictEqual(offRes.event.status, 'ENDED');
+    assert.strictEqual(offRes.broadcast?.inAppRecipients, 2); // Cả 2 user nhận thông báo LeoRank
+    assert.strictEqual(offRes.broadcast?.emailRecipients, 1); // Chỉ 1 user có email hợp lệ nhận Email
+    assert.strictEqual(sentNotis.length, 1);
+    assert.ok(sentNotis[0].payload.title.startsWith('TẠM DỪNG SỰ KIỆN:'));
+    assert.strictEqual(sentNotis[0].payload.variant, 'warning');
+    assert.ok(sentNotis[0].payload.link.includes('status=ENDED'));
+    assert.strictEqual(sentEmails.length, 1);
+    assert.strictEqual(sentEmails[0].triggerAction, 'PAUSED');
+    assert.strictEqual(sentEmails[0].eventStatus, 'ENDED');
+    assert.ok(sentEmails[0].ctaLink.startsWith('https://'), 'CTA link trong email phải là URL tuyệt đối');
+
+    // 2. Vẫn phát động gửi thủ công khi sự kiện đang Tắt (ENDED)
+    const manualPaused = await cms.broadcastEventEmail({
+      eventId: 'aic-golden-hour',
+      title: 'Giờ Vàng Cày Thuê - Giảm 15%',
+      description: 'Nhắc lại thông báo tạm dừng',
+      eventStatus: 'ENDED',
+      triggerAction: 'BROADCAST',
+      ctaLink: '/#events?eventId=aic-golden-hour&status=ENDED',
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.strictEqual(manualPaused.inAppRecipients, 2);
+    assert.strictEqual(manualPaused.emailRecipients, 1);
+    assert.ok(sentNotis[1].payload.title.startsWith('THÔNG BÁO SỰ KIỆN:'));
+
+    // 3. Bật lại sự kiện (ACTIVE) kèm phát động
+    const onRes = await cms.toggleAdminEventStatus('aic-golden-hour', {
+      status: 'ACTIVE',
+      notifyUsers: true,
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.strictEqual(onRes.event.status, 'ACTIVE');
+    assert.ok(sentNotis[2].payload.title.startsWith('SỰ KIỆN ĐÃ MỞ:'));
+    assert.strictEqual(sentNotis[2].payload.variant, 'success');
+    assert.strictEqual(sentEmails[2].triggerAction, 'ACTIVATED');
+
+    // 4. Tắt im lặng (notifyUsers: false) -> không gửi thêm thông báo hay email nào
+    const silentRes = await cms.toggleAdminEventStatus('aic-golden-hour', {
+      status: 'ENDED',
+      notifyUsers: false,
+    });
+    assert.strictEqual(silentRes.event.status, 'ENDED');
+    assert.strictEqual(silentRes.broadcast, null);
+    assert.strictEqual(sentNotis.length, 3);
+    assert.strictEqual(sentEmails.length, 3);
+  });
+
+  // ------------------------------------------------------------------
+  // 10. SECURITY, EMAIL HTML INJECTION, DEDUPLICATION & PUBLIC PRIVACY
+  // ------------------------------------------------------------------
+  console.log('\n10. Kiểm thử Bảo mật (XSS Email, Protocol Injection, Lọc trùng Email & Ẩn ngân sách nội bộ trên Public API):');
+
+  await runTest('MailService phải escape XSS/HTML, chuyển \\n -> <br />, chặn javascript: bannerUrl và tạo CTA tuyệt đối', async () => {
+    const captured: Array<{ to: string; subject: string; html: string }> = [];
+    const mail = new MailService();
+    (mail as any).sendEmail = async (to: string, subject: string, html: string) => {
+      captured.push({ to, subject, html });
+      return true;
+    };
+
+    await mail.sendEventBroadcastEmail({
+      to: 'qa@leorank.site',
+      username: '<script>alert(1)</script> & "Admin"',
+      eventTitle: 'Sự kiện <Hot> "15%"',
+      description: 'Dòng 1 <img src=x onerror=alert(1)>\nDòng 2',
+      rules: 'Đơn >= 100k\nÁp dụng 1 lần',
+      bannerUrl: 'javascript:alert(1)',
+      ctaLink: '/#events?eventId=aic-golden-hour&status=ENDED',
+      eventStatus: 'ENDED',
+      triggerAction: 'PAUSED',
+    });
+
+    assert.strictEqual(captured.length, 1);
+    const { subject, html } = captured[0];
+    assert.ok(subject.includes('Tạm dừng sự kiện:'), 'Subject phải báo rõ tạm dừng');
+    assert.ok(!html.includes('<script>'), 'Tuyệt đối không được lọt thẻ <script>');
+    assert.ok(!html.includes('javascript:alert'), 'Tuyệt đối không được render bannerUrl javascript:');
+    assert.ok(!html.includes('<img src=x'), 'Tuyệt đối không lọt thẻ img injection trong mô tả');
+    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'Phải escape username');
+    assert.ok(html.includes('Dòng 1 &lt;img src=x onerror=alert(1)&gt;<br />Dòng 2'), 'Phải giữ xuống dòng <br /> sau khi escape');
+    assert.ok(html.includes('https://leorank.site/#events?eventId=aic-golden-hour&amp;status=ENDED'), 'Link CTA phải là URL tuyệt đối đã escape &');
+    assert.ok(html.includes('THÔNG BÁO TẠM DỪNG SỰ KIỆN'), 'Phải có badge trạng thái tạm dừng');
+  });
+
+  await runTest('broadcastEventEmail phải lọc trùng email không phân biệt hoa thường & loại bỏ email sai định dạng', async () => {
+    const env = createInMemoryEnv();
+    env.users.push(
+      { _id: new Types.ObjectId(), username: 'u1', email: '  Test@LeoRank.site ' },
+      { _id: new Types.ObjectId(), username: 'u2', email: 'test@leorank.site' }, // trùng email với u1
+      { _id: new Types.ObjectId(), username: 'u3', email: 'invalid-email' }, // sai định dạng
+      { _id: new Types.ObjectId(), username: 'u4', email: '' }, // trống
+      { _id: new Types.ObjectId(), username: 'u5', email: 'buyer@gmail.com' },
+    );
+    const sentEmails: string[] = [];
+    const sentNotiUserCounts: number[] = [];
+
+    const cms = new AdminCmsService(
+      { find: () => ({ select: () => ({ lean: async () => env.users }) }) } as any,
+      {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any,
+      { notifyUsers: async (ids: any[]) => { sentNotiUserCounts.push(ids.length); } } as any,
+      { sendEventBroadcastEmail: async (p: any) => { sentEmails.push(p.to); return true; } } as any,
+      {} as any, {} as any, env.service,
+    );
+
+    const res = await cms.broadcastEventEmail({
+      eventId: 'newbie-gift',
+      title: 'Quà Tân Thủ',
+      description: 'Tặng 50k',
+      eventStatus: 'ACTIVE',
+      triggerAction: 'BROADCAST',
+    });
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.strictEqual(res.inAppRecipients, 5, 'Cả 5 user phải nhận In-App Notification LeoRank');
+    assert.strictEqual(res.emailRecipients, 2, 'Chỉ gửi đúng 2 email duy nhất hợp lệ');
+    assert.deepStrictEqual(sentEmails.sort(), ['buyer@gmail.com', 'test@leorank.site']);
+    assert.deepStrictEqual(sentNotiUserCounts, [5]);
+  });
+
+  await runTest('Public API (/api/public/events & /api/public/events/:id) KHÔNG được lộ ngân sách nội bộ Admin', async () => {
+    const env = createInMemoryEnv();
+    env.settings.push({
+      key: PLATFORM_EVENTS_SETTING_KEY,
+      value: [
+        {
+          id: 'aic-golden-hour',
+          title: 'Giờ Vàng 15%',
+          type: 'DISCOUNT',
+          status: 'ACTIVE',
+          budgetTotal: 8_000_000,
+          maxSlots: 100,
+          description: 'Mô tả',
+        },
+        {
+          id: 'paused-event',
+          title: 'Sự Kiện Đã Tắt',
+          type: 'CASHBACK',
+          status: 'ENDED',
+          budgetTotal: 5_000_000,
+          description: 'Đã tạm dừng',
+        },
+      ],
+    });
+
+    const pub = new PublicConfigService(
+      {} as any,
+      {} as any,
+      {} as any,
+      env.service,
+    );
+
+    const listRes = await pub.getPublicEvents();
+    assert.strictEqual(listRes.data.length, 1, 'Trang chủ chỉ hiện sự kiện ACTIVE');
+    assert.strictEqual(listRes.data[0].id, 'aic-golden-hour');
+    assert.strictEqual('budgetTotal' in listRes.data[0], false, 'Không lộ budgetTotal ra public');
+    assert.strictEqual('budgetSpent' in listRes.data[0], false, 'Không lộ budgetSpent ra public');
+    assert.strictEqual('budgetRemaining' in listRes.data[0], false, 'Không lộ budgetRemaining ra public');
+    assert.strictEqual('budgetBreakdown' in listRes.data[0], false, 'Không lộ budgetBreakdown ra public');
+    assert.strictEqual(typeof listRes.data[0].isBudgetExhausted, 'boolean');
+    assert.strictEqual(listRes.data[0].maxSlots, 100);
+
+    // Tra cứu trực tiếp sự kiện đã Tắt (khi user bấm thông báo / email)
+    const pausedRes = await pub.getPublicEventById('paused-event');
+    assert.strictEqual(pausedRes.success, true);
+    assert.strictEqual(pausedRes.data.id, 'paused-event');
+    assert.strictEqual(pausedRes.data.status, 'ENDED');
+    assert.strictEqual('budgetTotal' in pausedRes.data, false, 'Không lộ budgetTotal kể cả ở endpoint byId');
+    assert.strictEqual('budgetSpent' in pausedRes.data, false, 'Không lộ budgetSpent kể cả ở endpoint byId');
   });
 
   console.log('\n==============================================================');

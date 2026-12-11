@@ -327,16 +327,43 @@ export class PublicConfigService {
     return payload;
   }
 
+  /** Lọc bỏ số liệu tài chính nội bộ (ngân sách, thực chi, breakdown sổ cái) trước khi trả ra Public API */
+  private sanitizeEventForPublic(evt: any) {
+    if (!evt) return null;
+    const {
+      budgetTotal: _hiddenTotal,
+      budgetSpent: _hiddenSpent,
+      budgetRemaining: _hiddenRemaining,
+      budgetBreakdown: _hiddenBreakdown,
+      ...publicSafe
+    } = evt;
+    return publicSafe;
+  }
+
   async getPublicEvents() {
     try {
       const activeEvents = await this.eventBudgetService.getEnrichedEvents(true);
+      const safeEvents = activeEvents.map((e) => this.sanitizeEventForPublic(e));
       return {
         success: true,
-        data: activeEvents,
-        total: activeEvents.length,
+        data: safeEvents,
+        total: safeEvents.length,
       };
     } catch {
       return { success: true, data: [], total: 0 };
+    }
+  }
+
+  async getPublicEventById(eventId: string) {
+    try {
+      const allEvents = await this.eventBudgetService.getEnrichedEvents(false);
+      const found = allEvents.find((e) => e.id === eventId) || null;
+      return {
+        success: Boolean(found),
+        data: this.sanitizeEventForPublic(found),
+      };
+    } catch {
+      return { success: false, data: null };
     }
   }
 
