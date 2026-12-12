@@ -2694,6 +2694,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         isSubmittingDispute={isSubmittingDispute}
         onConfirmDispute={handleDispute}
         isBooster={isBooster}
+        isCoaching={order?.serviceType === 'COACHING' || Boolean(order?.details?.is_coaching)}
       />
 
       {/* Match Form Modal */}

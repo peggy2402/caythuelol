@@ -627,7 +627,9 @@ export default function OrderDisputeBanner({
                     : order.serviceType === 'COACHING' || order.details?.is_coaching
                       ? 'Báo sự cố buổi Coaching'
                       : 'Báo sự cố tài khoản / Không thể cày'
-                  : 'Báo lỗi / Có vấn đề'}
+                  : order.serviceType === 'COACHING' || order.details?.is_coaching
+                    ? 'Báo lỗi / Khiếu nại buổi Coaching'
+                    : 'Báo lỗi / Có vấn đề'}
               </span>
             </button>
           )

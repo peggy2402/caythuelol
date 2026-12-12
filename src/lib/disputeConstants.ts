@@ -96,6 +96,102 @@ export const CUSTOMER_DISPUTE_CATEGORIES: DisputeCategoryOption[] = [
   },
 ];
 
+export const COACHING_BOOSTER_DISPUTE_CATEGORIES: DisputeCategoryOption[] = [
+  {
+    code: 'STUDENT_NO_SHOW',
+    label: 'Học viên vắng mặt / Không vào Voice',
+    shortLabel: 'Học viên vắng mặt (No-Show)',
+    description: 'Coach đã vào phòng Voice Discord đúng giờ và chờ quá 15 phút nhưng Học viên không xuất hiện.',
+    placeholder: 'VD: Mình đã vào phòng Voice từ 20:00 và nhắn gọi trong chat nhưng đến 20:20 Học viên vẫn chưa vào...',
+    allowsAccountEdit: false,
+  },
+  {
+    code: 'STUDENT_LEFT_EARLY',
+    label: 'Học viên thoát sớm / Dừng ngang',
+    shortLabel: 'Học viên thoát sớm',
+    description: 'Học viên chủ động rời phòng giữa buổi hoặc yêu cầu kết thúc trước khi đủ thời lượng gói đặt.',
+    placeholder: 'VD: Hai bên mới học được 50 phút thì Học viên báo bận việc riêng và tự rời phòng Voice...',
+    allowsAccountEdit: false,
+  },
+  {
+    code: 'MISSING_VOD_OR_DISCORD',
+    label: 'Chưa kết nối Discord / Thiếu VOD',
+    shortLabel: 'Thiếu Discord / Link VOD',
+    description: 'Học viên chưa vào phòng Voice Discord hoặc chưa gửi link Replay/VOD dù đã nhắc nhiều lần.',
+    placeholder: 'VD: Đơn đặt Phân tích Replay (VOD) nhưng Học viên chưa gửi link video dù mình đã nhắn nhắc...',
+    allowsAccountEdit: false,
+  },
+  {
+    code: 'STUDENT_BEHAVIOR',
+    label: 'Học viên thiếu hợp tác / Toxic',
+    shortLabel: 'Thiếu hợp tác / Toxic',
+    description: 'Học viên có lời lẽ xúc phạm hoặc yêu cầu dịch vụ nằm ngoài phạm vi Coaching 1-1 đã đặt.',
+    placeholder: 'VD: Học viên yêu cầu mình đăng nhập tài khoản cày hộ thay vì Coaching 1-1 / có lời lẽ xúc phạm...',
+    allowsAccountEdit: false,
+  },
+  {
+    code: 'COACHING_TECH_ISSUE',
+    label: 'Sự cố kỹ thuật / Lỗi mạng',
+    shortLabel: 'Sự cố mạng / Âm thanh',
+    description: 'Mất điện, rớt mạng hoặc lỗi Discord làm gián đoạn buổi học cần Admin hỗ trợ xác nhận lịch bù.',
+    placeholder: 'VD: Mạng bị rớt giữa buổi sau 40 phút học, mình muốn chốt lịch dạy bù 80 phút còn lại...',
+    allowsAccountEdit: false,
+  },
+  {
+    code: 'OTHER',
+    label: 'Sự cố Coaching khác',
+    shortLabel: 'Sự cố khác',
+    description: 'Các vấn đề phát sinh khác khiến Coach không thể tiếp tục buổi Coaching 1-1.',
+    placeholder: 'Mô tả chi tiết sự cố gặp phải để Học viên và Admin LeoRank hỗ trợ nhanh nhất...',
+    allowsAccountEdit: false,
+  },
+];
+
+export const COACHING_CUSTOMER_DISPUTE_CATEGORIES: DisputeCategoryOption[] = [
+  {
+    code: 'COACH_NO_SHOW',
+    label: 'Coach vắng mặt / Trễ hẹn > 15 phút',
+    shortLabel: 'Coach vắng mặt / Trễ hẹn',
+    description: 'Coach không vào phòng Voice Discord đúng giờ hẹn, đến muộn quá 15 phút hoặc không phản hồi.',
+    placeholder: 'VD: Đã chốt lịch lúc 20:00, mình đã vào phòng Voice chờ tới 20:20 nhưng Coach không xuất hiện...',
+  },
+  {
+    code: 'INSUFFICIENT_DURATION',
+    label: 'Dạy thiếu giờ / Kết thúc sớm',
+    shortLabel: 'Thiếu thời lượng buổi học',
+    description: 'Thời lượng 2 bên học chung trong phòng Voice chưa đủ gói đã đặt nhưng Coach tự ý thoát hoặc báo xong.',
+    placeholder: 'VD: Mình đặt gói 2 giờ học nhưng mới học được 45 phút Coach đã thoát phòng và bấm Hoàn thành...',
+  },
+  {
+    code: 'COACH_AFK_OR_QUALITY',
+    label: 'Treo phòng AFK / Dạy sai hình thức',
+    shortLabel: 'Treo phòng AFK / Sai gói',
+    description: 'Coach tắt mic/loa treo phòng, không chia sẻ màn hình, hướng dẫn qua loa hoặc sai hình thức đã đặt.',
+    placeholder: 'VD: Coach tắt mic gần nửa buổi không hướng dẫn / đặt Kèm Trực Tiếp nhưng chỉ nhắn text sơ sài...',
+  },
+  {
+    code: 'COACH_BEHAVIOR',
+    label: 'Thái độ toxic / Dụ giao dịch ngoài',
+    shortLabel: 'Toxic / Giao dịch ngoài',
+    description: 'Coach có lời lẽ xúc phạm, thiếu chuyên nghiệp hoặc yêu cầu hủy đơn chuyển khoản riêng ngoài sàn.',
+    placeholder: 'VD: Coach có thái độ chửi bới trong Voice hoặc nhắn DM bảo mình hủy đơn chuyển khoản riêng...',
+  },
+  {
+    code: 'COACHING_TECH_ISSUE',
+    label: 'Sự cố kỹ thuật / Cần đổi lịch bù',
+    shortLabel: 'Lỗi mạng / Cần học bù',
+    description: 'Mất mạng, lỗi mic/Discord giữa buổi hoặc 2 bên chưa thống nhất được khung giờ học bù.',
+    placeholder: 'VD: Buổi học bị gián đoạn do lỗi mạng giữa chừng, mình cần Admin hỗ trợ sắp xếp học bù / hoàn phần thiếu...',
+  },
+  {
+    code: 'OTHER',
+    label: 'Khiếu nại Coaching khác',
+    shortLabel: 'Khiếu nại khác',
+    description: 'Các vấn đề khác cần Ban Quản Trị LeoRank đối soát log phòng Voice Discord và phân xử.',
+    placeholder: 'Mô tả chi tiết vấn đề bạn gặp phải (kèm thời điểm xảy ra nếu có) để Admin xử lý nhanh nhất...',
+  },
+];
+
 export function getDisputeCategoryMeta(
   category?: string,
   role?: 'BOOSTER' | 'CUSTOMER' | 'ADMIN' | string,
@@ -104,8 +200,18 @@ export function getDisputeCategoryMeta(
   const code = category.toUpperCase().trim();
   const list =
     role === 'BOOSTER'
-      ? [...BOOSTER_DISPUTE_CATEGORIES, ...CUSTOMER_DISPUTE_CATEGORIES]
-      : [...CUSTOMER_DISPUTE_CATEGORIES, ...BOOSTER_DISPUTE_CATEGORIES];
+      ? [
+          ...COACHING_BOOSTER_DISPUTE_CATEGORIES,
+          ...BOOSTER_DISPUTE_CATEGORIES,
+          ...COACHING_CUSTOMER_DISPUTE_CATEGORIES,
+          ...CUSTOMER_DISPUTE_CATEGORIES,
+        ]
+      : [
+          ...COACHING_CUSTOMER_DISPUTE_CATEGORIES,
+          ...CUSTOMER_DISPUTE_CATEGORIES,
+          ...COACHING_BOOSTER_DISPUTE_CATEGORIES,
+          ...BOOSTER_DISPUTE_CATEGORIES,
+        ];
   return list.find((c) => c.code === code) || null;
 }
 
