@@ -49,6 +49,9 @@ export interface SocialChannelsState {
   x: {
     enabled: boolean;
     handle: string;
+    clientId?: string;
+    hasOAuth2?: boolean;
+    hasRefreshToken?: boolean;
     hasCredentials: boolean;
     isConfigured: boolean;
   };

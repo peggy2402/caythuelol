@@ -40,6 +40,12 @@ interface StoredChannelSecrets {
   x?: {
     enabled?: boolean;
     handle?: string;
+    // OAuth 2.0 User Context (chuẩn mới từ 12/2026)
+    clientId?: string;
+    clientSecretEnc?: string;
+    oauth2AccessTokenEnc?: string;
+    oauth2RefreshTokenEnc?: string;
+    // OAuth 1.0a (legacy fallback)
     apiKeyEnc?: string;
     apiSecretEnc?: string;
     accessTokenEnc?: string;
@@ -111,17 +117,22 @@ export class MarketingService {
       x: {
         enabled: Boolean(stored.x?.enabled),
         handle: stored.x?.handle || '',
+        clientId: stored.x?.clientId || '',
+        hasOAuth2: Boolean(stored.x?.oauth2AccessTokenEnc),
+        hasRefreshToken: Boolean(stored.x?.oauth2RefreshTokenEnc),
         hasCredentials: Boolean(
-          stored.x?.apiKeyEnc &&
-            stored.x?.apiSecretEnc &&
-            stored.x?.accessTokenEnc &&
-            stored.x?.accessTokenSecretEnc,
+          stored.x?.oauth2AccessTokenEnc ||
+            (stored.x?.apiKeyEnc &&
+              stored.x?.apiSecretEnc &&
+              stored.x?.accessTokenEnc &&
+              stored.x?.accessTokenSecretEnc),
         ),
         isConfigured: Boolean(
-          stored.x?.apiKeyEnc &&
-            stored.x?.apiSecretEnc &&
-            stored.x?.accessTokenEnc &&
-            stored.x?.accessTokenSecretEnc,
+          stored.x?.oauth2AccessTokenEnc ||
+            (stored.x?.apiKeyEnc &&
+              stored.x?.apiSecretEnc &&
+              stored.x?.accessTokenEnc &&
+              stored.x?.accessTokenSecretEnc),
         ),
       },
       tiktok: {
@@ -189,6 +200,18 @@ export class MarketingService {
       if (typeof body.x.handle === 'string') {
         next.x!.handle = body.x.handle.trim();
       }
+      if (typeof body.x.clientId === 'string') {
+        next.x!.clientId = body.x.clientId.trim();
+      }
+      if (typeof body.x.clientSecret === 'string' && body.x.clientSecret.trim()) {
+        next.x!.clientSecretEnc = encryptSecret(body.x.clientSecret.trim());
+      }
+      if (typeof body.x.oauth2AccessToken === 'string' && body.x.oauth2AccessToken.trim()) {
+        next.x!.oauth2AccessTokenEnc = encryptSecret(body.x.oauth2AccessToken.trim());
+      }
+      if (typeof body.x.oauth2RefreshToken === 'string' && body.x.oauth2RefreshToken.trim()) {
+        next.x!.oauth2RefreshTokenEnc = encryptSecret(body.x.oauth2RefreshToken.trim());
+      }
       if (typeof body.x.apiKey === 'string' && body.x.apiKey.trim()) {
         next.x!.apiKeyEnc = encryptSecret(body.x.apiKey.trim());
       }
@@ -202,6 +225,10 @@ export class MarketingService {
         next.x!.accessTokenSecretEnc = encryptSecret(body.x.accessTokenSecret.trim());
       }
       if (body.x.clearToken === true) {
+        next.x!.clientId = '';
+        next.x!.clientSecretEnc = '';
+        next.x!.oauth2AccessTokenEnc = '';
+        next.x!.oauth2RefreshTokenEnc = '';
         next.x!.apiKeyEnc = '';
         next.x!.apiSecretEnc = '';
         next.x!.accessTokenEnc = '';
@@ -732,11 +759,117 @@ export class MarketingService {
     return `OAuth ${header}`;
   }
 
+  private async refreshXOAuth2Token(
+    channels: StoredChannelSecrets,
+  ): Promise<string | null> {
+    const x = channels.x;
+    if (!x?.clientId || !x?.clientSecretEnc || !x?.oauth2RefreshTokenEnc) {
+      return null;
+    }
+
+    const clientSecret = decryptSecret(x.clientSecretEnc);
+    const refreshToken = decryptSecret(x.oauth2RefreshTokenEnc);
+    const basicAuth = Buffer.from(`${x.clientId}:${clientSecret}`).toString('base64');
+
+    const body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: x.clientId,
+    });
+
+    const res = await axios.post('https://api.x.com/2/oauth2/token', body.toString(), {
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      timeout: 20000,
+    });
+
+    const newAccessToken = res.data?.access_token;
+    const newRefreshToken = res.data?.refresh_token;
+    if (!newAccessToken) return null;
+
+    const updated: StoredChannelSecrets = {
+      ...channels,
+      x: {
+        ...channels.x,
+        oauth2AccessTokenEnc: encryptSecret(newAccessToken),
+        ...(newRefreshToken
+          ? { oauth2RefreshTokenEnc: encryptSecret(newRefreshToken) }
+          : {}),
+      },
+    };
+    await this.settingModel.findOneAndUpdate(
+      { key: CHANNELS_SETTING_KEY },
+      { $set: { value: updated } },
+    );
+
+    return newAccessToken;
+  }
+
   private async publishToX(
     post: ISocialPost,
     channels: StoredChannelSecrets,
   ): Promise<ISocialPublishResult> {
     const x = channels.x;
+    const tweetUrl = 'https://api.x.com/2/tweets';
+    const text = post.caption.length > 280 ? `${post.caption.slice(0, 277)}...` : post.caption;
+    const handle = x?.handle ? x.handle.replace(/^@/, '') : 'i';
+
+    // Ưu tiên chuẩn mới OAuth 2.0 User Context (có tự động refresh khi hết hạn 2h)
+    if (x?.oauth2AccessTokenEnc) {
+      let accessToken = decryptSecret(x.oauth2AccessTokenEnc);
+      try {
+        const resp = await axios.post(
+          tweetUrl,
+          { text },
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            timeout: 20000,
+          },
+        );
+        const tweetId = resp.data?.data?.id;
+        return {
+          platform: 'X',
+          status: 'SUCCESS',
+          postId: tweetId,
+          postUrl: tweetId ? `https://x.com/${handle}/status/${tweetId}` : undefined,
+          publishedAt: new Date(),
+        };
+      } catch (err: any) {
+        if (err?.response?.status === 401 && x.oauth2RefreshTokenEnc) {
+          const refreshed = await this.refreshXOAuth2Token(channels);
+          if (refreshed) {
+            accessToken = refreshed;
+            const retryResp = await axios.post(
+              tweetUrl,
+              { text },
+              {
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
+                  'Content-Type': 'application/json',
+                },
+                timeout: 20000,
+              },
+            );
+            const tweetId = retryResp.data?.data?.id;
+            return {
+              platform: 'X',
+              status: 'SUCCESS',
+              postId: tweetId,
+              postUrl: tweetId ? `https://x.com/${handle}/status/${tweetId}` : undefined,
+              publishedAt: new Date(),
+            };
+          }
+        }
+        throw err;
+      }
+    }
+
+    // Fallback OAuth 1.0a (nếu admin nhập 4 khóa OAuth 1.0a)
     if (
       !x?.apiKeyEnc ||
       !x?.apiSecretEnc ||
@@ -746,7 +879,7 @@ export class MarketingService {
       return {
         platform: 'X',
         status: 'FAILED',
-        error: 'Chưa cấu hình đầy đủ 4 khóa OAuth 1.0a của X (Twitter).',
+        error: 'Chưa cấu hình OAuth 2.0 (Client ID, Client Secret, Access Token, Refresh Token) cho X.',
       };
     }
 
@@ -755,8 +888,6 @@ export class MarketingService {
     const accessToken = decryptSecret(x.accessTokenEnc);
     const accessTokenSecret = decryptSecret(x.accessTokenSecretEnc);
 
-    const tweetUrl = 'https://api.x.com/2/tweets';
-    const text = post.caption.length > 280 ? `${post.caption.slice(0, 277)}...` : post.caption;
     const authHeader = this.buildOAuth1Header(
       'POST',
       tweetUrl,
@@ -779,7 +910,6 @@ export class MarketingService {
     );
 
     const tweetId = resp.data?.data?.id;
-    const handle = x.handle ? x.handle.replace(/^@/, '') : 'i';
     return {
       platform: 'X',
       status: 'SUCCESS',

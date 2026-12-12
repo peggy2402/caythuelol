@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 18:33 (GMT+7)
+Last updated: 2026-12-12 19:49 (GMT+7)
 
 Purpose:
 
@@ -1204,3 +1204,6 @@ caythuelol/
     - Thêm mục **`Video Studio & Auto-Post`** vào nhóm *Marketing & Sự Kiện* trên Sidebar & Mobile Drawer Admin.
     - Dựng 3 tab đầy đủ: (1) **Video Studio 9:16 (`1080×1920`, 35s)** chạy Canvas + Web Audio API ngay trên trình duyệt Admin, hỗ trợ đổi template kịch bản, thay ảnh 5 cảnh, nạp giọng đọc MP3/WAV, tải `.mp4` hoặc **Xuất .MP4 & Chuyển thẳng sang Lịch đăng** qua Cloudinary; (2) **Lịch Đăng Bài** kèm gói Hashtag SEO, bộ lọc trạng thái, thử lại kênh lỗi & Custom Confirm Modal; (3) **Kết Nối Kênh** cho Facebook, Instagram, X, TikTok.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` **0 lỗi**, Backend `nest build` **0 lỗi**.
+
+- **19:49 (GMT+7) — Nâng Cấp X (Twitter) Sang Chuẩn Mới OAuth 2.0 + Tự Động Refresh Token (`marketing.service.ts`, `SocialChannelsTab.tsx`):**
+  - Hỗ trợ nhập trực tiếp `Client ID`, `Client Secret`, `OAuth 2.0 Access Token`, `OAuth 2.0 Refresh Token` (tương thích 100% thay đổi mới của X từ 01/12/2026); tự động gọi `POST /2/oauth2/token` gia hạn & lưu mã hóa AES-256 khi token hết hạn 401.

@@ -36,10 +36,10 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
   const [igToken, setIgToken] = useState('');
 
   const [xHandle, setXHandle] = useState('');
-  const [xApiKey, setXApiKey] = useState('');
-  const [xApiSecret, setXApiSecret] = useState('');
-  const [xAccessToken, setXAccessToken] = useState('');
-  const [xAccessSecret, setXAccessSecret] = useState('');
+  const [xClientId, setXClientId] = useState('');
+  const [xClientSecret, setXClientSecret] = useState('');
+  const [xOAuth2AccessToken, setXOAuth2AccessToken] = useState('');
+  const [xOAuth2RefreshToken, setXOAuth2RefreshToken] = useState('');
 
   const [ttHandle, setTtHandle] = useState('');
   const [ttOpenId, setTtOpenId] = useState('');
@@ -52,6 +52,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
     setIgUserId(channels.instagram.igUserId || '');
     setIgUsername(channels.instagram.username || '');
     setXHandle(channels.x.handle || '');
+    setXClientId(channels.x.clientId || '');
     setTtHandle(channels.tiktok.handle || '');
     setTtOpenId(channels.tiktok.openId || '');
   }, [channels]);
@@ -74,14 +75,13 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
         },
         x: {
           enabled: Boolean(
-            (xApiKey.trim() && xApiSecret.trim() && xAccessToken.trim() && xAccessSecret.trim()) ||
-              channels?.x.hasCredentials,
+            xOAuth2AccessToken.trim() || channels?.x.hasCredentials,
           ),
           handle: xHandle.trim(),
-          ...(xApiKey.trim() ? { apiKey: xApiKey.trim() } : {}),
-          ...(xApiSecret.trim() ? { apiSecret: xApiSecret.trim() } : {}),
-          ...(xAccessToken.trim() ? { accessToken: xAccessToken.trim() } : {}),
-          ...(xAccessSecret.trim() ? { accessTokenSecret: xAccessSecret.trim() } : {}),
+          clientId: xClientId.trim(),
+          ...(xClientSecret.trim() ? { clientSecret: xClientSecret.trim() } : {}),
+          ...(xOAuth2AccessToken.trim() ? { oauth2AccessToken: xOAuth2AccessToken.trim() } : {}),
+          ...(xOAuth2RefreshToken.trim() ? { oauth2RefreshToken: xOAuth2RefreshToken.trim() } : {}),
         },
         tiktok: {
           enabled: Boolean(ttToken.trim() || channels?.tiktok.hasToken),
@@ -100,10 +100,9 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
         onUpdated(res.channels);
         setFbToken('');
         setIgToken('');
-        setXApiKey('');
-        setXApiSecret('');
-        setXAccessToken('');
-        setXAccessSecret('');
+        setXClientSecret('');
+        setXOAuth2AccessToken('');
+        setXOAuth2RefreshToken('');
         setTtToken('');
         toast.success('Đã lưu & mã hóa AES-256 cấu hình các nền tảng thành công!');
       }
@@ -249,7 +248,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-bold text-white truncate">X (Twitter)</h3>
-                <p className="text-xs text-zinc-400 truncate">X API v2 OAuth 1.0a (Gói Free ~500 bài/tháng)</p>
+                <p className="text-xs text-zinc-400 truncate">X API v2 OAuth 2.0 (Tự động gia hạn Refresh Token)</p>
               </div>
             </div>
             <StatusBadge ok={channels?.x.isConfigured} />
@@ -262,40 +261,44 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
                 type="text"
                 value={xHandle}
                 onChange={(e) => setXHandle(e.target.value)}
-                placeholder="@leorankgg"
+                placeholder="@haruki24022"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
-                type="password"
-                value={xApiKey}
-                onChange={(e) => setXApiKey(e.target.value)}
-                placeholder={channels?.x.hasCredentials ? 'API Key (Đã lưu)' : 'API Key (Consumer Key)'}
+                type="text"
+                value={xClientId}
+                onChange={(e) => setXClientId(e.target.value)}
+                placeholder="OAuth 2.0 Client ID"
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
-                value={xApiSecret}
-                onChange={(e) => setXApiSecret(e.target.value)}
-                placeholder={channels?.x.hasCredentials ? 'API Secret (Đã lưu)' : 'API Secret'}
+                value={xClientSecret}
+                onChange={(e) => setXClientSecret(e.target.value)}
+                placeholder={channels?.x.hasOAuth2 ? 'Client Secret (Đã lưu)' : 'OAuth 2.0 Client Secret'}
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
-                value={xAccessToken}
-                onChange={(e) => setXAccessToken(e.target.value)}
-                placeholder={channels?.x.hasCredentials ? 'Access Token (Đã lưu)' : 'Access Token'}
+                value={xOAuth2AccessToken}
+                onChange={(e) => setXOAuth2AccessToken(e.target.value)}
+                placeholder={channels?.x.hasOAuth2 ? 'Access Token (Đã lưu)' : 'OAuth 2.0 Access Token'}
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
-                value={xAccessSecret}
-                onChange={(e) => setXAccessSecret(e.target.value)}
-                placeholder={channels?.x.hasCredentials ? 'Token Secret (Đã lưu)' : 'Access Token Secret'}
+                value={xOAuth2RefreshToken}
+                onChange={(e) => setXOAuth2RefreshToken(e.target.value)}
+                placeholder={channels?.x.hasRefreshToken ? 'Refresh Token (Đã lưu)' : 'OAuth 2.0 Refresh Token'}
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
             </div>
+            <p className="text-[11px] text-zinc-500 flex items-start gap-1.5">
+              <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+              <span>Đảm bảo OAuth 2.0 Access Token trên console.x.com đã bật quyền <strong className="text-zinc-300">tweet.write</strong> và <strong className="text-zinc-300">offline.access</strong>.</span>
+            </p>
           </div>
         </div>
 
