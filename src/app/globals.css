@@ -356,3 +356,10 @@
 .marquee-container:hover .animate-marquee-down {
   animation-play-state: paused;
 }
+
+/* Full-viewport above-the-fold Hero across Windows, macOS, iOS, Android & 4K */
+.hero-full-viewport {
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+}

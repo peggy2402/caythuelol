@@ -63,7 +63,7 @@ export default function Home() {
   return (
     <div
       ref={containerRef}
-      className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-hidden relative"
+      className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip relative"
     >
       {/* 1. Cyber Neon Scroll Progress Bar (Top Fixed) */}
       <motion.div

@@ -151,7 +151,7 @@ export default function HeroSection() {
   const copy = useMemo(() => HERO_COPY[language] || HERO_COPY.vi, [language]);
 
   return (
-    <section className="relative pt-24 pb-16 sm:pt-28 md:pt-32 md:pb-24 overflow-hidden min-h-[85vh] flex flex-col justify-center">
+    <section className="hero-full-viewport relative w-full flex flex-col justify-center overflow-hidden pt-[calc(5rem+clamp(0.5rem,2vh,1.75rem))] pb-[calc(clamp(1rem,3vh,2.25rem)+env(safe-area-inset-bottom,0px))]">
       {/* Interactive Parallax Ambient Lighting */}
       <motion.div
         style={{ y: yHeroGlow, opacity: opacityHero }}
@@ -160,17 +160,17 @@ export default function HeroSection() {
 
       {/* Banner Thông báo mặc định ở Trang chủ (tự ẩn hoàn toàn nếu không cấu hình cho '/') */}
       <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 relative z-10">
-        <Banner className="mb-8 sm:mb-10" />
+        <Banner className="mb-5 sm:mb-7" />
       </div>
 
-      <div className="container mx-auto px-4 sm:px-6 relative z-10">
+      <div className="container mx-auto px-3.5 sm:px-6 relative z-10">
         <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
           {/* Top Trust Indicator Pill */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-2xl sm:rounded-full border border-cyan-500/30 bg-cyan-950/30 px-3.5 py-2 sm:px-4 text-[11px] sm:text-xs md:text-sm font-semibold text-cyan-300 mb-7 sm:mb-8 backdrop-blur-xl shadow-[0_0_20px_rgba(6,182,212,0.15)] max-w-full"
+            className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-2xl sm:rounded-full border border-cyan-500/30 bg-cyan-950/30 px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs md:text-sm font-semibold text-cyan-300 mb-[clamp(0.75rem,2.4vh,1.75rem)] backdrop-blur-xl shadow-[0_0_20px_rgba(6,182,212,0.15)] max-w-full"
           >
             <div className="flex items-center gap-0.5 text-amber-400 shrink-0">
               <Star className="w-3.5 h-3.5 fill-current" />
@@ -190,7 +190,7 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
-            className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-white mb-6 leading-[1.1] uppercase"
+            className="text-[length:clamp(1.65rem,min(7.2vw,6.6vh),4.5rem)] font-black tracking-tight text-white mb-[clamp(0.65rem,2vh,1.5rem)] leading-[1.08] uppercase"
           >
             LeoRank Esports Marketplace <br />
             <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300 bg-clip-text text-transparent">
@@ -203,9 +203,9 @@ export default function HeroSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.7, delay: 0.2 }}
-            className="min-h-[2rem] mb-8 text-base sm:text-xl md:text-2xl font-medium text-zinc-300 flex items-start sm:items-center justify-center gap-2 text-center"
+            className="min-h-[1.75rem] sm:min-h-[2rem] mb-[clamp(0.65rem,2.2vh,1.75rem)] text-[length:clamp(0.9rem,min(3.8vw,2.4vh),1.5rem)] font-medium text-zinc-300 flex items-start sm:items-center justify-center gap-2 text-center"
           >
-            <Shield className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5 sm:mt-0" />
+            <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400 shrink-0 mt-1 sm:mt-0" />
             <Typewriter words={copy.typewriterWords} resetKey={language} />
           </motion.div>
 
@@ -214,7 +214,7 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.3 }}
-            className="text-base sm:text-lg text-zinc-400 mb-10 max-w-2xl leading-relaxed"
+            className="text-[length:clamp(0.875rem,min(3.4vw,2vh),1.125rem)] text-zinc-400 mb-[clamp(1rem,3.2vh,2.25rem)] max-w-2xl leading-relaxed"
           >
             {copy.descBefore}
             <span className="text-white font-semibold" data-no-translate="true">
@@ -228,29 +228,29 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.4 }}
-            className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto mb-14"
+            className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto mb-[clamp(1.1rem,3.6vh,2.75rem)]"
           >
             <a
               href="#calculator-section"
-              className="relative group flex h-14 w-full sm:w-auto items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-8 text-base font-bold text-white shadow-[0_0_35px_rgba(6,182,212,0.4)] hover:shadow-[0_0_50px_rgba(6,182,212,0.6)] transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="relative group flex h-12 sm:h-[clamp(2.85rem,5.8vh,3.5rem)] w-full sm:w-auto items-center justify-center gap-2.5 sm:gap-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 sm:px-8 text-sm sm:text-base font-bold text-white shadow-[0_0_35px_rgba(6,182,212,0.4)] hover:shadow-[0_0_50px_rgba(6,182,212,0.6)] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
             >
-              <Flame className="w-5 h-5 text-amber-300 animate-pulse" />
+              <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 animate-pulse shrink-0" />
               <span>{copy.ctaCalc}</span>
-              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 transition-transform group-hover:translate-x-1 shrink-0" />
             </a>
 
             <Link
               href="/services"
-              className="flex h-14 w-full sm:w-auto items-center justify-center gap-3 rounded-xl bg-zinc-900/80 px-8 text-base font-bold text-zinc-300 border border-zinc-700/80 hover:border-zinc-500 hover:text-white hover:bg-zinc-800 transition-all backdrop-blur-md"
+              className="flex h-12 sm:h-[clamp(2.85rem,5.8vh,3.5rem)] w-full sm:w-auto items-center justify-center gap-2.5 sm:gap-3 rounded-xl bg-zinc-900/80 px-6 sm:px-8 text-sm sm:text-base font-bold text-zinc-300 border border-zinc-700/80 hover:border-zinc-500 hover:text-white hover:bg-zinc-800 transition-all backdrop-blur-md whitespace-nowrap"
             >
-              <Gamepad2 className="w-5 h-5 text-cyan-400" />
+              <Gamepad2 className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400 shrink-0" />
               <span>{copy.ctaServices}</span>
             </Link>
           </motion.div>
 
           {/* Quick Game Tags */}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-400">
-            <span className="text-zinc-500 font-semibold uppercase tracking-wider mr-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-zinc-400">
+            <span className="w-full sm:w-auto text-zinc-500 font-semibold uppercase tracking-wider sm:mr-1 mb-0.5 sm:mb-0">
               {copy.topGame}
             </span>
             {copy.tags.map((tag, i) => {
@@ -266,7 +266,7 @@ export default function HeroSection() {
                 <Link
                   key={i}
                   href={tagRoutes[i] || '/services'}
-                  className="px-3 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors"
+                  className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors whitespace-nowrap"
                 >
                   {tag}
                 </Link>

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 15:44 (GMT+7)
+Last updated: 2026-12-12 16:52 (GMT+7)
 
 Purpose:
 
@@ -1169,3 +1169,8 @@ caythuelol/
 - **15:44 (GMT+7) — Xác Minh Tên Miền Discord Chính Chủ (`.well-known/discord`) & Cập Nhật Link Discord Admin (`_haruharuki`):**
   - Tạo file `public/.well-known/discord` chứa mã xác minh `dh=3e03ae9047180ed99baaf48b5b667cc43d306942` để xác thực kết nối tên miền `leorank.site` tích xanh trên hồ sơ Discord cá nhân của Admin.
   - Thay toàn bộ link `discord.gg/leorank` chưa hoạt động sang link hồ sơ Discord Admin thật `https://discord.com/users/733077895190413383` tại `src/app/boosters/apply/page.tsx`, `src/app/contact/page.tsx` và `src/app/banned/page.tsx`.
+
+- **16:48 – 16:52 (GMT+7) — Khóa Above-The-Fold Full-Viewport (`100dvh`) & Co Giãn Đa Màn Hình Cho Hero Trang Chủ (`HeroSection.tsx`, `globals.css`, `page.tsx`):**
+  - Thêm `.hero-full-viewport` trong `src/app/globals.css` với chuỗi fallback tường minh `min-height: 100vh; min-height: 100svh; min-height: 100dvh;` (tránh xung đột thứ tự utility Tailwind v4 và tương thích hoàn toàn Windows, macOS, iOS Safari, Android).
+  - Nâng cấp `src/components/home/HeroSection.tsx` sử dụng công thức co giãn linh hoạt theo cả chiều rộng lẫn chiều cao khung nhìn (`clamp(..., min(vw, vh), ...)`, `pt-[calc(5rem+clamp(...))]`, `pb-[calc(...+env(safe-area-inset-bottom))]`, `whitespace-nowrap` cho CTA/tags) giúp toàn bộ khối Hero vừa trọn 1 màn hình đầu tiên trên mọi kích thước (360×680, 390×844, 768×1024, laptop Windows 125%/150% DPI scaling `1280×585`, MacBook 13"/14", Full HD 1080p, 2K/4K), tuyệt đối không bị lộ phần "Chọn Tựa Game Của Bạn" bên dưới khi chưa cuộn và không bị tràn/cắt chữ trên màn hình thấp.
+  - Chuyển wrapper `src/app/page.tsx` từ `overflow-x-hidden` sang `overflow-x-clip` để cuộn mượt hơn trên iOS Safari và không cản trở `sticky`.
