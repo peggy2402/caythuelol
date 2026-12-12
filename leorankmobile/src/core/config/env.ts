@@ -10,6 +10,7 @@ export interface AppEnvConfig {
 }
 
 const DEFAULT_SITE_URL = 'https://www.leorankgg.vn';
+const DEFAULT_SOCKET_URL = 'https://api.leorankgg.vn';
 const DEFAULT_API_TIMEOUT_MS = 15_000;
 const MIN_API_TIMEOUT_MS = 3_000;
 const MAX_API_TIMEOUT_MS = 60_000;
@@ -58,7 +59,7 @@ export function buildEnvConfig(input: RawEnvInput): AppEnvConfig {
   const isDev = Boolean(input.isDev);
   const appEnv = parseAppEnv(input.appEnv, isDev);
   const siteUrl = normalizeUrl(input.siteUrl, DEFAULT_SITE_URL, 'EXPO_PUBLIC_SITE_URL');
-  const socketUrl = normalizeUrl(input.socketUrl, siteUrl, 'EXPO_PUBLIC_SOCKET_URL');
+  const socketUrl = normalizeUrl(input.socketUrl, DEFAULT_SOCKET_URL, 'EXPO_PUBLIC_SOCKET_URL');
   const apiTimeoutMs = parseTimeoutMs(input.apiTimeoutMs);
   const appVersion = (input.appVersion || '0.1.0').trim() || '0.1.0';
 

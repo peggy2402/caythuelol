@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 02:32 (GMT+7)
+Last updated: 2026-12-13 02:54 (GMT+7)
 
 Purpose:
 
@@ -1294,3 +1294,7 @@ caythuelol/
 
 - **02:32 (GMT+7) — Ẩn tên công nghệ nội bộ (`Rust + Tauri 2`) khỏi UI trang `/download`:**
   - Cập nhật badge đầu trang tại `src/app/download/page.tsx` từ `"Rust + Tauri 2 Native Desktop App"` / `"Tauri 2 Native App"` thành `"Ứng dụng Desktop chính thức"` / `"Desktop App"`.
+
+- **02:54 (GMT+7) — Sửa Auto-Logout 401 & API URL `leoranksoft` + Fix Socket URL & Thêm cURL Debug Logger `leorankmobile`:**
+  - **`leoranksoft` (`crates/core/src/config.rs`, `frontend/src/stores/useDesktopStore.ts`):** Đổi `DEFAULT_API_BASE_URL` sang `https://api.leorankgg.vn` (gọi thẳng Backend thay vì qua Vercel); bổ sung tự động `logout()` + xóa phiên + thông báo khi `refreshOrders` / `refreshDevices` nhận `401 UNAUTHORIZED`.
+  - **`leorankmobile` (`src/core/config/env.ts`, `src/core/api/client.ts`):** Tách `DEFAULT_SOCKET_URL = 'https://api.leorankgg.vn'` (sửa lỗi `websocket error` do gọi WebSocket vào Vercel); thêm `__DEV__` HTTP & cURL Debug Logger in trực tiếp cURL (che Bearer), status code, latency `ms` và response preview ra Metro terminal giống Flutter Dio.

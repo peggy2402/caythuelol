@@ -184,6 +184,29 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
     } catch (err) {
       const normalized = normalizeDesktopError(err, 'Không thể đồng bộ đơn hàng.');
       set({ loadingOrders: false, lastError: normalized });
+      if (normalized.code === 'UNAUTHORIZED') {
+        try {
+          const authState = await desktopApi.logout();
+          set({ authState, orders: [], registeredDevices: [], googleSigningIn: false });
+        } catch {
+          set({
+            authState: {
+              authenticated: false,
+              user: null,
+              deviceId: get().authState?.deviceId ?? '',
+              rememberMe: false,
+            },
+            orders: [],
+            registeredDevices: [],
+          });
+        }
+        get().pushToast(
+          'error',
+          get().locale === 'vi'
+            ? 'Phiên đăng nhập đã hết hạn. Đã tự động đăng xuất, vui lòng đăng nhập lại.'
+            : 'Session expired. Signed out automatically, please sign in again.'
+        );
+      }
     }
   },
 
@@ -193,8 +216,17 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
     try {
       const registeredDevices = await desktopApi.listDevices();
       set({ registeredDevices, loadingDevices: false });
-    } catch {
+    } catch (err) {
       set({ loadingDevices: false });
+      const normalized = normalizeDesktopError(err, 'Không thể tải danh sách thiết bị.');
+      if (normalized.code === 'UNAUTHORIZED') {
+        try {
+          const authState = await desktopApi.logout();
+          set({ authState, orders: [], registeredDevices: [], googleSigningIn: false });
+        } catch {
+          // ignore
+        }
+      }
     }
   },
 

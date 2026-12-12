@@ -30,6 +30,21 @@ function safeJsonParse(raw: string): unknown {
   }
 }
 
+function buildDebugCurl(ctx: ApiRequestContext, body?: unknown): string {
+  const parts = [`curl -X ${ctx.method} '${ctx.url}'`];
+  for (const [k, v] of Object.entries(ctx.headers)) {
+    const val =
+      k.toLowerCase() === 'authorization' && v.length > 28
+        ? `${v.slice(0, 20)}...${v.slice(-6)}`
+        : v;
+    parts.push(`-H '${k}: ${val}'`);
+  }
+  if (body !== undefined) {
+    parts.push(`-d '${JSON.stringify(body).replace(/'/g, "'\\''")}'`);
+  }
+  return parts.join(' \\\n  ');
+}
+
 export class ApiClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
@@ -80,6 +95,7 @@ export class ApiClient {
       }
     }
 
+    const startedAt = Date.now();
     try {
       const response = await this.fetchImpl(context.url, {
         method: context.method,
@@ -90,6 +106,16 @@ export class ApiClient {
 
       const rawText = await response.text();
       const payload = safeJsonParse(rawText);
+      const durationMs = Date.now() - startedAt;
+
+      if (env.isDev) {
+        const preview = rawText.length > 400 ? `${rawText.slice(0, 400)}...` : rawText;
+        const logFn = response.ok ? logger.info : logger.warn;
+        logFn(
+          'HTTP',
+          `${context.method} ${context.url} -> ${response.status} (${durationMs}ms)\n${buildDebugCurl(context, options.body)}\nResponse: ${preview}`,
+        );
+      }
 
       if (!response.ok) {
         const appError = normalizeHttpError(payload, response.status);
