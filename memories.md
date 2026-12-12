@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 21:58 (GMT+7)
+Last updated: 2026-12-12 23:25 (GMT+7)
 
 Purpose:
 
@@ -1235,3 +1235,6 @@ caythuelol/
     - `VideoStudioTab.tsx`: bỏ bẫy cuộn nội bộ trên Mobile, đổi Voice-Over sang `<textarea rows={2}>`, co preview trên `1280×720`, căn đều chiều cao 2 thẻ template.
     - `SocialSchedulerTab.tsx` & `SocialChannelsTab.tsx`: thêm `[color-scheme:dark]` hiện rõ icon lịch, sửa nhãn rớt chữ trên `360px`, `items-stretch h-full` cân bằng chiều cao 2 thẻ trên Desktop, `sm:grid-cols-2 2xl:grid-cols-3` chống bóp cột ở `1280px`, `flex-wrap` hiện đủ 5 filter nền tảng.
   - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.
+
+- **23:25 (GMT+7) — Thay Thế Toàn Bộ `<select>` Native Thô Cứng Bằng Nút Pill Dark Gaming Trên `/admin/marketing`:**
+  - Chuyển bộ chọn **Phân loại kênh theo game** (`Chung`, `LMHT`, `VALORANT`, `Liên Quân`, `TFT`) trong `SocialChannelsTab.tsx` và bộ chọn **Rải lịch chống spam** (`Cùng lúc`, `Cách 5p/10p/15p`) trong `SocialSchedulerTab.tsx` từ `<select>` native sang dãy nút Pill Dark Gaming 1 chạm, đồng thời bổ sung nút chọn nhanh theo Nhóm Game (`+LMHT`, `+VALORANT`...) trong Lịch Đăng Bài.

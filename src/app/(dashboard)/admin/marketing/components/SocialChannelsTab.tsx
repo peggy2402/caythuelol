@@ -227,20 +227,25 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
             </div>
 
             <div>
-              <label htmlFor="fb-bulk-group" className="block text-xs font-semibold text-zinc-400 mb-1">
-                Gắn nhãn nhóm game mặc định
-              </label>
-              <select
-                id="fb-bulk-group"
-                name="fbSyncGroup"
-                value={fbSyncGroup}
-                onChange={(e) => setFbSyncGroup(e.target.value)}
-                className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
-              >
+              <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
+                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(để lọc nhanh khi lên lịch)</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
                 {GROUP_TAGS.map((g) => (
-                  <option key={g} value={g}>{g}</option>
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setFbSyncGroup(g)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                      fbSyncGroup === g
+                        ? 'bg-blue-600/25 text-blue-300 border-blue-500/50 shadow-sm shadow-blue-500/20'
+                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                    }`}
+                  >
+                    {g}
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           </div>
 
@@ -284,7 +289,7 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="min-w-0">
                 <label htmlFor="social-acc-label" className="block text-xs font-semibold text-zinc-400 mb-1">
                   Tên gợi nhớ *
@@ -317,21 +322,27 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
                   className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
                 />
               </div>
-              <div className="min-w-0 sm:col-span-2 2xl:col-span-1">
-                <label htmlFor="social-acc-group" className="block text-xs font-semibold text-zinc-400 mb-1">
-                  Nhóm Game
-                </label>
-                <select
-                  id="social-acc-group"
-                  name="socialAccountGroup"
-                  value={groupTag}
-                  onChange={(e) => setGroupTag(e.target.value)}
-                  className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
-                >
-                  {GROUP_TAGS.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
+            </div>
+
+            <div>
+              <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
+                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(giúp chọn nhanh đúng kênh, tránh đăng nhầm game)</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {GROUP_TAGS.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroupTag(g)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                      groupTag === g
+                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm shadow-cyan-500/20'
+                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                ))}
               </div>
             </div>
 

@@ -335,13 +335,30 @@ export default function SocialSchedulerTab({
               Chọn Fanpage / Tài khoản đích ({selectedAccountIds.length}/{accounts.length})
             </label>
             {accounts.length > 0 && (
-              <button
-                type="button"
-                onClick={selectAllAccounts}
-                className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
-              >
-                {selectedAccountIds.length === accounts.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-              </button>
+              <div className="flex items-center gap-2">
+                {Array.from(new Set(accounts.map((a) => a.groupTag || 'Chung'))).length > 1 &&
+                  Array.from(new Set(accounts.map((a) => a.groupTag || 'Chung'))).map((grp) => (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() =>
+                        setSelectedAccountIds(
+                          accounts.filter((a) => (a.groupTag || 'Chung') === grp).map((a) => a._id),
+                        )
+                      }
+                      className="text-[11px] font-semibold text-zinc-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
+                    >
+                      +{grp}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={selectAllAccounts}
+                  className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
+                >
+                  {selectedAccountIds.length === accounts.length ? 'Bỏ chọn' : 'Chọn tất cả'}
+                </button>
+              </div>
             )}
           </div>
 
@@ -425,21 +442,30 @@ export default function SocialSchedulerTab({
 
               {selectedAccountIds.length > 1 && (
                 <div>
-                  <label htmlFor="marketing-stagger" className="block text-xs font-semibold text-zinc-400 mb-1">
+                  <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
                     Chống bóp tương tác (rải lịch giữa {selectedAccountIds.length} tài khoản)
-                  </label>
-                  <select
-                    id="marketing-stagger"
-                    name="staggerMinutes"
-                    value={staggerMinutes}
-                    onChange={(e) => setStaggerMinutes(Number(e.target.value))}
-                    className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
-                  >
-                    <option value={0}>Đăng cùng lúc (0 phút)</option>
-                    <option value={5}>Rải cách nhau 5 phút / tài khoản (Khuyên dùng)</option>
-                    <option value={10}>Rải cách nhau 10 phút / tài khoản</option>
-                    <option value={15}>Rải cách nhau 15 phút / tài khoản</option>
-                  </select>
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {[
+                      { val: 0, label: 'Cùng lúc' },
+                      { val: 5, label: 'Cách 5p' },
+                      { val: 10, label: 'Cách 10p' },
+                      { val: 15, label: 'Cách 15p' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.val}
+                        type="button"
+                        onClick={() => setStaggerMinutes(opt.val)}
+                        className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                          staggerMinutes === opt.val
+                            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                            : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
