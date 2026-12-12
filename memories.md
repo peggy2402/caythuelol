@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 17:40 (GMT+7)
+Last updated: 2026-12-12 17:56 (GMT+7)
 
 Purpose:
 
@@ -1190,3 +1190,7 @@ caythuelol/
 - **17:40 (GMT+7) — Rà Soát Sạch Toàn Bộ `.github/workflows` & 3 Project (`backend`, `leorankmobile`, `leoranksoft`):**
   - Cập nhật link tải chính thức sang `https://www.leorankgg.vn/download` trong `.github/workflows/desktop-release.yml`, cập nhật `backend/scripts/prepare-production-launch.ts` và `backend/scripts/verify-event-accounting.ts`.
   - Xác nhận `leorankmobile` (0 tham chiếu cũ), `leoranksoft` và `backend/src` chỉ giữ duy nhất các dòng dual-domain tương thích ngược có chủ đích.
+
+- **17:56 (GMT+7) — Nâng Cấp Toàn Diện SEO `robots.ts` & `sitemap.ts` Cho `www.leorankgg.vn`:**
+  - `src/app/robots.ts`: Chặn toàn bộ trang private/auth (`/orders/`, `/wallet/`, `/profile/`, `/booster/`, `/checkout/`, `/notifications/`, `/favorites/`, `/loyalty/`, `/login`, `/register`, `/banned`, `/maintenance`) để bảo toàn crawl budget & tránh cảnh báo redirect trong Google Search Console; thêm `host: baseUrl`.
+  - `src/app/sitemap.ts`: Tự động sinh URL cho toàn bộ 18 trang danh mục game (`/services/[game]`) + dịch vụ chi tiết từ `GAMES_CATALOG`, bổ sung `/download`, `/contact`, `/terms`, `/privacy`, bỏ `/loyalty` (private), và fetch song song (`Promise.allSettled` + timeout 4s) toàn bộ bài viết `/blogs/[slug]` & hồ sơ Booster `/b/[username]`.

@@ -1,55 +1,58 @@
 import { MetadataRoute } from 'next';
+import { GAMES_CATALOG } from '@/lib/games';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn';
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+  const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn').replace(/\/+$/, '');
+  const now = new Date();
 
+  // 1. Các trang tĩnh công khai quan trọng nhất cho SEO
   const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/services`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/boosters`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/boosters/apply`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/blogs`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/vip`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/loyalty`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.75,
-    },
+    { url: baseUrl, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${baseUrl}/services`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
+    { url: `${baseUrl}/boosters`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/blogs`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/vip`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${baseUrl}/download`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
+    { url: `${baseUrl}/boosters/apply`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
   ];
 
-  // Các trang dịch vụ game chi tiết quan trọng nhất cho SEO (Cày thuê Liên Quân, LMHT, Valorant...)
-  const gameServices = [
+  // 2. Trang danh mục từng tựa game (/services/[game]) & từng dịch vụ (/services/[game]/[service])
+  const activeGames = GAMES_CATALOG.filter((g) => g.active !== false);
+  const gameHubRoutes: MetadataRoute.Sitemap = activeGames.map((game) => ({
+    url: `${baseUrl}/services/${game.id}`,
+    lastModified: now,
+    changeFrequency: 'daily',
+    priority: 0.9,
+  }));
+
+  const serviceUrlSet = new Set<string>();
+  const serviceRoutes: MetadataRoute.Sitemap = [];
+  const addServiceUrl = (gameId: string, serviceId: string) => {
+    const url = `${baseUrl}/services/${gameId}/${serviceId}`;
+    if (!serviceUrlSet.has(url)) {
+      serviceUrlSet.add(url);
+      serviceRoutes.push({
+        url,
+        lastModified: now,
+        changeFrequency: 'weekly',
+        priority: 0.85,
+      });
+    }
+  };
+
+  // Tự động lấy toàn bộ dịch vụ từ danh mục game đang bật
+  for (const game of activeGames) {
+    for (const svc of game.defaultServices || []) {
+      if (svc.slug) addServiceUrl(game.id, svc.slug);
+    }
+  }
+
+  // Đảm bảo phủ đủ các từ khóa dịch vụ SEO trọng điểm (LOL, Valorant, AoV, TFT, Wild Rift, FC Online)
+  const coreGameServices = [
     { game: 'aov', service: 'rank-boost' },
     { game: 'aov', service: 'star-boost' },
     { game: 'aov', service: 'net-wins' },
@@ -72,34 +75,58 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { game: 'wildrift', service: 'net-wins' },
     { game: 'fconline', service: 'rank-boost' },
   ];
-
-  const serviceRoutes: MetadataRoute.Sitemap = gameServices.map((item) => ({
-    url: `${baseUrl}/services/${item.game}/${item.service}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly',
-    priority: 0.85,
-  }));
-
-  // Fetch danh sách Booster để index hồ sơ booster công khai
-  let boosterRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
-    const res = await fetch(`${apiBase}/api/boosters?limit=50`, { next: { revalidate: 3600 } });
-    if (res.ok) {
-      const data = await res.json();
-      const boosters = data.boosters || [];
-      boosterRoutes = boosters
-        .filter((b: any) => b.username)
-        .map((b: any) => ({
-          url: `${baseUrl}/b/${b.username}`,
-          lastModified: new Date(),
-          changeFrequency: 'daily',
-          priority: 0.75,
-        }));
-    }
-  } catch {
-    // Fallback nếu API tạm thời không phản hồi
+  for (const item of coreGameServices) {
+    addServiceUrl(item.game, item.service);
   }
 
-  return [...staticRoutes, ...serviceRoutes, ...boosterRoutes];
+  // 3. Fetch song song danh sách Booster (/b/[username]) và Bài viết Blog (/blogs/[slug])
+  let boosterRoutes: MetadataRoute.Sitemap = [];
+  let blogRoutes: MetadataRoute.Sitemap = [];
+
+  const [boostersResult, blogsResult] = await Promise.allSettled([
+    fetch(`${apiBase}/api/boosters?limit=100`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000),
+    }),
+    fetch(`${apiBase}/api/blogs?page=1&limit=100`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000),
+    }),
+  ]);
+
+  if (boostersResult.status === 'fulfilled' && boostersResult.value.ok) {
+    try {
+      const data = await boostersResult.value.json();
+      const boosters = data.boosters || [];
+      boosterRoutes = boosters
+        .filter((b: any) => b?.username)
+        .map((b: any) => ({
+          url: `${baseUrl}/b/${encodeURIComponent(b.username)}`,
+          lastModified: b.updatedAt ? new Date(b.updatedAt) : now,
+          changeFrequency: 'daily' as const,
+          priority: 0.75,
+        }));
+    } catch {
+      // Bỏ qua nếu payload không hợp lệ
+    }
+  }
+
+  if (blogsResult.status === 'fulfilled' && blogsResult.value.ok) {
+    try {
+      const data = await blogsResult.value.json();
+      const posts = data.blogs || [];
+      blogRoutes = posts
+        .filter((p: any) => p?.slug)
+        .map((p: any) => ({
+          url: `${baseUrl}/blogs/${encodeURIComponent(p.slug)}`,
+          lastModified: p.updatedAt ? new Date(p.updatedAt) : p.createdAt ? new Date(p.createdAt) : now,
+          changeFrequency: 'weekly' as const,
+          priority: 0.85,
+        }));
+    } catch {
+      // Bỏ qua nếu payload không hợp lệ
+    }
+  }
+
+  return [...staticRoutes, ...gameHubRoutes, ...serviceRoutes, ...blogRoutes, ...boosterRoutes];
 }
