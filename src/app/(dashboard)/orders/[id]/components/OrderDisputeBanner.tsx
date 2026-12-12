@@ -617,10 +617,10 @@ export default function OrderDisputeBanner({
           ) : (
             <button
               onClick={onOpenDisputeModal}
-              className="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-red-500/20 cursor-pointer"
+              className="w-full py-3 px-4 bg-red-900/20 hover:bg-red-900/40 text-red-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-red-500/20 cursor-pointer text-xs sm:text-sm"
             >
-              <AlertTriangle className="w-4 h-4" />
-              <span>
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span className="truncate">
                 {isBooster
                   ? isAwaitingRemainingPayment
                     ? 'Báo lỗi / Khiếu nại chưa thanh toán'

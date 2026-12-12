@@ -185,16 +185,16 @@ export default function OrderServiceCard({
             </button>
           )}
         </div>
-        <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 space-y-3 text-sm">
-          <div className="flex justify-between items-center">
-            <span className="text-zinc-500">Loại dịch vụ:</span>
-            <span className="text-white font-bold">
+        <div className="bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800 space-y-3 text-xs sm:text-sm">
+          <div className="flex justify-between items-start gap-3">
+            <span className="text-zinc-500 whitespace-nowrap shrink-0">Loại dịch vụ:</span>
+            <span className="text-white font-bold text-right leading-snug">
               {formatServiceName(order.serviceType || order.snapshot?.serviceSlug, order.details)}
             </span>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-zinc-500">Mục tiêu:</span>
-            <span className="text-blue-400 font-bold text-right">
+          <div className="flex justify-between items-start gap-3">
+            <span className="text-zinc-500 whitespace-nowrap shrink-0">Mục tiêu:</span>
+            <span className="text-blue-400 font-bold text-right leading-snug">
               {renderWithStarIcons(
                 (() => {
                   if (order.serviceType === 'MATCHES' || order.details?.is_matches) {
@@ -274,7 +274,7 @@ export default function OrderServiceCard({
                     return `${order.details.game_count} Trận (${order.details.rank_label})`;
                   }
                   if (order.serviceType === 'COACHING') {
-                    return `${formatCoachingTypeVi(order.details.coaching_type, order.details.coaching_type_label)} (${order.details.hours} ${order.details.unit || 'Giờ'})`;
+                    return `${formatCoachingTypeVi(order.details.coaching_type, order.details.coaching_type_label)} • ${order.details.hours} ${order.details.unit || 'Giờ'}`;
                   }
                   // Default (Rank Boost, Leveling, Promotion)
                   const curr = order.details.current_rank

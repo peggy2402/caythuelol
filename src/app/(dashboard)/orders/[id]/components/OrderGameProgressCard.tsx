@@ -48,16 +48,18 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-          <Trophy className="w-4 h-4 text-yellow-500 shrink-0" />
-          <h3 className="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide leading-snug">
-            {isCoachingOrder
-              ? 'Hồ sơ & Lộ trình Huấn Luyện Coaching 1-1'
-              : isLevelingOrder
-                ? 'Hồ sơ Game & Lộ trình Cày Cấp Độ'
-                : 'Hồ sơ Game & Lộ trình Cày Rank'}
-          </h3>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <Trophy className="w-4 h-4 text-yellow-500 shrink-0" />
+            <h3 className="text-xs sm:text-sm font-bold text-zinc-300 uppercase tracking-wide leading-snug">
+              {isCoachingOrder
+                ? 'Hồ sơ & Lộ trình Coaching 1-1'
+                : isLevelingOrder
+                  ? 'Hồ sơ Game & Lộ trình Cày Cấp Độ'
+                  : 'Hồ sơ Game & Lộ trình Cày Rank'}
+            </h3>
+          </div>
           <span
             className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold uppercase border whitespace-nowrap shrink-0"
             style={{
@@ -97,26 +99,26 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
 
           return (
             <>
-              <div className="space-y-1.5">
-                <span className="text-xs text-zinc-500 block">Mục tiêu Huấn Luyện Coaching 1-1:</span>
+              <div className="space-y-1.5 min-w-0">
+                <span className="text-xs text-zinc-500 block">Mục tiêu Coaching 1-1:</span>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xl sm:text-2xl font-black text-white">
+                  <span className="text-xl sm:text-2xl font-black text-white whitespace-nowrap">
                     {hours} {unit}
                   </span>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 whitespace-nowrap">
                     {modeLabel}
                   </span>
                 </div>
-                <div className="text-xs text-zinc-400 flex items-center gap-2 flex-wrap">
+                <div className="text-xs text-zinc-400 flex items-center gap-x-3 gap-y-1 flex-wrap">
                   {order.details?.discord_id && (
-                    <span>
+                    <span className="whitespace-nowrap">
                       Discord:{' '}
                       <strong className="text-indigo-300 font-mono">{order.details.discord_id}</strong>
                     </span>
                   )}
                   {scheduleArr.length > 0 && (
-                    <span>
-                      · Tiến độ buổi học:{' '}
+                    <span className="whitespace-nowrap">
+                      Tiến độ buổi học:{' '}
                       <strong className="text-emerald-400 font-mono">
                         {completedSessions}/{scheduleArr.length}
                       </strong>
@@ -125,10 +127,19 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                 </div>
               </div>
 
-              <div className="text-right text-xs text-zinc-400 bg-zinc-900/60 px-3 py-2.5 rounded-lg border border-zinc-800 shrink-0">
-                <div>Hình thức: <span className="text-sky-300 font-bold">Coaching 1-1</span></div>
-                <div>Thời lượng: <span className="text-white font-bold font-mono">{hours} {unit}</span></div>
-                <div>Mật khẩu: <span className="text-emerald-400 font-semibold">Không yêu cầu</span></div>
+              <div className="w-full sm:w-auto sm:min-w-[205px] space-y-1.5 text-xs text-zinc-400 bg-zinc-900/70 px-3.5 py-2.5 rounded-xl border border-zinc-800 shrink-0">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap">Hình thức:</span>
+                  <span className="text-sky-300 font-bold whitespace-nowrap">Coaching 1-1</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap">Thời lượng:</span>
+                  <span className="text-white font-bold font-mono whitespace-nowrap">{hours} {unit}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap">Mật khẩu:</span>
+                  <span className="text-emerald-400 font-semibold whitespace-nowrap">Không yêu cầu</span>
+                </div>
               </div>
             </>
           );
