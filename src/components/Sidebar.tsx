@@ -34,6 +34,7 @@ import {
   Globe,
   ChevronDown,
   Sparkles,
+  Clapperboard,
   X
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
@@ -51,7 +52,7 @@ interface SidebarProps {
 const ADMIN_FOLDER_ROUTES: Record<string, string[]> = {
   ops: ['/admin/orders', '/admin/boosters', '/admin/users', '/admin/disputes'],
   finance: ['/admin/transactions', '/admin/withdrawals', '/admin/deposits'],
-  marketing: ['/admin/vip', '/admin/events', '/admin/blogs'],
+  marketing: ['/admin/vip', '/admin/events', '/admin/blogs', '/admin/marketing'],
   system: ['/admin/staffs', '/admin/games', '/admin/cron', '/admin/traffic', '/admin/settings', '/admin/audit-logs'],
 };
 
@@ -653,6 +654,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               <SidebarNavItem compact href="/admin/vip" icon={Crown} label="Hội Viên VIP" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/events" icon={Gift} label="Sự Kiện & Ngân Sách" badge="Mới" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/blogs" icon={Newspaper} label={t('manageBlogs')} pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem compact href="/admin/marketing" icon={Clapperboard} label="Video Studio & Auto-Post" badge="Mới" pathname={pathname} onLinkClick={onLinkClick} />
             </SidebarNavFolder>
 
             {/* Folder 4: Hệ thống & Kỹ thuật */}

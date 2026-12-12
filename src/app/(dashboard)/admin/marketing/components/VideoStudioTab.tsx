@@ -1,0 +1,946 @@
+'use client';
+
+import { useState, useRef, useEffect, useCallback } from 'react';
+import {
+  Play,
+  Square,
+  Download,
+  UploadCloud,
+  Sparkles,
+  Volume2,
+  Mic,
+  Image as ImageIcon,
+  Loader2,
+  Subtitles,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  VIDEO_TEMPLATE_PRESETS,
+  type SocialMediaType,
+  type VideoSceneScript,
+} from '../types';
+
+interface Props {
+  onSendToScheduler: (payload: {
+    title: string;
+    caption: string;
+    mediaUrl: string;
+    mediaType: SocialMediaType;
+  }) => void;
+}
+
+const DURATION = 35.0;
+const W = 1080;
+const H = 1920;
+
+const DEFAULT_IMAGES = {
+  scene1: '/images/games/lol-card.jpg',
+  scene2: '/images/games/val-card.jpg',
+  scene3: '/images/games/aov-card.jpg',
+  scene4: '/og-image.png',
+  logo: '/logo.png',
+};
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOutCubic = (t: number) => {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+const PARTICLES = Array.from({ length: 85 }, (_, i) => ({
+  x: ((i * 197.3) % 1) * W,
+  y: ((i * 313.7) % 1) * H,
+  r: 1.6 + ((i * 17.1) % 3.6),
+  vx: (((i * 29.7) % 1) - 0.5) * 34,
+  vy: -24 - ((i * 43.3) % 72),
+  alpha: 0.25 + ((i * 11.3) % 0.6),
+  cyan: i % 2 === 0,
+}));
+
+export default function VideoStudioTab({ onSendToScheduler }: Props) {
+  const [presetId, setPresetId] = useState(VIDEO_TEMPLATE_PRESETS[0].id);
+  const [scenes, setScenes] = useState<VideoSceneScript[]>(VIDEO_TEMPLATE_PRESETS[0].scenes);
+  const [showSubtitles, setShowSubtitles] = useState(true);
+  const [enableMusic, setEnableMusic] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState('');
+  const [voFileName, setVoFileName] = useState('');
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imagesRef = useRef<Record<string, HTMLImageElement>>({});
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioNodesRef = useRef<AudioNode[]>([]);
+  const customVoBufferRef = useRef<AudioBuffer | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const isPlayingRef = useRef(false);
+
+  const loadImage = useCallback((key: string, src: string, onReady?: () => void) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      imagesRef.current[key] = im;
+      onReady?.();
+    };
+    im.src = src;
+  }, []);
+
+  const renderFrame = useCallback(
+    (t: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const imgs = imagesRef.current;
+
+      const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      };
+
+      const drawCover = (img: HTMLImageElement | undefined, scale = 1, ox = 0, oy = 0, alpha = 1) => {
+        if (!img || !img.complete || !img.naturalWidth) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const ir = img.naturalWidth / img.naturalHeight;
+        const cr = W / H;
+        let dw = W * scale;
+        let dh = dw / ir;
+        if (ir > cr) {
+          dh = H * scale;
+          dw = dh * ir;
+        }
+        ctx.drawImage(img, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh);
+        ctx.restore();
+      };
+
+      const drawParticles = (intensity = 1) => {
+        ctx.save();
+        for (const p of PARTICLES) {
+          const px = (((p.x + p.vx * t) % W) + W) % W;
+          const py = (((p.y + p.vy * t) % H) + H) % H;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.cyan
+            ? `rgba(34,211,238,${p.alpha * intensity})`
+            : `rgba(59,130,246,${p.alpha * intensity})`;
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      const drawTopBrandBar = (alpha = 0.92) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const y = 74;
+        if (imgs.logo?.complete) {
+          ctx.drawImage(imgs.logo, 64, y - 24, 52, 52);
+        }
+        ctx.font = '900 32px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.fillText('LEORANK', 128, y + 12);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('GG', 292, y + 12);
+
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.16)';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 2;
+        roundRect(W - 310, y - 20, 246, 44, 22);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '700 20px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#a5f3fc';
+        ctx.textAlign = 'center';
+        ctx.fillText('LEORANKGG.VN', W - 187, y + 8);
+        ctx.restore();
+      };
+
+      const drawSubtitle = (text: string, progress: number) => {
+        if (!showSubtitles || !text) return;
+        const alpha = Math.min(clamp(progress * 8, 0, 1), clamp((1 - progress) * 10, 0, 1));
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const font = '700 36px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = font;
+        const words = text.split(' ');
+        const lines: string[] = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > W - 160 && line) {
+            lines.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+
+        const lineH = 50;
+        const boxH = lines.length * lineH + 44;
+        const boxY = H - 170 - boxH;
+        ctx.fillStyle = 'rgba(3, 7, 18, 0.8)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 2;
+        roundRect(56, boxY, W - 112, boxH, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        lines.forEach((ln, idx) => ctx.fillText(ln, W / 2, boxY + 52 + idx * lineH));
+        ctx.restore();
+      };
+
+      // Clear background
+      ctx.fillStyle = '#030712';
+      ctx.fillRect(0, 0, W, H);
+
+      const s1 = scenes[0];
+      const s2 = scenes[1];
+      const s3 = scenes[2];
+      const s4 = scenes[3];
+      const s5 = scenes[4];
+
+      if (t < 5) {
+        const p = t / 5;
+        drawCover(imgs.scene1, lerp(1.04, 1.2, easeInOutCubic(p)), 0, lerp(10, -25, p), 0.9);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(2,12,36,0.72)');
+        g.addColorStop(0.5, 'rgba(0,40,100,0.22)');
+        g.addColorStop(1, 'rgba(2,6,23,0.94)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        drawParticles(0.55);
+
+        const a = easeOutCubic(clamp((t - 0.4) / 0.8, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.textAlign = 'center';
+        ctx.font = '800 32px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(s1.subline, W / 2, 310 + (1 - a) * 28);
+        ctx.font = '900 72px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(s1.headline, W / 2, 400 + (1 - a) * 28);
+        ctx.restore();
+
+        drawTopBrandBar(0.8);
+        drawSubtitle(s1.vo, p);
+      } else if (t < 12) {
+        const lt = t - 5;
+        const p = lt / 7;
+        drawCover(imgs.scene2, lerp(1.22, 1.05, easeOutCubic(p)), 0, lerp(-25, 15, p), 0.9);
+        ctx.save();
+        ctx.translate(W / 2, H * 0.44);
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate(lt * (i % 2 === 0 ? 0.55 : -0.4) + i);
+          ctx.strokeStyle = i === 0 ? 'rgba(34,211,238,0.65)' : 'rgba(0,119,255,0.45)';
+          ctx.lineWidth = 4 - i;
+          ctx.setLineDash([80 + i * 40, 45]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 290 + i * 56, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(2,10,30,0.75)');
+        g.addColorStop(0.5, 'rgba(0,60,160,0.2)');
+        g.addColorStop(1, 'rgba(2,6,23,0.94)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        drawParticles(0.95);
+
+        const rev = easeOutCubic(clamp((lt - 0.6) / 1.0, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = rev;
+        const lSize = lerp(170, 220, rev);
+        if (imgs.logo?.complete) {
+          ctx.shadowColor = 'rgba(34,211,238,0.85)';
+          ctx.shadowBlur = 45;
+          ctx.drawImage(imgs.logo, W / 2 - lSize / 2, H * 0.44 - lSize / 2 - 20, lSize, lSize);
+          ctx.shadowBlur = 0;
+        }
+        ctx.textAlign = 'center';
+        ctx.font = '900 82px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(s2.headline, W / 2, H * 0.44 + 175);
+        ctx.font = '700 32px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillText(s2.subline, W / 2, H * 0.44 + 230);
+        ctx.restore();
+
+        drawTopBrandBar(0.95);
+        drawSubtitle(s2.vo, p);
+      } else if (t < 21) {
+        const lt = t - 12;
+        const p = lt / 9;
+        drawCover(imgs.scene3, lerp(1.25, 1.06, easeOutCubic(p)), lerp(-50, 50, p), 0, 0.88);
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(2,8,28,0.82)');
+        g.addColorStop(0.5, 'rgba(0,40,120,0.24)');
+        g.addColorStop(1, 'rgba(2,6,23,0.95)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        drawParticles(0.8);
+
+        const a = easeOutCubic(clamp(lt / 0.8, 0, 1));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.textAlign = 'center';
+        ctx.font = '900 58px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(s3.headline, W / 2, 360);
+        ctx.font = '700 30px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(s3.subline, W / 2, 415);
+        ctx.restore();
+
+        drawTopBrandBar(0.95);
+        drawSubtitle(s3.vo, p);
+      } else if (t < 29) {
+        const lt = t - 21;
+        const p = lt / 8;
+        const bg = ctx.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.4, H * 0.75);
+        bg.addColorStop(0, '#0b2452');
+        bg.addColorStop(0.5, '#051028');
+        bg.addColorStop(1, '#020617');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        drawParticles(0.65);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '800 28px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(s4.subline, W / 2, 230);
+        ctx.font = '900 58px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(s4.headline, W / 2, 305);
+        ctx.restore();
+
+        const frameW = 960;
+        const frameH = 540;
+        const fx = (W - frameW) / 2;
+        const fy = 390 + Math.sin(lt * 2.2) * 10;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,119,255,0.45)';
+        ctx.shadowBlur = 45;
+        ctx.fillStyle = '#090d16';
+        ctx.strokeStyle = 'rgba(56,189,248,0.6)';
+        ctx.lineWidth = 3;
+        roundRect(fx, fy, frameW, frameH, 28);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.save();
+        roundRect(fx + 4, fy + 4, frameW - 8, frameH - 8, 24);
+        ctx.clip();
+        if (imgs.scene4?.complete) {
+          ctx.drawImage(imgs.scene4, fx + 4, fy + 4, frameW - 8, frameH - 8);
+        }
+        ctx.restore();
+        ctx.restore();
+
+        const features = [
+          { title: 'Đặt Dịch Vụ Dễ Dàng', desc: 'Chọn tựa game, bậc rank & Booster trực tiếp', delay: 0.7 },
+          { title: 'Theo Dõi Tiến Độ Minh Bạch', desc: 'Cập nhật trực tiếp trên Dashboard & Chat 24/7', delay: 1.5 },
+          { title: 'Cơ Chế Ký Quỹ Escrow', desc: 'Bảo vệ quyền lợi giao dịch cho cả hai bên', delay: 2.3 },
+        ];
+        features.forEach((f, idx) => {
+          const fp = easeOutCubic(clamp((lt - f.delay) / 0.7, 0, 1));
+          if (fp <= 0.01) return;
+          const by = 1000 + idx * 145 + (1 - fp) * 35;
+          ctx.save();
+          ctx.globalAlpha = fp;
+          ctx.fillStyle = 'rgba(15,23,42,0.9)';
+          ctx.strokeStyle = idx === 2 ? 'rgba(34,211,238,0.7)' : 'rgba(59,130,246,0.45)';
+          ctx.lineWidth = 2;
+          roundRect(76, by, W - 152, 120, 22);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = idx === 2 ? '#22d3ee' : '#3b82f6';
+          roundRect(96, by + 26, 8, 68, 4);
+          ctx.fill();
+          ctx.textAlign = 'left';
+          ctx.font = '800 34px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(f.title, 128, by + 56);
+          ctx.font = '500 26px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(f.desc, 128, by + 95);
+          ctx.restore();
+        });
+
+        drawTopBrandBar(0.95);
+        drawSubtitle(s4.vo, p);
+      } else {
+        const lt = t - 29;
+        const p = clamp(lt / 6, 0, 1);
+        const bg = ctx.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H * 0.42, H * 0.7);
+        bg.addColorStop(0, '#0c2d6b');
+        bg.addColorStop(0.45, '#051230');
+        bg.addColorStop(1, '#020617');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        drawParticles(1.0);
+
+        const rev = easeOutCubic(clamp(lt / 0.9, 0, 1));
+        const lSize = 250 * (1 + Math.sin(lt * 3.5) * 0.025);
+        ctx.save();
+        ctx.globalAlpha = rev;
+        if (imgs.logo?.complete) {
+          ctx.shadowColor = 'rgba(34,211,238,0.9)';
+          ctx.shadowBlur = 60;
+          ctx.drawImage(imgs.logo, W / 2 - lSize / 2, H * 0.36 - lSize / 2, lSize, lSize);
+          ctx.shadowBlur = 0;
+        }
+        ctx.textAlign = 'center';
+        ctx.font = '900 100px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(s5.headline, W / 2, H * 0.36 + 235);
+        ctx.font = '800 42px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(s5.subline, W / 2, H * 0.36 + 310);
+
+        const pillW = 720;
+        const pillH = 92;
+        const px = (W - pillW) / 2;
+        const py = H * 0.36 + 380;
+        const pg = ctx.createLinearGradient(px, py, px + pillW, py);
+        pg.addColorStop(0, '#0077ff');
+        pg.addColorStop(1, '#06b6d4');
+        ctx.fillStyle = pg;
+        roundRect(px, py, pillW, pillH, 46);
+        ctx.fill();
+        ctx.font = '800 36px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('Khám phá ngay: www.leorankgg.vn', W / 2, py + 58);
+        ctx.restore();
+
+        drawSubtitle(s5.vo, p);
+      }
+
+      // Transition energy flashes
+      [5, 12, 21, 29].forEach((mark) => {
+        const dt = Math.abs(t - mark);
+        if (dt < 0.32) {
+          const a = Math.pow(1 - dt / 0.32, 2) * 0.8;
+          ctx.fillStyle = `rgba(56, 189, 248, ${a})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      });
+    },
+    [scenes, showSubtitles],
+  );
+
+  useEffect(() => {
+    Object.entries(DEFAULT_IMAGES).forEach(([k, src]) => {
+      loadImage(k, src, () => renderFrame(0));
+    });
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      audioNodesRef.current.forEach((n) => {
+        try {
+          (n as any).stop?.();
+        } catch {}
+      });
+      if (audioCtxRef.current) {
+        try {
+          audioCtxRef.current.close();
+        } catch {}
+      }
+    };
+  }, [loadImage, renderFrame]);
+
+  useEffect(() => {
+    if (!isPlaying && !isExporting) renderFrame(currentTime);
+  }, [currentTime, renderFrame, isPlaying, isExporting]);
+
+  const stopAudio = () => {
+    audioNodesRef.current.forEach((n) => {
+      try {
+        (n as any).stop?.();
+      } catch {}
+      try {
+        n.disconnect();
+      } catch {}
+    });
+    audioNodesRef.current = [];
+    if (audioCtxRef.current) {
+      try {
+        audioCtxRef.current.close();
+      } catch {}
+      audioCtxRef.current = null;
+    }
+  };
+
+  const scheduleSoundtrack = (actx: AudioContext, dest: AudioNode, offset = 0) => {
+    const now = actx.currentTime + 0.05;
+    const master = actx.createGain();
+    master.gain.value = 0.7;
+    master.connect(dest);
+    audioNodesRef.current.push(master);
+
+    if (enableMusic) {
+      const bassNotes = [55, 55, 65.41, 49.0];
+      for (let s = 0; s < DURATION; s += 0.5) {
+        if (s < offset) continue;
+        const t = now + (s - offset);
+        const osc = actx.createOscillator();
+        const g = actx.createGain();
+        const filter = actx.createBiquadFilter();
+        osc.type = 'sawtooth';
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(s >= 5 ? 360 : 180, t);
+        osc.frequency.setValueAtTime(bassNotes[Math.floor(s / 4) % bassNotes.length], t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.16, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(master);
+        osc.start(t);
+        osc.stop(t + 0.48);
+        audioNodesRef.current.push(osc);
+      }
+      [5, 12, 21, 29].forEach((mark) => {
+        if (mark < offset) return;
+        const t = now + (mark - offset);
+        const sub = actx.createOscillator();
+        const sg = actx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(140, t);
+        sub.frequency.exponentialRampToValueAtTime(36, t + 0.65);
+        sg.gain.setValueAtTime(0.6, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+        sub.connect(sg);
+        sg.connect(master);
+        sub.start(t);
+        sub.stop(t + 0.9);
+        audioNodesRef.current.push(sub);
+      });
+    }
+
+    if (customVoBufferRef.current) {
+      const src = actx.createBufferSource();
+      src.buffer = customVoBufferRef.current;
+      src.connect(master);
+      src.start(now, Math.min(offset, customVoBufferRef.current.duration));
+      audioNodesRef.current.push(src);
+    }
+  };
+
+  const stopPreview = () => {
+    isPlayingRef.current = false;
+    setIsPlaying(false);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    stopAudio();
+  };
+
+  const togglePreview = () => {
+    if (isExporting) return;
+    if (isPlaying) {
+      stopPreview();
+      return;
+    }
+    const startAt = currentTime >= DURATION ? 0 : currentTime;
+    isPlayingRef.current = true;
+    setIsPlaying(true);
+    const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    audioCtxRef.current = actx;
+    scheduleSoundtrack(actx, actx.destination, startAt);
+
+    const startWall = performance.now();
+    const tick = () => {
+      if (!isPlayingRef.current) return;
+      const next = startAt + (performance.now() - startWall) / 1000;
+      if (next >= DURATION) {
+        setCurrentTime(DURATION);
+        renderFrame(DURATION);
+        stopPreview();
+        return;
+      }
+      setCurrentTime(next);
+      renderFrame(next);
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  const handleImageUpload = (key: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    loadImage(key, url, () => {
+      renderFrame(currentTime);
+      toast.success('Đã cập nhật hình ảnh cho cảnh!');
+    });
+  };
+
+  const handleVoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const tmp = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const buf = await tmp.decodeAudioData(await file.arrayBuffer());
+      await tmp.close();
+      customVoBufferRef.current = buf;
+      setVoFileName(file.name);
+      toast.success(`Đã nạp file giọng đọc: ${file.name}`);
+    } catch {
+      toast.error('Không đọc được tệp âm thanh. Chọn file .mp3 hoặc .wav hợp lệ.');
+    }
+  };
+
+  const handleExportVideo = async (uploadToScheduler: boolean) => {
+    const canvas = canvasRef.current;
+    if (!canvas || isExporting) return;
+    stopPreview();
+    setIsExporting(true);
+    setExportStatus('Đang ghi hình Full HD 1080×1920 @ 30fps (35 giây)... Giữ nguyên tab này!');
+
+    const mimeCandidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm',
+    ];
+    const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const isMp4 = chosenMime.includes('mp4');
+    const ext = isMp4 ? 'mp4' : 'webm';
+
+    const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    audioCtxRef.current = actx;
+    const dest = actx.createMediaStreamDestination();
+    scheduleSoundtrack(actx, dest, 0);
+
+    const stream = new MediaStream([
+      ...canvas.captureStream(30).getVideoTracks(),
+      ...dest.stream.getAudioTracks(),
+    ]);
+
+    const chunks: Blob[] = [];
+    const recorder = new MediaRecorder(stream, {
+      ...(chosenMime ? { mimeType: chosenMime } : {}),
+      videoBitsPerSecond: 8_000_000,
+      audioBitsPerSecond: 192_000,
+    });
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    recorder.onstop = async () => {
+      const blob = new Blob(chunks, { type: chosenMime || (isMp4 ? 'video/mp4' : 'video/webm') });
+      stopAudio();
+
+      if (!uploadToScheduler) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LEORANK-GG-Commercial-35s.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setIsExporting(false);
+        setExportStatus('');
+        toast.success(`Đã xuất & tải về LEORANK-GG-Commercial-35s.${ext}!`);
+        return;
+      }
+
+      // Upload directly to Cloudinary and switch to Scheduler Tab
+      setExportStatus('Đang tải video lên Cloudinary để lên lịch đăng...');
+      try {
+        const formData = new FormData();
+        formData.append('file', blob, `leorank-promo-${Date.now()}.${ext}`);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch('/api/admin/marketing/upload', {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.message || 'Upload Cloudinary thất bại');
+
+        const preset = VIDEO_TEMPLATE_PRESETS.find((p) => p.id === presetId) || VIDEO_TEMPLATE_PRESETS[0];
+        toast.success('Đã xuất video & tải lên Cloudinary! Chuyển sang Lịch đăng...');
+        onSendToScheduler({
+          title: preset.defaultTitle,
+          caption: preset.defaultCaption,
+          mediaUrl: data.url,
+          mediaType: 'VIDEO',
+        });
+      } catch (err: any) {
+        toast.error(err?.message || 'Không thể tải video lên Cloudinary.');
+      } finally {
+        setIsExporting(false);
+        setExportStatus('');
+      }
+    };
+
+    recorder.start(250);
+    const startWall = performance.now();
+    const recordTick = () => {
+      const elapsed = (performance.now() - startWall) / 1000;
+      if (elapsed >= DURATION) {
+        setCurrentTime(DURATION);
+        renderFrame(DURATION);
+        recorder.stop();
+        return;
+      }
+      setCurrentTime(elapsed);
+      renderFrame(elapsed);
+      rafRef.current = requestAnimationFrame(recordTick);
+    };
+    rafRef.current = requestAnimationFrame(recordTick);
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* LEFT: 9:16 VERTICAL PREVIEW CANVAS */}
+      <div className="lg:col-span-5 flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+        <div className="w-full max-w-[300px] sm:max-w-[330px] aspect-[9/16] rounded-2xl overflow-hidden border border-cyan-500/35 bg-black shadow-2xl shadow-cyan-500/10">
+          <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" />
+        </div>
+
+        <div className="w-full space-y-2">
+          <div className="flex items-center justify-between text-xs text-zinc-400 font-mono">
+            <span>1080 × 1920 (9:16)</span>
+            <span>{currentTime.toFixed(1)}s / 35.0s</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={DURATION}
+            step={0.1}
+            value={currentTime}
+            disabled={isExporting}
+            onChange={(e) => {
+              stopPreview();
+              setCurrentTime(parseFloat(e.target.value));
+            }}
+            className="w-full accent-cyan-400"
+          />
+        </div>
+
+        <div className="w-full flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={togglePreview}
+            disabled={isExporting}
+            className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            {isPlaying ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? 'Dừng xem' : 'Xem trước 35s'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportVideo(false)}
+            disabled={isExporting}
+            className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            {isExporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            <span>Tải về .MP4</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleExportVideo(true)}
+          disabled={isExporting}
+          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+        >
+          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
+          <span>Xuất .MP4 &amp; Chuyển Sang Lịch Đăng</span>
+        </button>
+
+        {exportStatus && (
+          <p className="w-full text-center text-xs text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 rounded-xl p-2.5">
+            {exportStatus}
+          </p>
+        )}
+      </div>
+
+      {/* RIGHT: TEMPLATE, ASSETS, AUDIO & SCENE EDITOR */}
+      <div className="lg:col-span-7 space-y-4">
+        {/* Template Selector */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span>Chọn Mẫu Kịch Bản (35 giây)</span>
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {VIDEO_TEMPLATE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setPresetId(preset.id);
+                  setScenes(preset.scenes.map((s) => ({ ...s })));
+                  toast.info(`Đã nạp mẫu: ${preset.label}`);
+                }}
+                className={`text-left p-3 rounded-xl border transition cursor-pointer ${
+                  presetId === preset.id
+                    ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
+                    : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                }`}
+              >
+                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
+                  {preset.gameTag}
+                </span>
+                <p className="text-xs sm:text-sm font-bold text-white mt-0.5">{preset.label}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Images & Audio Controls */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <ImageIcon className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span>Thay Ảnh Từng Cảnh &amp; Âm Thanh</span>
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { key: 'scene1', label: 'Ảnh Cảnh 1' },
+              { key: 'scene2', label: 'Ảnh Cảnh 2' },
+              { key: 'scene3', label: 'Ảnh Cảnh 3' },
+              { key: 'scene4', label: 'Ảnh Web (C4)' },
+            ].map((slot) => (
+              <label
+                key={slot.key}
+                className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs font-semibold text-zinc-300 cursor-pointer text-center"
+              >
+                <ImageIcon className="w-4 h-4 text-cyan-400" />
+                <span>{slot.label}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(slot.key, e)}
+                  className="hidden"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
+              <span className="inline-flex items-center gap-1.5">
+                <Subtitles className="w-3.5 h-3.5 text-cyan-400" /> Phụ đề tiếng Việt
+              </span>
+              <input
+                type="checkbox"
+                checked={showSubtitles}
+                onChange={(e) => setShowSubtitles(e.target.checked)}
+                className="accent-cyan-500"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
+              <span className="inline-flex items-center gap-1.5">
+                <Volume2 className="w-3.5 h-3.5 text-cyan-400" /> Nhạc Esports &amp; Bass
+              </span>
+              <input
+                type="checkbox"
+                checked={enableMusic}
+                onChange={(e) => setEnableMusic(e.target.checked)}
+                className="accent-cyan-500"
+              />
+            </label>
+          </div>
+
+          <label className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/15 border border-dashed border-cyan-500/40 text-xs font-bold text-cyan-300 cursor-pointer">
+            <Mic className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              {voFileName ? `Giọng đọc đã nạp: ${voFileName}` : 'Nạp file giọng đọc nam trầm (.mp3 / .wav) tùy chọn'}
+            </span>
+            <input type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
+          </label>
+        </div>
+
+        {/* 5-Scene Script Editor */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+          <h3 className="text-sm font-bold text-white">Chỉnh Sửa Nội Dung 5 Cảnh</h3>
+          <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+            {scenes.map((sc, idx) => (
+              <div
+                key={sc.id}
+                className="rounded-xl bg-zinc-950 border border-zinc-800 p-3 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-cyan-400">
+                    {sc.name} ({sc.start}s – {sc.end}s)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setCurrentTime(sc.start + 0.5);
+                    }}
+                    className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap"
+                  >
+                    Xem cảnh này
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={sc.headline}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setScenes((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, headline: val } : item)),
+                      );
+                    }}
+                    placeholder="Tiêu đề chính"
+                    className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
+                  />
+                  <input
+                    type="text"
+                    value={sc.subline}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setScenes((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, subline: val } : item)),
+                      );
+                    }}
+                    placeholder="Dòng phụ"
+                    className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={sc.vo}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setScenes((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, vo: val } : item)),
+                    );
+                  }}
+                  placeholder="Phụ đề / Voice-Over tiếng Việt"
+                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-zinc-300 outline-none focus:border-cyan-500"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

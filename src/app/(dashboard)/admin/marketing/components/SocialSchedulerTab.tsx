@@ -1,0 +1,577 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import {
+  CalendarClock,
+  Send,
+  Upload,
+  Loader2,
+  Trash2,
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  ExternalLink,
+  Hash,
+  Film,
+  Image as ImageIcon,
+  FileText,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch } from '@/lib/api';
+import ConfirmModal from '@/components/ui/confirm-modal';
+import {
+  HASHTAG_PACKS,
+  type SocialChannelsState,
+  type SocialMediaType,
+  type SocialPlatform,
+  type SocialPostItem,
+} from '../types';
+
+interface Props {
+  posts: SocialPostItem[];
+  channels: SocialChannelsState | null;
+  draftFromStudio?: {
+    title: string;
+    caption: string;
+    mediaUrl: string;
+    mediaType: SocialMediaType;
+  } | null;
+  onClearStudioDraft: () => void;
+  onRefresh: () => Promise<void>;
+}
+
+const ALL_PLATFORMS: { id: SocialPlatform; label: string }[] = [
+  { id: 'FACEBOOK', label: 'Facebook Page' },
+  { id: 'INSTAGRAM', label: 'Instagram Reels' },
+  { id: 'X', label: 'X (Twitter)' },
+  { id: 'TIKTOK', label: 'TikTok' },
+];
+
+function getDefaultScheduleValue(): string {
+  const d = new Date(Date.now() + 30 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export default function SocialSchedulerTab({
+  posts,
+  channels,
+  draftFromStudio,
+  onClearStudioDraft,
+  onRefresh,
+}: Props) {
+  const [title, setTitle] = useState('');
+  const [caption, setCaption] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
+  const [mediaType, setMediaType] = useState<SocialMediaType>('VIDEO');
+  const [platforms, setPlatforms] = useState<SocialPlatform[]>(['FACEBOOK', 'X']);
+  const [publishMode, setPublishMode] = useState<'SCHEDULE' | 'NOW' | 'DRAFT'>('SCHEDULE');
+  const [scheduledAt, setScheduledAt] = useState(getDefaultScheduleValue);
+
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SocialPostItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (!draftFromStudio) return;
+    setTitle(draftFromStudio.title);
+    setCaption(draftFromStudio.caption);
+    setMediaUrl(draftFromStudio.mediaUrl);
+    setMediaType(draftFromStudio.mediaType);
+    onClearStudioDraft();
+  }, [draftFromStudio, onClearStudioDraft]);
+
+  const togglePlatform = (p: SocialPlatform) => {
+    setPlatforms((prev) =>
+      prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p],
+    );
+  };
+
+  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch('/api/admin/marketing/upload', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Upload thất bại');
+      setMediaUrl(data.url);
+      setMediaType(data.mediaType || (file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE'));
+      toast.success('Đã tải tệp media lên Cloudinary thành công!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi tải tệp lên Cloudinary.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !caption.trim()) {
+      toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung bài đăng.');
+      return;
+    }
+    if (platforms.length === 0) {
+      toast.error('Vui lòng chọn ít nhất 1 nền tảng đăng bài.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload: Record<string, any> = {
+        title: title.trim(),
+        caption: caption.trim(),
+        mediaUrl: mediaUrl.trim(),
+        mediaType: mediaUrl.trim() ? mediaType : 'TEXT',
+        platforms,
+        publishMode,
+      };
+      if (publishMode === 'SCHEDULE') {
+        payload.scheduledAt = new Date(scheduledAt).toISOString();
+      }
+
+      await apiFetch('/admin/marketing/posts', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      toast.success(
+        publishMode === 'NOW'
+          ? 'Đã thực thi đăng bài lên các nền tảng đã chọn!'
+          : publishMode === 'SCHEDULE'
+          ? 'Đã lên lịch đăng tự động thành công!'
+          : 'Đã lưu bản nháp thành công!',
+      );
+      setTitle('');
+      setCaption('');
+      setMediaUrl('');
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể tạo bài đăng.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePublishNow = async (postId: string) => {
+    setPublishingId(postId);
+    try {
+      await apiFetch(`/admin/marketing/posts/${postId}/publish`, {
+        method: 'POST',
+      });
+      toast.success('Đã xử lý đăng bài. Kiểm tra kết quả từng nền tảng bên dưới.');
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi đăng bài.');
+    } finally {
+      setPublishingId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/admin/marketing/posts/${deleteTarget._id}`, {
+        method: 'DELETE',
+      });
+      toast.success('Đã xóa bài đăng khỏi lịch.');
+      setDeleteTarget(null);
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể xóa bài đăng.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const filteredPosts =
+    statusFilter === 'ALL' ? posts : posts.filter((p) => p.status === statusFilter);
+
+  const isPlatformReady = (p: SocialPlatform) => {
+    if (!channels) return false;
+    if (p === 'FACEBOOK') return channels.facebook.isConfigured;
+    if (p === 'INSTAGRAM') return channels.instagram.isConfigured;
+    if (p === 'X') return channels.x.isConfigured;
+    return channels.tiktok.isConfigured;
+  };
+
+  const statusMeta: Record<string, { label: string; cls: string }> = {
+    DRAFT: { label: 'Bản nháp', cls: 'bg-zinc-800 text-zinc-300 border-zinc-700' },
+    SCHEDULED: { label: 'Đã hẹn lịch', cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+    PUBLISHING: { label: 'Đang đăng...', cls: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+    PUBLISHED: { label: 'Đã đăng đủ', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+    PARTIAL: { label: 'Đăng 1 phần', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+    FAILED: { label: 'Thất bại', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+  };
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      {/* LEFT: COMPOSE & SCHEDULE FORM */}
+      <form
+        onSubmit={handleSubmit}
+        className="xl:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <CalendarClock className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span>Soạn &amp; Lên Lịch Đăng Bài</span>
+          </h3>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-zinc-400 mb-1">Tiêu đề chiến dịch</label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="VD: Promo LEORANK GG 35s — Leo Rank An Toàn"
+            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+          />
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="text-xs font-semibold text-zinc-400">Nội dung Caption &amp; Hashtag</label>
+            <span className="text-[11px] text-zinc-500 whitespace-nowrap">{caption.length} ký tự</span>
+          </div>
+          <textarea
+            rows={5}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="Nhập nội dung bài đăng, link https://www.leorankgg.vn và hashtag..."
+            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none resize-y"
+          />
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {HASHTAG_PACKS.map((pack) => (
+              <button
+                key={pack.label}
+                type="button"
+                onClick={() =>
+                  setCaption((prev) => (prev ? `${prev.trim()}\n${pack.tags}` : pack.tags))
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-semibold text-cyan-300 transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Hash className="w-3 h-3 shrink-0" /> {pack.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Media Upload / URL */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-semibold text-zinc-400">Video (.mp4) / Hình ảnh đính kèm</label>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              <span>{uploading ? 'Đang tải...' : 'Tải file lên'}</span>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,image/*"
+                onChange={handleUploadFile}
+                disabled={uploading}
+                className="hidden"
+              />
+            </label>
+          </div>
+          <input
+            type="url"
+            value={mediaUrl}
+            onChange={(e) => setMediaUrl(e.target.value)}
+            placeholder="Hoặc dán URL Cloudinary (.mp4 / .jpg)..."
+            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+          />
+          {mediaUrl && (
+            <div className="rounded-xl overflow-hidden border border-zinc-800 bg-black/60 p-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {mediaType === 'VIDEO' ? (
+                  <Film className="w-4 h-4 text-cyan-400 shrink-0" />
+                ) : (
+                  <ImageIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                )}
+                <span className="text-xs text-zinc-300 truncate">{mediaUrl}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMediaUrl('')}
+                className="text-xs font-bold text-rose-400 hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Gỡ tệp
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Platform Selection */}
+        <div>
+          <label className="block text-xs font-semibold text-zinc-400 mb-2">Chọn nền tảng xuất bản</label>
+          <div className="grid grid-cols-2 gap-2">
+            {ALL_PLATFORMS.map((item) => {
+              const selected = platforms.includes(item.id);
+              const ready = isPlatformReady(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => togglePlatform(item.id)}
+                  className={`flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    selected
+                      ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  }`}
+                >
+                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      ready ? 'bg-emerald-400' : 'bg-zinc-600'
+                    }`}
+                    title={ready ? 'Đã kết nối API' : 'Chưa cấu hình API'}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Publish Mode & Date */}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'SCHEDULE', label: 'Hẹn giờ' },
+                { id: 'NOW', label: 'Đăng ngay' },
+                { id: 'DRAFT', label: 'Lưu nháp' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPublishMode(m.id)}
+                className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                  publishMode === m.id
+                    ? 'bg-blue-600 text-white border-blue-500'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {publishMode === 'SCHEDULE' && (
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                Thời gian tự động đăng (GMT+7)
+              </label>
+              <input
+                type="datetime-local"
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                className="w-full min-w-0 appearance-none rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+              />
+            </div>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting || uploading}
+          className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition disabled:opacity-50 cursor-pointer"
+        >
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          <span>
+            {publishMode === 'NOW'
+              ? 'Đăng Bài Ngay Bây Giờ'
+              : publishMode === 'SCHEDULE'
+              ? 'Lên Lịch Tự Động Đăng'
+              : 'Lưu Bản Nháp'}
+          </span>
+        </button>
+      </form>
+
+      {/* RIGHT: SCHEDULED & PUBLISHED QUEUE */}
+      <div className="xl:col-span-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+            {[
+              { id: 'ALL', label: `Tất cả (${posts.length})` },
+              { id: 'SCHEDULED', label: 'Đã hẹn lịch' },
+              { id: 'PUBLISHED', label: 'Đã đăng' },
+              { id: 'FAILED', label: 'Lỗi' },
+              { id: 'DRAFT', label: 'Nháp' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                  statusFilter === tab.id
+                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                    : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onRefresh()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Làm mới
+          </button>
+        </div>
+
+        {filteredPosts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
+            <FileText className="w-10 h-10 text-zinc-600 mx-auto mb-2.5" />
+            <p className="text-sm font-bold text-white mb-1">Chưa có bài đăng nào trong mục này</p>
+            <p className="text-xs text-zinc-500">
+              Tạo video ở tab Video Studio hoặc soạn bài bên trái để lên lịch tự động đăng đa kênh.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredPosts.map((post) => {
+              const badge = statusMeta[post.status] || statusMeta.DRAFT;
+              return (
+                <div
+                  key={post._id}
+                  className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 ${badge.cls}`}
+                        >
+                          {badge.label}
+                        </span>
+                        {post.scheduledAt && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 whitespace-nowrap shrink-0">
+                            <Clock className="w-3 h-3 text-cyan-400" />
+                            {new Date(post.scheduledAt).toLocaleString('vi-VN', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="text-sm sm:text-base font-bold text-white break-words">
+                        {post.title}
+                      </h4>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {post.status !== 'PUBLISHED' && (
+                        <button
+                          type="button"
+                          onClick={() => handlePublishNow(post._id)}
+                          disabled={publishingId === post._id}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                        >
+                          {publishingId === post._id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Send className="w-3.5 h-3.5" />
+                          )}
+                          <span>{post.status === 'FAILED' || post.status === 'PARTIAL' ? 'Thử lại' : 'Đăng ngay'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(post)}
+                        aria-label="Xóa bài đăng"
+                        className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-400 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-zinc-400 whitespace-pre-line line-clamp-3">
+                    {post.caption}
+                  </p>
+
+                  {/* Platforms & Results */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {post.platforms.map((pf) => {
+                      const res = post.results?.find((r) => r.platform === pf);
+                      return (
+                        <div
+                          key={pf}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                            res?.status === 'SUCCESS'
+                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                              : res?.status === 'FAILED'
+                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-300'
+                          }`}
+                          title={res?.error || ''}
+                        >
+                          {res?.status === 'SUCCESS' && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                          {res?.status === 'FAILED' && <AlertTriangle className="w-3 h-3 shrink-0" />}
+                          <span>{pf}</span>
+                          {res?.postUrl && (
+                            <a
+                              href={res.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-cyan-400 hover:text-cyan-300"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {post.results?.some((r) => r.status === 'FAILED' && r.error) && (
+                    <div className="rounded-xl bg-rose-500/10 border border-rose-500/25 p-2.5 space-y-1">
+                      {post.results
+                        .filter((r) => r.status === 'FAILED' && r.error)
+                        .map((r) => (
+                          <p key={r.platform} className="text-[11px] text-rose-300">
+                            <strong>{r.platform}:</strong> {r.error}
+                          </p>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Xóa bài đăng khỏi lịch?"
+        description={`Bạn có chắc muốn xóa bài "${deleteTarget?.title || ''}"? Hành động này không thể hoàn tác.`}
+        confirmText="Xóa bài đăng"
+        variant="danger"
+        isLoading={deleting}
+      />
+    </div>
+  );
+}

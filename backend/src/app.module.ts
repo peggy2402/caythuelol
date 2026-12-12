@@ -25,6 +25,7 @@ import { RankingModule } from './modules/ranking/ranking.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { DesktopModule } from './modules/desktop/desktop.module';
 import { SpectatorModule } from './modules/spectator/spectator.module';
+import { MarketingModule } from './modules/marketing/marketing.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { SpectatorModule } from './modules/spectator/spectator.module';
     ActivityModule,
     DesktopModule,
     SpectatorModule,
+    MarketingModule,
   ],
   controllers: [AppController],
   providers: [],

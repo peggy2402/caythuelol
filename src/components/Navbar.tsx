@@ -30,6 +30,7 @@ import {
   Download,
   Headphones,
   Gamepad2,
+  Clapperboard,
 } from 'lucide-react';
 import { useLanguage, Language } from '../lib/i18n';
 import UserBadge from '@/components/UserBadge';
@@ -1053,6 +1054,7 @@ export default function Navbar() {
                           <Link href="/admin/users" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Users className="h-4 w-4 text-zinc-400" />{t('manageCustomers')}</Link>
                           <Link href="/admin/orders" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><FileText className="h-4 w-4 text-zinc-400" />{t('manageOrders')}</Link>
                           <Link href="/admin/blogs" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Newspaper className="h-4 w-4 text-zinc-400" />{t('manageBlogs')}</Link>
+                          <Link href="/admin/marketing" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-semibold text-cyan-400"><Clapperboard className="h-4 w-4 text-cyan-400" />Video Studio &amp; Auto-Post</Link>
                           <Link href="/admin/settings" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Settings className="h-4 w-4 text-zinc-400" />{t('systemSettings')}</Link>
                         </>
                       )}

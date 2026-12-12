@@ -1,0 +1,842 @@
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { Model, Types } from 'mongoose';
+import { v2 as cloudinary } from 'cloudinary';
+import axios from 'axios';
+import * as crypto from 'crypto';
+
+import {
+  ISocialPost,
+  ISocialPublishResult,
+  SocialMediaType,
+  SocialPlatform,
+  SocialPostStatus,
+} from '../../database/schemas/SocialPost';
+import { ISystemSetting } from '../../database/schemas/SystemSetting';
+import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
+
+const CHANNELS_SETTING_KEY = 'social_marketing_channels';
+const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK'];
+
+interface StoredChannelSecrets {
+  facebook?: {
+    enabled?: boolean;
+    pageId?: string;
+    pageName?: string;
+    pageAccessTokenEnc?: string;
+  };
+  instagram?: {
+    enabled?: boolean;
+    igUserId?: string;
+    username?: string;
+    accessTokenEnc?: string;
+  };
+  x?: {
+    enabled?: boolean;
+    handle?: string;
+    apiKeyEnc?: string;
+    apiSecretEnc?: string;
+    accessTokenEnc?: string;
+    accessTokenSecretEnc?: string;
+  };
+  tiktok?: {
+    enabled?: boolean;
+    handle?: string;
+    openId?: string;
+    accessTokenEnc?: string;
+  };
+}
+
+@Injectable()
+export class MarketingService {
+  private readonly logger = new Logger(MarketingService.name);
+
+  constructor(
+    @InjectModel('SocialPost') private readonly socialPostModel: Model<ISocialPost>,
+    @InjectModel('SystemSetting') private readonly settingModel: Model<ISystemSetting>,
+  ) {
+    if (process.env.CLOUDINARY_URL) {
+      cloudinary.config(process.env.CLOUDINARY_URL);
+    } else {
+      cloudinary.config({
+        cloud_name:
+          process.env.CLOUDINARY_CLOUD_NAME ||
+          process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET,
+      });
+    }
+  }
+
+  private async loadStoredChannels(): Promise<StoredChannelSecrets> {
+    const doc = await this.settingModel
+      .findOne({ key: CHANNELS_SETTING_KEY })
+      .lean();
+    if (!doc?.value || typeof doc.value !== 'object') {
+      return {};
+    }
+    return doc.value as StoredChannelSecrets;
+  }
+
+  /**
+   * Trả về trạng thái cấu hình an toàn cho Admin UI (KHÔNG trả raw token).
+   */
+  async getChannelsStatus() {
+    const stored = await this.loadStoredChannels();
+    return {
+      facebook: {
+        enabled: Boolean(stored.facebook?.enabled),
+        pageId: stored.facebook?.pageId || '',
+        pageName: stored.facebook?.pageName || '',
+        hasToken: Boolean(stored.facebook?.pageAccessTokenEnc),
+        isConfigured: Boolean(
+          stored.facebook?.pageId && stored.facebook?.pageAccessTokenEnc,
+        ),
+      },
+      instagram: {
+        enabled: Boolean(stored.instagram?.enabled),
+        igUserId: stored.instagram?.igUserId || '',
+        username: stored.instagram?.username || '',
+        hasToken: Boolean(stored.instagram?.accessTokenEnc),
+        isConfigured: Boolean(
+          stored.instagram?.igUserId && stored.instagram?.accessTokenEnc,
+        ),
+      },
+      x: {
+        enabled: Boolean(stored.x?.enabled),
+        handle: stored.x?.handle || '',
+        hasCredentials: Boolean(
+          stored.x?.apiKeyEnc &&
+            stored.x?.apiSecretEnc &&
+            stored.x?.accessTokenEnc &&
+            stored.x?.accessTokenSecretEnc,
+        ),
+        isConfigured: Boolean(
+          stored.x?.apiKeyEnc &&
+            stored.x?.apiSecretEnc &&
+            stored.x?.accessTokenEnc &&
+            stored.x?.accessTokenSecretEnc,
+        ),
+      },
+      tiktok: {
+        enabled: Boolean(stored.tiktok?.enabled),
+        handle: stored.tiktok?.handle || '',
+        openId: stored.tiktok?.openId || '',
+        hasToken: Boolean(stored.tiktok?.accessTokenEnc),
+        isConfigured: Boolean(stored.tiktok?.accessTokenEnc),
+      },
+    };
+  }
+
+  /**
+   * Cập nhật thông tin kết nối các nền tảng xã hội (mã hóa AES-256 trước khi lưu).
+   */
+  async updateChannels(body: any) {
+    const current = await this.loadStoredChannels();
+    const next: StoredChannelSecrets = {
+      facebook: { ...(current.facebook || {}) },
+      instagram: { ...(current.instagram || {}) },
+      x: { ...(current.x || {}) },
+      tiktok: { ...(current.tiktok || {}) },
+    };
+
+    if (body?.facebook && typeof body.facebook === 'object') {
+      if (typeof body.facebook.enabled === 'boolean') {
+        next.facebook!.enabled = body.facebook.enabled;
+      }
+      if (typeof body.facebook.pageId === 'string') {
+        next.facebook!.pageId = body.facebook.pageId.trim();
+      }
+      if (typeof body.facebook.pageName === 'string') {
+        next.facebook!.pageName = body.facebook.pageName.trim();
+      }
+      if (typeof body.facebook.pageAccessToken === 'string' && body.facebook.pageAccessToken.trim()) {
+        next.facebook!.pageAccessTokenEnc = encryptSecret(body.facebook.pageAccessToken.trim());
+      }
+      if (body.facebook.clearToken === true) {
+        next.facebook!.pageAccessTokenEnc = '';
+      }
+    }
+
+    if (body?.instagram && typeof body.instagram === 'object') {
+      if (typeof body.instagram.enabled === 'boolean') {
+        next.instagram!.enabled = body.instagram.enabled;
+      }
+      if (typeof body.instagram.igUserId === 'string') {
+        next.instagram!.igUserId = body.instagram.igUserId.trim();
+      }
+      if (typeof body.instagram.username === 'string') {
+        next.instagram!.username = body.instagram.username.trim();
+      }
+      if (typeof body.instagram.accessToken === 'string' && body.instagram.accessToken.trim()) {
+        next.instagram!.accessTokenEnc = encryptSecret(body.instagram.accessToken.trim());
+      }
+      if (body.instagram.clearToken === true) {
+        next.instagram!.accessTokenEnc = '';
+      }
+    }
+
+    if (body?.x && typeof body.x === 'object') {
+      if (typeof body.x.enabled === 'boolean') {
+        next.x!.enabled = body.x.enabled;
+      }
+      if (typeof body.x.handle === 'string') {
+        next.x!.handle = body.x.handle.trim();
+      }
+      if (typeof body.x.apiKey === 'string' && body.x.apiKey.trim()) {
+        next.x!.apiKeyEnc = encryptSecret(body.x.apiKey.trim());
+      }
+      if (typeof body.x.apiSecret === 'string' && body.x.apiSecret.trim()) {
+        next.x!.apiSecretEnc = encryptSecret(body.x.apiSecret.trim());
+      }
+      if (typeof body.x.accessToken === 'string' && body.x.accessToken.trim()) {
+        next.x!.accessTokenEnc = encryptSecret(body.x.accessToken.trim());
+      }
+      if (typeof body.x.accessTokenSecret === 'string' && body.x.accessTokenSecret.trim()) {
+        next.x!.accessTokenSecretEnc = encryptSecret(body.x.accessTokenSecret.trim());
+      }
+      if (body.x.clearToken === true) {
+        next.x!.apiKeyEnc = '';
+        next.x!.apiSecretEnc = '';
+        next.x!.accessTokenEnc = '';
+        next.x!.accessTokenSecretEnc = '';
+      }
+    }
+
+    if (body?.tiktok && typeof body.tiktok === 'object') {
+      if (typeof body.tiktok.enabled === 'boolean') {
+        next.tiktok!.enabled = body.tiktok.enabled;
+      }
+      if (typeof body.tiktok.handle === 'string') {
+        next.tiktok!.handle = body.tiktok.handle.trim();
+      }
+      if (typeof body.tiktok.openId === 'string') {
+        next.tiktok!.openId = body.tiktok.openId.trim();
+      }
+      if (typeof body.tiktok.accessToken === 'string' && body.tiktok.accessToken.trim()) {
+        next.tiktok!.accessTokenEnc = encryptSecret(body.tiktok.accessToken.trim());
+      }
+      if (body.tiktok.clearToken === true) {
+        next.tiktok!.accessTokenEnc = '';
+      }
+    }
+
+    await this.settingModel.findOneAndUpdate(
+      { key: CHANNELS_SETTING_KEY },
+      {
+        key: CHANNELS_SETTING_KEY,
+        value: next,
+        description: 'Encrypted Social Media API credentials for Admin Marketing Studio',
+      },
+      { upsert: true, new: true },
+    );
+
+    return {
+      success: true,
+      channels: await this.getChannelsStatus(),
+    };
+  }
+
+  /**
+   * Upload Video (.mp4 / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
+   */
+  async uploadMedia(file: { buffer: Buffer; mimetype: string; size: number; originalname?: string }) {
+    if (!file || !file.buffer) {
+      throw new BadRequestException('Vui lòng chọn tệp video hoặc hình ảnh hợp lệ.');
+    }
+
+    const isVideo = file.mimetype.startsWith('video/');
+    const isImage = file.mimetype.startsWith('image/');
+    if (!isVideo && !isImage) {
+      throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .webm) hoặc Hình ảnh.');
+    }
+
+    const maxBytes = isVideo ? 80 * 1024 * 1024 : 15 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      throw new BadRequestException(
+        isVideo ? 'Video vượt quá giới hạn 80MB.' : 'Ảnh vượt quá giới hạn 15MB.',
+      );
+    }
+
+    const result: any = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'leorank/marketing',
+          resource_type: isVideo ? 'video' : 'image',
+        },
+        (error, res) => {
+          if (error) reject(error);
+          else resolve(res);
+        },
+      );
+      uploadStream.end(file.buffer);
+    });
+
+    return {
+      success: true,
+      url: result.secure_url,
+      publicId: result.public_id,
+      mediaType: (isVideo ? 'VIDEO' : 'IMAGE') as SocialMediaType,
+      bytes: result.bytes,
+      duration: result.duration || null,
+    };
+  }
+
+  async listPosts(status?: string) {
+    const query: Record<string, any> = {};
+    if (status && status !== 'ALL') {
+      query.status = status;
+    }
+    const posts = await this.socialPostModel
+      .find(query)
+      .sort({ scheduledAt: -1, createdAt: -1 })
+      .limit(100)
+      .lean();
+    return { success: true, posts };
+  }
+
+  async createPost(body: any, adminUserId?: string) {
+    const title = String(body?.title || '').trim();
+    const caption = String(body?.caption || '').trim();
+    if (!title) throw new BadRequestException('Vui lòng nhập tiêu đề bài đăng.');
+    if (!caption) throw new BadRequestException('Vui lòng nhập nội dung bài đăng.');
+
+    const rawPlatforms: unknown[] = Array.isArray(body?.platforms) ? body.platforms : [];
+    const platforms = Array.from(
+      new Set(
+        rawPlatforms
+          .map((p) => String(p).toUpperCase())
+          .filter((p): p is SocialPlatform =>
+            VALID_PLATFORMS.includes(p as SocialPlatform),
+          ),
+      ),
+    );
+    if (platforms.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất 1 nền tảng đăng bài.');
+    }
+
+    const mediaUrl = typeof body?.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+    const mediaType: SocialMediaType =
+      body?.mediaType === 'VIDEO' || body?.mediaType === 'IMAGE'
+        ? body.mediaType
+        : mediaUrl
+        ? 'VIDEO'
+        : 'TEXT';
+
+    const publishMode = String(body?.publishMode || 'SCHEDULE').toUpperCase();
+    let status: SocialPostStatus = 'DRAFT';
+    let scheduledAt: Date | null = null;
+
+    if (publishMode === 'SCHEDULE') {
+      if (!body?.scheduledAt) {
+        throw new BadRequestException('Vui lòng chọn thời gian hẹn đăng.');
+      }
+      const parsed = new Date(body.scheduledAt);
+      if (Number.isNaN(parsed.getTime())) {
+        throw new BadRequestException('Thời gian hẹn đăng không hợp lệ.');
+      }
+      scheduledAt = parsed;
+      status = 'SCHEDULED';
+    } else if (publishMode === 'NOW') {
+      status = 'DRAFT';
+    }
+
+    const created = await this.socialPostModel.create({
+      title,
+      caption,
+      mediaUrl: mediaUrl || undefined,
+      mediaType,
+      platforms,
+      status,
+      scheduledAt,
+      createdBy: adminUserId ? new Types.ObjectId(adminUserId) : undefined,
+    });
+
+    if (publishMode === 'NOW') {
+      return this.publishPostNow(created._id.toString());
+    }
+
+    return { success: true, post: created };
+  }
+
+  async updatePost(id: string, body: any) {
+    const post = await this.socialPostModel.findById(id);
+    if (!post) throw new NotFoundException('Không tìm thấy bài đăng.');
+    if (post.status === 'PUBLISHING') {
+      throw new BadRequestException('Bài đăng đang được xử lý, vui lòng đợi.');
+    }
+
+    if (typeof body?.title === 'string' && body.title.trim()) {
+      post.title = body.title.trim();
+    }
+    if (typeof body?.caption === 'string' && body.caption.trim()) {
+      post.caption = body.caption.trim();
+    }
+    if (typeof body?.mediaUrl === 'string') {
+      post.mediaUrl = body.mediaUrl.trim() || undefined;
+    }
+    if (body?.mediaType && ['VIDEO', 'IMAGE', 'TEXT'].includes(body.mediaType)) {
+      post.mediaType = body.mediaType;
+    }
+    if (Array.isArray(body?.platforms) && body.platforms.length > 0) {
+      const valid: SocialPlatform[] = Array.from(
+        new Set<SocialPlatform>(
+          body.platforms
+            .map((p: unknown) => String(p).toUpperCase())
+            .filter((p: string): p is SocialPlatform =>
+              VALID_PLATFORMS.includes(p as SocialPlatform),
+            ),
+        ),
+      );
+      if (valid.length > 0) post.platforms = valid;
+    }
+    if (body?.scheduledAt !== undefined) {
+      if (body.scheduledAt === null || body.scheduledAt === '') {
+        post.scheduledAt = null;
+        if (post.status === 'SCHEDULED') post.status = 'DRAFT';
+      } else {
+        const parsed = new Date(body.scheduledAt);
+        if (Number.isNaN(parsed.getTime())) {
+          throw new BadRequestException('Thời gian hẹn đăng không hợp lệ.');
+        }
+        post.scheduledAt = parsed;
+        post.status = 'SCHEDULED';
+      }
+    }
+
+    await post.save();
+    return { success: true, post };
+  }
+
+  async deletePost(id: string) {
+    const deleted = await this.socialPostModel.findByIdAndDelete(id);
+    if (!deleted) throw new NotFoundException('Không tìm thấy bài đăng.');
+    return { success: true };
+  }
+
+  /**
+   * Cron chạy mỗi phút: tự động xuất bản các bài viết SCHEDULED đã đến giờ.
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async processScheduledPosts() {
+    const now = new Date();
+    const duePosts = await this.socialPostModel
+      .find({ status: 'SCHEDULED', scheduledAt: { $lte: now } })
+      .select('_id')
+      .limit(5)
+      .lean();
+
+    for (const item of duePosts) {
+      // Atomic lock chống double-post giữa các instance
+      const locked = await this.socialPostModel.findOneAndUpdate(
+        { _id: item._id, status: 'SCHEDULED' },
+        { $set: { status: 'PUBLISHING' } },
+        { new: true },
+      );
+      if (!locked) continue;
+
+      try {
+        await this.executePublish(locked);
+      } catch (err: any) {
+        this.logger.error(
+          `Scheduled social post ${item._id} failed unexpectedly: ${err?.message}`,
+        );
+        await this.socialPostModel.updateOne(
+          { _id: item._id },
+          { $set: { status: 'FAILED' } },
+        );
+      }
+    }
+  }
+
+  async publishPostNow(id: string) {
+    const locked = await this.socialPostModel.findOneAndUpdate(
+      { _id: id, status: { $ne: 'PUBLISHING' } },
+      { $set: { status: 'PUBLISHING' } },
+      { new: true },
+    );
+    if (!locked) {
+      throw new BadRequestException('Không tìm thấy bài đăng hoặc bài đang được xuất bản.');
+    }
+
+    const updated = await this.executePublish(locked);
+    return { success: true, post: updated };
+  }
+
+  private async executePublish(post: ISocialPost): Promise<ISocialPost> {
+    const channels = await this.loadStoredChannels();
+    const prevSuccessMap = new Map<SocialPlatform, ISocialPublishResult>();
+    for (const r of post.results || []) {
+      if (r.status === 'SUCCESS') prevSuccessMap.set(r.platform, r);
+    }
+
+    const results: ISocialPublishResult[] = [];
+    for (const platform of post.platforms) {
+      // Nếu retry bài PARTIAL, không đăng lặp lại nền tảng đã thành công
+      if (prevSuccessMap.has(platform)) {
+        results.push(prevSuccessMap.get(platform)!);
+        continue;
+      }
+
+      try {
+        let res: ISocialPublishResult;
+        if (platform === 'FACEBOOK') {
+          res = await this.publishToFacebook(post, channels);
+        } else if (platform === 'INSTAGRAM') {
+          res = await this.publishToInstagram(post, channels);
+        } else if (platform === 'X') {
+          res = await this.publishToX(post, channels);
+        } else {
+          res = await this.publishToTikTok(post, channels);
+        }
+        results.push(res);
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.error?.message ||
+          err?.response?.data?.detail ||
+          err?.response?.data?.error?.error_user_msg ||
+          err?.message ||
+          'Lỗi không xác định khi gọi API nền tảng';
+        results.push({
+          platform,
+          status: 'FAILED',
+          error: String(msg).slice(0, 400),
+        });
+      }
+    }
+
+    const successCount = results.filter((r) => r.status === 'SUCCESS').length;
+    if (successCount === results.length && results.length > 0) {
+      post.status = 'PUBLISHED';
+      post.publishedAt = new Date();
+    } else if (successCount > 0) {
+      post.status = 'PARTIAL';
+      post.publishedAt = new Date();
+    } else {
+      post.status = 'FAILED';
+    }
+
+    post.results = results;
+    await post.save();
+    return post;
+  }
+
+  // ==================== 1. FACEBOOK PAGE (Meta Graph API v21.0) ====================
+  private async publishToFacebook(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const fb = channels.facebook;
+    if (!fb?.pageId || !fb?.pageAccessTokenEnc) {
+      return {
+        platform: 'FACEBOOK',
+        status: 'FAILED',
+        error: 'Chưa cấu hình Facebook Page ID hoặc Page Access Token trong tab Kết nối.',
+      };
+    }
+
+    const token = decryptSecret(fb.pageAccessTokenEnc);
+    const pageId = fb.pageId;
+
+    if (post.mediaType === 'VIDEO' && post.mediaUrl) {
+      const resp = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/videos`,
+        {
+          file_url: post.mediaUrl,
+          title: post.title,
+          description: post.caption,
+          access_token: token,
+        },
+        { timeout: 60000 },
+      );
+      const id = resp.data?.id;
+      return {
+        platform: 'FACEBOOK',
+        status: 'SUCCESS',
+        postId: id,
+        postUrl: id ? `https://www.facebook.com/${pageId}/videos/${id}` : undefined,
+        publishedAt: new Date(),
+      };
+    }
+
+    if (post.mediaType === 'IMAGE' && post.mediaUrl) {
+      const resp = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/photos`,
+        {
+          url: post.mediaUrl,
+          caption: post.caption,
+          access_token: token,
+        },
+        { timeout: 30000 },
+      );
+      const id = resp.data?.post_id || resp.data?.id;
+      return {
+        platform: 'FACEBOOK',
+        status: 'SUCCESS',
+        postId: id,
+        postUrl: id ? `https://www.facebook.com/${id}` : undefined,
+        publishedAt: new Date(),
+      };
+    }
+
+    const resp = await axios.post(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`,
+      {
+        message: post.caption,
+        access_token: token,
+      },
+      { timeout: 20000 },
+    );
+    const id = resp.data?.id;
+    return {
+      platform: 'FACEBOOK',
+      status: 'SUCCESS',
+      postId: id,
+      postUrl: id ? `https://www.facebook.com/${id}` : undefined,
+      publishedAt: new Date(),
+    };
+  }
+
+  // ==================== 2. INSTAGRAM REELS / PHOTO (Graph API v21.0) ====================
+  private async publishToInstagram(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const ig = channels.instagram;
+    if (!ig?.igUserId || !ig?.accessTokenEnc) {
+      return {
+        platform: 'INSTAGRAM',
+        status: 'FAILED',
+        error: 'Chưa cấu hình Instagram Business User ID hoặc Access Token.',
+      };
+    }
+    if (!post.mediaUrl) {
+      return {
+        platform: 'INSTAGRAM',
+        status: 'FAILED',
+        error: 'Instagram bắt buộc phải có Video (.mp4) hoặc Hình ảnh.',
+      };
+    }
+
+    const token = decryptSecret(ig.accessTokenEnc);
+    const igUserId = ig.igUserId;
+
+    // Bước 1: Khởi tạo Container (REELS cho Video, IMAGE cho Ảnh)
+    const createPayload: Record<string, any> =
+      post.mediaType === 'VIDEO'
+        ? {
+            media_type: 'REELS',
+            video_url: post.mediaUrl,
+            caption: post.caption,
+            share_to_feed: true,
+            access_token: token,
+          }
+        : {
+            image_url: post.mediaUrl,
+            caption: post.caption,
+            access_token: token,
+          };
+
+    const createRes = await axios.post(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+      createPayload,
+      { timeout: 30000 },
+    );
+    const creationId = createRes.data?.id;
+    if (!creationId) {
+      throw new Error('Instagram không trả về creation_id.');
+    }
+
+    // Bước 2: Với Video/Reels, poll trạng thái xử lý tối đa 45s
+    if (post.mediaType === 'VIDEO') {
+      for (let attempt = 0; attempt < 9; attempt++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const statusRes = await axios.get(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(creationId)}`,
+          {
+            params: { fields: 'status_code', access_token: token },
+            timeout: 15000,
+          },
+        );
+        const code = statusRes.data?.status_code;
+        if (code === 'FINISHED') break;
+        if (code === 'ERROR') {
+          throw new Error('Instagram từ chối xử lý video (kiểm tra định dạng MP4 H.264/AAC).');
+        }
+      }
+    }
+
+    // Bước 3: Publish Container
+    const pubRes = await axios.post(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media_publish`,
+      { creation_id: creationId, access_token: token },
+      { timeout: 30000 },
+    );
+    const mediaId = pubRes.data?.id;
+    return {
+      platform: 'INSTAGRAM',
+      status: 'SUCCESS',
+      postId: mediaId,
+      postUrl: ig.username ? `https://www.instagram.com/${ig.username.replace(/^@/, '')}/` : undefined,
+      publishedAt: new Date(),
+    };
+  }
+
+  // ==================== 3. X / TWITTER (OAuth 1.0a + X API v2) ====================
+  private buildOAuth1Header(
+    method: string,
+    url: string,
+    consumerKey: string,
+    consumerSecret: string,
+    token: string,
+    tokenSecret: string,
+  ): string {
+    const pct = (str: string) =>
+      encodeURIComponent(str).replace(
+        /[!'()*]/g,
+        (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase(),
+      );
+
+    const oauthParams: Record<string, string> = {
+      oauth_consumer_key: consumerKey,
+      oauth_nonce: crypto.randomBytes(16).toString('hex'),
+      oauth_signature_method: 'HMAC-SHA1',
+      oauth_timestamp: Math.floor(Date.now() / 1000).toString(),
+      oauth_token: token,
+      oauth_version: '1.0',
+    };
+
+    const paramString = Object.keys(oauthParams)
+      .sort()
+      .map((k) => `${pct(k)}=${pct(oauthParams[k])}`)
+      .join('&');
+
+    const baseString = [method.toUpperCase(), pct(url), pct(paramString)].join('&');
+    const signingKey = `${pct(consumerSecret)}&${pct(tokenSecret)}`;
+    const signature = crypto
+      .createHmac('sha1', signingKey)
+      .update(baseString)
+      .digest('base64');
+
+    oauthParams.oauth_signature = signature;
+    const header = Object.keys(oauthParams)
+      .sort()
+      .map((k) => `${pct(k)}="${pct(oauthParams[k])}"`)
+      .join(', ');
+    return `OAuth ${header}`;
+  }
+
+  private async publishToX(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const x = channels.x;
+    if (
+      !x?.apiKeyEnc ||
+      !x?.apiSecretEnc ||
+      !x?.accessTokenEnc ||
+      !x?.accessTokenSecretEnc
+    ) {
+      return {
+        platform: 'X',
+        status: 'FAILED',
+        error: 'Chưa cấu hình đầy đủ 4 khóa OAuth 1.0a của X (Twitter).',
+      };
+    }
+
+    const apiKey = decryptSecret(x.apiKeyEnc);
+    const apiSecret = decryptSecret(x.apiSecretEnc);
+    const accessToken = decryptSecret(x.accessTokenEnc);
+    const accessTokenSecret = decryptSecret(x.accessTokenSecretEnc);
+
+    const tweetUrl = 'https://api.x.com/2/tweets';
+    const text = post.caption.length > 280 ? `${post.caption.slice(0, 277)}...` : post.caption;
+    const authHeader = this.buildOAuth1Header(
+      'POST',
+      tweetUrl,
+      apiKey,
+      apiSecret,
+      accessToken,
+      accessTokenSecret,
+    );
+
+    const resp = await axios.post(
+      tweetUrl,
+      { text },
+      {
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+        timeout: 20000,
+      },
+    );
+
+    const tweetId = resp.data?.data?.id;
+    const handle = x.handle ? x.handle.replace(/^@/, '') : 'i';
+    return {
+      platform: 'X',
+      status: 'SUCCESS',
+      postId: tweetId,
+      postUrl: tweetId ? `https://x.com/${handle}/status/${tweetId}` : undefined,
+      publishedAt: new Date(),
+    };
+  }
+
+  // ==================== 4. TIKTOK CONTENT POSTING API v2 (Inbox Draft Pull) ====================
+  private async publishToTikTok(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const tt = channels.tiktok;
+    if (!tt?.accessTokenEnc) {
+      return {
+        platform: 'TIKTOK',
+        status: 'FAILED',
+        error: 'Chưa cấu hình TikTok Access Token (Content Posting API).',
+      };
+    }
+    if (post.mediaType !== 'VIDEO' || !post.mediaUrl) {
+      return {
+        platform: 'TIKTOK',
+        status: 'FAILED',
+        error: 'TikTok yêu cầu tệp Video (.mp4) đã tải lên Cloudinary.',
+      };
+    }
+
+    const token = decryptSecret(tt.accessTokenEnc);
+    const resp = await axios.post(
+      'https://open.tiktokapis.com/v2/post/publish/inbox/video/init/',
+      {
+        source_info: {
+          source: 'PULL_FROM_URL',
+          video_url: post.mediaUrl,
+        },
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        timeout: 30000,
+      },
+    );
+
+    const publishId = resp.data?.data?.publish_id;
+    return {
+      platform: 'TIKTOK',
+      status: 'SUCCESS',
+      postId: publishId,
+      postUrl: tt.handle
+        ? `https://www.tiktok.com/@${tt.handle.replace(/^@/, '')}`
+        : 'https://www.tiktok.com/',
+      publishedAt: new Date(),
+    };
+  }
+}

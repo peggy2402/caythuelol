@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 17:56 (GMT+7)
+Last updated: 2026-12-12 18:33 (GMT+7)
 
 Purpose:
 
@@ -1194,3 +1194,13 @@ caythuelol/
 - **17:56 (GMT+7) — Nâng Cấp Toàn Diện SEO `robots.ts` & `sitemap.ts` Cho `www.leorankgg.vn`:**
   - `src/app/robots.ts`: Chặn toàn bộ trang private/auth (`/orders/`, `/wallet/`, `/profile/`, `/booster/`, `/checkout/`, `/notifications/`, `/favorites/`, `/loyalty/`, `/login`, `/register`, `/banned`, `/maintenance`) để bảo toàn crawl budget & tránh cảnh báo redirect trong Google Search Console; thêm `host: baseUrl`.
   - `src/app/sitemap.ts`: Tự động sinh URL cho toàn bộ 18 trang danh mục game (`/services/[game]`) + dịch vụ chi tiết từ `GAMES_CATALOG`, bổ sung `/download`, `/contact`, `/terms`, `/privacy`, bỏ `/loyalty` (private), và fetch song song (`Promise.allSettled` + timeout 4s) toàn bộ bài viết `/blogs/[slug]` & hồ sơ Booster `/b/[username]`.
+
+- **18:26 – 18:33 (GMT+7) — Xây Dựng Module Admin Video Studio & Auto-Post Đa Kênh (`/admin/marketing`):**
+  - **Backend (`backend/src/database/schemas/SocialPost.ts`, `backend/src/modules/marketing/`):**
+    - Tạo schema `SocialPost` (lưu chiến dịch, caption, mediaUrl Cloudinary, danh sách nền tảng, trạng thái, lịch hẹn `scheduledAt`, log kết quả từng nền tảng).
+    - Xây dựng `MarketingService` & `MarketingController` (RBAC `@Roles(UserRole.ADMIN)`): mã hóa AES-256 toàn bộ token mạng xã hội trong `SystemSetting` (không bao giờ trả raw token về client), upload video/ảnh tới 80MB lên Cloudinary (`leorank/marketing`), tích hợp API thật cho **Facebook Page (Graph API v21.0)**, **Instagram Reels (Container + Poll + Publish)**, **X / Twitter (OAuth 1.0a + X API v2)**, và **TikTok Content Posting API v2 (Inbox Draft `PULL_FROM_URL`)**.
+    - Gắn Cron tự động chạy mỗi phút (`@Cron(CronExpression.EVERY_MINUTE)`) với khóa atomic chống double-post để tự động đăng các bài `SCHEDULED` đến giờ.
+  - **Frontend (`src/app/(dashboard)/admin/marketing/`, `Sidebar.tsx`, `layout.tsx`, `Navbar.tsx`):**
+    - Thêm mục **`Video Studio & Auto-Post`** vào nhóm *Marketing & Sự Kiện* trên Sidebar & Mobile Drawer Admin.
+    - Dựng 3 tab đầy đủ: (1) **Video Studio 9:16 (`1080×1920`, 35s)** chạy Canvas + Web Audio API ngay trên trình duyệt Admin, hỗ trợ đổi template kịch bản, thay ảnh 5 cảnh, nạp giọng đọc MP3/WAV, tải `.mp4` hoặc **Xuất .MP4 & Chuyển thẳng sang Lịch đăng** qua Cloudinary; (2) **Lịch Đăng Bài** kèm gói Hashtag SEO, bộ lọc trạng thái, thử lại kênh lỗi & Custom Confirm Modal; (3) **Kết Nối Kênh** cho Facebook, Instagram, X, TikTok.
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` **0 lỗi**, Backend `nest build` **0 lỗi**.

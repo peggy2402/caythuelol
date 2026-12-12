@@ -417,6 +417,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/admin/orders', label: t('manageOrders') },
     { href: '/admin/transactions', label: t('manageTransactions') },
     { href: '/admin/blogs', label: t('manageBlogs') },
+    { href: '/admin/marketing', label: 'Video Studio & Auto-Post' },
     { href: '/admin/settings', label: t('systemSettings') },
     { href: '/admin/withdrawals', label: 'Quản lý Rút tiền' },
     { href: '/admin/audit-logs', label: t('auditLogs') },
