@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 00:56 (GMT+7)
+Last updated: 2026-12-13 02:18 (GMT+7)
 
 Purpose:
 
@@ -1277,3 +1277,17 @@ caythuelol/
     - `VideoStudioTab.tsx` & `GameGroupPicker.tsx`: Giữ nút `Xem cảnh này` luôn nằm 1 hàng bên phải; thêm gợi ý cuộn 5 cảnh trên Desktop; ẩn badge `18 game` khi hẹp (`hidden 2xl:inline-block`) tránh cắt chữ tên game.
     - `SocialSchedulerTab.tsx`: Thanh lọc trạng thái cuộn ngang gọn 1 hàng trên Mobile với nút `Làm mới` ghim phải, không rớt 3 dòng.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` đạt **0 lỗi**.
+
+- **02:18 (GMT+7) — Tái Kiến Trúc Quy Trình 2 Bước AI (Provider Key → Model), Nâng Cấp Timeline NLE Studio, Bố Cục Sticky & Hướng Dẫn 5 Nền Tảng (`/admin/marketing`):**
+  - **Backend AI 2 Bước (`backend/src/modules/ai/ai.controller.ts`, `ai.service.ts`):**
+    - Bổ sung `GET /admin/ai/providers`, `PUT /admin/ai/providers/:provider` (lưu & kiểm tra trực tiếp API Key + Base URL theo nhà cung cấp vào `SystemSetting['ai_provider_configs']` mã hóa AES-256) và `POST /admin/ai/providers/:provider/models` (ưu tiên đọc key: key đang nhập → key riêng model → key Bước 1 → ENV server).
+    - Tự cắt hậu tố `/models` hoặc `/chat/completions` trong `sanitizeBaseUrl()` tránh lỗi dán nhầm URL; chặn `Model ID` chứa `~` hoặc khoảng trắng.
+  - **Tab Cấu hình AI (`AiConfigTab.tsx`, `types.ts`):**
+    - Thiết kế lại quy trình chuẩn 3 bước: **Bước 1 (5 thẻ Nhà cung cấp + gắn Key 1 lần + đếm KPI gọn trên header)** → **Bước 2 (Danh sách Model AI, tự động tải danh sách model miễn phí ngay khi mở modal Thêm/Sửa, hiển thị rõ badge Key đã lưu để không bị cảm giác mất key)** → **Bước 3 (System Prompt + Dữ liệu hệ thống)**.
+    - Thay `<input type="range">` cổ điển bằng `SleekSlider` Dark Gaming.
+  - **Tab Video Studio (`VideoStudioTab.tsx`):**
+    - Thay thanh tua `<input type="range">` cũ bằng **Timeline NLE đa phân đoạn (`C1..C5`)** có thể kéo/chạm/phím mũi tên, thanh tiến trình phát sáng và nút nhảy nhanh từng cảnh.
+    - Chuyển cột Preview bên trái sang `lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6.75rem)] lg:overflow-y-auto` + gom điều khiển `Phụ đề / Nhạc nền / Giọng đọc` vào cột trái, cân bằng hoàn toàn 2 cột trên Desktop và không cắt nút trên `1280×720`.
+  - **Tab Lịch Đăng & Kết Nối Kênh (`SocialSchedulerTab.tsx`, `SocialChannelsTab.tsx`):**
+    - Ghim sticky cột soạn thảo trên Desktop (`xl:sticky xl:top-24`), sửa cảnh báo `<label>` DevTools; thêm bảng **Hướng dẫn lấy Page ID, Token & Secret 5 nền tảng** (thu gọn/mở rộng) ngay trong tab Kết Nối Kênh.
+  - **Kiểm thử:** Live Browser Re-Audit trên `360×800`, `1280×720`, `1440×900` (0 lỗi Console, 0 lỗi Network, 0 tràn ngang, tải live 14 model OpenRouter thành công); Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `nest build` đạt **0 lỗi**.

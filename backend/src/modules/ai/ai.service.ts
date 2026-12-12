@@ -15,6 +15,17 @@ import { IGameServiceTemplate } from '../../database/schemas/GameServiceTemplate
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 
 const AI_SETTINGS_KEY = 'ai_settings';
+const AI_PROVIDER_CONFIGS_KEY = 'ai_provider_configs';
+
+export interface StoredProviderConfig {
+  apiKeyEnc?: string;
+  baseUrl?: string;
+  lastVerifiedAt?: string | null;
+  lastVerifyOk?: boolean | null;
+  lastVerifyMessage?: string;
+}
+
+type ProviderConfigsMap = Partial<Record<AiProvider, StoredProviderConfig>>;
 
 const PROVIDER_ENV_KEY: Record<AiProvider, string> = {
   GEMINI: 'GEMINI_API_KEY',
@@ -108,25 +119,58 @@ export class AiService {
     return `${key.slice(0, 6)}••••${key.slice(-4)}`;
   }
 
-  private resolveApiKey(doc: Pick<IAiModel, 'provider' | 'apiKeyEnc'>): {
-    key: string;
-    source: 'CUSTOM' | 'ENV' | 'MISSING';
-  } {
-    if (doc.apiKeyEnc) {
-      try {
-        const key = decryptSecret(doc.apiKeyEnc);
-        if (key) return { key, source: 'CUSTOM' };
-      } catch {
-        this.logger.warn('Không giải mã được API Key riêng của AI Model, chuyển sang biến môi trường.');
-      }
-    }
-    const envKey = (process.env[PROVIDER_ENV_KEY[doc.provider]] || '').trim();
-    if (envKey) return { key: envKey, source: 'ENV' };
-    return { key: '', source: 'MISSING' };
+  private async loadProviderConfigs(): Promise<ProviderConfigsMap> {
+    const doc = await this.settingModel.findOne({ key: AI_PROVIDER_CONFIGS_KEY }).lean();
+    return (doc?.value || {}) as ProviderConfigsMap;
   }
 
-  private serialize(doc: IAiModel) {
-    const { key, source } = this.resolveApiKey(doc);
+  private resolveCredentials(
+    provider: AiProvider,
+    providerConfigs: ProviderConfigsMap,
+    modelDoc?: Pick<IAiModel, 'apiKeyEnc' | 'baseUrl'> | null,
+    override?: { apiKey?: string; baseUrl?: string },
+  ): {
+    key: string;
+    source: 'INPUT' | 'CUSTOM' | 'PROVIDER' | 'ENV' | 'MISSING';
+    baseUrl: string;
+  } {
+    const pCfg = providerConfigs[provider];
+    const customBase =
+      (override?.baseUrl ? this.sanitizeBaseUrl(override.baseUrl) : '') ||
+      (modelDoc?.baseUrl ? this.sanitizeBaseUrl(modelDoc.baseUrl) : '') ||
+      (pCfg?.baseUrl ? this.sanitizeBaseUrl(pCfg.baseUrl) : '') ||
+      PROVIDER_BASE_URL[provider] ||
+      '';
+
+    const inputKey = String(override?.apiKey || '').trim();
+    if (inputKey) return { key: inputKey, source: 'INPUT', baseUrl: customBase };
+
+    if (modelDoc?.apiKeyEnc) {
+      try {
+        const key = decryptSecret(modelDoc.apiKeyEnc);
+        if (key) return { key, source: 'CUSTOM', baseUrl: customBase };
+      } catch {
+        this.logger.warn('Không giải mã được API Key riêng của AI Model.');
+      }
+    }
+
+    if (pCfg?.apiKeyEnc) {
+      try {
+        const key = decryptSecret(pCfg.apiKeyEnc);
+        if (key) return { key, source: 'PROVIDER', baseUrl: customBase };
+      } catch {
+        this.logger.warn(`Không giải mã được API Key đã lưu của provider ${provider}.`);
+      }
+    }
+
+    const envKey = (process.env[PROVIDER_ENV_KEY[provider]] || '').trim();
+    if (envKey) return { key: envKey, source: 'ENV', baseUrl: customBase };
+
+    return { key: '', source: 'MISSING', baseUrl: customBase };
+  }
+
+  private serialize(doc: IAiModel, providerConfigs: ProviderConfigsMap = {}) {
+    const { key, source } = this.resolveCredentials(doc.provider, providerConfigs, doc);
     return {
       _id: String(doc._id),
       label: doc.label,
@@ -139,7 +183,7 @@ export class AiService {
       isActive: doc.isActive,
       isDefault: doc.isDefault,
       notes: doc.notes || '',
-      keySource: source,
+      keySource: source === 'INPUT' ? 'CUSTOM' : source,
       keyMasked: this.maskKey(key),
       envKeyName: PROVIDER_ENV_KEY[doc.provider],
       lastPingAt: doc.lastPingAt || null,
@@ -161,8 +205,24 @@ export class AiService {
     return p;
   }
 
+  private validateModelId(raw: any): string {
+    const modelId = String(raw || '').trim();
+    if (!modelId) throw new BadRequestException('Model ID không được để trống.');
+    if (/^~/.test(modelId) || /\s/.test(modelId)) {
+      throw new BadRequestException(
+        `Model ID "${modelId}" không hợp lệ (không được chứa dấu "~" hoặc khoảng trắng). Hãy chọn trực tiếp từ danh sách.`,
+      );
+    }
+    return modelId;
+  }
+
   private sanitizeBaseUrl(raw: any): string {
-    const url = String(raw || '').trim().replace(/\/+$/, '');
+    const url = String(raw || '')
+      .trim()
+      .replace(/\/+$/, '')
+      // Tự cắt nếu người dùng lỡ dán URL kèm /models hoặc /chat/completions
+      .replace(/\/(chat\/completions|completions|models)$/i, '')
+      .replace(/\/+$/, '');
     if (!url) return '';
     if (!/^https:\/\//i.test(url)) {
       throw new BadRequestException('Base URL bắt buộc dùng HTTPS (VD: https://openrouter.ai/api/v1).');
@@ -200,10 +260,106 @@ export class AiService {
     ]);
   }
 
-  // ==================== CRUD ====================
+  // ==================== STEP 1: PROVIDER CREDENTIALS ====================
+
+  async listProviders() {
+    const providerConfigs = await this.loadProviderConfigs();
+    const providers = AI_PROVIDERS.map((p) => {
+      const pCfg = providerConfigs[p] || {};
+      const { key, source, baseUrl } = this.resolveCredentials(p, providerConfigs);
+      return {
+        provider: p,
+        hasKey: Boolean(key),
+        keySource: source === 'PROVIDER' ? 'CUSTOM' : source, // CUSTOM | ENV | MISSING
+        keyMasked: this.maskKey(key),
+        envKeyName: PROVIDER_ENV_KEY[p],
+        baseUrl: pCfg.baseUrl || '',
+        effectiveBaseUrl: baseUrl,
+        defaultBaseUrl: PROVIDER_BASE_URL[p] || '',
+        lastVerifiedAt: pCfg.lastVerifiedAt || null,
+        lastVerifyOk: pCfg.lastVerifyOk ?? null,
+        lastVerifyMessage: pCfg.lastVerifyMessage || '',
+      };
+    });
+    return { success: true, providers };
+  }
+
+  async saveProviderConfig(
+    providerRaw: string,
+    body: { apiKey?: string; clearApiKey?: boolean; baseUrl?: string; verify?: boolean },
+  ) {
+    const provider = this.validateProvider(providerRaw);
+    const configs = await this.loadProviderConfigs();
+    const current: StoredProviderConfig = { ...(configs[provider] || {}) };
+
+    if (body?.baseUrl !== undefined) {
+      current.baseUrl = this.sanitizeBaseUrl(body.baseUrl);
+    }
+    if (body?.clearApiKey === true) {
+      current.apiKeyEnc = '';
+    } else if (body?.apiKey && String(body.apiKey).trim()) {
+      current.apiKeyEnc = encryptSecret(String(body.apiKey).trim());
+    }
+
+    const nextConfigs: ProviderConfigsMap = { ...configs, [provider]: current };
+    const { key, baseUrl } = this.resolveCredentials(provider, nextConfigs);
+
+    let verifyOk: boolean | null = null;
+    let verifyMessage = '';
+    let sampleModels: { id: string; name: string; isFree?: boolean }[] = [];
+
+    if (body?.verify !== false) {
+      if (!key) {
+        verifyOk = false;
+        verifyMessage = `Chưa có API Key (nhập key hoặc khai báo ${PROVIDER_ENV_KEY[provider]}).`;
+      } else if (provider === 'OPENAI_COMPATIBLE' && !baseUrl) {
+        verifyOk = false;
+        verifyMessage = 'Vui lòng nhập Base URL HTTPS (VD: https://openrouter.ai/api/v1).';
+      } else {
+        try {
+          const res = await this.listProviderModels(provider, {
+            apiKey: key,
+            baseUrl,
+            freeOnly: provider !== 'OPENAI',
+          });
+          sampleModels = res.models || [];
+          verifyOk = true;
+          verifyMessage =
+            provider === 'OPENAI'
+              ? `Key hợp lệ — tải được ${sampleModels.length} model OpenAI.`
+              : `Kết nối thành công — sẵn sàng ${sampleModels.length} model miễn phí.`;
+        } catch (err: any) {
+          verifyOk = false;
+          verifyMessage = err?.message || this.describeError(err);
+        }
+      }
+      current.lastVerifiedAt = new Date().toISOString();
+      current.lastVerifyOk = verifyOk;
+      current.lastVerifyMessage = verifyMessage.slice(0, 160);
+      nextConfigs[provider] = current;
+    }
+
+    await this.settingModel.findOneAndUpdate(
+      { key: AI_PROVIDER_CONFIGS_KEY },
+      { $set: { value: nextConfigs, description: 'Cấu hình API Key & Base URL theo nhà cung cấp AI (AES-256)' } },
+      { upsert: true },
+    );
+
+    const { providers } = await this.listProviders();
+    const updated = providers.find((p) => p.provider === provider);
+    return {
+      success: verifyOk !== false,
+      message: verifyMessage || `Đã lưu cấu hình ${provider}.`,
+      providerConfig: updated,
+      models: sampleModels,
+    };
+  }
+
+  // ==================== STEP 2: AI MODELS CRUD ====================
 
   async listModels(q?: string, provider?: string) {
     await this.ensureSeeded();
+    const providerConfigs = await this.loadProviderConfigs();
     const filter: Record<string, any> = {};
     if (provider && provider !== 'ALL') filter.provider = this.validateProvider(provider);
     const search = String(q || '').trim();
@@ -214,7 +370,7 @@ export class AiService {
     const docs = await this.aiModel.find(filter).sort({ isDefault: -1, priority: 1, createdAt: 1 });
     return {
       success: true,
-      models: docs.map((d) => this.serialize(d)),
+      models: docs.map((d) => this.serialize(d, providerConfigs)),
       envKeys: AI_PROVIDERS.reduce(
         (acc, p) => {
           acc[p] = Boolean((process.env[PROVIDER_ENV_KEY[p]] || '').trim());
@@ -228,13 +384,14 @@ export class AiService {
   async createModel(body: any) {
     const provider = this.validateProvider(body?.provider);
     const label = String(body?.label || '').trim();
-    const modelId = String(body?.modelId || '').trim();
-    if (!label || !modelId) {
-      throw new BadRequestException('Vui lòng nhập Tên hiển thị và Model ID.');
+    const modelId = this.validateModelId(body?.modelId);
+    if (!label) {
+      throw new BadRequestException('Vui lòng nhập Tên hiển thị.');
     }
-    const baseUrl = this.sanitizeBaseUrl(body?.baseUrl);
+    const providerConfigs = await this.loadProviderConfigs();
+    const baseUrl = this.sanitizeBaseUrl(body?.baseUrl) || providerConfigs[provider]?.baseUrl || '';
     if (provider === 'OPENAI_COMPATIBLE' && !baseUrl) {
-      throw new BadRequestException('Provider OPENAI_COMPATIBLE bắt buộc nhập Base URL.');
+      throw new BadRequestException('Provider Custom API bắt buộc nhập Base URL (ở Bước 1 hoặc trong form).');
     }
     const isDefault = Boolean(body?.isDefault);
     if (isDefault) await this.aiModel.updateMany({}, { $set: { isDefault: false } });
@@ -243,20 +400,21 @@ export class AiService {
       label,
       provider,
       modelId,
-      baseUrl,
+      baseUrl: body?.baseUrl ? this.sanitizeBaseUrl(body.baseUrl) : '',
       apiKeyEnc: body?.apiKey ? encryptSecret(String(body.apiKey).trim()) : '',
       temperature: this.clampNumber(body?.temperature, 0, 2, 0.9),
-      maxOutputTokens: Math.round(this.clampNumber(body?.maxOutputTokens, 128, 32768, 2048)),
+      maxOutputTokens: Math.round(this.clampNumber(body?.maxOutputTokens, 128, 32768, 4096)),
       priority: Math.round(this.clampNumber(body?.priority, 0, 999, 10)),
       isActive: body?.isActive !== false,
       isDefault,
       notes: String(body?.notes || '').trim().slice(0, 300),
     });
-    return { success: true, message: `Đã thêm model "${label}".`, model: this.serialize(doc) };
+    return { success: true, message: `Đã thêm model "${label}".`, model: this.serialize(doc, providerConfigs) };
   }
 
   async updateModel(id: string, body: any) {
     const doc = await this.findById(id);
+    const providerConfigs = await this.loadProviderConfigs();
     if (body?.provider !== undefined) doc.provider = this.validateProvider(body.provider);
     if (body?.label !== undefined) {
       const label = String(body.label).trim();
@@ -264,13 +422,12 @@ export class AiService {
       doc.label = label;
     }
     if (body?.modelId !== undefined) {
-      const modelId = String(body.modelId).trim();
-      if (!modelId) throw new BadRequestException('Model ID không được để trống.');
-      doc.modelId = modelId;
+      doc.modelId = this.validateModelId(body.modelId);
     }
     if (body?.baseUrl !== undefined) doc.baseUrl = this.sanitizeBaseUrl(body.baseUrl);
-    if (doc.provider === 'OPENAI_COMPATIBLE' && !doc.baseUrl) {
-      throw new BadRequestException('Provider OPENAI_COMPATIBLE bắt buộc nhập Base URL.');
+    const effectiveBase = doc.baseUrl || providerConfigs[doc.provider]?.baseUrl || '';
+    if (doc.provider === 'OPENAI_COMPATIBLE' && !effectiveBase) {
+      throw new BadRequestException('Provider Custom API bắt buộc nhập Base URL.');
     }
     if (body?.clearApiKey === true) doc.apiKeyEnc = '';
     else if (body?.apiKey) doc.apiKeyEnc = encryptSecret(String(body.apiKey).trim());
@@ -293,7 +450,7 @@ export class AiService {
     }
     if (!doc.isActive) doc.isDefault = false;
     await doc.save();
-    return { success: true, message: `Đã cập nhật "${doc.label}".`, model: this.serialize(doc) };
+    return { success: true, message: `Đã cập nhật "${doc.label}".`, model: this.serialize(doc, providerConfigs) };
   }
 
   async deleteModel(id: string) {
@@ -323,12 +480,15 @@ export class AiService {
 
   async pingModel(id: string) {
     const doc = await this.findById(id);
-    const { key } = this.resolveApiKey(doc);
+    const providerConfigs = await this.loadProviderConfigs();
+    const { key, baseUrl } = this.resolveCredentials(doc.provider, providerConfigs, doc);
     const started = Date.now();
     let ok = false;
     let message = '';
     if (!key) {
-      message = `Thiếu API Key (nhập key riêng hoặc khai báo ${PROVIDER_ENV_KEY[doc.provider]} trên server).`;
+      message = `Chưa có API Key cho ${doc.provider} — hãy cấu hình ở Bước 1.`;
+    } else if (/^~/.test(doc.modelId) || /\s/.test(doc.modelId)) {
+      message = `Model ID "${doc.modelId}" sai định dạng. Hãy bấm Sửa và chọn từ danh sách.`;
     } else {
       try {
         const reply = await this.callProvider(
@@ -337,7 +497,7 @@ export class AiService {
             label: doc.label,
             provider: doc.provider,
             modelId: doc.modelId,
-            baseUrl: doc.baseUrl,
+            baseUrl,
             apiKey: key,
             temperature: 0,
             // Đủ chỗ cho token suy luận (Gemini 2.5 thinking / gpt-oss reasoning) trước khi ra chữ "OK"
@@ -362,7 +522,7 @@ export class AiService {
     return {
       success: ok,
       message: ok ? `${doc.label} hoạt động tốt (${latency} ms).` : `${doc.label}: ${message}`,
-      model: this.serialize(doc),
+      model: this.serialize(doc, providerConfigs),
     };
   }
 
@@ -377,13 +537,30 @@ export class AiService {
     };
   }
 
-  /** Lấy danh sách model khả dụng trực tiếp từ nhà cung cấp (mặc định ẩn các model bắt tính phí). */
-  async listProviderModels(providerRaw: string, baseUrlRaw?: string, freeOnly = true) {
+  /**
+   * Lấy danh sách model khả dụng trực tiếp từ nhà cung cấp (mặc định ẩn các model bắt tính phí).
+   * Thứ tự ưu tiên API Key: apiKey truyền vào -> key riêng đã lưu trên model -> key Bước 1 -> ENV server.
+   */
+  async listProviderModels(
+    providerRaw: string,
+    opts?: { baseUrl?: string; apiKey?: string; modelDocId?: string; freeOnly?: boolean },
+  ) {
     const provider = this.validateProvider(providerRaw);
-    const key = (process.env[PROVIDER_ENV_KEY[provider]] || '').trim();
+    const freeOnly = opts?.freeOnly !== false;
+    const providerConfigs = await this.loadProviderConfigs();
+    let modelDoc: IAiModel | null = null;
+    if (opts?.modelDocId && Types.ObjectId.isValid(opts.modelDocId)) {
+      modelDoc = await this.aiModel.findById(opts.modelDocId);
+    }
+
+    const { key, baseUrl } = this.resolveCredentials(provider, providerConfigs, modelDoc, {
+      apiKey: opts?.apiKey,
+      baseUrl: opts?.baseUrl,
+    });
+
     if (!key) {
       throw new BadRequestException(
-        `Server chưa khai báo ${PROVIDER_ENV_KEY[provider]} nên chưa thể tải danh sách model.`,
+        `Chưa có API Key cho ${provider}. Hãy nhập Key ở Bước 1 (hoặc trong form) trước khi tải danh sách.`,
       );
     }
 
@@ -420,14 +597,10 @@ export class AiService {
         return { success: true, freeOnly, models: items };
       }
 
-      const baseUrl =
-        provider === 'OPENAI_COMPATIBLE'
-          ? this.sanitizeBaseUrl(baseUrlRaw)
-          : PROVIDER_BASE_URL[provider];
-      if (!baseUrl) throw new BadRequestException('Thiếu Base URL.');
+      if (!baseUrl) throw new BadRequestException('Thiếu Base URL (VD: https://openrouter.ai/api/v1).');
 
       const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
-      if (provider === 'OPENROUTER') {
+      if (provider === 'OPENROUTER' || /openrouter\.ai/i.test(baseUrl)) {
         headers['HTTP-Referer'] = 'https://www.leorankgg.vn';
         headers['X-Title'] = 'LEORANK GG';
       }
@@ -438,6 +611,7 @@ export class AiService {
       });
 
       const rawList: any[] = resp.data?.data || [];
+      const isOpenRouterEndpoint = provider === 'OPENROUTER' || /openrouter\.ai/i.test(baseUrl);
       let items = rawList.map((m: any) => {
         const id = String(m.id || '');
         const isFreeOpenRouter =
@@ -448,11 +622,11 @@ export class AiService {
         return {
           id,
           name: String(m.name || id),
-          isFree: provider === 'OPENROUTER' ? isFreeOpenRouter : true,
+          isFree: isOpenRouterEndpoint ? isFreeOpenRouter : true,
         };
       });
 
-      if (provider === 'OPENROUTER' && freeOnly) {
+      if (isOpenRouterEndpoint && freeOnly) {
         items = items.filter((m) => m.isFree);
       } else if (provider === 'GROQ' && freeOnly) {
         const nonChatGroq = /(whisper|tts|guard|orpheus|safeguard|distil-whisper|playai)/i;
@@ -597,9 +771,10 @@ export class AiService {
     }
     if (!settings.fallbackEnabled) ordered = ordered.slice(0, 1);
 
+    const providerConfigs = await this.loadProviderConfigs();
     const attempts: AiGenerateResult['attempts'] = [];
     for (const doc of ordered) {
-      const { key } = this.resolveApiKey(doc);
+      const { key, baseUrl } = this.resolveCredentials(doc.provider, providerConfigs, doc);
       if (!key) {
         attempts.push({ label: doc.label, ok: false, error: 'Thiếu API Key' });
         continue;
@@ -612,7 +787,7 @@ export class AiService {
             label: doc.label,
             provider: doc.provider,
             modelId: doc.modelId,
-            baseUrl: doc.baseUrl,
+            baseUrl,
             apiKey: key,
             temperature: doc.temperature,
             maxOutputTokens: doc.maxOutputTokens,

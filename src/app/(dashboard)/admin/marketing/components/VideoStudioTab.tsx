@@ -100,6 +100,19 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const customVoBufferRef = useRef<AudioBuffer | null>(null);
   const rafRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
+  const timelineTrackRef = useRef<HTMLDivElement | null>(null);
+
+  const seekToRatio = useCallback(
+    (clientX: number) => {
+      if (isExporting || !timelineTrackRef.current) return;
+      const rect = timelineTrackRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+      stopPreview();
+      setCurrentTime(Math.round(ratio * DURATION * 10) / 10);
+    },
+    [isExporting],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -812,31 +825,108 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
-      {/* LEFT: 9:16 VERTICAL PREVIEW CANVAS */}
-      <div className="lg:col-span-5 min-w-0 flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3 sm:p-4">
-        <div className="w-full max-w-[260px] sm:max-w-[290px] lg:max-w-[235px] xl:max-w-[285px] aspect-[9/16] rounded-2xl overflow-hidden border border-cyan-500/35 bg-black shadow-2xl shadow-cyan-500/10">
+      {/* LEFT: STICKY 9:16 PREVIEW DECK + MODERN NLE TIMELINE + AUDIO/SUBTITLE CONTROLS */}
+      <div className="lg:col-span-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-6.75rem)] lg:overflow-y-auto lg:overscroll-contain min-w-0 flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/75 p-3 sm:p-4 shadow-xl">
+        <div className="w-full max-w-[250px] sm:max-w-[280px] lg:max-w-[195px] xl:max-w-[235px] 2xl:max-w-[275px] aspect-[9/16] rounded-2xl overflow-hidden border border-cyan-500/35 bg-black shadow-2xl shadow-cyan-500/10 shrink-0">
           <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" />
         </div>
 
-        <div className="w-full space-y-2">
-          <div className="flex items-center justify-between text-xs text-zinc-400 font-mono">
-            <span>1080 × 1920 (9:16)</span>
-            <span>{currentTime.toFixed(1)}s / 35.0s</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={DURATION}
-            step={0.1}
-            value={currentTime}
-            disabled={isExporting}
-            onChange={(e) => {
-              stopPreview();
-              setCurrentTime(parseFloat(e.target.value));
-            }}
-            className="w-full accent-cyan-400"
-          />
-        </div>
+        {/* Modern NLE Multi-Segment Timeline Scrubber */}
+        {(() => {
+          const pct = clamp((currentTime / DURATION) * 100, 0, 100);
+          const activeSceneIdx = Math.max(
+            0,
+            scenes.findIndex((s) => currentTime >= s.start && currentTime <= s.end),
+          );
+          return (
+            <div className="w-full space-y-2 rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                  <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold text-[10px]">
+                    9:16
+                  </span>
+                  <span>Cảnh {activeSceneIdx + 1}/5</span>
+                </span>
+                <span className="text-white font-bold tabular-nums">
+                  {currentTime.toFixed(1)}s{' '}
+                  <span className="text-zinc-500 font-normal">/ {DURATION.toFixed(1)}s</span>
+                </span>
+              </div>
+
+              <div
+                ref={timelineTrackRef}
+                role="slider"
+                tabIndex={0}
+                aria-label="Thanh thời gian video 35 giây"
+                aria-valuemin={0}
+                aria-valuemax={DURATION}
+                aria-valuenow={Number(currentTime.toFixed(1))}
+                onKeyDown={(e) => {
+                  if (isExporting) return;
+                  if (e.key === 'ArrowRight') {
+                    stopPreview();
+                    setCurrentTime((t) => clamp(t + 0.5, 0, DURATION));
+                  } else if (e.key === 'ArrowLeft') {
+                    stopPreview();
+                    setCurrentTime((t) => clamp(t - 0.5, 0, DURATION));
+                  }
+                }}
+                onPointerDown={(e) => {
+                  if (isExporting) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  seekToRatio(e.clientX);
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons !== 1 || isExporting) return;
+                  seekToRatio(e.clientX);
+                }}
+                className="relative h-6 flex items-center cursor-pointer touch-none select-none group"
+              >
+                <div className="relative w-full h-2.5 rounded-full bg-zinc-800/95 overflow-hidden border border-zinc-700/60">
+                  {scenes.slice(0, -1).map((sc) => (
+                    <span
+                      key={sc.id}
+                      style={{ left: `${(sc.end / DURATION) * 100}%` }}
+                      className="absolute inset-y-0 w-px bg-zinc-950/90 z-10 pointer-events-none"
+                    />
+                  ))}
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 transition-[width] duration-75"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.8)] pointer-events-none transition-transform group-hover:scale-110"
+                  style={{ left: `${pct}%` }}
+                />
+              </div>
+
+              <div className="grid grid-cols-5 gap-1">
+                {scenes.map((sc, i) => {
+                  const active = i === activeSceneIdx;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      disabled={isExporting}
+                      onClick={() => {
+                        stopPreview();
+                        setCurrentTime(sc.start + 0.2);
+                      }}
+                      className={`py-1 rounded-md text-[10px] font-bold border transition cursor-pointer disabled:opacity-50 ${
+                        active
+                          ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200'
+                          : 'bg-zinc-900/70 border-zinc-800 text-zinc-500 hover:text-zinc-200'
+                      }`}
+                    >
+                      C{i + 1} · {sc.start}s
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         <div className="w-full flex flex-col sm:flex-row gap-2">
           <button
@@ -874,6 +964,58 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
             {exportStatus}
           </p>
         )}
+
+        {/* Audio & Subtitle Controls inside Left Sticky Deck (balances both columns) */}
+        <div className="w-full pt-2 border-t border-zinc-800/80 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSubtitles((v) => !v)}
+              className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
+                showSubtitles
+                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Subtitles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Phụ đề</span>
+              </span>
+              <span className={`text-[10px] font-black shrink-0 ${showSubtitles ? 'text-cyan-300' : 'text-zinc-500'}`}>
+                {showSubtitles ? 'BẬT' : 'TẮT'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEnableMusic((v) => !v)}
+              className={`flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${
+                enableMusic
+                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Nhạc nền</span>
+              </span>
+              <span className={`text-[10px] font-black shrink-0 ${enableMusic ? 'text-cyan-300' : 'text-zinc-500'}`}>
+                {enableMusic ? 'BẬT' : 'TẮT'}
+              </span>
+            </button>
+          </div>
+
+          <label
+            htmlFor="studio-vo-upload"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/15 border border-dashed border-cyan-500/40 text-xs font-bold text-cyan-300 cursor-pointer min-w-0"
+          >
+            <Mic className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {voFileName ? `Giọng đọc: ${voFileName}` : 'Nạp giọng đọc (.mp3 / .wav)'}
+            </span>
+            <input id="studio-vo-upload" name="studioVoUpload" type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
+          </label>
+        </div>
       </div>
 
       {/* RIGHT: AUTO GENERATOR, TEMPLATE, ASSETS, AUDIO & SCENE EDITOR */}
@@ -966,8 +1108,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="min-w-0 space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div className="sm:col-span-7 min-w-0 space-y-1">
               <span className="block text-[11px] font-semibold text-zinc-400">
                 Chọn Tựa Game (Đọc động toàn bộ hệ thống)
               </span>
@@ -978,13 +1120,13 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                   setGenGameValue(val);
                   setGenGameObj(gameObj || null);
                 }}
-                generalLabel="Đa tựa game / Thương hiệu"
+                generalLabel="Đa tựa game (Toàn sàn)"
                 generalValue="Chung"
                 accent="cyan"
               />
             </div>
 
-            <div className="min-w-0 space-y-1">
+            <div className="sm:col-span-5 min-w-0 space-y-1">
               <label htmlFor="studio-gen-topic" className="block text-[11px] font-semibold text-zinc-400">
                 Chủ đề / Ưu đãi cụ thể (tùy chọn)
               </label>
@@ -1079,6 +1221,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                 </div>
               </div>
               <textarea
+                id="studio-generated-caption"
+                name="studioGeneratedCaption"
                 rows={3}
                 value={scriptCaption}
                 onChange={(e) => setScriptCaption(e.target.value)}
@@ -1123,11 +1267,11 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
           </div>
         </div>
 
-        {/* Images & Audio Controls */}
+        {/* Scene Images Strip */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <ImageIcon className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Thay Ảnh Từng Cảnh &amp; Âm Thanh</span>
+            <span>Thay Ảnh Nền Từng Cảnh</span>
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
@@ -1138,11 +1282,14 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
             ].map((slot) => (
               <label
                 key={slot.key}
+                htmlFor={`studio-img-${slot.key}`}
                 className="flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs font-semibold text-zinc-300 cursor-pointer text-center"
               >
                 <ImageIcon className="w-4 h-4 text-cyan-400" />
                 <span>{slot.label}</span>
                 <input
+                  id={`studio-img-${slot.key}`}
+                  name={`studioImg_${slot.key}`}
                   type="file"
                   accept="image/*"
                   onChange={(e) => handleImageUpload(slot.key, e)}
@@ -1151,39 +1298,6 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
               </label>
             ))}
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-            <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
-              <span className="inline-flex items-center gap-1.5">
-                <Subtitles className="w-3.5 h-3.5 text-cyan-400" /> Phụ đề tiếng Việt
-              </span>
-              <input
-                type="checkbox"
-                checked={showSubtitles}
-                onChange={(e) => setShowSubtitles(e.target.checked)}
-                className="accent-cyan-500"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 cursor-pointer">
-              <span className="inline-flex items-center gap-1.5">
-                <Volume2 className="w-3.5 h-3.5 text-cyan-400" /> Nhạc Esports &amp; Bass
-              </span>
-              <input
-                type="checkbox"
-                checked={enableMusic}
-                onChange={(e) => setEnableMusic(e.target.checked)}
-                className="accent-cyan-500"
-              />
-            </label>
-          </div>
-
-          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/15 border border-dashed border-cyan-500/40 text-xs font-bold text-cyan-300 cursor-pointer min-w-0">
-            <Mic className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {voFileName ? `Giọng đọc: ${voFileName}` : 'Nạp giọng đọc (.mp3 / .wav)'}
-            </span>
-            <input id="studio-vo-upload" name="studioVoUpload" type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
-          </label>
         </div>
 
         {/* 5-Scene Script Editor — natural flow on mobile (no touch scroll trap), clamped scroll on desktop */}

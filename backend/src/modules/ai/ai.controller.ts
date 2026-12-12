@@ -68,14 +68,42 @@ export class AiController {
     return this.aiService.setDefault(id);
   }
 
+  @Get('providers')
+  @ApiOperation({ summary: 'List all AI providers and their API Key / Base URL status (Step 1)' })
+  listProviders() {
+    return this.aiService.listProviders();
+  }
+
+  @Put('providers/:provider')
+  @ApiOperation({ summary: 'Save & verify Step-1 API Key / Base URL for a provider (AES-256 encrypted)' })
+  saveProvider(@Param('provider') provider: string, @Body() body: any) {
+    return this.aiService.saveProviderConfig(provider, body || {});
+  }
+
   @Get('providers/:provider/models')
   @ApiOperation({ summary: 'Fetch available model IDs directly from provider (freeOnly=true by default)' })
-  listProviderModels(
+  listProviderModelsGet(
     @Param('provider') provider: string,
     @Query('baseUrl') baseUrl?: string,
     @Query('freeOnly') freeOnly?: string,
+    @Query('modelDocId') modelDocId?: string,
   ) {
-    return this.aiService.listProviderModels(provider, baseUrl, freeOnly !== 'false');
+    return this.aiService.listProviderModels(provider, {
+      baseUrl,
+      freeOnly: freeOnly !== 'false',
+      modelDocId,
+    });
+  }
+
+  @Post('providers/:provider/models')
+  @ApiOperation({ summary: 'Fetch available model IDs using Step-1 key, model key, ENV, or provided key' })
+  listProviderModelsPost(@Param('provider') provider: string, @Body() body: any) {
+    return this.aiService.listProviderModels(provider, {
+      baseUrl: body?.baseUrl,
+      apiKey: body?.apiKey,
+      modelDocId: body?.modelDocId,
+      freeOnly: body?.freeOnly !== false,
+    });
   }
 
   @Get('settings')

@@ -15,6 +15,9 @@ import {
   AtSign,
   Clapperboard,
   Layers,
+  BookOpen,
+  ChevronDown,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -54,6 +57,7 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
   const [adding, setAdding] = useState(false);
 
   // 3. List actions
+  const [showGuide, setShowGuide] = useState(false);
   const [filterPlatform, setFilterPlatform] = useState<string>('ALL');
   const [testingId, setTestingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SocialAccountItem | null>(null);
@@ -183,6 +187,154 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
             Bạn có thể thêm không giới hạn số lượng Fanpage Facebook, tài khoản TikTok, X, Threads và Instagram. Riêng Facebook hỗ trợ dán 1 User Token để tự động kéo toàn bộ Fanpage + Instagram gắn kèm chỉ bằng 1 chạm.
           </p>
         </div>
+      </div>
+
+      {/* Collapsible Step-by-Step Guide (Issue 7) */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowGuide((v) => !v)}
+          className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer hover:bg-zinc-900/90 transition"
+        >
+          <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-white min-w-0">
+            <BookOpen className="w-4 h-4 text-cyan-400 shrink-0" />
+            <span className="truncate">Hướng dẫn lấy ID, Token &amp; Secret cho 5 nền tảng (Facebook, IG, Threads, X, TikTok)</span>
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${showGuide ? 'rotate-180 text-white' : ''}`}
+          />
+        </button>
+
+        {showGuide && (
+          <div className="px-4 pb-4 pt-1 border-t border-zinc-800/80 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-zinc-300 leading-relaxed">
+            <div className="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3 space-y-1.5">
+              <p className="font-extrabold text-blue-300 flex items-center justify-between gap-2">
+                <span>1. Facebook Page + Instagram Business (Khuyên dùng)</span>
+                <a
+                  href="https://developers.facebook.com/tools/explorer/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:underline whitespace-nowrap"
+                >
+                  Graph Explorer <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-zinc-400">
+                <li>
+                  Mở <strong>Graph API Explorer</strong> → chọn App Meta → tick quyền{' '}
+                  <code className="text-zinc-200">pages_show_list</code>,{' '}
+                  <code className="text-zinc-200">pages_manage_posts</code>,{' '}
+                  <code className="text-zinc-200">pages_read_engagement</code> (thêm{' '}
+                  <code className="text-zinc-200">instagram_basic</code>,{' '}
+                  <code className="text-zinc-200">instagram_content_publish</code> nếu liên kết IG).
+                </li>
+                <li>
+                  Bấm <strong>Generate Access Token</strong> → dán vào{' '}
+                  <a
+                    href="https://developers.facebook.com/tools/debug/accesstoken/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-cyan-400 underline"
+                  >
+                    Access Token Debugger
+                  </a>{' '}
+                  → bấm <strong>Extend Access Token</strong> (hạn 60 ngày).
+                </li>
+                <li>
+                  Dán vào khung <strong>Kéo Hàng Loạt Fanpage</strong> bên dưới → bấm <strong>Đồng Bộ</strong>. Hệ thống tự lấy <strong>Facebook Page ID</strong>, Page Token và <strong>Instagram Business Account ID</strong> gắn kèm, không cần tự tìm thủ công.
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3 space-y-1.5">
+              <p className="font-extrabold text-white flex items-center justify-between gap-2">
+                <span>2. X (Twitter) — OAuth 2.0</span>
+                <a
+                  href="https://console.x.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:underline whitespace-nowrap"
+                >
+                  X Console <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-zinc-400">
+                <li>
+                  Trong <strong>User authentication settings</strong> bật OAuth 2.0 (Web App), Redirect URI:{' '}
+                  <code className="text-zinc-200">https://www.leorankgg.vn</code>.
+                </li>
+                <li>
+                  Sang tab <strong>Keys &amp; Tokens → OAuth 2.0 keys</strong> copy <strong>Client ID</strong>,{' '}
+                  <strong>Client Secret</strong>.
+                </li>
+                <li>
+                  Tạo Token với đủ scope <code className="text-zinc-200">tweet.read</code>,{' '}
+                  <code className="text-zinc-200">tweet.write</code>,{' '}
+                  <code className="text-zinc-200">users.read</code>,{' '}
+                  <code className="text-zinc-200">offline.access</code> để lấy <strong>Access Token</strong> và{' '}
+                  <strong>Refresh Token</strong> (tự gia hạn vĩnh viễn).
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3 space-y-1.5">
+              <p className="font-extrabold text-purple-300 flex items-center justify-between gap-2">
+                <span>3. Threads (Meta)</span>
+                <a
+                  href="https://developers.facebook.com/apps/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:underline whitespace-nowrap"
+                >
+                  Meta Apps <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-zinc-400">
+                <li>
+                  Tạo App Meta chọn loại <strong>Access the Threads API</strong>, thêm nick vào{' '}
+                  <em>App Roles → Threads Testers</em> rồi mở app Threads bấm <strong>Accept</strong>.
+                </li>
+                <li>
+                  Vào mục <strong>Use cases → Customize → Settings</strong> lấy <strong>User Token Generator</strong> (quyền{' '}
+                  <code className="text-zinc-200">threads_basic</code>,{' '}
+                  <code className="text-zinc-200">threads_content_publish</code>).
+                </li>
+                <li>
+                  Lấy <strong>Threads User ID</strong> bằng cách gọi{' '}
+                  <code className="text-zinc-200">graph.threads.net/v1.0/me?fields=id,username</code> với token vừa tạo.
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3 space-y-1.5">
+              <p className="font-extrabold text-cyan-300 flex items-center justify-between gap-2">
+                <span>4. TikTok (Content Posting API)</span>
+                <a
+                  href="https://developers.tiktok.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:underline whitespace-nowrap"
+                >
+                  TikTok Developers <ExternalLink className="w-3 h-3" />
+                </a>
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-zinc-400">
+                <li>
+                  Tạo App → thêm sản phẩm <strong>Content Posting API</strong> &amp; <strong>Login Kit</strong> (quyền{' '}
+                  <code className="text-zinc-200">video.upload</code>, <code className="text-zinc-200">user.info.basic</code>).
+                </li>
+                <li>
+                  Ở chế độ Sandbox, thêm tài khoản TikTok của bạn vào <em>Sandbox Target Users</em> và ủy quyền OAuth.
+                </li>
+                <li>
+                  Kết quả trả về gồm <code className="text-zinc-200">open_id</code> (điền vào ô{' '}
+                  <strong>TikTok Open ID</strong>) và <code className="text-zinc-200">access_token</code> (dán vào{' '}
+                  <strong>Access Token</strong>).
+                </li>
+              </ol>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Top Row: Bulk Facebook Sync + Add Account Form */}

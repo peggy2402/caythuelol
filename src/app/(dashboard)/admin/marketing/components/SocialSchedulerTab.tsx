@@ -219,7 +219,7 @@ export default function SocialSchedulerTab({
       <form
         onSubmit={handleSubmit}
         autoComplete="off"
-        className="xl:col-span-5 min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 space-y-4"
+        className="xl:col-span-5 xl:sticky xl:top-24 min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -331,9 +331,9 @@ export default function SocialSchedulerTab({
         {/* Multi-Account Selection */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-zinc-400">
+            <span className="text-xs font-semibold text-zinc-400">
               Chọn Fanpage / Tài khoản đích ({selectedAccountIds.length}/{accounts.length})
-            </label>
+            </span>
             {accounts.length > 0 && (
               <div className="flex items-center gap-2">
                 {Array.from(new Set(accounts.map((a) => a.groupTag || 'Chung'))).length > 1 &&

@@ -14,7 +14,7 @@ export interface AiModelItem {
   isActive: boolean;
   isDefault: boolean;
   notes: string;
-  keySource: 'CUSTOM' | 'ENV' | 'MISSING';
+  keySource: 'CUSTOM' | 'PROVIDER' | 'ENV' | 'MISSING';
   keyMasked: string;
   envKeyName: string;
   lastPingAt: string | null;
@@ -23,6 +23,20 @@ export interface AiModelItem {
   lastPingMessage: string;
   lastUsedAt: string | null;
   usageCount: number;
+}
+
+export interface AiProviderConfigItem {
+  provider: AiProvider;
+  hasKey: boolean;
+  keySource: 'CUSTOM' | 'ENV' | 'MISSING';
+  keyMasked: string;
+  envKeyName: string;
+  baseUrl: string;
+  effectiveBaseUrl: string;
+  defaultBaseUrl: string;
+  lastVerifiedAt: string | null;
+  lastVerifyOk: boolean | null;
+  lastVerifyMessage: string;
 }
 
 export interface AiSettingsItem {
