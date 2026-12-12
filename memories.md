@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 23:47 (GMT+7)
+Last updated: 2026-12-13 00:12 (GMT+7)
 
 Purpose:
 
@@ -1252,3 +1252,16 @@ caythuelol/
   - **`mail.service.ts`:** Khi `APP_ENV=staging|development` mọi email chuyển về `MAIL_DEV_REDIRECT_TO` (tiêu đề gắn `[DEVELOPMENT → email gốc]`), để trống thì chỉ ghi log.
   - **File môi trường (gitignored):** Sao lưu cấu hình cũ sang `backend/.env.production.local`; viết lại `backend/.env` = Development (DB `caythuelol_staging`, localhost, JWT riêng, Cron tắt, Discord Webhook trống, `GEMINI_API_KEY=` chờ điền); tạo `.env.development.local` cho Frontend trỏ `http://localhost:4000`. Thêm `backend/.env.example` (không bí mật) + `!.env.example` trong `.gitignore`.
   - **Kiểm thử:** `nest build` 0 lỗi; chạy thử 5 kịch bản guard (Dev→DB prod: CHẶN, Dev→staging: OK, Prod→staging: CHẶN, Prod→prod: OK, không APP_ENV: bỏ qua + không sandbox email) đều đúng.
+
+### 2026-12-13
+- **00:12 (GMT+7) — Module Quản Lý AI Model, Kiểm Tra Ping, System Prompt & Đọc Dữ Liệu Thật (`/admin/marketing?tab=ai`):**
+  - **Backend AI Module (`AiModel.ts`, `backend/src/modules/ai/ai.service.ts`, `ai.controller.ts`, `ai.module.ts`, `database.module.ts`):**
+    - Schema `AiModel` hỗ trợ đa nhà cung cấp (`GEMINI`, `GROQ`, `OPENAI`, `OPENAI_COMPATIBLE`), mã hóa AES-256 cho API Key riêng (bỏ trống tự dùng `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY` từ môi trường), tự động seed 2 model miễn phí mặc định (`Gemini 2.5 Flash` + `GPT-OSS 20B (Groq)`).
+    - Full CRUD + tìm kiếm + lọc provider + đặt mặc định + bật/tắt + **Ping từng model & Ping tất cả** (đo latency `ms`, lưu `lastPingOk`/`lastPingMessage`) + tải danh sách model trực tiếp từ nhà cung cấp (`GET /admin/ai/providers/:provider/models`).
+    - **System Prompt & Dữ liệu hệ thống thời gian thực (`GET/PUT /admin/ai/settings`):** Cho phép Admin chỉnh System Prompt, bật/tắt tự động nạp danh sách tựa game (`Game`) và dịch vụ + giá khởi điểm (`GameServiceTemplate`) công khai (tuyệt đối không lộ dữ liệu cá nhân khách hàng/booster, ví tiền hay đơn hàng), xem trước dữ liệu & ước lượng token.
+    - **Auto-Fallback (`generateText`):** Gọi theo thứ tự model được chọn → model mặc định → các model đang bật theo `priority` → cuối cùng là Smart Generator trong `MarketingService`.
+  - **Frontend (`AiConfigTab.tsx`, `page.tsx`, `VideoStudioTab.tsx`, `types.ts`):**
+    - Bổ sung Tab 4 **`Cấu hình AI & Model`** (`?tab=ai`) trên `/admin/marketing` với giao diện Dark Gaming, Portal modal thêm/sửa, `ConfirmModal` xóa, tìm kiếm/lọc, Ping trực tiếp & trình chỉnh sửa System Prompt + xem trước dữ liệu.
+    - Tích hợp bộ chọn **Model AI** (hiển thị chấm trạng thái xanh/đỏ + độ trễ `ms`) ngay trong khung Tự Sinh Kịch Bản của `VideoStudioTab.tsx`, kèm nút chuyển nhanh sang `Cấu hình & Ping Model`.
+  - **Cấu hình cục bộ:** Bổ sung `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` vào `backend/.env` (gitignored) & `backend/.env.example`, cùng `ENCRYPTION_SECRET` giúp Dev giải mã dữ liệu Staging đồng bộ từ Production.
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` (`nest build`) đạt **0 lỗi**.

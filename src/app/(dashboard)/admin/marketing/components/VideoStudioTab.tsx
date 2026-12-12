@@ -16,6 +16,8 @@ import {
   Copy,
   Send,
   RefreshCw,
+  Bot,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -23,6 +25,7 @@ import type { GameDefinition } from '@/lib/games';
 import GameGroupPicker from './GameGroupPicker';
 import {
   VIDEO_TEMPLATE_PRESETS,
+  type AiModelItem,
   type SocialMediaType,
   type VideoSceneScript,
 } from '../types';
@@ -34,6 +37,7 @@ interface Props {
     mediaUrl: string;
     mediaType: SocialMediaType;
   }) => void;
+  onOpenAiConfig?: () => void;
 }
 
 const DURATION = 35.0;
@@ -66,7 +70,7 @@ const PARTICLES = Array.from({ length: 85 }, (_, i) => ({
   cyan: i % 2 === 0,
 }));
 
-export default function VideoStudioTab({ onSendToScheduler }: Props) {
+export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Props) {
   const [presetId, setPresetId] = useState(VIDEO_TEMPLATE_PRESETS[0].id);
   const [scenes, setScenes] = useState<VideoSceneScript[]>(VIDEO_TEMPLATE_PRESETS[0].scenes);
   const [scriptTitle, setScriptTitle] = useState(VIDEO_TEMPLATE_PRESETS[0].defaultTitle);
@@ -77,8 +81,10 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
     'BRAND' | 'RANK_BOOST' | 'COACHING' | 'VIP_PROMO' | 'RECRUIT_BOOSTER' | 'TRENDING'
   >('BRAND');
   const [genTopic, setGenTopic] = useState('');
+  const [aiModels, setAiModels] = useState<AiModelItem[]>([]);
+  const [selectedModelId, setSelectedModelId] = useState<string>('AUTO');
   const [generating, setGenerating] = useState(false);
-  const [lastGenMode, setLastGenMode] = useState<'GEMINI_AI' | 'SMART_GENERATOR' | null>(null);
+  const [lastGenBadge, setLastGenBadge] = useState<{ label: string; isAi: boolean } | null>(null);
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [enableMusic, setEnableMusic] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -94,6 +100,20 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
   const customVoBufferRef = useRef<AudioBuffer | null>(null);
   const rafRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    apiFetch('/admin/ai/models')
+      .then((res) => {
+        if (alive && Array.isArray(res?.models)) {
+          setAiModels(res.models.filter((m: AiModelItem) => m.isActive));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const loadImage = useCallback((key: string, src: string, onReady?: () => void) => {
     const im = new Image();
@@ -732,6 +752,7 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
   const handleGenerateScript = async () => {
     setGenerating(true);
     try {
+      const useAi = selectedModelId !== 'SMART';
       const res = await apiFetch('/admin/marketing/generate-script', {
         method: 'POST',
         body: JSON.stringify({
@@ -740,6 +761,8 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
           gameName: genGameObj?.name || 'Đa tựa game Esports',
           gameShortName: genGameObj?.shortName || 'Chung',
           goal: genGoal,
+          useAi,
+          ...(useAi && selectedModelId !== 'AUTO' ? { modelId: selectedModelId } : {}),
         }),
       });
       if (!res?.scenes || !Array.isArray(res.scenes)) {
@@ -749,7 +772,15 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
       setScenes(res.scenes);
       if (res.title) setScriptTitle(res.title);
       if (res.caption) setScriptCaption(res.caption);
-      setLastGenMode(res.mode === 'GEMINI_AI' ? 'GEMINI_AI' : 'SMART_GENERATOR');
+
+      const isAi = res.mode === 'AI' || res.mode === 'GEMINI_AI';
+      const modelLabel =
+        isAi && res.model?.label
+          ? `${res.model.label}${res.model.latencyMs ? ` • ${res.model.latencyMs} ms` : ''}`
+          : isAi
+            ? 'AI'
+            : 'Smart Generator';
+      setLastGenBadge({ label: modelLabel, isAi });
 
       // Tự đồng bộ ảnh nền Scene 1 theo tựa game vừa chọn (nếu có)
       const gameBanner = genGameObj?.bannerUrl || genGameObj?.banner;
@@ -758,8 +789,8 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
       }
 
       toast.success(
-        res.mode === 'GEMINI_AI'
-          ? 'Gemini AI đã tự sinh kịch bản 5 cảnh + Caption mới!'
+        isAi
+          ? `${modelLabel} đã tự sinh kịch bản 5 cảnh + Caption mới!`
           : 'Smart Generator đã tạo biến thể kịch bản 5 cảnh + Caption mới!',
       );
     } catch (err: any) {
@@ -854,17 +885,85 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
               <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Tự Sinh Kịch Bản 5 Cảnh + Caption &amp; Hashtag</span>
             </h3>
-            {lastGenMode && (
+            {lastGenBadge && (
               <span
                 className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                  lastGenMode === 'GEMINI_AI'
+                  lastGenBadge.isAi
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                     : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
                 }`}
               >
-                {lastGenMode === 'GEMINI_AI' ? 'Gemini AI' : 'Smart Generator'}
+                {lastGenBadge.label}
               </span>
             )}
+          </div>
+
+          {/* AI Model Selector */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
+                <Bot className="w-3.5 h-3.5 text-cyan-400" /> Model AI sử dụng
+              </span>
+              {onOpenAiConfig && (
+                <button
+                  type="button"
+                  onClick={onOpenAiConfig}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3 h-3" /> Cấu hình &amp; Ping Model
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedModelId('AUTO')}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                  selectedModelId === 'AUTO'
+                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                Tự động (Mặc định)
+              </button>
+              {aiModels.map((m) => {
+                const dotCls =
+                  m.lastPingOk === true
+                    ? 'bg-emerald-400'
+                    : m.lastPingOk === false
+                      ? 'bg-rose-400'
+                      : 'bg-zinc-500';
+                return (
+                  <button
+                    key={m._id}
+                    type="button"
+                    onClick={() => setSelectedModelId(m._id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                      selectedModelId === m._id
+                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}`} />
+                    <span>{m.label}</span>
+                    {m.lastLatencyMs != null && m.lastPingOk && (
+                      <span className="text-[10px] font-mono text-zinc-400">{m.lastLatencyMs}ms</span>
+                    )}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setSelectedModelId('SMART')}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                  selectedModelId === 'SMART'
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                Smart Generator (Offline)
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

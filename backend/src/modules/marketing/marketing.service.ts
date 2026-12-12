@@ -21,6 +21,7 @@ import {
 import { ISystemSetting } from '../../database/schemas/SystemSetting';
 import { ISocialAccount } from '../../database/schemas/SocialAccount';
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
+import { AiService } from '../ai/ai.service';
 
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
 const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'];
@@ -74,6 +75,7 @@ export class MarketingService {
     @InjectModel('SocialPost') private readonly socialPostModel: Model<ISocialPost>,
     @InjectModel('SocialAccount') private readonly socialAccountModel: Model<ISocialAccount>,
     @InjectModel('SystemSetting') private readonly settingModel: Model<ISystemSetting>,
+    private readonly aiService: AiService,
   ) {
     if (process.env.CLOUDINARY_URL) {
       cloudinary.config(process.env.CLOUDINARY_URL);
@@ -1679,6 +1681,8 @@ export class MarketingService {
     gameShortName?: string;
     goal?: string;
     tone?: string;
+    modelId?: string;
+    useAi?: boolean;
   }) {
     const rawTopic = String(input?.topic || '').trim().slice(0, 300);
     const gameId = String(input?.gameId || 'all').trim().toLowerCase();
@@ -1687,140 +1691,129 @@ export class MarketingService {
     const isAllGames = !gameId || gameId === 'all' || gameShort.toLowerCase() === 'chung';
     const goal = String(input?.goal || 'BRAND').trim().toUpperCase();
     const tone = String(input?.tone || 'EPIC').trim().toUpperCase();
+    const ctx = { topic: rawTopic, gameId, gameName, gameShort, isAllGames, goal, tone };
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (apiKey) {
+    let aiAttempts: { label: string; ok: boolean; error?: string }[] = [];
+    if (input?.useAi !== false) {
       try {
-        const aiResult = await this.generateScriptWithGemini(apiKey, {
-          topic: rawTopic,
-          gameId,
-          gameName,
-          gameShort,
-          isAllGames,
-          goal,
-          tone,
+        const aiResult = await this.aiService.generateText({
+          userPrompt: this.buildScriptUserPrompt(ctx),
+          modelId: input?.modelId || null,
+          focusGameId: isAllGames ? undefined : gameId,
         });
         if (aiResult) {
-          return {
-            success: true,
-            mode: 'GEMINI_AI' as const,
-            model: 'gemini-2.5-flash',
-            ...aiResult,
-          };
+          aiAttempts = aiResult.attempts;
+          const parsed = this.parseAiScript(aiResult.text, ctx);
+          if (parsed) {
+            return {
+              success: true,
+              mode: 'AI' as const,
+              model: {
+                id: aiResult.modelDocId,
+                label: aiResult.label,
+                provider: aiResult.provider,
+                modelId: aiResult.modelId,
+                latencyMs: aiResult.latencyMs,
+              },
+              attempts: aiAttempts,
+              ...parsed,
+            };
+          }
+          aiAttempts.push({ label: aiResult.label, ok: false, error: 'AI trả về JSON không hợp lệ' });
         }
       } catch (err: any) {
-        this.logger.warn(
-          `Gemini script generation fallback to Smart Generator: ${err?.message || err}`,
-        );
+        this.logger.warn(`AI script generation fallback to Smart Generator: ${err?.message || err}`);
       }
     }
-
-    const smartResult = this.generateScriptWithSmartEngine({
-      topic: rawTopic,
-      gameId,
-      gameName,
-      gameShort,
-      isAllGames,
-      goal,
-      tone,
-    });
 
     return {
       success: true,
       mode: 'SMART_GENERATOR' as const,
-      ...smartResult,
+      model: null,
+      attempts: aiAttempts,
+      ...this.generateScriptWithSmartEngine(ctx),
     };
   }
 
-  private async generateScriptWithGemini(
-    apiKey: string,
-    ctx: {
-      topic: string;
-      gameId: string;
-      gameName: string;
-      gameShort: string;
-      isAllGames: boolean;
-      goal: string;
-      tone: string;
-    },
-  ) {
+  private buildScriptUserPrompt(ctx: {
+    topic: string;
+    gameId: string;
+    gameName: string;
+    gameShort: string;
+    isAllGames: boolean;
+    goal: string;
+    tone: string;
+  }): string {
     const goalMap: Record<string, string> = {
       BRAND: 'Quảng bá thương hiệu nền tảng LEORANK GG (đa tựa game, uy tín, công nghệ)',
       RANK_BOOST: `Dịch vụ leo rank / cày điểm cho ${ctx.isAllGames ? 'nhiều tựa game Esports' : ctx.gameName}`,
       COACHING: `Dịch vụ Coaching 1-1 qua phòng Voice Discord tự động cho ${ctx.isAllGames ? 'các tựa game Esports' : ctx.gameName}`,
       VIP_PROMO: 'Ưu đãi Hội Viên VIP & chương trình khuyến mãi đặc biệt',
-      RECRUIT_BOOSTER: 'Tuyển dụng Booster / Coach Top Rank thu nhập cao, giải ngân nhanh',
+      RECRUIT_BOOSTER: 'Tuyển dụng Booster / Coach Top Rank, giải ngân nhanh',
       TRENDING: 'Nội dung bắt trend ngắn gọn, dễ viral trên TikTok / Reels / Shorts',
     };
-
     const toneMap: Record<string, string> = {
       EPIC: 'Hào hùng, chuyên nghiệp chuẩn quảng cáo Esports quốc tế',
       DIRECT: 'Trực diện, đánh thẳng nỗi đau và giải pháp rõ ràng',
       URGENT: 'Khẩn trương, tạo động lực hành động ngay',
       FRIENDLY: 'Gần gũi, đồng cảm với game thủ Việt Nam',
     };
+    const targetUrl = ctx.goal === 'RECRUIT_BOOSTER'
+      ? 'https://www.leorankgg.vn/boosters/apply'
+      : ctx.goal === 'VIP_PROMO'
+        ? 'https://www.leorankgg.vn/vip'
+        : ctx.isAllGames
+          ? 'https://www.leorankgg.vn'
+          : `https://www.leorankgg.vn/services/${encodeURIComponent(ctx.gameId)}`;
 
-    const targetUrl = ctx.isAllGames
-      ? 'https://www.leorankgg.vn'
-      : `https://www.leorankgg.vn/services/${encodeURIComponent(ctx.gameId)}`;
-
-    const prompt = [
-      'Bạn là Giám đốc Sáng tạo chuyên viết kịch bản video ngắn 9:16 (35 giây, 5 cảnh) và bài đăng mạng xã hội cho nền tảng LEORANK GG (https://www.leorankgg.vn).',
-      'Thông tin thương hiệu bắt buộc:',
-      '- Tên thương hiệu: LEORANK GG — Khẩu hiệu: "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG".',
-      '- Đặc điểm thật: Nền tảng đa tựa game (18+ tựa game Esports), kết nối Booster & Coach chuyên nghiệp, theo dõi tiến độ minh bạch, bảo vệ giao dịch bằng cơ chế Ký quỹ Escrow 100%, phòng Voice Discord riêng tư cho Coaching.',
-      '- TUYỆT ĐỐI KHÔNG bịa số liệu thống kê giả, KHÔNG bịa đánh giá khách hàng giả, KHÔNG dùng emoji.',
-      '',
-      `Tựa game mục tiêu: ${ctx.isAllGames ? 'Đa tựa game Esports (LMHT, VALORANT, CS2, Liên Quân, TFT, PUBG, Dota 2...)' : `${ctx.gameName} (${ctx.gameShort})`}`,
+    return [
+      'Viết kịch bản video ngắn 9:16 (35 giây, đúng 5 cảnh) và bài đăng mạng xã hội.',
+      `Tựa game mục tiêu: ${ctx.isAllGames ? 'Đa tựa game Esports (dựa theo DỮ LIỆU HỆ THỐNG)' : `${ctx.gameName} (${ctx.gameShort})`}`,
       `Mục tiêu chiến dịch: ${goalMap[ctx.goal] || goalMap.BRAND}`,
       `Phong cách: ${toneMap[ctx.tone] || toneMap.EPIC}`,
-      ctx.topic ? `Chủ đề / Yêu cầu cụ thể từ Admin: "${ctx.topic}"` : 'Chủ đề: Tự chọn góc tiếp cận mới mẻ, cuốn hút cho game thủ Việt Nam.',
+      ctx.topic
+        ? `Chủ đề / Yêu cầu cụ thể từ Admin: "${ctx.topic}"`
+        : 'Chủ đề: Tự chọn góc tiếp cận mới mẻ, cuốn hút cho game thủ Việt Nam.',
       `Link CTA: ${targetUrl}`,
       '',
-      'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc:',
+      'Chỉ trả về DUY NHẤT một JSON hợp lệ (không markdown, không giải thích) theo cấu trúc:',
       '{',
-      '  "title": "Tiêu đề ngắn gọn cho bài đăng (<= 90 ký tự)",',
-      '  "caption": "Caption mạng xã hội tiếng Việt mạch lạc, có gạch đầu dòng rõ ràng, kèm link CTA và hashtag ở cuối",',
+      '  "title": "Tiêu đề bài đăng <= 90 ký tự",',
+      '  "caption": "Caption tiếng Việt có gạch đầu dòng, kèm link CTA và hashtag ở cuối",',
       '  "hashtags": ["#leorankgg", "#..."],',
       '  "scenes": [',
-      '    { "id": 1, "name": "Scene 1 — Hook mở đầu", "start": 0, "end": 5, "headline": "CHỮ IN HOA NGẮN <= 26 KÝ TỰ", "subline": "DÒNG PHỤ NGẮN <= 36 KÝ TỰ", "vo": "Lời đọc tiếng Việt tự nhiên 10-18 từ" },',
-      '    { "id": 2, "name": "Scene 2 — Bước ngoặt", "start": 5, "end": 12, "headline": "...", "subline": "...", "vo": "..." },',
-      '    { "id": 3, "name": "Scene 3 — Điểm nổi bật", "start": 12, "end": 21, "headline": "...", "subline": "...", "vo": "..." },',
-      '    { "id": 4, "name": "Scene 4 — Công nghệ & Escrow", "start": 21, "end": 29, "headline": "...", "subline": "...", "vo": "..." },',
-      '    { "id": 5, "name": "Scene 5 — CTA Thương hiệu", "start": 29, "end": 35, "headline": "LEORANK GG", "subline": "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG", "vo": "..." }',
+      '    { "name": "Scene 1 — Hook mở đầu", "headline": "CHỮ IN HOA <= 26 KÝ TỰ", "subline": "DÒNG PHỤ <= 36 KÝ TỰ", "vo": "Lời đọc 10-18 từ" },',
+      '    { "name": "Scene 2 — Bước ngoặt", "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "name": "Scene 3 — Điểm nổi bật", "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "name": "Scene 4 — Công nghệ & Escrow", "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "name": "Scene 5 — CTA Thương hiệu", "headline": "LEORANK GG", "subline": "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG", "vo": "..." }',
       '  ]',
       '}',
     ].join('\n');
+  }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const resp = await axios.post(
-      url,
-      {
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.9,
-          responseMimeType: 'application/json',
-        },
-      },
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 18000,
-      },
-    );
-
-    const rawText: string =
-      resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  /** Đọc JSON từ phản hồi AI (chịu được markdown fence / chữ thừa trước-sau). */
+  private parseAiScript(
+    rawText: string,
+    ctx: { gameShort: string },
+  ) {
     if (!rawText) return null;
-
-    const cleaned = rawText
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .trim();
-    const parsed = JSON.parse(cleaned);
-    if (!Array.isArray(parsed?.scenes) || parsed.scenes.length < 5) {
-      return null;
+    let parsed: any = null;
+    const cleaned = rawText.replace(/```(?:json)?/gi, '').trim();
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      const first = cleaned.indexOf('{');
+      const last = cleaned.lastIndexOf('}');
+      if (first >= 0 && last > first) {
+        try {
+          parsed = JSON.parse(cleaned.slice(first, last + 1));
+        } catch {
+          parsed = null;
+        }
+      }
     }
+    if (!parsed || !Array.isArray(parsed.scenes) || parsed.scenes.length < 5) return null;
 
     const timings = [
       { id: 1, start: 0, end: 5, fallbackName: 'Scene 1 — Hook mở đầu' },
@@ -1829,7 +1822,6 @@ export class MarketingService {
       { id: 4, start: 21, end: 29, fallbackName: 'Scene 4 — Công nghệ & Escrow' },
       { id: 5, start: 29, end: 35, fallbackName: 'Scene 5 — CTA Thương hiệu' },
     ];
-
     const scenes = timings.map((t, idx) => {
       const s = parsed.scenes[idx] || {};
       return {
@@ -1842,11 +1834,9 @@ export class MarketingService {
         vo: String(s.vo || '').slice(0, 220),
       };
     });
-
     const hashtags = Array.isArray(parsed.hashtags)
       ? parsed.hashtags.map((h: any) => String(h).trim()).filter(Boolean).slice(0, 8)
       : ['#leorankgg', '#esports'];
-
     return {
       title: String(parsed.title || `LEORANK GG — ${ctx.gameShort}`).slice(0, 120),
       caption: String(parsed.caption || '').trim(),

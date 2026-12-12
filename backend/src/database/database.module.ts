@@ -31,6 +31,7 @@ import SpectatorSession from './schemas/SpectatorSession';
 import OperatingExpense from './schemas/OperatingExpense';
 import SocialPost from './schemas/SocialPost';
 import SocialAccount from './schemas/SocialAccount';
+import AiModel from './schemas/AiModel';
 
 const models = [
   { name: 'User', schema: User.schema },
@@ -63,6 +64,7 @@ const models = [
   { name: 'OperatingExpense', schema: OperatingExpense.schema },
   { name: 'SocialPost', schema: SocialPost.schema },
   { name: 'SocialAccount', schema: SocialAccount.schema },
+  { name: 'AiModel', schema: AiModel.schema },
 ];
 
 @Global()

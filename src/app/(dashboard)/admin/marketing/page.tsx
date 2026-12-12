@@ -10,15 +10,17 @@ import {
   CheckCircle2,
   Clock,
   Share2,
+  Bot,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import VideoStudioTab from './components/VideoStudioTab';
 import SocialSchedulerTab from './components/SocialSchedulerTab';
 import SocialChannelsTab from './components/SocialChannelsTab';
+import AiConfigTab from './components/AiConfigTab';
 import type { SocialAccountItem, SocialMediaType, SocialPostItem } from './types';
 
-type TabKey = 'studio' | 'scheduler' | 'channels';
-const VALID_TABS: TabKey[] = ['studio', 'scheduler', 'channels'];
+type TabKey = 'studio' | 'scheduler' | 'channels' | 'ai';
+const VALID_TABS: TabKey[] = ['studio', 'scheduler', 'channels', 'ai'];
 const TAB_STORAGE_KEY = 'leorank_admin_marketing_tab';
 
 function parseTab(val: string | null | undefined): TabKey | null {
@@ -147,13 +149,13 @@ function AdminMarketingContent() {
         </div>
       </div>
 
-      {/* Navigation Tabs — 3-col segmented bar on mobile (all 3 tabs visible at 360px, no hidden tab or clipped glow) */}
-      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800/80">
+      {/* Navigation Tabs — 2x2 grid on small mobile, single flex row on sm+ */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800/80">
         {(
           [
             {
               id: 'studio' as const,
-              shortLabel: 'Studio',
+              shortLabel: 'Video Studio',
               fullLabel: 'Video Studio 9:16',
               icon: Clapperboard,
             },
@@ -168,6 +170,12 @@ function AdminMarketingContent() {
               shortLabel: `Kênh (${connectedCount})`,
               fullLabel: `Kết Nối Kênh (${connectedCount})`,
               icon: Link2,
+            },
+            {
+              id: 'ai' as const,
+              shortLabel: 'Cấu hình AI',
+              fullLabel: 'Cấu hình AI & Model',
+              icon: Bot,
             },
           ] as const
         ).map((tab) => {
@@ -204,6 +212,7 @@ function AdminMarketingContent() {
             setDraftFromStudio(payload);
             handleSelectTab('scheduler');
           }}
+          onOpenAiConfig={() => handleSelectTab('ai')}
         />
       ) : activeTab === 'scheduler' ? (
         <SocialSchedulerTab
@@ -213,11 +222,13 @@ function AdminMarketingContent() {
           onClearStudioDraft={() => setDraftFromStudio(null)}
           onRefresh={loadData}
         />
-      ) : (
+      ) : activeTab === 'channels' ? (
         <SocialChannelsTab
           accounts={accounts}
           onAccountsChanged={loadData}
         />
+      ) : (
+        <AiConfigTab />
       )}
     </div>
   );

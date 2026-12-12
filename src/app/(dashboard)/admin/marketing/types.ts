@@ -1,4 +1,63 @@
 export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
+
+export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENAI' | 'OPENAI_COMPATIBLE';
+
+export interface AiModelItem {
+  _id: string;
+  label: string;
+  provider: AiProvider;
+  modelId: string;
+  baseUrl: string;
+  temperature: number;
+  maxOutputTokens: number;
+  priority: number;
+  isActive: boolean;
+  isDefault: boolean;
+  notes: string;
+  keySource: 'CUSTOM' | 'ENV' | 'MISSING';
+  keyMasked: string;
+  envKeyName: string;
+  lastPingAt: string | null;
+  lastPingOk: boolean | null;
+  lastLatencyMs: number | null;
+  lastPingMessage: string;
+  lastUsedAt: string | null;
+  usageCount: number;
+}
+
+export interface AiSettingsItem {
+  systemPrompt: string;
+  includeGameCatalog: boolean;
+  includeServiceTemplates: boolean;
+  fallbackEnabled: boolean;
+  requestTimeoutMs: number;
+}
+
+export const AI_PROVIDER_META: Record<
+  AiProvider,
+  { label: string; badgeCls: string; hint: string }
+> = {
+  GEMINI: {
+    label: 'Google Gemini',
+    badgeCls: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+    hint: 'Key tại aistudio.google.com/apikey — ENV: GEMINI_API_KEY',
+  },
+  GROQ: {
+    label: 'Groq',
+    badgeCls: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+    hint: 'Key tại console.groq.com/keys — ENV: GROQ_API_KEY',
+  },
+  OPENAI: {
+    label: 'OpenAI',
+    badgeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    hint: 'Trả phí theo token — ENV: OPENAI_API_KEY',
+  },
+  OPENAI_COMPATIBLE: {
+    label: 'OpenAI-Compatible',
+    badgeCls: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+    hint: 'OpenRouter, DeepSeek, Together... — cần Base URL + API Key riêng',
+  },
+};
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
 export type SocialPostStatus =
   | 'DRAFT'
