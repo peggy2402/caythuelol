@@ -171,8 +171,8 @@ export default function DownloadDesktopPage() {
           <div className="relative z-10 max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-xs font-bold text-cyan-300 whitespace-nowrap">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Tauri 2 Native App</span>
-              <span className="hidden sm:inline">Rust + Tauri 2 Native Desktop App</span>
+              <span className="sm:hidden">Desktop App</span>
+              <span className="hidden sm:inline">Ứng dụng Desktop chính thức</span>
               {latest && (
                 <span className="font-mono text-white bg-cyan-500/20 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   v{latest.version}

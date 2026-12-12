@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 02:18 (GMT+7)
+Last updated: 2026-12-13 02:32 (GMT+7)
 
 Purpose:
 
@@ -1291,3 +1291,6 @@ caythuelol/
   - **Tab Lịch Đăng & Kết Nối Kênh (`SocialSchedulerTab.tsx`, `SocialChannelsTab.tsx`):**
     - Ghim sticky cột soạn thảo trên Desktop (`xl:sticky xl:top-24`), sửa cảnh báo `<label>` DevTools; thêm bảng **Hướng dẫn lấy Page ID, Token & Secret 5 nền tảng** (thu gọn/mở rộng) ngay trong tab Kết Nối Kênh.
   - **Kiểm thử:** Live Browser Re-Audit trên `360×800`, `1280×720`, `1440×900` (0 lỗi Console, 0 lỗi Network, 0 tràn ngang, tải live 14 model OpenRouter thành công); Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `nest build` đạt **0 lỗi**.
+
+- **02:32 (GMT+7) — Ẩn tên công nghệ nội bộ (`Rust + Tauri 2`) khỏi UI trang `/download`:**
+  - Cập nhật badge đầu trang tại `src/app/download/page.tsx` từ `"Rust + Tauri 2 Native Desktop App"` / `"Tauri 2 Native App"` thành `"Ứng dụng Desktop chính thức"` / `"Desktop App"`.
