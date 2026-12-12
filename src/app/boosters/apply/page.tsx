@@ -1391,7 +1391,7 @@ export default function BoosterApplyPage() {
                   Về Trang Cá Nhân
                 </Button>
                 <a
-                  href="https://discord.gg/leorank"
+                  href="https://discord.com/users/733077895190413383"
                   target="_blank"
                   rel="noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-all shadow-lg shadow-cyan-600/20 whitespace-nowrap"

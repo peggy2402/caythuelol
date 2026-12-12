@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 15:26 (GMT+7)
+Last updated: 2026-12-12 15:44 (GMT+7)
 
 Purpose:
 
@@ -1165,3 +1165,7 @@ caythuelol/
     - `/vip`: Thêm bảng so sánh dạng thẻ xếp dọc cho Mobile (`md:hidden`) + bảng Desktop (`hidden md:block`); đưa VIP Subscribe Modal vào `createPortal` + phím `ESC` + `100dvh` + `safe-area`; đổi `scale-[1.02]` → `lg:scale-[1.02]` & `lg:grid-cols-3` chống tràn `360px`/`768px`; thay emoji `👑` bằng `<Crown />`; cập nhật copy đa tựa game.
     - `/boosters/apply` & `BankSelectModal`: Sửa toàn bộ 13 input/select sang `text-base sm:text-sm` chống iOS auto-zoom; giảm padding lồng & co khung QR `w-48 sm:w-64` chống tràn `40px` trên `360px`; đồng bộ tọa độ cảm ứng `SignatureCanvas` qua `ResizeObserver` + `touch-none`; nâng cấp Stepper bar `360px`; chuẩn hóa `100dvh` cho PDF Preview Modal, Resign Modal & `BankSelectModal`; ẩn `blur-[140px]` trên mobile cho 60fps.
   - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.
+
+- **15:44 (GMT+7) — Xác Minh Tên Miền Discord Chính Chủ (`.well-known/discord`) & Cập Nhật Link Discord Admin (`_haruharuki`):**
+  - Tạo file `public/.well-known/discord` chứa mã xác minh `dh=3e03ae9047180ed99baaf48b5b667cc43d306942` để xác thực kết nối tên miền `leorank.site` tích xanh trên hồ sơ Discord cá nhân của Admin.
+  - Thay toàn bộ link `discord.gg/leorank` chưa hoạt động sang link hồ sơ Discord Admin thật `https://discord.com/users/733077895190413383` tại `src/app/boosters/apply/page.tsx`, `src/app/contact/page.tsx` và `src/app/banned/page.tsx`.

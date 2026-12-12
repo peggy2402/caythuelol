@@ -22,8 +22,18 @@ export default function BannedPage() {
             <span>Email: support@leorank.site</span>
           </div>
           <div className="flex items-center gap-3 text-sm text-zinc-400">
-            <MessageCircle className="w-4 h-4 text-blue-400" />
-            <span>Discord: discord.gg/leorank</span>
+            <MessageCircle className="w-4 h-4 text-blue-400 shrink-0" />
+            <span>
+              Discord Admin:{' '}
+              <a
+                href="https://discord.com/users/733077895190413383"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-cyan-400 hover:underline font-medium"
+              >
+                _haruharuki
+              </a>
+            </span>
           </div>
         </div>
 

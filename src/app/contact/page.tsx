@@ -154,10 +154,10 @@ export default function ContactPage() {
                   <ZaloIcon size={19} />
                 </a>
                 <a
-                  href="https://discord.gg/leorank"
+                  href="https://discord.com/users/733077895190413383"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Discord Community"
+                  title="Discord Admin (@_haruharuki)"
                   className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#5865F2] hover:text-white hover:border-[#5865F2] transition-all shadow-md"
                 >
                   <FaDiscord size={18} />
