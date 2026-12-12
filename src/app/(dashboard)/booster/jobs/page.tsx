@@ -108,6 +108,14 @@ export default function JobMarketPage() {
   const [publicJobs, setPublicJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Đếm ngược trực tiếp 15 phút cho các đơn chỉ định riêng
+  useEffect(() => {
+    if (directJobs.length === 0) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [directJobs.length]);
   const [seeding, setSeeding] = useState(false);
 
   // Modal từ chối & chuyển giao đơn chỉ định
@@ -604,12 +612,43 @@ export default function JobMarketPage() {
       <div className="flex-1 space-y-3 mb-5">
         {renderJobInfo(job)}
 
-        {type === 'DIRECT' && (
-            <div className="flex items-center gap-2 text-xs text-yellow-500 bg-yellow-500/10 p-2 rounded-xl border border-yellow-500/20">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Khách hàng chỉ định riêng cho bạn</span>
-            </div>
-        )}
+        {type === 'DIRECT' && (() => {
+            const createdMs = job.createdAt ? new Date(job.createdAt).getTime() : NaN;
+            const deadlineMs = !Number.isNaN(createdMs) ? createdMs + 15 * 60 * 1000 : NaN;
+            const remSec = !Number.isNaN(deadlineMs)
+              ? Math.max(0, Math.floor((deadlineMs - nowMs) / 1000))
+              : null;
+            const isUrgent = remSec !== null && remSec <= 180;
+            const pad = (n: number) => String(n).padStart(2, '0');
+            const timerLabel =
+              remSec === null
+                ? null
+                : remSec > 0
+                  ? `${pad(Math.floor(remSec / 60))}:${pad(remSec % 60)}`
+                  : 'Đang chuyển công khai';
+
+            return (
+              <div className="flex items-center justify-between gap-2 text-xs text-amber-400 bg-amber-500/10 px-2.5 py-2 rounded-xl border border-amber-500/25">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate font-semibold">Khách chỉ định riêng cho bạn</span>
+                </div>
+                {timerLabel && (
+                  <span
+                    title="Nếu không nhận trong 15 phút, đơn sẽ tự chuyển sang Sàn công khai"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10.5px] font-bold whitespace-nowrap shrink-0 border ${
+                      isUrgent
+                        ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 animate-pulse'
+                        : 'bg-amber-500/15 border-amber-500/35 text-amber-200'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>{remSec && remSec > 0 ? `Còn ${timerLabel}` : timerLabel}</span>
+                  </span>
+                )}
+              </div>
+            );
+        })()}
       </div>
 
       {/* Footer */}

@@ -444,7 +444,7 @@ export default function ProfilePage() {
         const el = document.getElementById('discord-connect-section');
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 200);
-      const clearTimer = setTimeout(() => setHighlightDiscord(false), 8000);
+      const clearTimer = setTimeout(() => setHighlightDiscord(false), 12000);
       return () => {
         clearTimeout(scrollTimer);
         clearTimeout(clearTimer);
@@ -1149,21 +1149,22 @@ export default function ProfilePage() {
       )}
 
       {/* Banner liên kết Discord OAuth2 cho cả Khách hàng & Booster */}
-      <div
-        id="discord-connect-section"
-        className={`relative rounded-2xl transition-all duration-500 ${
-          highlightDiscord
-            ? 'ring-2 ring-amber-400 shadow-[0_0_36px_rgba(251,191,36,0.45)]'
-            : ''
-        }`}
-      >
+      <div id="discord-connect-section" className="space-y-2.5">
         {highlightDiscord && (
-          <div className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold animate-bounce">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>Bấm &ldquo;Kết nối Discord&rdquo; ngay tại đây để mở nhận đơn Coaching 1-1</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-bold shadow-[0_0_20px_rgba(251,191,36,0.2)]">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
+            <span>Bấm &ldquo;Kết nối Discord&rdquo; bên dưới để mở nhận đơn Coaching 1-1</span>
           </div>
         )}
-        <DiscordConnectBanner returnTo="/profile" />
+        <div
+          className={`rounded-2xl transition-all duration-500 ${
+            highlightDiscord
+              ? 'ring-2 ring-amber-400/90 shadow-[0_0_28px_rgba(251,191,36,0.35)]'
+              : ''
+          }`}
+        >
+          <DiscordConnectBanner returnTo="/profile" />
+        </div>
       </div>
 
       {/* =========================================================================
@@ -1436,8 +1437,10 @@ export default function ProfilePage() {
                     <input
                       id="booster-rank-proof-url"
                       name="booster_rank_proof_url"
-                      type="url"
-                      autoComplete="off"
+                      type="text"
+                      inputMode="url"
+                      autoComplete="one-time-code"
+                      data-lpignore="true"
                       value={currentEditProof}
                       onChange={(e) => handleUpdateGameRank(selectedEditGame, 'rankImageUrl', e.target.value)}
                       placeholder="https://i.imgur.com/..."
