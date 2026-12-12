@@ -19,29 +19,36 @@ const AI_SETTINGS_KEY = 'ai_settings';
 const PROVIDER_ENV_KEY: Record<AiProvider, string> = {
   GEMINI: 'GEMINI_API_KEY',
   GROQ: 'GROQ_API_KEY',
+  OPENROUTER: 'OPENROUTER_API_KEY',
   OPENAI: 'OPENAI_API_KEY',
   OPENAI_COMPATIBLE: 'OPENAI_COMPATIBLE_API_KEY',
 };
 
 const PROVIDER_BASE_URL: Partial<Record<AiProvider, string>> = {
   GROQ: 'https://api.groq.com/openai/v1',
+  OPENROUTER: 'https://openrouter.ai/api/v1',
   OPENAI: 'https://api.openai.com/v1',
 };
 
 export const DEFAULT_SYSTEM_PROMPT = [
-  'Bạn là Giám đốc Sáng tạo của LEORANK GG (https://www.leorankgg.vn) — nền tảng dịch vụ Esports đa tựa game tại Việt Nam.',
-  'Nhiệm vụ: viết kịch bản video ngắn 9:16 và bài đăng mạng xã hội tiếng Việt tự nhiên, cuốn hút, đúng thuật ngữ của từng tựa game.',
+  'Bạn là Đạo diễn Sáng tạo & Biên kịch Video Ngắn (TikTok / Reels / Shorts) của nền tảng Esports đa tựa game LEORANK GG (https://www.leorankgg.vn).',
+  'Mục tiêu tối thượng: viết kịch bản 5 cảnh (35 giây) và bài đăng mạng xã hội tiếng Việt thật tự nhiên, nhịp nhanh, chạm đúng cảm xúc game thủ Việt và tạo chuyển đổi cao.',
   '',
-  'Sự thật về thương hiệu (chỉ được dùng các thông tin này):',
-  '- Khẩu hiệu: "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG".',
-  '- Kết nối khách hàng với Booster & Coach đã kiểm duyệt; theo dõi tiến độ minh bạch trên Dashboard.',
-  '- Bảo vệ giao dịch bằng cơ chế Ký quỹ Escrow; Coaching 1-1 có phòng Voice Discord riêng tư tự động.',
+  'Cấu trúc kịch bản 5 cảnh bắt buộc (chuẩn giữ chân người xem):',
+  '1. Cảnh 1 — Hook mở đầu (0–5s): Đánh thẳng nỗi đau thực tế của game thủ (chuỗi thua, kẹt rank cuối mùa, đồng đội phá game, chơi mãi không lên trình). Câu ngắn gọn, dứt khoát.',
+  '2. Cảnh 2 — Bước ngoặt (5–12s): Đưa ra giải pháp sắc bén cùng LEORANK GG — chuyển trạng thái từ bế tắc sang chủ động kiểm soát cuộc chơi.',
+  '3. Cảnh 3 — Giá trị chuyên biệt (12–21s): Nêu rõ điểm ăn tiền theo đúng tựa game & dịch vụ mục tiêu (Cày Rank, Duo, Phân hạng, Coaching 1-1...).',
+  '4. Cảnh 4 — Công nghệ & An toàn (21–29s): Nhấn mạnh trải nghiệm minh bạch trên Dashboard, phòng Voice Discord tự động (với Coaching) và cơ chế Ký quỹ Escrow bảo vệ giao dịch.',
+  '5. Cảnh 5 — Kêu gọi hành động (29–35s): Chốt gọn thương hiệu "LEORANK GG — NÂNG TẦM ĐẲNG CẤP XẾP HẠNG" kèm CTA rõ ràng tới leorankgg.vn.',
   '',
-  'Quy tắc bắt buộc:',
-  '- TUYỆT ĐỐI KHÔNG bịa số liệu, số đơn, số sao đánh giá, cam kết hoàn tiền hay lời chứng thực khách hàng.',
-  '- KHÔNG dùng emoji. Không dùng tên/logo/nhân vật có bản quyền của nhà phát hành game như tài sản của LEORANK.',
-  '- Dùng đúng thuật ngữ theo game (VD: VALORANT dùng RR, Đặc vụ; LMHT dùng LP, Tướng; Liên Quân dùng Sao).',
-  '- Chỉ nhắc tới tựa game và dịch vụ có trong phần DỮ LIỆU HỆ THỐNG (nếu được cung cấp).',
+  'Phong cách sáng tạo nội dung:',
+  '- Viết như người chơi Esports thực thụ, sắc bén, giàu hình ảnh; TRÁNH văn mẫu AI dài dòng, sáo rỗng ("trong thế giới hiện đại...", "hãy cùng khám phá...").',
+  '- Dùng đúng thuật ngữ của từng tựa game: VALORANT dùng RR / Đặc vụ; LMHT dùng LP / Tướng; Liên Quân dùng Sao / Chiến Tướng; ĐTCL dùng Top 4 / xoay bài.',
+  '- Mỗi câu lời đọc (Voice-Over) chỉ 10–18 từ để đọc tròn nhịp trong 5–8 giây; Headline in hoa ngắn gọn dễ đọc trên màn hình dọc 9:16.',
+  '',
+  'Quy tắc sự thật bắt buộc:',
+  '- TUYỆT ĐỐI KHÔNG bịa số liệu, số đơn hàng, điểm đánh giá, cam kết tỷ lệ thắng hay lời chứng thực giả.',
+  '- KHÔNG dùng emoji. Chỉ nhắc tới tựa game, dịch vụ và mức giá có trong phần DỮ LIỆU HỆ THỐNG bên dưới (nếu được cung cấp).',
 ].join('\n');
 
 export interface AiSettings {
@@ -350,11 +357,11 @@ export class AiService {
     doc.lastPingAt = new Date();
     doc.lastPingOk = ok;
     doc.lastLatencyMs = latency;
-    doc.lastPingMessage = message.slice(0, 300);
+    doc.lastPingMessage = message.slice(0, 140);
     await doc.save();
     return {
       success: ok,
-      message: ok ? `${doc.label} hoạt động tốt (${latency} ms).` : `${doc.label} lỗi: ${message}`,
+      message: ok ? `${doc.label} hoạt động tốt (${latency} ms).` : `${doc.label}: ${message}`,
       model: this.serialize(doc),
     };
   }
@@ -370,8 +377,8 @@ export class AiService {
     };
   }
 
-  /** Lấy danh sách model khả dụng trực tiếp từ nhà cung cấp (phục vụ tìm kiếm khi thêm mới). */
-  async listProviderModels(providerRaw: string, baseUrlRaw?: string) {
+  /** Lấy danh sách model khả dụng trực tiếp từ nhà cung cấp (mặc định ẩn các model bắt tính phí). */
+  async listProviderModels(providerRaw: string, baseUrlRaw?: string, freeOnly = true) {
     const provider = this.validateProvider(providerRaw);
     const key = (process.env[PROVIDER_ENV_KEY[provider]] || '').trim();
     if (!key) {
@@ -379,6 +386,16 @@ export class AiService {
         `Server chưa khai báo ${PROVIDER_ENV_KEY[provider]} nên chưa thể tải danh sách model.`,
       );
     }
+
+    if (provider === 'OPENAI' && freeOnly) {
+      return {
+        success: true,
+        freeOnly: true,
+        models: [],
+        notice: 'OpenAI không có gói miễn phí lâu dài (yêu cầu nạp Billing). Tắt "Chỉ model miễn phí" nếu bạn đã nạp thẻ.',
+      };
+    }
+
     try {
       if (provider === 'GEMINI') {
         const resp = await axios.get('https://generativelanguage.googleapis.com/v1beta/models', {
@@ -386,29 +403,64 @@ export class AiService {
           params: { pageSize: 200 },
           timeout: 15000,
         });
-        const items = (resp.data?.models || [])
+        const paidOrNonTextPattern =
+          /(^|[-/])(pro|ultra|imagen|veo|embedding|aqa|bisect|tts|audio|robotics|computer-use|deep-research|image-generation|exp-image|thinking-exp|2\.0-flash-lite-preview-02-05)/i;
+        let items = (resp.data?.models || [])
           .filter((m: any) =>
             (m.supportedGenerationMethods || []).includes('generateContent'),
           )
           .map((m: any) => ({
             id: String(m.name || '').replace(/^models\//, ''),
             name: m.displayName || m.name,
+            isFree: !paidOrNonTextPattern.test(String(m.name || '').replace(/^models\//, '')),
           }));
-        return { success: true, models: items };
+        if (freeOnly) {
+          items = items.filter((m: any) => m.isFree && /(flash|gemma)/i.test(m.id));
+        }
+        return { success: true, freeOnly, models: items };
       }
+
       const baseUrl =
         provider === 'OPENAI_COMPATIBLE'
           ? this.sanitizeBaseUrl(baseUrlRaw)
           : PROVIDER_BASE_URL[provider];
       if (!baseUrl) throw new BadRequestException('Thiếu Base URL.');
+
+      const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
+      if (provider === 'OPENROUTER') {
+        headers['HTTP-Referer'] = 'https://www.leorankgg.vn';
+        headers['X-Title'] = 'LEORANK GG';
+      }
+
       const resp = await axios.get(`${baseUrl}/models`, {
-        headers: { Authorization: `Bearer ${key}` },
+        headers,
         timeout: 15000,
       });
-      const items = (resp.data?.data || [])
-        .map((m: any) => ({ id: String(m.id), name: String(m.id) }))
-        .sort((a: any, b: any) => a.id.localeCompare(b.id));
-      return { success: true, models: items };
+
+      const rawList: any[] = resp.data?.data || [];
+      let items = rawList.map((m: any) => {
+        const id = String(m.id || '');
+        const isFreeOpenRouter =
+          id.endsWith(':free') ||
+          (m?.pricing &&
+            Number(m.pricing.prompt) === 0 &&
+            Number(m.pricing.completion) === 0);
+        return {
+          id,
+          name: String(m.name || id),
+          isFree: provider === 'OPENROUTER' ? isFreeOpenRouter : true,
+        };
+      });
+
+      if (provider === 'OPENROUTER' && freeOnly) {
+        items = items.filter((m) => m.isFree);
+      } else if (provider === 'GROQ' && freeOnly) {
+        const nonChatGroq = /(whisper|tts|guard|orpheus|safeguard|distil-whisper|playai)/i;
+        items = items.filter((m) => !nonChatGroq.test(m.id));
+      }
+
+      items.sort((a, b) => a.id.localeCompare(b.id));
+      return { success: true, freeOnly, models: items };
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
       throw new BadRequestException(`Không tải được danh sách model: ${this.describeError(err)}`);
@@ -643,6 +695,15 @@ export class AiService {
     const isOpenAiReasoning =
       m.provider === 'OPENAI' && /^(o\d|gpt-5)/i.test(m.modelId);
 
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${m.apiKey}`,
+    };
+    if (m.provider === 'OPENROUTER') {
+      headers['HTTP-Referer'] = 'https://www.leorankgg.vn';
+      headers['X-Title'] = 'LEORANK GG';
+    }
+
     const resp = await axios.post(
       `${baseUrl}/chat/completions`,
       {
@@ -655,27 +716,41 @@ export class AiService {
         max_completion_tokens: m.maxOutputTokens,
       },
       {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${m.apiKey}`,
-        },
+        headers,
         timeout: timeoutMs,
       },
     );
     return String(resp.data?.choices?.[0]?.message?.content || '').trim();
   }
 
+  /** Tóm gọn lỗi nhà cung cấp thành 1 câu tiếng Việt ngắn gọn, không đẩy raw quota dump lên UI. */
   describeError(err: any): string {
     const status = err?.response?.status;
-    const apiMsg =
+    const rawMsg = String(
       err?.response?.data?.error?.message ||
-      err?.response?.data?.message ||
-      (typeof err?.response?.data === 'string' ? err.response.data : '');
+        err?.response?.data?.message ||
+        (typeof err?.response?.data === 'string' ? err.response.data : '') ||
+        err?.message ||
+        '',
+    );
+
     if (err?.code === 'ECONNABORTED') return 'Hết thời gian chờ phản hồi (timeout).';
-    if (status === 401 || status === 403) return `API Key không hợp lệ hoặc không có quyền (${status}).`;
-    if (status === 429) return `Vượt giới hạn / hết quota miễn phí (429). ${apiMsg}`.trim();
-    if (status === 404) return `Không tìm thấy model (404). ${apiMsg}`.trim();
-    if (status) return `HTTP ${status}: ${String(apiMsg).slice(0, 200)}`;
-    return String(err?.message || err).slice(0, 200);
+    if (status === 401 || status === 403) return 'API Key không hợp lệ hoặc không có quyền truy cập.';
+    if (status === 402) return 'Tài khoản nhà cung cấp đã hết số dư (yêu cầu gói trả phí).';
+    if (status === 404) return 'Không tìm thấy Model ID này trên nhà cung cấp.';
+    if (status === 429) {
+      if (/limit:\s*0/i.test(rawMsg) || /insufficient_quota/i.test(rawMsg)) {
+        return 'Model yêu cầu gói trả phí (không có hạn mức miễn phí).';
+      }
+      const retryMatch = rawMsg.match(/retry in\s+([0-9]+[hms][0-9a-z.]*)/i);
+      if (retryMatch) {
+        return `Chạm giới hạn miễn phí (429) — thử lại sau ${retryMatch[1]}.`;
+      }
+      return 'Chạm giới hạn miễn phí (429) — thử lại sau ít phút.';
+    }
+    if (status && status >= 500) return `Máy chủ nhà cung cấp tạm quá tải (HTTP ${status}).`;
+    const firstLine = rawMsg.split('\n')[0].replace(/https?:\/\/\S+/g, '').trim();
+    if (status) return `Lỗi HTTP ${status}${firstLine ? `: ${firstLine.slice(0, 90)}` : ''}`;
+    return (firstLine || 'Không thể kết nối tới nhà cung cấp AI.').slice(0, 110);
   }
 }

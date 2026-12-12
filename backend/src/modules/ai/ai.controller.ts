@@ -69,9 +69,13 @@ export class AiController {
   }
 
   @Get('providers/:provider/models')
-  @ApiOperation({ summary: 'Fetch available model IDs directly from provider' })
-  listProviderModels(@Param('provider') provider: string, @Query('baseUrl') baseUrl?: string) {
-    return this.aiService.listProviderModels(provider, baseUrl);
+  @ApiOperation({ summary: 'Fetch available model IDs directly from provider (freeOnly=true by default)' })
+  listProviderModels(
+    @Param('provider') provider: string,
+    @Query('baseUrl') baseUrl?: string,
+    @Query('freeOnly') freeOnly?: string,
+  ) {
+    return this.aiService.listProviderModels(provider, baseUrl, freeOnly !== 'false');
   }
 
   @Get('settings')

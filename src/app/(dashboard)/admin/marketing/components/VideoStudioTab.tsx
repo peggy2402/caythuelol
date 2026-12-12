@@ -1188,15 +1188,18 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
 
         {/* 5-Scene Script Editor — natural flow on mobile (no touch scroll trap), clamped scroll on desktop */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
-          <h3 className="text-sm font-bold text-white">Chỉnh Sửa Nội Dung 5 Cảnh</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white">Chỉnh Sửa Nội Dung 5 Cảnh</h3>
+            <span className="hidden lg:inline text-[11px] text-zinc-500">Cuộn xuống để sửa đủ 5 cảnh</span>
+          </div>
           <div className="space-y-2.5 lg:max-h-[420px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
             {scenes.map((sc, idx) => (
               <div
                 key={sc.id}
                 className="rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 sm:p-3 space-y-2"
               >
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span className="text-xs font-bold text-cyan-400 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-xs font-bold text-cyan-400 min-w-0 truncate">
                     {sc.name}{' '}
                     <span className="whitespace-nowrap text-zinc-500 font-normal">
                       ({sc.start}s–{sc.end}s)

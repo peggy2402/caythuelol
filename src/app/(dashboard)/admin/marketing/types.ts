@@ -1,6 +1,6 @@
 export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
 
-export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENAI' | 'OPENAI_COMPATIBLE';
+export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENROUTER' | 'OPENAI' | 'OPENAI_COMPATIBLE';
 
 export interface AiModelItem {
   _id: string;
@@ -40,24 +40,84 @@ export const AI_PROVIDER_META: Record<
   GEMINI: {
     label: 'Google Gemini',
     badgeCls: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-    hint: 'Key tại aistudio.google.com/apikey — ENV: GEMINI_API_KEY',
+    hint: 'Key miễn phí tại aistudio.google.com/apikey — ENV: GEMINI_API_KEY',
   },
   GROQ: {
     label: 'Groq',
     badgeCls: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
-    hint: 'Key tại console.groq.com/keys — ENV: GROQ_API_KEY',
+    hint: 'Key miễn phí tại console.groq.com/keys — ENV: GROQ_API_KEY',
+  },
+  OPENROUTER: {
+    label: 'OpenRouter',
+    badgeCls: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+    hint: 'Tự gắn sẵn openrouter.ai/api/v1 — nhiều model :free — ENV: OPENROUTER_API_KEY',
   },
   OPENAI: {
     label: 'OpenAI',
     badgeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    hint: 'Trả phí theo token — ENV: OPENAI_API_KEY',
+    hint: 'Trả phí theo token (cần nạp Billing) — ENV: OPENAI_API_KEY',
   },
   OPENAI_COMPATIBLE: {
-    label: 'OpenAI-Compatible',
+    label: 'Custom API',
     badgeCls: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-    hint: 'OpenRouter, DeepSeek, Together... — cần Base URL + API Key riêng',
+    hint: 'DeepSeek, Together, Fireworks... — cần Base URL HTTPS + API Key riêng',
   },
 };
+
+export const SYSTEM_PROMPT_PRESETS: { id: string; label: string; prompt: string }[] = [
+  {
+    id: 'video-916-viral',
+    label: 'Kịch bản Video 9:16 Viral',
+    prompt: [
+      'Bạn là Đạo diễn Sáng tạo & Biên kịch Video Ngắn (TikTok / Reels / Shorts) của nền tảng Esports đa tựa game LEORANK GG (https://www.leorankgg.vn).',
+      'Mục tiêu tối thượng: viết kịch bản 5 cảnh (35 giây) và bài đăng mạng xã hội tiếng Việt thật tự nhiên, nhịp nhanh, chạm đúng cảm xúc game thủ Việt và tạo chuyển đổi cao.',
+      '',
+      'Cấu trúc kịch bản 5 cảnh bắt buộc (chuẩn giữ chân người xem):',
+      '1. Cảnh 1 — Hook mở đầu (0–5s): Đánh thẳng nỗi đau thực tế của game thủ (chuỗi thua, kẹt rank cuối mùa, đồng đội phá game, chơi mãi không lên trình). Câu ngắn gọn, dứt khoát.',
+      '2. Cảnh 2 — Bước ngoặt (5–12s): Đưa ra giải pháp sắc bén cùng LEORANK GG — chuyển trạng thái từ bế tắc sang chủ động kiểm soát cuộc chơi.',
+      '3. Cảnh 3 — Giá trị chuyên biệt (12–21s): Nêu rõ điểm ăn tiền theo đúng tựa game & dịch vụ mục tiêu (Cày Rank, Duo, Phân hạng, Coaching 1-1...).',
+      '4. Cảnh 4 — Công nghệ & An toàn (21–29s): Nhấn mạnh trải nghiệm minh bạch trên Dashboard, phòng Voice Discord tự động (với Coaching) và cơ chế Ký quỹ Escrow bảo vệ giao dịch.',
+      '5. Cảnh 5 — Kêu gọi hành động (29–35s): Chốt gọn thương hiệu "LEORANK GG — NÂNG TẦM ĐẲNG CẤP XẾP HẠNG" kèm CTA rõ ràng tới leorankgg.vn.',
+      '',
+      'Phong cách sáng tạo nội dung:',
+      '- Viết như người chơi Esports thực thụ, sắc bén, giàu hình ảnh; TRÁNH văn mẫu AI dài dòng, sáo rỗng.',
+      '- Dùng đúng thuật ngữ của từng tựa game (VALORANT: RR / Đặc vụ; LMHT: LP / Tướng; Liên Quân: Sao / Chiến Tướng; ĐTCL: Top 4 / xoay bài).',
+      '- Lời đọc (Voice-Over) chỉ 10–18 từ/cảnh để đọc tròn nhịp; Headline in hoa ngắn gọn dễ đọc trên màn hình dọc.',
+      '- TUYỆT ĐỐI KHÔNG bịa số liệu, đánh giá giả, cam kết tỷ lệ thắng hay dùng emoji. Chỉ nhắc game & dịch vụ có trong DỮ LIỆU HỆ THỐNG.',
+    ].join('\n'),
+  },
+  {
+    id: 'social-conversion',
+    label: 'Bài đăng FB / Threads Chuyển đổi',
+    prompt: [
+      'Bạn là Copywriter chuyên viết nội dung chuyển đổi cho cộng đồng game thủ Esports tại LEORANK GG (https://www.leorankgg.vn).',
+      'Tập trung viết câu chuyện ngắn gần gũi (Problem → Agitate → Solution → CTA), dùng gạch đầu dòng sắc nét để người đọc lướt 3 giây hiểu ngay lợi ích.',
+      '- Nêu bật lợi thế thật: đa tựa game, tự chọn Booster/Coach minh bạch, theo dõi Dashboard trực tiếp, bảo vệ tiền bằng Ký quỹ Escrow 100%.',
+      '- Kết hợp nhịp điệu kịch bản 5 cảnh gọn gàng để dùng chung cho cả Video Reels lẫn bài đăng chữ.',
+      '- KHÔNG dùng emoji, KHÔNG văn mẫu sáo rỗng, KHÔNG bịa số liệu giả.',
+    ].join('\n'),
+  },
+  {
+    id: 'recruit-pro',
+    label: 'Tuyển dụng Booster & Coach',
+    prompt: [
+      'Bạn là Chuyên gia Truyền thông Tuyển dụng Esports của LEORANK GG (https://www.leorankgg.vn/boosters/apply).',
+      'Viết kịch bản và bài đăng thu hút cao thủ Top Rank ở nhiều tựa game tham gia làm Booster & Coach chính thức:',
+      '- Nhấn mạnh đúng nỗi lo lớn nhất của cao thủ: sợ bùng tiền, bị ép giá, thiếu đơn đều → giải quyết bằng cơ chế Ký quỹ Escrow khóa tiền trước 100%, tự đặt bảng giá, bật nhiều tựa game cùng lúc và rút tiền minh bạch.',
+      '- Giọng văn tôn trọng đẳng cấp người chơi Top Rank, chuyên nghiệp, không dùng emoji và không cam kết thu nhập ảo.',
+    ].join('\n'),
+  },
+  {
+    id: 'vip-event',
+    label: 'Khuyến mãi & Hội Viên VIP',
+    prompt: [
+      'Bạn là Biên kịch Chiến dịch Khuyến mãi & Hội Viên VIP của LEORANK GG (https://www.leorankgg.vn/vip).',
+      'Viết kịch bản 35s và bài đăng tạo cảm giác hấp dẫn, cấp bách nhưng vẫn giữ phong thái thương hiệu Esports cao cấp:',
+      '- Làm nổi bật giá trị 1 gói Hội Viên VIP dùng chung toàn bộ hệ sinh thái đa tựa game, ưu tiên tiếp nhận bởi Booster uy tín và tiết kiệm chi phí trên mỗi đơn.',
+      '- Chỉ sử dụng con số ưu đãi khi Admin ghi rõ trong ô Chủ đề; tuyệt đối không tự bịa % giảm giá hay số lượng khách ảo; không dùng emoji.',
+    ].join('\n'),
+  },
+];
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
 export type SocialPostStatus =
   | 'DRAFT'

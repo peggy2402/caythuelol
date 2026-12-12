@@ -155,7 +155,7 @@ export default function GameGroupPicker({
           )}
         </span>
         <span className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
+          <span className="hidden 2xl:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
             {games.length} game
           </span>
           <ChevronDown

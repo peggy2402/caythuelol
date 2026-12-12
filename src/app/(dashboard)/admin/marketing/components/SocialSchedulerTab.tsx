@@ -490,8 +490,8 @@ export default function SocialSchedulerTab({
 
       {/* RIGHT: SCHEDULED & PUBLISHED QUEUE */}
       <div className="xl:col-span-7 min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
             {[
               { id: 'ALL', label: `Tất cả (${posts.length})` },
               { id: 'SCHEDULED', label: 'Đã hẹn lịch' },
@@ -517,9 +517,11 @@ export default function SocialSchedulerTab({
           <button
             type="button"
             onClick={() => onRefresh()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="Làm mới danh sách bài đăng"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Làm mới
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Làm mới</span>
           </button>
         </div>
 

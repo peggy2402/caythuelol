@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 00:12 (GMT+7)
+Last updated: 2026-12-13 00:56 (GMT+7)
 
 Purpose:
 
@@ -1265,3 +1265,15 @@ caythuelol/
     - Tích hợp bộ chọn **Model AI** (hiển thị chấm trạng thái xanh/đỏ + độ trễ `ms`) ngay trong khung Tự Sinh Kịch Bản của `VideoStudioTab.tsx`, kèm nút chuyển nhanh sang `Cấu hình & Ping Model`.
   - **Cấu hình cục bộ:** Bổ sung `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` vào `backend/.env` (gitignored) & `backend/.env.example`, cùng `ENCRYPTION_SECRET` giúp Dev giải mã dữ liệu Staging đồng bộ từ Production.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` (`nest build`) đạt **0 lỗi**.
+
+- **00:56 (GMT+7) — Tích Hợp OpenRouter Chính Thức, Lọc Model Miễn Phí, Rút Gọn Lỗi Ping, Nâng Cấp System Prompt & Fix UI/UX 4 Tab `/admin/marketing`:**
+  - **OpenRouter chính thức (`AiModel.ts`, `ai.service.ts`, `types.ts`, `backend/.env` & `.env.example`):** Bổ sung provider `OPENROUTER` gắn sẵn Base URL `https://openrouter.ai/api/v1` + header chuẩn (`HTTP-Referer`, `X-Title`) và đọc `OPENROUTER_API_KEY` từ môi trường — Admin không cần tự nhập Base URL.
+  - **Lọc bỏ model tính phí & rút gọn lỗi Ping (`ai.service.ts`, `ai.controller.ts`, `AiConfigTab.tsx`):**
+    - `GET /admin/ai/providers/:provider/models?freeOnly=true` (mặc định bật): tự động lọc chỉ giữ model `:free` / `pricing=0` trên OpenRouter, chỉ giữ dòng `flash`/`gemma` miễn phí trên Gemini, lọc bỏ audio/guard trên Groq và cảnh báo rõ OpenAI yêu cầu Billing.
+    - Viết lại `describeError()` tóm gọn lỗi nhà cung cấp thành 1 câu tiếng Việt ngắn gọn (`Model yêu cầu gói trả phí`, `Chạm giới hạn miễn phí (429) — thử lại sau ...`), không đổ raw quota dump dài lên UI; clamp `line-clamp-2` trên thẻ model.
+  - **Nâng cấp System Prompt sáng tạo nội dung (`ai.service.ts`, `types.ts`, `AiConfigTab.tsx`):** Tối ưu `DEFAULT_SYSTEM_PROMPT` chuyên sâu biên kịch Video ngắn 9:16 (Hook 0–5s, nhịp nhanh Esports, chống văn mẫu AI) + bổ sung **4 mẫu System Prompt 1 chạm** (*Kịch bản Video 9:16 Viral*, *Bài đăng FB/Threads Chuyển đổi*, *Tuyển dụng Booster & Coach*, *Khuyến mãi & Hội Viên VIP*).
+  - **Fix toàn bộ lỗi P0/P1/P2 từ Browser Audit (`360×800`, `390×844`, `1280×720`, `1440×900`):**
+    - `AiConfigTab.tsx`: Sửa P0 modal Thêm/Sửa sang bố cục `flex flex-col max-h-[min(720px,calc(100dvh-2rem))]` với Header cố định, Body cuộn độc lập, Footer dính đáy + lề `p-3 sm:p-4` trên Mobile; gom nút Sửa+Xóa chống rớt lẻ trên `360px`; căn giữa 3 thẻ KPI; căn thẳng hàng 3 ô tham số `items-end`.
+    - `VideoStudioTab.tsx` & `GameGroupPicker.tsx`: Giữ nút `Xem cảnh này` luôn nằm 1 hàng bên phải; thêm gợi ý cuộn 5 cảnh trên Desktop; ẩn badge `18 game` khi hẹp (`hidden 2xl:inline-block`) tránh cắt chữ tên game.
+    - `SocialSchedulerTab.tsx`: Thanh lọc trạng thái cuộn ngang gọn 1 hàng trên Mobile với nút `Làm mới` ghim phải, không rớt 3 dòng.
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` đạt **0 lỗi**.

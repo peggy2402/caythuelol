@@ -1,7 +1,13 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENAI' | 'OPENAI_COMPATIBLE';
-export const AI_PROVIDERS: AiProvider[] = ['GEMINI', 'GROQ', 'OPENAI', 'OPENAI_COMPATIBLE'];
+export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENROUTER' | 'OPENAI' | 'OPENAI_COMPATIBLE';
+export const AI_PROVIDERS: AiProvider[] = [
+  'GEMINI',
+  'GROQ',
+  'OPENROUTER',
+  'OPENAI',
+  'OPENAI_COMPATIBLE',
+];
 
 export interface IAiModel extends Document {
   label: string;
