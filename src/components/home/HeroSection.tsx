@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Star, Shield, Flame, ArrowRight, Gamepad2 } from 'lucide-react';
 import { useLanguage, Language } from '@/lib/i18n';
+import { smoothScrollToElement } from '@/lib/smoothScroll';
 import Banner from '@/components/home/Banner';
 
 const HERO_COPY: Record<
@@ -232,6 +233,13 @@ export default function HeroSection() {
           >
             <a
               href="#calculator-section"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothScrollToElement('calculator-section', {
+                  maxDurationMs: 720,
+                  offsetPx: 64,
+                });
+              }}
               className="relative group flex h-12 sm:h-[clamp(2.85rem,5.8vh,3.5rem)] w-full sm:w-auto items-center justify-center gap-2.5 sm:gap-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 sm:px-8 text-sm sm:text-base font-bold text-white shadow-[0_0_35px_rgba(6,182,212,0.4)] hover:shadow-[0_0_50px_rgba(6,182,212,0.6)] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
             >
               <Flame className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 animate-pulse shrink-0" />

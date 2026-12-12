@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 16:52 (GMT+7)
+Last updated: 2026-12-12 16:58 (GMT+7)
 
 Purpose:
 
@@ -1174,3 +1174,6 @@ caythuelol/
   - Thêm `.hero-full-viewport` trong `src/app/globals.css` với chuỗi fallback tường minh `min-height: 100vh; min-height: 100svh; min-height: 100dvh;` (tránh xung đột thứ tự utility Tailwind v4 và tương thích hoàn toàn Windows, macOS, iOS Safari, Android).
   - Nâng cấp `src/components/home/HeroSection.tsx` sử dụng công thức co giãn linh hoạt theo cả chiều rộng lẫn chiều cao khung nhìn (`clamp(..., min(vw, vh), ...)`, `pt-[calc(5rem+clamp(...))]`, `pb-[calc(...+env(safe-area-inset-bottom))]`, `whitespace-nowrap` cho CTA/tags) giúp toàn bộ khối Hero vừa trọn 1 màn hình đầu tiên trên mọi kích thước (360×680, 390×844, 768×1024, laptop Windows 125%/150% DPI scaling `1280×585`, MacBook 13"/14", Full HD 1080p, 2K/4K), tuyệt đối không bị lộ phần "Chọn Tựa Game Của Bạn" bên dưới khi chưa cuộn và không bị tràn/cắt chữ trên màn hình thấp.
   - Chuyển wrapper `src/app/page.tsx` từ `overflow-x-hidden` sang `overflow-x-clip` để cuộn mượt hơn trên iOS Safari và không cản trở `sticky`.
+
+- **16:58 (GMT+7) — Cuộn Mượt (`< 1s`) Khi Bấm "Tính Giá & Đặt Cày Ngay" (`HeroSection.tsx`):**
+  - Gắn `smoothScrollToElement('calculator-section', { maxDurationMs: 720, offsetPx: 64 })` từ `@/lib/smoothScroll` (`requestAnimationFrame` + `easeInOutCubic`, tự hiệu chỉnh vị trí đích từng frame & hủy ngay khi người dùng cuộn/chạm) cho nút CTA `#calculator-section` trong `HeroSection.tsx`.
