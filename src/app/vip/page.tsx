@@ -2,7 +2,8 @@
 'use client';
 import BarLoader from '@/components/ui/BarLoader';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
@@ -110,12 +111,12 @@ const DEFAULT_BENEFITS: VipBenefit[] = [
   {
     id: 'priority',
     title: 'Ưu Tiên Ghép Booster 3 Phút',
-    desc: 'Đơn hàng VIP được ưu tiên đẩy lên đầu sàn việc làm, tự động chỉ định Booster Thách Đấu có tỷ lệ thắng trên 85%.',
+    desc: 'Đơn hàng VIP được ưu tiên đẩy lên đầu sàn việc làm, tự động chỉ định Booster Top Rank (Thách Đấu / Radiant) có tỷ lệ thắng trên 85%.',
   },
   {
     id: 'free_role',
-    title: 'Miễn Phí Chọn Vị Trí & Tướng Tủ',
-    desc: 'Miễn phí hoàn toàn phụ phí chọn tướng, chỉ định vị trí thi đấu (tiết kiệm thêm 20% - 30% trên mỗi đơn).',
+    title: 'Miễn Phí Chọn Tướng / Đặc Vụ & Vị Trí Thi Đấu',
+    desc: 'Miễn phí hoàn toàn phụ phí chọn tướng / đặc vụ, chỉ định vị trí thi đấu (tiết kiệm thêm 20% - 30% trên mỗi đơn).',
   },
   {
     id: 'support',
@@ -137,8 +138,8 @@ const DEFAULT_BENEFITS: VipBenefit[] = [
 const COMPARISON_ROWS = [
   { feature: 'Chiết khấu giảm giá dịch vụ', normal: 'Không có (0%)', vip: 'Giảm 10% - 15% trọn đời' },
   { feature: 'Tốc độ ghép Booster nhận cày', normal: 'Hàng đợi tiêu chuẩn (15 - 30p)', vip: 'Ưu tiên VIP (< 3 phút)' },
-  { feature: 'Cấp bậc Booster phụ trách', normal: 'Bất kỳ Booster online', vip: 'Top 10 Thách Đấu / Pro tỉ lệ thắng 88%+' },
-  { feature: 'Phụ phí chọn Tướng / Đường thi đấu', normal: 'Tính thêm 20% - 30%', vip: 'Miễn phí 100%' },
+  { feature: 'Cấp bậc Booster phụ trách', normal: 'Bất kỳ Booster online', vip: 'Booster Top Rank (Thách Đấu / Radiant) tỉ lệ thắng 88%+' },
+  { feature: 'Phụ phí chọn Tướng / Đặc vụ & Vị trí thi đấu', normal: 'Tính thêm 20% - 30%', vip: 'Miễn phí 100%' },
   { feature: 'Kênh hỗ trợ & xử lý sự cố', normal: 'Ticket hệ thống', vip: 'CSKH 1-1 qua Telegram / Zalo riêng' },
   { feature: 'Tích lũy điểm thưởng LeoPoint', normal: 'x1 điểm thường', vip: 'x2 điểm thưởng' },
   { feature: 'Bảo chứng tài khoản LeoRank Escrow', normal: 'Có bảo chứng', vip: 'Bảo chứng toàn diện + Cam kết bồi thường 100%' },
@@ -176,6 +177,18 @@ function VipPageContent() {
   const [selectedPlanForBuy, setSelectedPlanForBuy] = useState<VipPlan | null>(null);
   const [subscribing, setSubscribing] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+
+  // Close subscribe modal on ESC key (when not subscribing)
+  useEffect(() => {
+    if (!selectedPlanForBuy) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !subscribing) {
+        setSelectedPlanForBuy(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPlanForBuy, subscribing]);
 
   // Fetch initial data
   useEffect(() => {
@@ -251,36 +264,36 @@ function VipPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-emerald-500/30">
+    <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-emerald-500/30 overflow-x-clip">
       <Navbar />
 
-      <main className="relative pt-24 pb-28 px-4 sm:px-6 max-w-7xl mx-auto">
+      <main className="relative pt-24 pb-28 px-3 sm:px-6 max-w-7xl mx-auto">
         <Banner className="mb-6 sm:mb-8" />
 
         {/* Navigation & Breadcrumbs */}
         <div className="flex items-center justify-between gap-3 mb-6">
           <BackButton />
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-zinc-400">
-            <Link href="/" className="hover:text-white transition-colors">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-zinc-400 min-w-0">
+            <Link href="/" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
               Trang Chủ
             </Link>
-            <span className="text-zinc-600">/</span>
-            <span className="text-emerald-400 font-bold">Hội Viên VIP Pass</span>
+            <span className="text-zinc-600 shrink-0">/</span>
+            <span className="text-emerald-400 font-bold whitespace-nowrap shrink-0">Hội Viên VIP Pass</span>
           </nav>
         </div>
 
         {/* ========================================================================= */}
         {/* HERO BANNER: LeoRank VIP Pass                                             */}
         {/* ========================================================================= */}
-        <div className="relative rounded-3xl p-7 sm:p-12 mb-12 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 via-cyan-950/20 to-zinc-950 overflow-hidden shadow-[0_0_80px_rgba(16,185,129,0.15)]">
+        <div className="relative rounded-3xl p-4 sm:p-10 mb-12 border border-emerald-500/30 bg-gradient-to-br from-emerald-950/40 via-cyan-950/20 to-zinc-950 overflow-hidden shadow-[0_0_80px_rgba(16,185,129,0.15)]">
           {/* Decorative Lighting */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
-          <div className="absolute -bottom-20 -left-20 w-[400px] h-[400px] bg-cyan-500/10 blur-[130px] pointer-events-none rounded-full" />
+          <div className="hidden sm:block absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
+          <div className="hidden sm:block absolute -bottom-20 -left-20 w-[400px] h-[400px] bg-cyan-500/10 blur-[130px] pointer-events-none rounded-full" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div className="max-w-2xl">
+            <div className="max-w-2xl min-w-0">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-                <Crown className="w-4 h-4 text-emerald-400" />
+                <Crown className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Đặc Quyền Thành Viên Cao Cấp LeoRank</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4 leading-tight">
@@ -290,40 +303,40 @@ function VipPageContent() {
                 </span>
               </h1>
               <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-xl mb-6">
-                Tối ưu chi phí leo rank dài hạn với mức giảm giá 10% - 15% trọn đời, miễn phí chọn tướng và quyền ưu tiên ghép những Booster Thách Đấu hàng đầu Việt Nam.
+                Tối ưu chi phí leo rank dài hạn với mức giảm giá 10% - 15% trọn đời, miễn phí chọn tướng / đặc vụ &amp; vị trí thi đấu và quyền ưu tiên ghép những Booster Top Rank (Thách Đấu / Radiant) hàng đầu Việt Nam.
               </p>
 
               {/* Status Badge */}
               {userData && vipStatus?.isVip ? (
-                <div className="inline-flex items-center gap-3 p-3 px-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 shadow-lg shadow-emerald-950/40">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                <div className="inline-flex items-center gap-3 p-3 px-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 shadow-lg shadow-emerald-950/40 max-w-full">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
                     <Crown className="w-4 h-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs text-zinc-400">Gói hiện tại của bạn:</div>
-                    <div className="text-sm font-bold text-white flex items-center gap-2">
-                      <span className="text-emerald-400">{vipStatus.packageType}</span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <div className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
+                      <span className="text-emerald-400 truncate">{vipStatus.packageType}</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0">
                         Còn {vipStatus.daysRemaining} ngày
                       </span>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900/60 border border-white/5 px-3 py-1.5 rounded-full">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Kích hoạt ngay bằng số dư ví, nhận đặc quyền tức thì</span>
+                <div className="inline-flex items-center gap-2 text-xs text-zinc-400 bg-zinc-900/80 border border-white/5 px-3 py-1.5 rounded-full max-w-full">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="min-w-0">Kích hoạt ngay bằng số dư ví, nhận đặc quyền tức thì</span>
                 </div>
               )}
             </div>
 
             {/* Glowing 3D Shield Graphic */}
             <div className="relative shrink-0 flex items-center justify-center self-center lg:self-auto">
-              <div className="absolute inset-0 bg-emerald-500/25 blur-3xl rounded-full" />
+              <div className="hidden sm:block absolute inset-0 bg-emerald-500/25 blur-3xl rounded-full" />
               <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-br from-emerald-400/80 via-teal-500/40 to-cyan-500/60 p-1 shadow-[0_0_50px_rgba(16,185,129,0.35)]">
                 <div className="w-full h-full bg-[#0a0f12] rounded-[22px] flex flex-col items-center justify-center p-4 border border-white/10 text-center">
                   <Shield className="w-14 h-14 sm:w-16 sm:h-16 text-emerald-400 mb-2 drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]" />
-                  <span className="text-xs sm:text-sm font-extrabold text-white tracking-wide uppercase">
+                  <span className="text-xs sm:text-sm font-extrabold text-white tracking-wide uppercase whitespace-nowrap">
                     100% Escrow
                   </span>
                   <span className="text-[10px] text-zinc-400">Bảo chứng tài chính</span>
@@ -346,7 +359,7 @@ function VipPageContent() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
             {plans.map((plan) => {
               const isPopular = plan.popular;
               const isDiamond = plan.id === '1_YEAR';
@@ -354,19 +367,19 @@ function VipPageContent() {
               return (
                 <div
                   key={plan.id}
-                  className={`relative rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
+                  className={`relative rounded-3xl p-4 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
                     isPopular
-                      ? 'bg-gradient-to-b from-emerald-950/50 via-zinc-900 to-zinc-950 border-2 border-emerald-500/60 shadow-[0_0_40px_rgba(16,185,129,0.25)] scale-[1.02]'
+                      ? 'bg-gradient-to-b from-emerald-950/50 via-zinc-900 to-zinc-950 border-2 border-emerald-500/60 shadow-[0_0_40px_rgba(16,185,129,0.25)] lg:scale-[1.02]'
                       : isDiamond
                       ? 'bg-gradient-to-b from-cyan-950/40 via-zinc-900 to-zinc-950 border border-cyan-500/40 hover:border-cyan-500/70 shadow-lg'
-                      : 'bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 shadow-md'
+                      : 'bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl border border-zinc-800 hover:border-zinc-700 shadow-md'
                   }`}
                 >
                   {/* Top Badge */}
                   {plan.badge && (
                     <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
                       <span
-                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-md ${
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-md whitespace-nowrap shrink-0 ${
                           isPopular
                             ? 'bg-emerald-500 text-black shadow-emerald-500/30'
                             : isDiamond
@@ -374,7 +387,7 @@ function VipPageContent() {
                             : 'bg-zinc-800 text-zinc-300 border border-zinc-700'
                         }`}
                       >
-                        <Sparkles size={12} className="stroke-[3]" />
+                        <Sparkles size={12} className="stroke-[3] shrink-0" />
                         <span>{plan.badge}</span>
                       </span>
                     </div>
@@ -384,14 +397,14 @@ function VipPageContent() {
                     {/* Header */}
                     <div className="pt-2 mb-4">
                       <h3 className="text-lg font-black text-white mb-1">{plan.name}</h3>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-black text-white font-mono">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="text-2xl xl:text-3xl font-black text-white font-mono whitespace-nowrap shrink-0">
                           {plan.price.toLocaleString('vi-VN')} đ
                         </span>
-                        <span className="text-xs text-zinc-400">/ {plan.periodLabel}</span>
+                        <span className="text-xs text-zinc-400 whitespace-nowrap shrink-0">/ {plan.periodLabel}</span>
                       </div>
                       {plan.originalPrice && plan.originalPrice > plan.price && (
-                        <div className="text-xs text-zinc-500 line-through mt-0.5">
+                        <div className="text-xs text-zinc-500 line-through mt-0.5 whitespace-nowrap">
                           Giá gốc: {plan.originalPrice.toLocaleString('vi-VN')} đ
                         </div>
                       )}
@@ -413,13 +426,13 @@ function VipPageContent() {
                         <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                           <Check size={13} className="stroke-[3]" />
                         </div>
-                        <span>Ưu tiên ghép Booster Top 10 Thách Đấu</span>
+                        <span>Ưu tiên ghép Booster Top Rank (Thách Đấu / Radiant)</span>
                       </div>
                       <div className="flex items-center gap-2.5 text-xs text-zinc-200">
                         <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
                           <Check size={13} className="stroke-[3]" />
                         </div>
-                        <span>Miễn phí chọn Tướng tủ & Vị trí</span>
+                        <span>Miễn phí chọn Tướng / Đặc vụ &amp; Vị trí thi đấu</span>
                       </div>
                       <div className="flex items-center gap-2.5 text-xs text-zinc-200">
                         <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -440,7 +453,7 @@ function VipPageContent() {
                   <button
                     type="button"
                     onClick={() => handleOpenSubscribeModal(plan)}
-                    className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    className={`w-full py-3.5 px-4 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                       isPopular
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 hover:scale-[1.02]'
                         : isDiamond
@@ -451,7 +464,7 @@ function VipPageContent() {
                     <span>
                       {vipStatus?.isVip ? 'Gia Hạn Gói Này' : 'Đăng Ký Gói Này'}
                     </span>
-                    <ArrowRight size={14} />
+                    <ArrowRight size={14} className="shrink-0" />
                   </button>
                 </div>
               );
@@ -465,7 +478,7 @@ function VipPageContent() {
         <div className="mb-16">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-xs font-bold uppercase mb-2">
-              <Star size={13} className="text-amber-400 fill-amber-400" />
+              <Star size={13} className="text-amber-400 fill-amber-400 shrink-0" />
               <span>Đặc Quyền Vượt Trội</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
@@ -473,7 +486,7 @@ function VipPageContent() {
             </h2>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {benefits.map((b, idx) => {
               const icons = [Coins, Zap, UserCheck, ShieldCheck, Shield, Gift];
               const IconComp = icons[idx % icons.length];
@@ -481,7 +494,7 @@ function VipPageContent() {
               return (
                 <div
                   key={b.id || idx}
-                  className="p-5 sm:p-6 rounded-2xl bg-zinc-900/60 border border-white/5 hover:border-emerald-500/30 transition-all group backdrop-blur-sm"
+                  className="p-4 sm:p-6 rounded-2xl bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl border border-white/5 hover:border-emerald-500/30 transition-all group"
                 >
                   <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 group-hover:scale-110 transition-transform shadow-md shadow-emerald-500/10">
                     <IconComp size={22} />
@@ -511,9 +524,37 @@ function VipPageContent() {
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/40 backdrop-blur-md">
+          {/* Mobile Stacked Comparison Cards */}
+          <div className="md:hidden space-y-3">
+            {COMPARISON_ROWS.map((row, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-white/10 bg-zinc-900/95 p-3.5 space-y-2.5"
+              >
+                <div className="text-xs font-extrabold text-white leading-snug">
+                  {row.feature}
+                </div>
+                <div className="grid grid-cols-1 gap-2">
+                  <div className="rounded-xl bg-zinc-950/80 border border-white/5 px-3 py-2 flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-zinc-500 shrink-0">Tiêu chuẩn</span>
+                    <span className="text-xs text-zinc-400 text-right min-w-0 flex-1">{row.normal}</span>
+                  </div>
+                  <div className="rounded-xl bg-emerald-950/30 border border-emerald-500/30 px-3 py-2 flex items-start justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-400 whitespace-nowrap shrink-0">
+                      <Crown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>VIP Pass</span>
+                    </span>
+                    <span className="text-xs font-bold text-emerald-300 text-right min-w-0 flex-1">{row.vip}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Comparison Table */}
+          <div className="hidden md:block overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/80 backdrop-blur-2xl">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
+              <table className="w-full min-w-[540px] text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-white/10 bg-zinc-950/70">
                     <th className="py-4 px-5 text-zinc-400 font-bold uppercase text-[11px] sm:text-xs">
@@ -523,7 +564,10 @@ function VipPageContent() {
                       Tài Khoản Tiêu Chuẩn
                     </th>
                     <th className="py-4 px-5 text-emerald-400 font-black uppercase text-[11px] sm:text-xs bg-emerald-950/20">
-                      LeoRank VIP Pass 👑
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span>LeoRank VIP Pass</span>
+                        <Crown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      </span>
                     </th>
                   </tr>
                 </thead>
@@ -563,21 +607,21 @@ function VipPageContent() {
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-white/5 bg-zinc-900/60 overflow-hidden transition-all"
+                  className="rounded-2xl border border-white/5 bg-zinc-900/95 sm:bg-zinc-900/80 overflow-hidden transition-all"
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full py-4 px-5 flex items-center justify-between text-left text-xs sm:text-sm font-bold text-white hover:text-emerald-400 transition-colors cursor-pointer"
+                    className="w-full py-4 px-4 sm:px-5 flex items-center justify-between gap-3 text-left text-xs sm:text-sm font-bold text-white hover:text-emerald-400 transition-colors cursor-pointer"
                   >
-                    <span>{faq.q}</span>
+                    <span className="min-w-0 flex-1">{faq.q}</span>
                     <ChevronDown
                       size={16}
-                      className={`text-zinc-500 transition-transform ${isOpen ? 'rotate-180 text-emerald-400' : ''}`}
+                      className={`shrink-0 text-zinc-500 transition-transform ${isOpen ? 'rotate-180 text-emerald-400' : ''}`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-4 text-xs text-zinc-400 leading-relaxed border-t border-white/5 pt-3">
+                    <div className="px-4 sm:px-5 pb-4 text-xs text-zinc-400 leading-relaxed border-t border-white/5 pt-3">
                       {faq.a}
                     </div>
                   )}
@@ -590,17 +634,27 @@ function VipPageContent() {
         {/* ========================================================================= */}
         {/* MODAL XÁC NHẬN MUA / GIA HẠN GÓI VIP BẰNG VÍ                             */}
         {/* ========================================================================= */}
-        {selectedPlanForBuy && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="relative w-full max-w-md bg-[#0f0f12] border border-emerald-500/30 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col">
+        {selectedPlanForBuy && typeof document !== 'undefined' && createPortal(
+          <div
+            onClick={() => {
+              if (!subscribing) setSelectedPlanForBuy(null);
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              className="relative w-full max-w-md bg-[#0f0f12] border border-emerald-500/30 rounded-3xl shadow-2xl flex flex-col max-h-[min(600px,calc(100dvh-2rem))] overflow-hidden"
+            >
               {/* Header */}
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
-                <div className="flex items-center gap-3">
+              <div className="shrink-0 flex items-start justify-between gap-3 p-4 sm:p-6 pb-3.5 sm:pb-4 border-b border-white/10">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
                     <Crown size={20} />
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-white text-base">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-extrabold text-white text-base truncate">
                       {vipStatus?.isVip ? 'Xác Nhận Gia Hạn VIP' : 'Xác Nhận Đăng Ký VIP'}
                     </h3>
                     <p className="text-xs text-zinc-400">Thanh toán tự động qua số dư Ví</p>
@@ -608,32 +662,34 @@ function VipPageContent() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedPlanForBuy(null)}
-                  className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  onClick={() => !subscribing && setSelectedPlanForBuy(null)}
+                  disabled={subscribing}
+                  aria-label="Đóng hộp thoại"
+                  className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="py-5 space-y-4">
-                <div className="p-4 rounded-2xl bg-zinc-900 border border-white/5 space-y-2.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-400">Gói lựa chọn:</span>
-                    <span className="text-white font-bold">{selectedPlanForBuy.name}</span>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+                <div className="p-3 sm:p-4 rounded-2xl bg-zinc-900 border border-white/5 space-y-2.5">
+                  <div className="flex justify-between items-center gap-2 text-xs">
+                    <span className="text-zinc-400 shrink-0">Gói lựa chọn:</span>
+                    <span className="text-white font-bold text-right min-w-0 truncate">{selectedPlanForBuy.name}</span>
                   </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-400">Thời gian cộng thêm:</span>
-                    <span className="text-emerald-400 font-bold">{selectedPlanForBuy.durationDays} ngày</span>
+                  <div className="flex justify-between items-center gap-2 text-xs">
+                    <span className="text-zinc-400 shrink-0">Thời gian cộng thêm:</span>
+                    <span className="text-emerald-400 font-bold whitespace-nowrap shrink-0">{selectedPlanForBuy.durationDays} ngày</span>
                   </div>
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-zinc-400">Đặc quyền giảm giá:</span>
-                    <span className="text-emerald-400 font-bold">Giảm {selectedPlanForBuy.discountPercent}% toàn sàn</span>
+                  <div className="flex justify-between items-center gap-2 text-xs">
+                    <span className="text-zinc-400 shrink-0">Đặc quyền giảm giá:</span>
+                    <span className="text-emerald-400 font-bold whitespace-nowrap shrink-0">Giảm {selectedPlanForBuy.discountPercent}% toàn sàn</span>
                   </div>
                   <div className="h-px bg-white/5 my-1" />
-                  <div className="flex justify-between items-center text-sm">
+                  <div className="flex justify-between items-center gap-2 text-sm">
                     <span className="text-zinc-300 font-bold">Số tiền cần thanh toán:</span>
-                    <span className="text-emerald-400 font-black font-mono text-base">
+                    <span className="text-emerald-400 font-black font-mono text-base whitespace-nowrap shrink-0">
                       {selectedPlanForBuy.price.toLocaleString('vi-VN')} đ
                     </span>
                   </div>
@@ -641,14 +697,14 @@ function VipPageContent() {
 
                 {/* Wallet Balance check */}
                 {userData && (
-                  <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-2">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-zinc-400 flex items-center gap-1.5">
-                        <Wallet size={14} />
-                        <span>Số dư Ví của bạn:</span>
+                  <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-2">
+                    <div className="flex justify-between items-center gap-2 text-xs">
+                      <span className="text-zinc-400 flex items-center gap-1.5 min-w-0">
+                        <Wallet size={14} className="shrink-0" />
+                        <span className="truncate">Số dư Ví của bạn:</span>
                       </span>
                       <span
-                        className={`font-mono font-bold ${
+                        className={`font-mono font-bold whitespace-nowrap shrink-0 ${
                           userData.walletBalance >= selectedPlanForBuy.price
                             ? 'text-white'
                             : 'text-red-400'
@@ -663,7 +719,7 @@ function VipPageContent() {
                         <AlertCircle size={14} className="shrink-0 mt-0.5" />
                         <span>
                           Số dư không đủ. Bạn còn thiếu{' '}
-                          <strong>
+                          <strong className="whitespace-nowrap">
                             {(selectedPlanForBuy.price - userData.walletBalance).toLocaleString('vi-VN')} đ
                           </strong>
                           . Vui lòng nạp thêm tiền.
@@ -675,12 +731,12 @@ function VipPageContent() {
               </div>
 
               {/* Footer */}
-              <div className="pt-3 border-t border-white/10 flex items-center gap-3">
+              <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/10 flex items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setSelectedPlanForBuy(null)}
                   disabled={subscribing}
-                  className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Hủy bỏ
                 </button>
@@ -688,9 +744,9 @@ function VipPageContent() {
                 {userData && userData.walletBalance < selectedPlanForBuy.price ? (
                   <Link
                     href="/wallet"
-                    className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs text-center flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs text-center flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/20 transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Wallet size={14} />
+                    <Wallet size={14} className="shrink-0" />
                     <span>Nạp Tiền Ngay</span>
                   </Link>
                 ) : (
@@ -698,16 +754,16 @@ function VipPageContent() {
                     type="button"
                     onClick={handleConfirmSubscribe}
                     disabled={subscribing}
-                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30 transition-all cursor-pointer disabled:opacity-50"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/30 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {subscribing ? (
                       <>
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2 size={14} className="animate-spin shrink-0" />
                         <span>Đang xử lý...</span>
                       </>
                     ) : (
                       <>
-                        <Check size={14} className="stroke-[3]" />
+                        <Check size={14} className="stroke-[3] shrink-0" />
                         <span>Xác Nhận Kích Hoạt</span>
                       </>
                     )}
@@ -715,7 +771,8 @@ function VipPageContent() {
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </main>
     </div>

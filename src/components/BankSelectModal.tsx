@@ -126,7 +126,7 @@ export default function BankSelectModal({
           // Mobile: Bottom Sheet trượt sát đáy, tối ưu ngón tay cái và màn hình nhỏ
           'bottom-0 top-auto left-0 right-0 translate-x-0 translate-y-0 w-full max-w-full rounded-t-3xl rounded-b-none h-[88dvh] max-h-[88dvh]',
           // PC / Tablet: Modal căn giữa gọn gàng, không bao giờ cắt mép
-          'sm:top-1/2 sm:left-1/2 sm:bottom-auto sm:right-auto sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-2xl sm:h-[min(84vh,680px)] sm:max-h-[84vh]'
+          'sm:top-1/2 sm:left-1/2 sm:bottom-auto sm:right-auto sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-2xl sm:h-[min(84dvh,680px)] sm:max-h-[84dvh]'
         )}
       >
         {/* Thanh kéo chỉ báo cho Mobile Bottom Sheet */}
@@ -169,7 +169,7 @@ export default function BankSelectModal({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm tên ngân hàng hoặc mã (VCB, MB, TCB, ACB...)"
-              className="w-full h-11 bg-zinc-950/90 border border-white/10 text-white rounded-xl pl-10 pr-10 text-sm placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60 transition-all"
+              className="w-full h-11 bg-zinc-950/90 border border-white/10 text-white rounded-xl pl-10 pr-10 text-base sm:text-sm placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/60 transition-all"
             />
             {searchQuery ? (
               <button
@@ -218,7 +218,7 @@ export default function BankSelectModal({
                           className="w-4 h-4 object-contain bg-white rounded-sm p-0.5 shrink-0"
                         />
                       )}
-                      <span>{bank.shortName}</span>
+                      <span className="whitespace-nowrap">{bank.shortName}</span>
                     </button>
                   );
                 })}
@@ -228,7 +228,7 @@ export default function BankSelectModal({
         </div>
 
         {/* 3. BANK LIST (Scrollable middle area) */}
-        <div className="flex-1 min-h-0 w-full min-w-0 overflow-y-auto custom-dark-scrollbar p-4 sm:px-6 sm:py-4">
+        <div className="flex-1 min-h-0 w-full min-w-0 overflow-y-auto overscroll-contain custom-dark-scrollbar p-4 sm:px-6 sm:py-4">
           {filteredBanks.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full min-w-0">
               {filteredBanks.map((bank) => {
@@ -328,7 +328,7 @@ export default function BankSelectModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 hover:text-white font-semibold transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 hover:text-white font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Đóng
           </button>

@@ -10,6 +10,7 @@ import FeaturedBlogCard from '@/components/blogs/FeaturedBlogCard';
 import BlogGridCard from '@/components/blogs/BlogGridCard';
 import BlogPagination from '@/components/blogs/BlogPagination';
 import Banner from '@/components/home/Banner';
+import EsportsFooter from '@/components/home/EsportsFooter';
 
 export default function BlogsPage() {
   const [activeCategory, setActiveCategory] = useState('All');
@@ -114,15 +115,16 @@ export default function BlogsPage() {
   const listPosts = page === 1 ? posts.slice(1) : posts;
 
   return (
-    <div className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-hidden pt-28 pb-32">
+    <div
+      className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip pt-24 sm:pt-28"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 80% 40% at 50% 0%, rgba(6, 182, 212, 0.14), transparent 70%), radial-gradient(ellipse 50% 35% at 95% 95%, rgba(245, 158, 11, 0.08), transparent 70%)',
+      }}
+    >
       <Navbar />
 
-      {/* Dynamic Ambient Background Glows */}
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] mix-blend-overlay" style={{ backgroundImage: 'url("/noise.png")' }} />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-cyan-600/15 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
-      <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 pb-16 sm:pb-24 relative z-10">
         <Banner className="mb-6 sm:mb-8" />
 
         {/* 1. Hero & Search */}
@@ -184,6 +186,8 @@ export default function BlogsPage() {
           </>
         )}
       </main>
+
+      <EsportsFooter />
     </div>
   );
 }

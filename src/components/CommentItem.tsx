@@ -130,23 +130,23 @@ function InlineReplyComposer({
             onChange={(e) => setReplyContent(e.target.value)}
             placeholder={`Phản hồi @${targetUsername}...`}
             rows={2}
-            className="w-full bg-background/70 dark:bg-zinc-950/80 border border-[var(--thread-surface-border)] rounded-xl p-2.5 text-sm text-[var(--thread-text)] placeholder:text-[var(--thread-text-muted)] outline-none focus:border-blue-500 resize-none"
+            className="w-full bg-background/70 dark:bg-zinc-950/80 border border-[var(--thread-surface-border)] rounded-xl p-2.5 text-base sm:text-sm text-[var(--thread-text)] placeholder:text-[var(--thread-text-muted)] outline-none focus:border-blue-500 resize-none"
             autoFocus
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={onCancel}
-              className="px-3 py-1 rounded-lg text-xs font-medium text-[var(--thread-text-muted)] hover:text-[var(--thread-text)] hover:bg-[var(--thread-surface-hover)] transition-colors motion-reduce:transition-none"
+              className="px-3 py-1 rounded-lg text-xs font-medium text-[var(--thread-text-muted)] hover:text-[var(--thread-text)] hover:bg-[var(--thread-surface-hover)] transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={submitting || !replyContent.trim()}
-              className="px-3.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors motion-reduce:transition-none disabled:opacity-50 flex items-center gap-1.5"
+              className="px-3.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors motion-reduce:transition-none disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <Send size={12} />
+              <Send size={12} className="shrink-0" />
               Gửi
             </button>
           </div>
@@ -375,7 +375,7 @@ function ThreadCommentNode({
           className="flex-1 min-w-0"
         >
           {/* Header: Tên đậm, thời gian & nhãn phụ nhạt nhỏ hơn, nút "..." khi hover/focus */}
-          <div className="flex items-center gap-1.5 mb-1 flex-wrap min-w-0">
+          <div className="flex items-center gap-x-2 gap-y-1 mb-1 flex-wrap min-w-0">
             <span
               className={`font-bold text-[var(--thread-text)] truncate max-w-44 sm:max-w-xs ${
                 isReply ? 'text-[13px]' : 'text-sm'
@@ -420,13 +420,13 @@ function ThreadCommentNode({
               );
             })()}
 
-            <span className="text-[11px] text-[var(--thread-text-muted)] shrink-0 ml-0.5">
+            <span className="text-[11px] text-[var(--thread-text-muted)] whitespace-nowrap shrink-0">
               {timeAgo}
             </span>
 
             {isEdited && (
-              <span className="text-[11px] text-[var(--thread-text-muted)] shrink-0">
-                · Đã chỉnh sửa
+              <span className="text-[11px] text-[var(--thread-text-muted)] whitespace-nowrap shrink-0">
+                Đã chỉnh sửa
               </span>
             )}
 
@@ -434,20 +434,20 @@ function ThreadCommentNode({
               <button
                 type="button"
                 onClick={() => onToggleCollapse(commentId)}
-                className="text-[11px] font-medium text-[var(--thread-text-muted)] hover:text-blue-500 dark:hover:text-blue-400 transition-colors motion-reduce:transition-none shrink-0"
+                className="text-[11px] font-medium text-[var(--thread-text-muted)] hover:text-blue-500 dark:hover:text-blue-400 transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0"
               >
-                {isCollapsed ? `· +${totalDescendants} phản hồi` : '· Thu gọn'}
+                {isCollapsed ? `+${totalDescendants} phản hồi` : 'Thu gọn'}
               </button>
             )}
 
-            {/* Nút "..." chỉ nổi bật khi hover/focus */}
+            {/* Nút "..." hiển thị nhẹ trên thiết bị chạm, nổi bật khi hover/focus */}
             <div ref={menuRef} className="relative ms-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="Tùy chọn bình luận"
                 aria-expanded={menuOpen}
-                className="p-1 rounded-full text-[var(--thread-text-muted)] hover:text-[var(--thread-text)] hover:bg-[var(--thread-surface-hover)] opacity-0 group-hover/comment-row:opacity-100 group-focus-within/comment-row:opacity-100 focus:opacity-100 transition-opacity motion-reduce:transition-none"
+                className="p-1 rounded-full text-[var(--thread-text-muted)] hover:text-[var(--thread-text)] hover:bg-[var(--thread-surface-hover)] opacity-70 sm:opacity-0 sm:group-hover/comment-row:opacity-100 group-focus-within/comment-row:opacity-100 focus:opacity-100 transition-opacity motion-reduce:transition-none"
               >
                 <MoreHorizontal size={14} />
               </button>
@@ -523,13 +523,13 @@ function ThreadCommentNode({
             <button
               type="button"
               onClick={() => onLike(comment._id)}
-              className={`inline-flex items-center gap-1.5 font-medium transition-colors motion-reduce:transition-none ${
+              className={`inline-flex items-center gap-1.5 font-medium transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0 ${
                 hasLiked
                   ? 'text-blue-600 dark:text-blue-400'
                   : 'hover:text-[var(--thread-text)]'
               }`}
             >
-              <ThumbsUp size={13} className={hasLiked ? 'fill-current' : ''} />
+              <ThumbsUp size={13} className={`shrink-0 ${hasLiked ? 'fill-current' : ''}`} />
               <span>Thích</span>
             </button>
 
@@ -545,28 +545,28 @@ function ThreadCommentNode({
                   onOpenReply(comment);
                 }
               }}
-              className={`inline-flex items-center gap-1.5 font-medium transition-colors motion-reduce:transition-none ${
+              className={`inline-flex items-center gap-1.5 font-medium transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0 ${
                 isReplyingHere
                   ? 'text-blue-600 dark:text-blue-400'
                   : 'hover:text-[var(--thread-text)]'
               }`}
             >
-              <MessageSquare size={13} />
+              <MessageSquare size={13} className="shrink-0" />
               <span>Trả lời</span>
             </button>
 
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 font-medium hover:text-[var(--thread-text)] transition-colors motion-reduce:transition-none"
+              className="inline-flex items-center gap-1.5 font-medium hover:text-[var(--thread-text)] transition-colors motion-reduce:transition-none whitespace-nowrap shrink-0"
             >
-              <Share2 size={13} />
+              <Share2 size={13} className="shrink-0" />
               <span>Chia sẻ</span>
             </button>
 
             {likeCount > 0 && (
-              <span className="ms-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--thread-surface)] border border-[var(--thread-surface-border)] text-[11px] font-medium text-[var(--thread-text-muted)]">
-                <ThumbsUp size={11} className="text-blue-500 fill-blue-500" />
+              <span className="ms-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--thread-surface)] border border-[var(--thread-surface-border)] text-[11px] font-medium text-[var(--thread-text-muted)] whitespace-nowrap shrink-0">
+                <ThumbsUp size={11} className="text-blue-500 fill-blue-500 shrink-0" />
                 <span>{likeCount}</span>
               </span>
             )}

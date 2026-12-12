@@ -212,8 +212,35 @@ export default function BoosterApplyPage() {
 
   // Signature Ref & State
   const sigCanvas = useRef<any>(null);
+  const sigContainerRef = useRef<HTMLDivElement | null>(null);
+  const [sigCanvasWidth, setSigCanvasWidth] = useState(560);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const hasNotifiedPaymentRef = useRef(false);
+
+  // Sync SignatureCanvas pixel width to its container width for 1:1 touch coordinates
+  useEffect(() => {
+    if (step !== 2) return;
+    const container = sigContainerRef.current;
+    if (!container) return;
+
+    const updateWidth = () => {
+      const measured = Math.max(260, Math.floor(container.clientWidth));
+      setSigCanvasWidth((prev) => (Math.abs(prev - measured) > 2 ? measured : prev));
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const measured = Math.max(260, Math.floor(entry.contentRect.width));
+          setSigCanvasWidth((prev) => (Math.abs(prev - measured) > 2 ? measured : prev));
+        }
+      });
+      observer.observe(container);
+      return () => observer.disconnect();
+    }
+  }, [step]);
 
   const isCanvasEmpty = useCallback(() => {
     if (!sigCanvas.current || typeof sigCanvas.current.isEmpty !== 'function') {
@@ -499,9 +526,9 @@ export default function BoosterApplyPage() {
 
   // 3-STEP WORKFLOW CHUẨN MỰC
   const STEPS = [
-    { id: 1, title: 'Hồ sơ & Chuyên môn', subtitle: 'Thông tin cá nhân, Game & Ngân hàng' },
-    { id: 2, title: 'Cam kết & Hợp đồng', subtitle: '6 cam kết nghề nghiệp & Chữ ký số' },
-    { id: 3, title: 'Kích hoạt & Nộp đơn', subtitle: 'Xác thực thanh toán & Nộp hồ sơ' },
+    { id: 1, title: 'Hồ sơ & Chuyên môn', shortTitle: 'Hồ sơ', subtitle: 'Thông tin cá nhân, Game & Ngân hàng' },
+    { id: 2, title: 'Cam kết & Hợp đồng', shortTitle: 'Hợp đồng', subtitle: '6 cam kết nghề nghiệp & Chữ ký số' },
+    { id: 3, title: 'Kích hoạt & Nộp đơn', shortTitle: 'Nộp đơn', subtitle: 'Xác thực thanh toán & Nộp hồ sơ' },
   ];
 
   // 6 Cam kết nghề nghiệp là điều khoản tiên quyết bắt buộc 100% đối với toàn bộ Booster
@@ -953,7 +980,7 @@ export default function BoosterApplyPage() {
       <div className="min-h-screen bg-[#050608] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
         <Navbar />
         <div className="fixed inset-0 bg-gradient-to-b from-amber-600/10 via-transparent to-transparent pointer-events-none" />
-        <Card className="border-amber-500/30 bg-zinc-900/90 backdrop-blur-2xl max-w-md w-full relative z-10 rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+        <Card className="border-amber-500/30 bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl max-w-md w-full relative z-10 rounded-3xl p-4 sm:p-8 text-center space-y-5 shadow-2xl">
           <div className="mx-auto w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center border border-amber-500/30 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
             <Lock className="w-8 h-8 text-amber-400" />
           </div>
@@ -993,7 +1020,7 @@ export default function BoosterApplyPage() {
         <Navbar />
         <div className="fixed inset-0 bg-gradient-to-b from-cyan-600/10 via-transparent to-transparent pointer-events-none" />
         
-        <Card className="border-cyan-500/30 bg-zinc-900/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] max-w-md w-full relative z-10 overflow-hidden rounded-3xl">
+        <Card className="border-cyan-500/30 bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] max-w-md w-full relative z-10 overflow-hidden rounded-3xl">
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-cyan-500 via-blue-500 to-amber-500" />
           
           <div className="text-center pb-2 pt-10 px-6">
@@ -1033,17 +1060,17 @@ export default function BoosterApplyPage() {
 
         {/* Resign Confirmation Modal */}
         <Dialog open={showResignModal} onOpenChange={setShowResignModal}>
-          <DialogContent className="bg-zinc-900 border-red-500/30 text-white sm:max-w-[425px] rounded-3xl">
-            <DialogHeader>
+          <DialogContent className="bg-zinc-900 border-red-500/30 text-white sm:max-w-[425px] rounded-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6">
+            <DialogHeader className="pr-8">
               <DialogTitle className="text-xl text-red-400 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" /> Hủy Quyền Booster
+                <AlertTriangle className="w-5 h-5 shrink-0" /> Hủy Quyền Booster
               </DialogTitle>
               <DialogDescription className="text-zinc-300 pt-3 text-sm">
                 Bạn có chắc chắn muốn ngừng hoạt động với tư cách Booster trên hệ thống?
               </DialogDescription>
             </DialogHeader>
             
-            <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 text-xs text-zinc-400 space-y-2">
+            <div className="bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800 text-xs text-zinc-400 space-y-2">
               <p className="font-bold text-zinc-300">Sau khi xác nhận:</p>
               <ul className="list-disc pl-5 space-y-1 text-zinc-400">
                 <li>Khoản tiền cọc (nếu có) sẽ được hoàn trả theo quy định</li>
@@ -1052,9 +1079,9 @@ export default function BoosterApplyPage() {
               </ul>
             </div>
 
-            <DialogFooter className="mt-4 flex gap-2">
-              <Button variant="ghost" onClick={() => setShowResignModal(false)} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white text-xs rounded-xl">Hủy</Button>
-              <Button onClick={confirmResign} className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl">Xác nhận nghỉ</Button>
+            <DialogFooter className="mt-4 flex flex-row gap-2">
+              <Button variant="ghost" onClick={() => setShowResignModal(false)} className="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white text-xs rounded-xl whitespace-nowrap">Hủy</Button>
+              <Button onClick={confirmResign} className="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl whitespace-nowrap">Xác nhận nghỉ</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -1075,14 +1102,14 @@ export default function BoosterApplyPage() {
 
         {/* Dynamic Ambient Background Glows */}
         <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] mix-blend-overlay" style={{ backgroundImage: 'url("/noise.png")' }}></div>
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-amber-600/15 via-yellow-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
-        <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-cyan-500/10 blur-[150px] pointer-events-none rounded-full" />
+        <div className="hidden sm:block fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-amber-600/15 via-yellow-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
+        <div className="hidden sm:block fixed bottom-0 right-0 w-[600px] h-[500px] bg-cyan-500/10 blur-[150px] pointer-events-none rounded-full" />
 
-        <div className="relative z-10 container mx-auto px-4 max-w-4xl">
+        <div className="relative z-10 container mx-auto px-3 sm:px-6 max-w-4xl">
           {/* Header */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-4 backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.2)]">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-4 sm:backdrop-blur-md shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
               <span>Hồ Sơ Đang Chờ Phê Duyệt</span>
             </div>
 
@@ -1099,17 +1126,18 @@ export default function BoosterApplyPage() {
           </div>
 
           {/* Pending Info Card */}
-          <div className="bg-zinc-900/90 border border-zinc-800 rounded-3xl p-6 sm:p-8 backdrop-blur-2xl shadow-2xl space-y-6">
+          <div className="bg-zinc-900/95 sm:bg-zinc-900/80 border border-zinc-800 rounded-3xl p-3.5 sm:p-8 sm:backdrop-blur-2xl shadow-2xl space-y-5 sm:space-y-6">
             {/* Top Status Banner */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4 p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
-                <div>
-                  <div className="text-sm font-black text-white flex items-center gap-2">
-                    Mã Hồ Sơ: <span className="font-mono text-amber-300">#{existingApp._id ? existingApp._id.slice(-8).toUpperCase() : 'PENDING'}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-black text-white flex flex-wrap items-center gap-2">
+                    <span className="whitespace-nowrap">Mã Hồ Sơ:</span>
+                    <span className="font-mono text-amber-300 whitespace-nowrap">#{existingApp._id ? existingApp._id.slice(-8).toUpperCase() : 'PENDING'}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase whitespace-nowrap shrink-0">
                       Đang xử lý
                     </span>
                   </div>
@@ -1123,22 +1151,26 @@ export default function BoosterApplyPage() {
                 <button
                   type="button"
                   onClick={() => handleDownloadExistingPdf(existingApp.contractUrl!, `Hop_Dong_Booster_${existingApp.fullName || existingApp.agreementSigned_name || 'LEORANK'}.pdf`)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition-all shadow-lg shadow-amber-500/20 cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition-all shadow-lg shadow-amber-500/20 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Download className="w-4 h-4" /> Tải Hợp Đồng PDF Đã Ký (.pdf)
+                  <Download className="w-4 h-4 shrink-0" /> Tải Hợp Đồng PDF Đã Ký (.pdf)
                 </button>
               )}
             </div>
 
             {/* Payment Status Banner & QR Realtime */}
             {existingApp.paymentStatus === 'PAID' || existingApp.depositStatus === 'paid' ? (
-              <div className="flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+              <div className="flex items-center gap-3 p-3.5 sm:p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
                 <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
-                <div className="text-xs">
+                <div className="text-xs min-w-0 flex-1">
                   <div className="font-bold uppercase tracking-wider text-emerald-300">
-                    Đã Xác Nhận Thanh Toán Phí Kích Hoạt ({Number(existingApp.paidAmount || existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ)
+                    Đã Xác Nhận Thanh Toán Phí Kích Hoạt (
+                    <span className="whitespace-nowrap">
+                      {Number(existingApp.paidAmount || existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ
+                    </span>
+                    )
                   </div>
                   <div className="text-zinc-400 mt-0.5">
                     Hệ thống SePay đã khớp giao dịch tự động. Hồ sơ đang nằm trong hàng đợi xét duyệt của Ban Quản Trị.
@@ -1146,14 +1178,18 @@ export default function BoosterApplyPage() {
                 </div>
               </div>
             ) : (
-              <div className="p-5 sm:p-6 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-5">
+              <div className="p-3 sm:p-6 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-300 space-y-4 sm:space-y-5">
                 <div className="flex items-start gap-3">
                   <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
                     <AlertTriangle className="w-5 h-5" />
                   </div>
-                  <div className="text-xs flex-1">
+                  <div className="text-xs min-w-0 flex-1">
                     <div className="font-bold uppercase tracking-wider text-amber-300 text-sm">
-                      Hồ Sơ Chờ Thanh Toán Phí Kích Hoạt ({Number(existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ)
+                      Hồ Sơ Chờ Thanh Toán Phí Kích Hoạt (
+                      <span className="whitespace-nowrap">
+                        {Number(existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ
+                      </span>
+                      )
                     </div>
                     <div className="text-zinc-300 mt-1 leading-relaxed">
                       Để kích hoạt xét duyệt hồ sơ, vui lòng quét mã VietQR bên dưới. Hệ thống sẽ tự động đối soát và kích hoạt đơn ngay khi nhận được tiền.
@@ -1162,8 +1198,8 @@ export default function BoosterApplyPage() {
                 </div>
 
                 {/* Big Clean QR Box */}
-                <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
-                  <div className="relative w-60 h-60 sm:w-72 sm:h-72 bg-white p-3.5 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
+                <div className="flex flex-col items-center justify-center p-3 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
+                  <div className="relative w-48 h-48 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
                     <img
                       src={qrCodeUrl}
                       alt="VietQR Booster Fee"
@@ -1173,47 +1209,47 @@ export default function BoosterApplyPage() {
 
                   {/* Mobile-optimized Full Width Content Copy Card */}
                   <div className="w-full max-w-sm space-y-1.5">
-                    <div className="flex items-center justify-between px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                       <span className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Nội Dung Chuyển Khoản
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Nội Dung Chuyển Khoản
                       </span>
-                      <span className="text-[10px] text-amber-400/80 font-normal">Bắt buộc chính xác</span>
+                      <span className="text-[10px] text-amber-400/80 font-normal whitespace-nowrap">Bắt buộc chính xác</span>
                     </div>
 
                     <div 
                       onClick={() => handleCopy(transferContent, 'content')}
                       className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-900/90 border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/5 active:scale-[0.98]"
                     >
-                      <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all">
+                      <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all min-w-0">
                         {transferContent}
                       </span>
                       <button
                         type="button"
-                        className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+                        className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"
                         title="Sao chép nội dung"
                       >
                         {copiedField === 'content' ? (
                           <>
-                            <CheckCheck size={15} className="text-emerald-400 group-hover:text-black" />
+                            <CheckCheck size={15} className="text-emerald-400 group-hover:text-black shrink-0" />
                             <span className="text-emerald-400 group-hover:text-black">Đã chép</span>
                           </>
                         ) : (
                           <>
-                            <Copy size={15} />
+                            <Copy size={15} className="shrink-0" />
                             <span>Chép</span>
                           </>
                         )}
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1 pt-0.5">
-                      <span>{adminSettings.adminBank.bankName || 'MBBank'} &bull; {adminSettings.adminBank.accountHolder}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-zinc-500 px-1 pt-0.5">
+                      <span className="min-w-0 truncate">{adminSettings.adminBank.bankName || 'MBBank'} - {adminSettings.adminBank.accountHolder}</span>
                       <button
                         type="button"
                         onClick={() => handleCopy(adminSettings.adminBank.accountNumber, 'accNum')}
-                        className="text-cyan-400 hover:underline flex items-center gap-1 font-mono"
+                        className="text-cyan-400 hover:underline flex items-center gap-1 font-mono whitespace-nowrap shrink-0"
                       >
-                        STK: {adminSettings.adminBank.accountNumber} <Copy size={11} />
+                        STK: {adminSettings.adminBank.accountNumber} <Copy size={11} className="shrink-0" />
                       </button>
                     </div>
                   </div>
@@ -1224,26 +1260,26 @@ export default function BoosterApplyPage() {
             {/* Information Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Box 1: Thông tin liên hệ */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                 <div className="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center gap-2">
-                  <UserCheck className="w-4 h-4" /> 1. Thông Tin Định Danh
+                  <UserCheck className="w-4 h-4 shrink-0" /> 1. Thông Tin Định Danh
                 </div>
                 <div className="space-y-2 text-xs text-zinc-300">
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Họ và tên:</span>
-                    <span className="font-bold text-white">{existingApp.fullName}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Họ và tên:</span>
+                    <span className="font-bold text-white min-w-0 flex-1 text-right truncate">{existingApp.fullName}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Số điện thoại:</span>
-                    <span className="font-mono font-medium text-white">{existingApp.phoneNumber}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Số điện thoại:</span>
+                    <span className="font-mono font-medium text-white min-w-0 flex-1 text-right truncate">{existingApp.phoneNumber}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Discord Tag:</span>
-                    <span className="font-mono text-cyan-300">{existingApp.discordTag}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Discord Tag:</span>
+                    <span className="font-mono text-cyan-300 min-w-0 flex-1 text-right truncate">{existingApp.discordTag}</span>
                   </div>
-                  <div className="flex justify-between py-1 items-center">
-                    <span className="text-zinc-500">Facebook:</span>
-                    <a href={existingApp.facebookUrl} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline max-w-[200px] truncate">
+                  <div className="flex items-center justify-between gap-3 py-1">
+                    <span className="text-zinc-500 shrink-0">Facebook:</span>
+                    <a href={existingApp.facebookUrl} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline min-w-0 flex-1 text-right truncate">
                       {existingApp.facebookUrl}
                     </a>
                   </div>
@@ -1251,26 +1287,26 @@ export default function BoosterApplyPage() {
               </div>
 
               {/* Box 2: Trình độ & Game thế mạnh */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                 <div className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
-                  <Trophy className="w-4 h-4" /> 2. Kỹ Năng & Tựa Game
+                  <Trophy className="w-4 h-4 shrink-0" /> 2. Kỹ Năng & Tựa Game
                 </div>
                 <div className="space-y-2 text-xs text-zinc-300">
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Game thế mạnh:</span>
-                    <span className="font-bold text-white">{gameTitle}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Game thế mạnh:</span>
+                    <span className="font-bold text-white min-w-0 flex-1 text-right truncate">{gameTitle}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Rank hiện tại:</span>
-                    <span className="font-bold text-cyan-400">{existingApp.currentRank}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Rank hiện tại:</span>
+                    <span className="font-bold text-cyan-400 min-w-0 flex-1 text-right truncate">{existingApp.currentRank}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Peak Rank cao nhất:</span>
-                    <span className="font-bold text-purple-400">{existingApp.highestRank}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Peak Rank cao nhất:</span>
+                    <span className="font-bold text-purple-400 min-w-0 flex-1 text-right truncate">{existingApp.highestRank}</span>
                   </div>
-                  <div className="flex justify-between py-1 items-center">
-                    <span className="text-zinc-500">Link tra cứu/Ingame:</span>
-                    <a href={existingApp.opggLink?.startsWith('http') ? existingApp.opggLink : undefined} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline max-w-[190px] truncate font-mono">
+                  <div className="flex items-center justify-between gap-3 py-1">
+                    <span className="text-zinc-500 shrink-0">Link tra cứu/Ingame:</span>
+                    <a href={existingApp.opggLink?.startsWith('http') ? existingApp.opggLink : undefined} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline min-w-0 flex-1 text-right truncate font-mono">
                       {existingApp.opggLink}
                     </a>
                   </div>
@@ -1278,30 +1314,30 @@ export default function BoosterApplyPage() {
               </div>
 
               {/* Box 3: Tài khoản ngân hàng nhận tiền */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                 <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-2">
-                  <Landmark className="w-4 h-4" /> 3. Ngân Hàng Thụ Hưởng
+                  <Landmark className="w-4 h-4 shrink-0" /> 3. Ngân Hàng Thụ Hưởng
                 </div>
                 <div className="space-y-2 text-xs text-zinc-300">
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Ngân hàng:</span>
-                    <span className="font-bold text-white">{existingApp.bankName}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Ngân hàng:</span>
+                    <span className="font-bold text-white min-w-0 flex-1 text-right truncate">{existingApp.bankName}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-zinc-800/50">
-                    <span className="text-zinc-500">Số tài khoản:</span>
-                    <span className="font-mono font-bold text-emerald-400">{existingApp.bankAccountNumber}</span>
+                  <div className="flex items-center justify-between gap-3 py-1 border-b border-zinc-800/50">
+                    <span className="text-zinc-500 shrink-0">Số tài khoản:</span>
+                    <span className="font-mono font-bold text-emerald-400 min-w-0 flex-1 text-right truncate">{existingApp.bankAccountNumber}</span>
                   </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-zinc-500">Chủ tài khoản:</span>
-                    <span className="font-bold text-white uppercase">{existingApp.bankAccountName}</span>
+                  <div className="flex items-center justify-between gap-3 py-1">
+                    <span className="text-zinc-500 shrink-0">Chủ tài khoản:</span>
+                    <span className="font-bold text-white uppercase min-w-0 flex-1 text-right truncate">{existingApp.bankAccountName}</span>
                   </div>
                 </div>
               </div>
 
               {/* Box 4: Bằng chứng & Hồ sơ đính kèm */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
+              <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                 <div className="text-xs font-black uppercase tracking-wider text-purple-400 flex items-center gap-2">
-                  <FileSignature className="w-4 h-4" /> 4. Tài Liệu Đính Kèm
+                  <FileSignature className="w-4 h-4 shrink-0" /> 4. Tài Liệu Đính Kèm
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs">
                   {existingApp.rankImageUrl && (
@@ -1309,9 +1345,9 @@ export default function BoosterApplyPage() {
                       href={existingApp.rankImageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     >
-                      <Eye className="w-3.5 h-3.5 text-cyan-400" /> Xem Ảnh Rank
+                      <Eye className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> Xem Ảnh Rank
                     </a>
                   )}
                   {existingApp.billImageUrl && (
@@ -1319,18 +1355,18 @@ export default function BoosterApplyPage() {
                       href={existingApp.billImageUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     >
-                      <Eye className="w-3.5 h-3.5 text-emerald-400" /> Xem Bill Phí Kích Hoạt
+                      <Eye className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Xem Bill Phí Kích Hoạt
                     </a>
                   )}
                   {existingApp.contractUrl && (
                     <button
                       type="button"
                       onClick={() => handleDownloadExistingPdf(existingApp.contractUrl!, `Hop_Dong_Booster_${existingApp.fullName || existingApp.agreementSigned_name || 'LEORANK'}.pdf`)}
-                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Download className="w-3.5 h-3.5 text-amber-400" /> Bản Khai Hợp Đồng PDF (.pdf)
+                      <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Bản Khai Hợp Đồng PDF (.pdf)
                     </button>
                   )}
                 </div>
@@ -1342,15 +1378,15 @@ export default function BoosterApplyPage() {
               <button
                 type="button"
                 onClick={() => setExistingApp(null)}
-                className="text-xs text-zinc-500 hover:text-zinc-300 underline transition-colors cursor-pointer"
+                className="text-xs text-zinc-500 hover:text-zinc-300 underline transition-colors cursor-pointer text-center sm:text-left"
               >
                 Muốn cập nhật hoặc nộp lại đơn khác? Bấm vào đây
               </button>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <Button
                   onClick={() => router.push('/profile')}
-                  className="flex-1 sm:flex-none border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white text-xs font-bold rounded-xl h-11"
+                  className="w-full sm:w-auto border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white text-xs font-bold rounded-xl h-11 whitespace-nowrap"
                 >
                   Về Trang Cá Nhân
                 </Button>
@@ -1358,9 +1394,9 @@ export default function BoosterApplyPage() {
                   href="https://discord.gg/leorank"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-all shadow-lg shadow-cyan-600/20"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 h-11 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-all shadow-lg shadow-cyan-600/20 whitespace-nowrap"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> Liên Hệ Admin Qua Discord
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" /> Liên Hệ Admin Qua Discord
                 </a>
               </div>
             </div>
@@ -1376,10 +1412,10 @@ export default function BoosterApplyPage() {
 
       {/* Dynamic Ambient Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] mix-blend-overlay" style={{ backgroundImage: 'url("/noise.png")' }}></div>
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-cyan-600/15 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
-      <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
+      <div className="hidden sm:block fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-cyan-600/15 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
+      <div className="hidden sm:block fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
 
-      <div className="relative z-10 container mx-auto px-4 max-w-4xl">
+      <div className="relative z-10 container mx-auto px-3 sm:px-6 max-w-4xl">
         <Banner className="mb-6 sm:mb-8" />
         
         {/* ========================================================================= */}
@@ -1429,13 +1465,13 @@ export default function BoosterApplyPage() {
 
             {/* Notification if draft was restored */}
             {hasRestoredDraft && (
-              <div className="inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-cyan-950/60 border border-cyan-500/40 text-xs text-cyan-200 mb-6 backdrop-blur-md">
-                <RefreshCw className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-                <span>Hệ thống đã tự động khôi phục dữ liệu bản nháp bạn đã nhập trước đó.</span>
+              <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 px-3.5 py-2.5 rounded-2xl bg-cyan-950/60 border border-cyan-500/40 text-xs text-cyan-200 mb-6 sm:backdrop-blur-md max-w-2xl mx-auto">
+                <RefreshCw className="w-3.5 h-3.5 text-cyan-400 animate-spin shrink-0" />
+                <span className="min-w-0">Hệ thống đã tự động khôi phục dữ liệu bản nháp bạn đã nhập trước đó.</span>
                 <button
                   type="button"
                   onClick={handleClearDraft}
-                  className="text-red-400 hover:text-red-300 underline font-bold ml-2 cursor-pointer"
+                  className="text-red-400 hover:text-red-300 underline font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Xóa làm lại
                 </button>
@@ -1443,36 +1479,36 @@ export default function BoosterApplyPage() {
             )}
 
             {/* 4 Booster Perks Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
-              <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-cyan-500/40 transition-colors flex items-center gap-3 text-left">
-                <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0"><Wallet className="w-4 h-4" /></div>
-                <div>
-                  <div className="text-xs font-black text-white">80% – 85%</div>
-                  <div className="text-[11px] text-zinc-400">Chiết khấu cao nhất</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 max-w-3xl mx-auto">
+              <div className="p-2.5 sm:p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 hover:border-cyan-500/40 transition-colors flex items-center gap-2 sm:gap-3 text-left min-w-0">
+                <div className="p-2 sm:p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0"><Wallet className="w-4 h-4" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-white truncate">80% – 85%</div>
+                  <div className="text-[11px] text-zinc-400 truncate">Chiết khấu cao nhất</div>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-amber-500/40 transition-colors flex items-center gap-3 text-left">
-                <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 shrink-0"><Zap className="w-4 h-4" /></div>
-                <div>
-                  <div className="text-xs font-black text-white">Rút Tiền 24/7</div>
-                  <div className="text-[11px] text-zinc-400">Tự động trong 30s</div>
+              <div className="p-2.5 sm:p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 hover:border-amber-500/40 transition-colors flex items-center gap-2 sm:gap-3 text-left min-w-0">
+                <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/10 text-amber-400 shrink-0"><Zap className="w-4 h-4" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-white truncate">Rút Tiền 24/7</div>
+                  <div className="text-[11px] text-zinc-400 truncate">Tự động trong 30s</div>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-emerald-500/40 transition-colors flex items-center gap-3 text-left">
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0"><ShieldCheck className="w-4 h-4" /></div>
-                <div>
-                  <div className="text-xs font-black text-white">Bảo Hộ Escrow</div>
-                  <div className="text-[11px] text-zinc-400">100% không lo nợ tiền</div>
+              <div className="p-2.5 sm:p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 hover:border-emerald-500/40 transition-colors flex items-center gap-2 sm:gap-3 text-left min-w-0">
+                <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0"><ShieldCheck className="w-4 h-4" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-white truncate">Bảo Hộ Escrow</div>
+                  <div className="text-[11px] text-zinc-400 truncate">100% không lo nợ tiền</div>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 hover:border-purple-500/40 transition-colors flex items-center gap-3 text-left">
-                <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 shrink-0"><FileSignature className="w-4 h-4" /></div>
-                <div>
-                  <div className="text-xs font-black text-white">Hợp Đồng Online</div>
-                  <div className="text-[11px] text-zinc-400">Ký điện tử pháp lý</div>
+              <div className="p-2.5 sm:p-3.5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 hover:border-purple-500/40 transition-colors flex items-center gap-2 sm:gap-3 text-left min-w-0">
+                <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/10 text-purple-400 shrink-0"><FileSignature className="w-4 h-4" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-white truncate">Hợp Đồng Online</div>
+                  <div className="text-[11px] text-zinc-400 truncate">Ký điện tử pháp lý</div>
                 </div>
               </div>
             </div>
@@ -1482,8 +1518,8 @@ export default function BoosterApplyPage() {
         {/* ========================================================================= */}
         {/* STEPPER PROGRESS BAR (3 Bước rõ ràng)                                     */}
         {/* ========================================================================= */}
-        <div className="mb-8 sm:mb-10">
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 p-1.5 bg-zinc-950/80 border border-zinc-800/80 rounded-2xl backdrop-blur-md">
+        <div className="mb-6 sm:mb-10">
+          <div className="flex items-center gap-1.5 sm:grid sm:grid-cols-3 sm:gap-4 p-1.5 bg-zinc-950/90 border border-zinc-800/80 rounded-2xl sm:backdrop-blur-md">
             {STEPS.map((s) => {
               const isActive = step >= s.id;
               const isCurrent = step === s.id;
@@ -1497,17 +1533,17 @@ export default function BoosterApplyPage() {
                   }}
                   disabled={s.id > step}
                   className={cn(
-                    "flex items-center gap-3 p-2.5 sm:p-3 rounded-xl transition-all duration-300 text-left relative overflow-hidden",
+                    "flex items-center gap-1.5 sm:gap-3 px-2 py-2 sm:p-3 rounded-xl transition-all duration-300 text-left relative overflow-hidden",
                     isCurrent
-                      ? "bg-gradient-to-r from-cyan-950/70 to-blue-950/60 border border-cyan-500/40 text-white shadow-lg shadow-cyan-950/40"
+                      ? "flex-1 min-w-0 sm:flex-none bg-gradient-to-r from-cyan-950/70 to-blue-950/60 border border-cyan-500/40 text-white shadow-lg shadow-cyan-950/40"
                       : isActive
-                      ? "bg-zinc-900/60 text-zinc-300 hover:bg-zinc-900 cursor-pointer"
-                      : "text-zinc-600 opacity-60 cursor-not-allowed"
+                      ? "shrink-0 sm:shrink bg-zinc-900/60 text-zinc-300 hover:bg-zinc-900 cursor-pointer"
+                      : "shrink-0 sm:shrink text-zinc-600 opacity-60 cursor-not-allowed"
                   )}
                 >
                   <div
                     className={cn(
-                      "w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-mono text-xs font-black shrink-0 transition-colors",
+                      "w-6 h-6 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center font-mono text-xs font-black shrink-0 transition-colors",
                       isCurrent
                         ? "bg-cyan-500 text-black shadow-[0_0_15px_rgba(6,182,212,0.6)]"
                         : isActive
@@ -1523,11 +1559,14 @@ export default function BoosterApplyPage() {
                     </div>
                     <div className="text-[10px] text-zinc-500 truncate">{s.subtitle}</div>
                   </div>
-                  {isCurrent && (
-                    <span className="sm:hidden text-[11px] font-black text-cyan-300 truncate">
-                      {s.title}
-                    </span>
-                  )}
+                  <span
+                    className={cn(
+                      "sm:hidden text-[11px] font-bold whitespace-nowrap",
+                      isCurrent ? "font-black text-cyan-300 truncate" : "text-zinc-400"
+                    )}
+                  >
+                    {s.shortTitle}
+                  </span>
                 </button>
               );
             })}
@@ -1537,10 +1576,10 @@ export default function BoosterApplyPage() {
         {/* ========================================================================= */}
         {/* FORM CONTENT CARD                                                         */}
         {/* ========================================================================= */}
-        <Card className="border-zinc-800/80 bg-zinc-900/80 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative overflow-hidden rounded-3xl">
+        <Card className="border-zinc-800/80 bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] relative overflow-hidden rounded-3xl">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-amber-500" />
           
-          <CardContent className="p-6 sm:p-10">
+          <CardContent className="p-3.5 sm:p-8">
             <form onSubmit={(e) => e.preventDefault()}>
               <AnimatePresence mode="wait">
                 
@@ -1570,53 +1609,53 @@ export default function BoosterApplyPage() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Họ và tên thật <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500 font-normal">Trùng thẻ ngân hàng</span>
+                            <span className="text-[10px] text-zinc-500 font-normal hidden sm:inline">Trùng thẻ ngân hàng</span>
                           </Label>
                           <Input 
                             {...register('fullName')} 
                             placeholder="Ví dụ: NGUYEN VAN A" 
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all uppercase" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all uppercase" 
                           />
                           {errors.fullName && <p className="text-red-400 text-xs mt-1">{errors.fullName.message}</p>}
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Số điện thoại Zalo / SMS <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500 font-normal">Nhận đơn hàng gấp</span>
+                            <span className="text-[10px] text-zinc-500 font-normal hidden sm:inline">Nhận đơn hàng gấp</span>
                           </Label>
                           <Input 
                             {...register('phoneNumber')} 
                             placeholder="Ví dụ: 0912345678" 
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
                           />
                           {errors.phoneNumber && <p className="text-red-400 text-xs mt-1">{errors.phoneNumber.message}</p>}
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Link Facebook cá nhân <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500 font-normal">Xác thực uy tín</span>
+                            <span className="text-[10px] text-zinc-500 font-normal hidden sm:inline">Xác thực uy tín</span>
                           </Label>
                           <Input 
                             {...register('facebookUrl')} 
                             placeholder="Ví dụ: facebook.com/username hoặc fb.com/..." 
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
                           />
                           {errors.facebookUrl && <p className="text-red-400 text-xs mt-1">{errors.facebookUrl.message}</p>}
                         </div>
 
                         <div className="space-y-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Discord Tag <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500 font-normal">Nhận phòng chat đơn hàng</span>
+                            <span className="text-[10px] text-zinc-500 font-normal hidden sm:inline">Nhận phòng chat đơn hàng</span>
                           </Label>
                           <Input 
                             {...register('discordTag')} 
                             placeholder="Ví dụ: username hoặc username#1234" 
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
                           />
                           {errors.discordTag && <p className="text-red-400 text-xs mt-1">{errors.discordTag.message}</p>}
                         </div>
@@ -1627,7 +1666,7 @@ export default function BoosterApplyPage() {
                     <div className="space-y-4 pt-2">
                       <div className="border-b border-zinc-800/80 pb-3">
                         <h3 className="text-base font-black text-white flex items-center gap-2">
-                          <Trophy className="w-4 h-4 text-amber-400" />
+                          <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
                           Kỹ Năng &amp; Tựa Game Thi Đấu
                         </h3>
                         <p className="text-xs text-zinc-400 mt-0.5">
@@ -1638,9 +1677,9 @@ export default function BoosterApplyPage() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Tựa Game Thế Mạnh Chính */}
                         <div className="space-y-2 md:col-span-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span className="flex items-center gap-1.5">
-                              <Gamepad2 className="w-3.5 h-3.5 text-cyan-400" />
+                              <Gamepad2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                               Tựa Game Thế Mạnh Chính <span className="text-red-500 font-bold">*</span>
                             </span>
                             <span className="text-[10px] text-zinc-500 hidden sm:inline">Có thể bổ sung thêm game sau khi được duyệt</span>
@@ -1648,7 +1687,7 @@ export default function BoosterApplyPage() {
                           <div className="relative">
                             <select
                               {...register('primaryGame')}
-                              className="w-full bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-white rounded-xl h-11 pl-4 pr-10 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all outline-none appearance-none cursor-pointer font-medium"
+                              className="w-full bg-zinc-950 border border-zinc-800 hover:border-zinc-700 text-white rounded-xl h-11 pl-4 pr-10 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all outline-none appearance-none cursor-pointer font-medium"
                             >
                               {GAME_OPTIONS.map((g) => (
                                 <option key={g.code} value={g.code} className="bg-zinc-900 text-white py-2">
@@ -1666,14 +1705,14 @@ export default function BoosterApplyPage() {
                         {/* Input nhập tên game nếu chọn Khác */}
                         {selectedGame === 'OTHER' && (
                           <div className="space-y-2 md:col-span-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                            <Label className="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center justify-between">
+                            <Label className="text-xs font-bold uppercase tracking-wider text-cyan-400 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                               <span>Tên Tựa Game Của Bạn <span className="text-red-500 font-bold">*</span></span>
-                              <span className="text-[10px] text-zinc-500">Ví dụ: Naraka: Bladepoint, EA FC, PUBG, Apex Legends...</span>
+                              <span className="text-[10px] text-zinc-500 hidden sm:inline">Ví dụ: Naraka: Bladepoint, EA FC, PUBG, Apex Legends...</span>
                             </Label>
                             <Input 
                               {...register('customGameName')} 
                               placeholder="Nhập chính xác tên tựa game bạn muốn đăng ký thi đấu..." 
-                              className="bg-zinc-950 border-cyan-500/40 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all placeholder:text-zinc-600" 
+                              className="bg-zinc-950 border-cyan-500/40 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all placeholder:text-zinc-600" 
                             />
                             {errors.customGameName && <p className="text-red-400 text-xs mt-1">{errors.customGameName.message}</p>}
                           </div>
@@ -1686,7 +1725,7 @@ export default function BoosterApplyPage() {
                           <Input 
                             {...register('currentRank')} 
                             placeholder={currentGameConfig.currentRankPlaceholder}
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
                           />
                           {errors.currentRank && <p className="text-red-400 text-xs mt-1">{errors.currentRank.message}</p>}
                         </div>
@@ -1698,29 +1737,29 @@ export default function BoosterApplyPage() {
                           <Input 
                             {...register('highestRank')} 
                             placeholder={currentGameConfig.highestRankPlaceholder}
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all" 
                           />
                           {errors.highestRank && <p className="text-red-400 text-xs mt-1">{errors.highestRank.message}</p>}
                         </div>
 
                         <div className="space-y-2 md:col-span-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>{currentGameConfig.trackerLabel} <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500">{currentGameConfig.trackerHint}</span>
+                            <span className="text-[10px] text-zinc-500 hidden sm:inline">{currentGameConfig.trackerHint}</span>
                           </Label>
                           <Input 
                             {...register('opggLink')} 
                             placeholder={currentGameConfig.trackerPlaceholder}
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 transition-all font-mono" 
                           />
                           {errors.opggLink && <p className="text-red-400 text-xs mt-1">{errors.opggLink.message}</p>}
                         </div> 
 
                         {/* Rank Proof Screenshot */}
                         <div className="space-y-2 md:col-span-2">
-                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                          <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Ảnh Bằng Chứng Màn Hình Trong Game <span className="text-red-500 font-bold">*</span></span>
-                            <span className="text-[10px] text-zinc-500">Chụp rõ Ingame Name &amp; Bậc Rank</span>
+                            <span className="text-[10px] text-zinc-500 hidden sm:inline">Chụp rõ Ingame Name &amp; Bậc Rank</span>
                           </Label>
                           
                           <div className="relative group">
@@ -1732,7 +1771,7 @@ export default function BoosterApplyPage() {
                               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 disabled:cursor-not-allowed"
                             />
                             <div className={cn(
-                              "border-2 border-dashed rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center gap-3 transition-all",
+                              "border-2 border-dashed rounded-2xl p-3 sm:p-6 flex flex-col items-center justify-center gap-3 transition-all",
                               errors.rankImageUrl 
                                 ? 'border-red-500/50 bg-red-500/5' 
                                 : 'border-zinc-800 bg-zinc-950/70 hover:bg-zinc-950 hover:border-cyan-500/50'
@@ -1826,7 +1865,7 @@ export default function BoosterApplyPage() {
                           <Input 
                             {...register('bankAccountNumber')} 
                             placeholder="Nhập số tài khoản..."
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 font-mono transition-all" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 font-mono transition-all" 
                           />
                           {errors.bankAccountNumber && <p className="text-red-400 text-xs mt-1">{errors.bankAccountNumber.message}</p>}
                         </div>
@@ -1838,7 +1877,7 @@ export default function BoosterApplyPage() {
                           <Input 
                             {...register('bankAccountName')} 
                             placeholder="NGUYEN VAN A"
-                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 uppercase transition-all" 
+                            className="bg-zinc-950 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/30 uppercase transition-all" 
                           />
                           {errors.bankAccountName && <p className="text-red-400 text-xs mt-1">{errors.bankAccountName.message}</p>}
                         </div>
@@ -1877,21 +1916,21 @@ export default function BoosterApplyPage() {
                     </div>
 
                     {/* Commitments Switch List (Bắt buộc 100%) */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       {COMMITMENTS.map((item) => {
                         return (
                           <div 
                             key={item.id} 
                             onClick={() => toggleAgreement(item.id)}
-                            className="p-4 rounded-2xl border transition-all flex justify-between items-start gap-4 select-none bg-emerald-950/20 border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:border-emerald-500/60 cursor-pointer"
+                            className="p-3.5 sm:p-4 rounded-2xl border transition-all flex justify-between items-start gap-3 select-none bg-emerald-950/20 border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:border-emerald-500/60 cursor-pointer"
                           >
-                            <div className="flex-1 pr-2">
-                              <div className="flex items-center gap-2">
-                                <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-2">
-                                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                                  {item.title}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-2 min-w-0">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                                  <span>{item.title}</span>
                                 </h4>
-                                <span className="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                <span className="text-[9px] uppercase font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0">
                                   Bắt buộc
                                 </span>
                               </div>
@@ -1914,11 +1953,11 @@ export default function BoosterApplyPage() {
                     </div>
 
                     {/* Digital Signature Pad Box */}
-                    <div className="bg-zinc-950 p-6 sm:p-7 rounded-2xl border border-zinc-800/80 space-y-4">
+                    <div className="bg-zinc-950 p-3 sm:p-6 rounded-2xl border border-zinc-800/80 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <Label className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
-                            <FileSignature className="w-4 h-4 text-cyan-400" />
+                            <FileSignature className="w-4 h-4 text-cyan-400 shrink-0" />
                             <span>Chữ Ký Điện Tử Bên B (Booster) <span className="text-red-500 font-bold">*</span></span>
                           </Label>
                           <p className="text-xs text-zinc-400 mt-0.5">
@@ -1928,33 +1967,35 @@ export default function BoosterApplyPage() {
                         <button 
                           type="button" 
                           onClick={clearSignature}
-                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto border border-zinc-700 cursor-pointer"
+                          className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto border border-zinc-700 cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          <Eraser size={13} /> Xóa Chữ Ký
+                          <Eraser size={13} className="shrink-0" /> Xóa Chữ Ký
                         </button>
                       </div>
 
                       {/* Canvas Container */}
                       <div className="border border-zinc-700/80 rounded-2xl bg-slate-50 overflow-hidden relative shadow-inner p-1">
-                        <SignatureCanvas 
-                          ref={sigCanvas}
-                          penColor="#0f172a"
-                          canvasProps={{ width: 600, height: 200, className: 'sigCanvas w-full h-44 cursor-crosshair rounded-xl' }}
-                          onEnd={saveSignature}
-                        />
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none text-[11px] font-semibold text-slate-400 select-none">
+                        <div ref={sigContainerRef} className="w-full">
+                          <SignatureCanvas 
+                            ref={sigCanvas}
+                            penColor="#0f172a"
+                            canvasProps={{ width: sigCanvasWidth, height: 176, className: 'sigCanvas w-full h-44 cursor-crosshair rounded-xl touch-none' }}
+                            onEnd={saveSignature}
+                          />
+                        </div>
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
                           — Ký tên của bạn tại đây —
                         </div>
                       </div>
 
                       <div className="space-y-2 pt-2">
-                        <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center justify-between">
+                        <Label className="text-xs font-bold uppercase tracking-wider text-zinc-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                           <span>Nhập lại họ tên để đối chiếu chữ ký <span className="text-red-500 font-bold">*</span></span>
                           {fullName && (
                             <button
                               type="button"
                               onClick={() => setValue('agreementSigned_name', fullName, { shouldValidate: true })}
-                              className="text-[11px] text-cyan-400 hover:underline cursor-pointer"
+                              className="text-[11px] text-cyan-400 hover:underline cursor-pointer whitespace-nowrap"
                             >
                               Dùng tên: {fullName}
                             </button>
@@ -1964,7 +2005,7 @@ export default function BoosterApplyPage() {
                           {...register('agreementSigned_name')}
                           placeholder={`Ví dụ: ${fullName || 'NGUYEN VAN A'} (Phải khớp chính xác với họ tên Bước 1)`} 
                           className={cn(
-                            "bg-zinc-900 border-zinc-800 text-white rounded-xl h-11 text-sm transition-all uppercase",
+                            "bg-zinc-900 border-zinc-800 text-white rounded-xl h-11 text-base sm:text-sm transition-all uppercase",
                             signature && !isNameMatch ? 'border-red-500 focus:border-red-500' : 
                             isNameMatch ? 'border-emerald-500 focus:border-emerald-500 text-emerald-300' : 'focus:border-cyan-400'
                           )}
@@ -2016,44 +2057,45 @@ export default function BoosterApplyPage() {
                     </div>
 
                     {/* Summary Info Card - Modern Responsive Tile Grid */}
-                    <div className="bg-zinc-950 p-4 sm:p-5 rounded-2xl border border-zinc-800/80 space-y-3.5">
-                      <div className="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center justify-between border-b border-zinc-900 pb-2.5">
+                    <div className="bg-zinc-950 p-3 sm:p-6 rounded-2xl border border-zinc-800/80 space-y-3.5">
+                      <div className="text-xs font-black uppercase tracking-wider text-cyan-400 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-900 pb-2.5">
                         <span className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                           Tóm Tắt Hồ Sơ Ứng Tuyển
                         </span>
-                        <span className="text-[10px] text-zinc-500 font-normal">Bước 1 &bull; Bước 2</span>
+                        <span className="text-[10px] text-zinc-500 font-normal whitespace-nowrap shrink-0">Bước 1 – Bước 2</span>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Họ và tên</span>
                           <span className="text-xs sm:text-sm font-bold text-white truncate mt-0.5" title={fullName}>{fullName || 'N/A'}</span>
                         </div>
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Số điện thoại</span>
                           <span className="text-xs sm:text-sm font-mono font-bold text-white truncate mt-0.5">{phoneNumber || 'N/A'}</span>
                         </div>
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Tựa game chính</span>
                           <span className="text-xs sm:text-sm font-bold text-cyan-300 truncate mt-0.5">{displayGameName}</span>
                         </div>
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Rank hiện tại / Peak</span>
                           <span className="text-xs sm:text-sm font-bold text-amber-400 truncate mt-0.5" title={`${watch('currentRank')} / ${watch('highestRank')}`}>
                             {watch('currentRank')} / {watch('highestRank')}
                           </span>
                         </div>
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1 min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Ngân hàng nhận</span>
                           <span className="text-xs sm:text-sm font-mono font-bold text-emerald-400 truncate mt-0.5" title={`${selectedBankName} - ${watch('bankAccountNumber')}`}>
                             {selectedBankName} - {watch('bankAccountNumber')}
                           </span>
                         </div>
-                        <div className="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1">
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/60 flex flex-col justify-center col-span-2 sm:col-span-1 min-w-0">
                           <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium">Pháp lý &amp; Chữ ký</span>
-                          <span className="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-1.5 mt-0.5">
-                            <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" /> 6 Cam kết &bull; Đã ký Bên B
+                          <span className="text-xs sm:text-sm font-bold text-emerald-400 flex items-center gap-1.5 mt-0.5 min-w-0">
+                            <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                            <span className="truncate">6 Cam kết, Đã ký Bên B</span>
                           </span>
                         </div>
                       </div>
@@ -2061,13 +2103,13 @@ export default function BoosterApplyPage() {
 
                     {/* Registration Fee Section (VietQR + Bill Upload nếu Admin bật) */}
                     {adminSettings.depositConfig.depositRequired ? (
-                      <div className="bg-amber-950/20 border border-amber-500/30 rounded-3xl p-5 sm:p-7 space-y-5">
+                      <div className="bg-amber-950/20 border border-amber-500/30 rounded-3xl p-3 sm:p-6 space-y-4 sm:space-y-5">
                         <div className="text-center space-y-1.5">
                           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black uppercase tracking-wider">
-                            <ShieldAlert className="w-4 h-4 text-amber-400" />
+                            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
                             Phí Kích Hoạt Quyền Booster
                           </div>
-                          <h4 className="font-black text-white text-lg sm:text-xl">
+                          <h4 className="font-black text-white text-lg sm:text-xl whitespace-nowrap">
                             {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(adminSettings.depositConfig.depositAmount)}
                           </h4>
                           <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
@@ -2076,55 +2118,55 @@ export default function BoosterApplyPage() {
                         </div>
 
                         {/* Centered Large QR Code Box */}
-                        <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
-                          <div className="relative w-60 h-60 sm:w-72 sm:h-72 bg-white p-3.5 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
+                        <div className="flex flex-col items-center justify-center p-3 sm:p-6 rounded-2xl bg-zinc-950/90 border border-zinc-800 shadow-xl space-y-4">
+                          <div className="relative w-48 h-48 sm:w-64 sm:h-64 bg-white p-3 rounded-3xl shrink-0 shadow-[0_0_35px_rgba(245,158,11,0.25)] border-2 border-amber-500/30 flex items-center justify-center">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={qrCodeUrl} alt="QR Chuyển khoản" className="w-full h-full object-contain" />
                           </div>
 
                           {/* Mobile-optimized Full Width Content Copy Card */}
                           <div className="w-full max-w-sm space-y-1.5">
-                            <div className="flex items-center justify-between px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-1 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
                               <span className="flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Nội Dung Chuyển Khoản
+                                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Nội Dung Chuyển Khoản
                               </span>
-                              <span className="text-[10px] text-amber-400/80 font-normal">Bắt buộc chính xác</span>
+                              <span className="text-[10px] text-amber-400/80 font-normal whitespace-nowrap">Bắt buộc chính xác</span>
                             </div>
 
                             <div 
                               onClick={() => handleCopy(transferContent, 'content')}
                               className="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-900/90 border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-lg shadow-amber-500/5 active:scale-[0.98]"
                             >
-                              <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all">
+                              <span className="font-mono font-black text-amber-400 text-sm sm:text-base tracking-wider truncate select-all min-w-0">
                                 {transferContent}
                               </span>
                               <button
                                 type="button"
-                                className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+                                className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 group-hover:bg-amber-500 group-hover:text-black text-amber-400 transition-all shrink-0 cursor-pointer flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"
                                 title="Sao chép nội dung"
                               >
                                 {copiedField === 'content' ? (
                                   <>
-                                    <CheckCheck size={15} className="text-emerald-400 group-hover:text-black" />
+                                    <CheckCheck size={15} className="text-emerald-400 group-hover:text-black shrink-0" />
                                     <span className="text-emerald-400 group-hover:text-black">Đã chép</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Copy size={15} />
+                                    <Copy size={15} className="shrink-0" />
                                     <span>Chép</span>
                                   </>
                                 )}
                               </button>
                             </div>
 
-                            <div className="flex items-center justify-between text-[11px] text-zinc-500 px-1 pt-0.5">
-                              <span>{adminSettings.adminBank.bankName || 'MBBank'} &bull; {adminSettings.adminBank.accountHolder}</span>
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-zinc-500 px-1 pt-0.5">
+                              <span className="min-w-0 truncate">{adminSettings.adminBank.bankName || 'MBBank'} - {adminSettings.adminBank.accountHolder}</span>
                               <button
                                 type="button"
                                 onClick={() => handleCopy(adminSettings.adminBank.accountNumber, 'accNum')}
-                                className="text-cyan-400 hover:underline flex items-center gap-1 font-mono"
+                                className="text-cyan-400 hover:underline flex items-center gap-1 font-mono whitespace-nowrap shrink-0"
                               >
-                                STK: {adminSettings.adminBank.accountNumber} <Copy size={11} />
+                                STK: {adminSettings.adminBank.accountNumber} <Copy size={11} className="shrink-0" />
                               </button>
                             </div>
                           </div>
@@ -2323,12 +2365,12 @@ export default function BoosterApplyPage() {
           setPreviewPdfUrl(null);
         }
       }}>
-        <DialogContent className="bg-zinc-900 border-zinc-800 text-white sm:max-w-4xl max-h-[92vh] flex flex-col rounded-3xl p-4 sm:p-6 overflow-hidden">
-          <DialogHeader className="border-b border-zinc-800 pb-3 flex flex-row items-center justify-between">
-            <div>
+        <DialogContent className="bg-zinc-900 border-zinc-800 text-white sm:max-w-4xl h-[min(860px,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] flex flex-col rounded-3xl p-4 sm:p-6 overflow-hidden">
+          <DialogHeader className="shrink-0 border-b border-zinc-800 pb-3 pr-8 flex flex-row items-center justify-between">
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                <FileSignature className="w-5 h-5 text-amber-400" />
-                Bản Khai Hợp Đồng Hợp Tác Booster (Dự Thảo)
+                <FileSignature className="w-5 h-5 text-amber-400 shrink-0" />
+                <span className="truncate">Bản Khai Hợp Đồng Hợp Tác Booster (Dự Thảo)</span>
               </DialogTitle>
               <DialogDescription className="text-zinc-400 text-xs mt-0.5">
                 Bản xem trước trực tiếp trên máy của bạn với đầy đủ chữ ký Bên B. File chưa lưu lên Cloudinary.
@@ -2337,33 +2379,33 @@ export default function BoosterApplyPage() {
           </DialogHeader>
 
           {/* PDF Viewer Frame */}
-          <div className="flex-1 min-h-[55vh] sm:min-h-[65vh] bg-zinc-950 rounded-2xl overflow-hidden border border-zinc-800 my-2">
+          <div className="flex-1 min-h-0 bg-zinc-950 rounded-2xl overflow-hidden border border-zinc-800 my-2">
             {previewPdfUrl && (
               <object
                 data={previewPdfUrl}
                 type="application/pdf"
-                className="w-full h-full min-h-[55vh] sm:min-h-[65vh]"
+                className="w-full h-full"
               >
                 <iframe
                   src={previewPdfUrl}
-                  className="w-full h-full min-h-[55vh] sm:min-h-[65vh] border-0"
+                  className="w-full h-full border-0"
                   title="PDF Preview"
                 />
               </object>
             )}
           </div>
 
-          <DialogFooter className="mt-2 flex flex-col sm:flex-row sm:justify-between items-center gap-2">
-            <span className="text-[11px] text-zinc-500">
-              Chỉ khi hoàn tất Bước 3 và bấm "Xác Nhận Nộp Đơn", hợp đồng mới được lưu chính thức.
+          <DialogFooter className="shrink-0 mt-2 flex flex-col sm:flex-row sm:justify-between items-stretch sm:items-center gap-2.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-0">
+            <span className="text-[11px] text-zinc-500 text-center sm:text-left">
+              Chỉ khi hoàn tất Bước 3 và bấm &ldquo;Xác Nhận Nộp Đơn&rdquo;, hợp đồng mới được lưu chính thức.
             </span>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
               <Button
                 type="button"
                 onClick={handleDownloadDraftPdf}
-                className="flex-1 sm:flex-none border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-bold rounded-xl"
+                className="w-full sm:w-auto border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-bold rounded-xl whitespace-nowrap shrink-0"
               >
-                <Download className="mr-1.5 h-4 w-4" /> Tải Bản Khai PDF (.pdf)
+                <Download className="mr-1.5 h-4 w-4 shrink-0" /> Tải Bản Khai PDF (.pdf)
               </Button>
               <Button
                 type="button"
@@ -2372,9 +2414,9 @@ export default function BoosterApplyPage() {
                   setPreviewPdfUrl(null);
                   setStep(3);
                 }}
-                className="flex-1 sm:flex-none bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs rounded-xl"
+                className="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs rounded-xl whitespace-nowrap shrink-0"
               >
-                Tiếp Tục Sang Bước 3 <ChevronRight className="ml-1.5 h-4 w-4" />
+                Tiếp Tục Sang Bước 3 <ChevronRight className="ml-1.5 h-4 w-4 shrink-0" />
               </Button>
             </div>
           </DialogFooter>

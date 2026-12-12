@@ -75,9 +75,10 @@ export default function BlogsHero({
     <div>
       {/* 1. Header Banner */}
       <div className="text-center max-w-4xl mx-auto mb-12 sm:mb-16">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-5 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.2)]">
-          <Flame className="w-3.5 h-3.5 text-amber-400" />
-          <span>LeoRank Esports Media & Meta Guide Hub</span>
+        <div className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-wider mb-5 backdrop-blur-md shadow-[0_0_20px_rgba(6,182,212,0.2)] whitespace-nowrap">
+          <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span className="sm:hidden">LeoRank Meta Guide Hub</span>
+          <span className="hidden sm:inline">LeoRank Esports Media & Meta Guide Hub</span>
         </div>
 
         <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white mb-4 tracking-tight uppercase">
@@ -107,7 +108,7 @@ export default function BlogsHero({
               setIsDropdownOpen(true);
             }}
             onKeyDown={handleSearchKeyDown}
-            className="w-full h-12 bg-zinc-900/90 border border-white/10 rounded-2xl pl-11 pr-10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-cyan-500/70 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all shadow-xl backdrop-blur-md"
+            className="w-full h-12 bg-zinc-900/90 border border-white/10 rounded-2xl pl-11 pr-10 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-cyan-500/70 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all shadow-xl backdrop-blur-md"
           />
           {searchTerm && (
             <button
@@ -126,14 +127,14 @@ export default function BlogsHero({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute top-full mt-2 w-full md:w-[180%] max-w-lg bg-zinc-900/95 border border-zinc-800 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] z-30 overflow-hidden backdrop-blur-xl origin-top"
+                className="absolute top-full mt-2 w-full lg:w-[150%] lg:max-w-lg flex flex-col max-h-[min(420px,calc(100dvh-10rem))] bg-zinc-900/95 border border-zinc-800 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.7)] z-30 overflow-hidden backdrop-blur-xl origin-top"
               >
                 {!searchTerm.trim() ? (
                   history.length > 0 ? (
-                    <div className="p-3">
-                      <div className="flex items-center justify-between px-3 py-2 text-xs font-bold text-zinc-400 border-b border-zinc-800/80 mb-1">
-                        <span className="flex items-center gap-1.5 text-zinc-300">
-                          <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                    <div className="p-3 flex flex-col min-h-0">
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-zinc-400 border-b border-zinc-800/80 mb-1 shrink-0">
+                        <span className="flex items-center gap-1.5 text-zinc-300 min-w-0 truncate">
+                          <Clock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                           Tìm kiếm gần đây
                         </span>
                         <button
@@ -142,13 +143,13 @@ export default function BlogsHero({
                             e.stopPropagation();
                             clearHistory();
                           }}
-                          className="text-[11px] font-medium text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors"
+                          className="text-[11px] font-medium text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3 h-3 shrink-0" />
                           Xoá tất cả
                         </button>
                       </div>
-                      <div className="max-h-60 overflow-y-auto custom-dark-scrollbar py-1">
+                      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar py-1">
                         {history.map((term, index) => (
                           <div
                             key={index}
@@ -156,9 +157,9 @@ export default function BlogsHero({
                               setSearchTerm(term);
                               addSearch(term);
                             }}
-                            className="group flex items-center justify-between px-3 py-2 rounded-xl text-xs text-zinc-300 hover:bg-zinc-800/70 hover:text-white cursor-pointer transition-colors"
+                            className="group flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs text-zinc-300 hover:bg-zinc-800/70 hover:text-white cursor-pointer transition-colors"
                           >
-                            <span className="flex items-center gap-2 truncate">
+                            <span className="flex items-center gap-2 min-w-0 flex-1">
                               <Clock className="w-3.5 h-3.5 text-zinc-500 group-hover:text-cyan-400 shrink-0" />
                               <span className="truncate">{term}</span>
                             </span>
@@ -168,8 +169,9 @@ export default function BlogsHero({
                                 e.stopPropagation();
                                 removeSearch(term);
                               }}
-                              className="opacity-0 group-hover:opacity-100 p-1 hover:text-red-400 text-zinc-500 transition-all rounded"
+                              className="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 hover:text-red-400 text-zinc-500 transition-all rounded shrink-0"
                               title="Xoá mục này"
+                              aria-label="Xoá mục tìm kiếm này"
                             >
                               <X className="w-3.5 h-3.5" />
                             </button>
@@ -188,7 +190,7 @@ export default function BlogsHero({
                     <Loader2 className="w-5 h-5 animate-spin" />
                   </div>
                 ) : searchResults.length > 0 ? (
-                  <div className="max-h-96 overflow-y-auto custom-dark-scrollbar divide-y divide-zinc-800">
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar divide-y divide-zinc-800">
                     {searchResults.map((post) => (
                       <Link
                         key={post._id}
@@ -200,11 +202,11 @@ export default function BlogsHero({
                         className="block p-4 hover:bg-zinc-800/60 transition-colors"
                       >
                         <div className="flex justify-between items-start gap-2 mb-1">
-                          <h4 className="font-bold text-white text-xs sm:text-sm">
+                          <h4 className="font-bold text-white text-xs sm:text-sm min-w-0 flex-1">
                             <Highlight text={post.title} highlight={debouncedSearch} />
                           </h4>
                           {post.tags?.[0] && (
-                            <span className="text-[10px] bg-cyan-950/60 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/30 whitespace-nowrap">
+                            <span className="text-[10px] bg-cyan-950/60 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/30 whitespace-nowrap shrink-0">
                               {post.tags[0]}
                             </span>
                           )}
@@ -212,9 +214,9 @@ export default function BlogsHero({
                         <p className="text-[11px] text-zinc-400 line-clamp-2 mb-2">
                           <Highlight text={post.excerpt} highlight={debouncedSearch} />
                         </p>
-                        <div className="flex justify-between items-center text-[10px] text-zinc-500">
-                          <span>{new Date(post.createdAt).toLocaleDateString('vi-VN')}</span>
-                          <span className="text-cyan-400 font-bold flex items-center gap-1">Đọc bài <ArrowRight className="w-3 h-3" /></span>
+                        <div className="flex justify-between items-center gap-2 text-[10px] text-zinc-500">
+                          <span className="whitespace-nowrap shrink-0">{new Date(post.createdAt).toLocaleDateString('vi-VN')}</span>
+                          <span className="text-cyan-400 font-bold flex items-center gap-1 whitespace-nowrap shrink-0">Đọc bài <ArrowRight className="w-3 h-3 shrink-0" /></span>
                         </div>
                       </Link>
                     ))}

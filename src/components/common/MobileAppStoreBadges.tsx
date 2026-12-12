@@ -71,7 +71,7 @@ export default function MobileAppStoreBadges({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Download on the App Store"
-        className={`inline-flex items-center bg-black text-white border border-white/20 hover:border-white/45 hover:bg-zinc-950 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/40 ${cardSizeClass}`}
+        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 bg-black text-white border border-white/20 hover:border-white/45 hover:bg-zinc-950 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/40 ${cardSizeClass}`}
       >
         <AppleLogoSvg className={`${iconSizeClass} shrink-0 -mt-0.5`} />
         <div className="flex flex-col text-left">
@@ -88,7 +88,7 @@ export default function MobileAppStoreBadges({
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Get it on Google Play"
-        className={`inline-flex items-center bg-white text-zinc-950 border border-white/30 hover:bg-zinc-100 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/30 ${cardSizeClass}`}
+        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 bg-white text-zinc-950 border border-white/30 hover:bg-zinc-100 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/30 ${cardSizeClass}`}
       >
         <GooglePlayLogoSvg className={`${iconSizeClass} shrink-0`} />
         <div className="flex flex-col text-left">

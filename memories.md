@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 15:07 (GMT+7)
+Last updated: 2026-12-12 15:26 (GMT+7)
 
 Purpose:
 
@@ -1157,3 +1157,11 @@ caythuelol/
 - **15:07 (GMT+7) — Nghiệm Thu Live `/browser` 3 Màn Hình (`360×800`, `390×844`, `1280×720`) & Tinh Chỉnh Khoảng Thở Navbar `360px`:**
   - Nghiệm thu trực tiếp trên `https://www.leorank.site` cho cả 6 cụm trang (`/services`, `/services/lol`, `/services/lol/rank-boost`, `/wallet`, `/orders`, `/orders/BK-39RARC`, `/b/booster_pro`): `0` lỗi tràn ngang, `0` chữ `đ` rớt dòng, `0` modal bị cắt, `0` lỗi Console.
   - Sửa điểm minor cuối cùng tại `src/components/Navbar.tsx`: thu gọn padding/spacing trên `< sm` (`px-3 sm:px-6`, logo `h-8 w-8 text-base`, nút `Dịch vụ` `px-2 text-[11px]`, avatar `h-7 w-7`, `gap-1`) tạo dư ~40px khoảng thở trên màn `360px` (Galaxy A55 / iPhone SE).
+
+- **15:17 – 15:26 (GMT+7) — Audit & Nâng Cấp UI/UX Đa Thiết Bị (`360px`–`1440px+`) Cho 5 Cụm Trang `/blogs`, `/blogs/*`, `/download`, `/vip`, `/boosters/apply` (14 files):**
+  - **`/blogs` & `/blogs/*` (8 files):** Thay nền `fixed blur-[140px]`/`blur-[150px]` bằng `radial-gradient` mượt 60fps; đổi `overflow-x-hidden` → `overflow-x-clip` tại `BlogDetailClient.tsx` để khôi phục `lg:sticky` sidebar; thêm cuộn ngang an toàn cho `<table>`/`<pre>`/`<iframe>` trong prose; clamp `100dvh` cho dropdown tìm kiếm `BlogsHero`; sửa iOS zoom (`text-base sm:text-sm`) trên ô tìm kiếm & comment; hiện nút thao tác trên thiết bị cảm ứng; gỡ dấu `•`/`·` mồ côi; nâng touch target `SocialShare` lên `40×40px`; bổ sung `<EsportsFooter />`.
+  - **`/download` (3 files):** Sửa tràn ngang lệnh `curl`/`xattr` trên `360px` (`min-w-0 flex-1 truncate`), giảm padding lồng, chuẩn hóa `ReleaseHistorySection` & `MobileAppStoreBadges`, thay mũi tên Unicode `➔` bằng `lucide-react` `<ArrowRight />`, bổ sung `<EsportsFooter />`.
+  - **`/vip` & `/boosters/apply` (3 files):**
+    - `/vip`: Thêm bảng so sánh dạng thẻ xếp dọc cho Mobile (`md:hidden`) + bảng Desktop (`hidden md:block`); đưa VIP Subscribe Modal vào `createPortal` + phím `ESC` + `100dvh` + `safe-area`; đổi `scale-[1.02]` → `lg:scale-[1.02]` & `lg:grid-cols-3` chống tràn `360px`/`768px`; thay emoji `👑` bằng `<Crown />`; cập nhật copy đa tựa game.
+    - `/boosters/apply` & `BankSelectModal`: Sửa toàn bộ 13 input/select sang `text-base sm:text-sm` chống iOS auto-zoom; giảm padding lồng & co khung QR `w-48 sm:w-64` chống tràn `40px` trên `360px`; đồng bộ tọa độ cảm ứng `SignatureCanvas` qua `ResizeObserver` + `touch-none`; nâng cấp Stepper bar `360px`; chuẩn hóa `100dvh` cho PDF Preview Modal, Resign Modal & `BankSelectModal`; ẩn `blur-[140px]` trên mobile cho 60fps.
+  - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.
