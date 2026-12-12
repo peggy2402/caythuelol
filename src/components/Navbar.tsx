@@ -509,13 +509,13 @@ export default function Navbar() {
         {/* Gradient Border */}
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" suppressHydrationWarning />
 
-        <div className="container mx-auto flex h-full items-center justify-between px-4 sm:px-6" suppressHydrationWarning>
+        <div className="container mx-auto flex h-full items-center justify-between gap-2 px-3 sm:px-6" suppressHydrationWarning>
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0" suppressHydrationWarning>
-            <div className="relative h-9 w-9 overflow-hidden group-hover:ring-blue-500/50 transition" suppressHydrationWarning>
+          <Link href="/" className="flex items-center gap-1.5 sm:gap-3 group shrink-0" suppressHydrationWarning>
+            <div className="relative h-8 w-8 sm:h-9 sm:w-9 overflow-hidden group-hover:ring-blue-500/50 transition" suppressHydrationWarning>
               <Image src="/logo.png" alt="Logo" fill sizes="36px" className="object-cover" />
             </div>
-            <span className="text-lg font-bold tracking-tight text-white">
+            <span className="text-base sm:text-lg font-bold tracking-tight text-white">
               LEO<span className="text-blue-500">RANK</span>
             </span>
           </Link>
@@ -795,10 +795,10 @@ export default function Navbar() {
           </div>
 
           {/* Mobile & Tablet Quick Services CTA + Notification Bell + Avatar + Hamburger Button */}
-          <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
+          <div className="flex xl:hidden items-center gap-1 sm:gap-1.5 shrink-0" suppressHydrationWarning>
             <Link
               href="/services"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors border ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 transition-colors border ${
                 pathname?.startsWith('/services')
                   ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                   : 'bg-white/5 text-zinc-200 border-white/10 hover:bg-white/10 hover:text-white'
@@ -813,7 +813,7 @@ export default function Navbar() {
                 {/* Mobile (< md): Bấm icon Bell chuyển thẳng tới trang /notifications riêng có nút Back */}
                 <Link
                   href="/notifications"
-                  className="md:hidden relative p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="md:hidden relative p-1.5 sm:p-2 rounded-xl text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                   aria-label={t('notifications')}
                 >
                   <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'text-white' : ''}`} />
@@ -867,12 +867,12 @@ export default function Navbar() {
             )}
 
             {user && (
-              <Link href="/profile" className="flex items-center gap-2 p-1 rounded-full hover:bg-white/10 transition">
-                <div className="h-8 w-8 rounded-full overflow-hidden border border-white/20 bg-zinc-800 flex items-center justify-center">
+              <Link href="/profile" className="flex items-center p-0.5 sm:p-1 rounded-full hover:bg-white/10 transition shrink-0">
+                <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full overflow-hidden border border-white/20 bg-zinc-800 flex items-center justify-center">
                   {user.profile?.avatar ? (
                     <img src={user.profile.avatar} alt="Avatar" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-xs font-bold text-white">
+                    <span className="text-[11px] sm:text-xs font-bold text-white">
                       {user.username.slice(0, 2).toUpperCase()}
                     </span>
                   )}
@@ -887,7 +887,7 @@ export default function Navbar() {
                 setIsNotiOpen(false);
                 setIsMobileMenuOpen(!isMobileMenuOpen);
               }}
-              className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               aria-label="Menu"
               aria-expanded={isMobileMenuOpen}
             >

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 14:29 (GMT+7)
+Last updated: 2026-12-12 15:07 (GMT+7)
 
 Purpose:
 
@@ -1153,3 +1153,7 @@ caythuelol/
   - **Đợt 2 — `/wallet`, `/orders`, `/orders/*` (21 files):** Giảm padding lồng `<main>` (`px-3 py-4 sm:p-6 lg:p-8`) & các card chi tiết; chuẩn hóa `100dvh` flex-scroll clamping cho 11 modal (`DepositModal`, Withdraw Modal, `EditAccountModal`, `CancelOrderModal`, `SettlementModal`, `OrderDisputeBanner`, `EditOptionsModal`, `BatchMatchModal`, `MatchFormModal`, `MatchDetailModal`, `RatingModal`, `ReportRankMismatchModal`); sửa tràn ngang `OrderSettlementBanner`, 2 ô date `/orders`, `OrderBoosterCard` servers; sửa toàn bộ input `< 16px` chống iOS Safari auto-zoom; thêm `whitespace-nowrap shrink-0` cho giá `đ` & badge; thay emoji `💡`/`⭐` sang `lucide-react`.
   - **Đợt 3 — `/services` & `/services/*` (28 files):** Sửa lưới 5 Lane (`grid-cols-3 sm:grid-cols-5`) trong `AddonsAndRolesSection`, lưới Rank/Division trong `RankSelectModal`, gỡ card lồng đôi `PlacementsBoostSection`, giới hạn tooltip `LpGainSection`; chuẩn hóa `100dvh` + `overscroll-contain` cho 8 modal/dropdown (gồm `BoosterHireModal` Portal, `SearchHistoryDropdown`, `SmartSearchHistoryDropdown`); sửa input `< 16px` (`text-base sm:text-sm`); chuẩn hóa `OrderSummarySidebar` non-coaching + `whitespace-nowrap shrink-0` cho giá `đ` & nhãn ngắn `< sm`; gỡ dấu `•` mồ côi & thay emoji `⭐`/`👉`.
   - **Kiểm thử:** `npx tsc --noEmit` toàn dự án Frontend đạt **0 lỗi**.
+
+- **15:07 (GMT+7) — Nghiệm Thu Live `/browser` 3 Màn Hình (`360×800`, `390×844`, `1280×720`) & Tinh Chỉnh Khoảng Thở Navbar `360px`:**
+  - Nghiệm thu trực tiếp trên `https://www.leorank.site` cho cả 6 cụm trang (`/services`, `/services/lol`, `/services/lol/rank-boost`, `/wallet`, `/orders`, `/orders/BK-39RARC`, `/b/booster_pro`): `0` lỗi tràn ngang, `0` chữ `đ` rớt dòng, `0` modal bị cắt, `0` lỗi Console.
+  - Sửa điểm minor cuối cùng tại `src/components/Navbar.tsx`: thu gọn padding/spacing trên `< sm` (`px-3 sm:px-6`, logo `h-8 w-8 text-base`, nút `Dịch vụ` `px-2 text-[11px]`, avatar `h-7 w-7`, `gap-1`) tạo dư ~40px khoảng thở trên màn `360px` (Galaxy A55 / iPhone SE).
