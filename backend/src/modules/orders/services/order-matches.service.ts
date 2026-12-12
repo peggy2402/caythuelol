@@ -785,20 +785,18 @@ export class OrderMatchesService {
             })
             .catch(() => {});
 
-          // Gửi DM trực tiếp tới Học viên & Coach nếu đã liên kết OAuth2
-          const timeStr = startAt.toLocaleString('vi-VN', {
-            hour: '2-digit',
-            minute: '2-digit',
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            timeZone: 'Asia/Ho_Chi_Minh',
-          });
+          // Gửi DM Rich Embed (bullet + highlight + nút bấm 1 chạm) tới Học viên & Coach
           const dmTargets = [customerDiscordId, boosterDiscordId].filter((id): id is string => Boolean(id));
           for (const targetDiscordId of dmTargets) {
             this.discordService
-              .sendDirectMessage(targetDiscordId, {
-                content: `Lịch Coaching 1-1 **#${orderCode}** (${gameName}) đã được chốt lúc **${timeStr} (GMT+7)**!\nVào phòng Voice 1 chạm: ${room.deepLink || room.inviteUrl}`,
+              .sendCoachingScheduleDm(targetDiscordId, {
+                event: 'SCHEDULED',
+                orderCode,
+                gameName,
+                startAt,
+                hours: Number(details.hours || 1),
+                voiceUrl: room.deepLink || room.inviteUrl,
+                orderUrl,
               })
               .catch(() => {});
           }
@@ -971,24 +969,21 @@ export class OrderMatchesService {
         if (newEventId) details.discord_event_id = newEventId;
       }
 
-      // Gửi DM cập nhật lịch mới cho cả 2 bên nếu đã liên kết Discord OAuth2
-      const updatedTimeStr = nextDate.toLocaleString('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        timeZone: 'Asia/Ho_Chi_Minh',
-      });
+      // Gửi DM Rich Embed cập nhật lịch mới (bullet + highlight + nút bấm 1 chạm) cho cả 2 bên
       const dmRecipients = [
         details.customer_discord_user_id || customerObj?.profile?.discord_oauth?.discord_user_id,
         details.booster_discord_user_id || boosterObj?.profile?.discord_oauth?.discord_user_id,
       ].filter((id): id is string => Boolean(id));
-      const roomLink = details.discord_deep_link || details.discord_invite_url || orderUrl;
       for (const targetDiscordId of dmRecipients) {
         this.discordService
-          .sendDirectMessage(targetDiscordId, {
-            content: `📅 **Lịch Coaching #${orderCode} (${gameName}) đã được đổi sang ${updatedTimeStr} (GMT+7)!**\nVào phòng Voice 1 chạm: ${roomLink}`,
+          .sendCoachingScheduleDm(targetDiscordId, {
+            event: 'RESCHEDULED',
+            orderCode,
+            gameName,
+            startAt: nextDate,
+            hours: Number(details.hours || 1),
+            voiceUrl: details.discord_deep_link || details.discord_invite_url,
+            orderUrl,
           })
           .catch(() => {});
       }

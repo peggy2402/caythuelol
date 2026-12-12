@@ -343,10 +343,14 @@ export class OrderLifecycleService implements OnModuleInit {
           (customerUser as any)?.profile?.discord_oauth?.discord_user_id;
         if (customerDiscordId) {
           this.discordService
-            .sendDirectMessage(customerDiscordId, {
-              content: isMakeupLateStart
-                ? `🔔 **Coach vừa mở phòng Coaching học bù #${orderCode}!**\nBấm 1 chạm vào phòng Voice ngay: ${voiceLink}`
-                : `🎧 **Buổi Coaching #${orderCode} đã bắt đầu!**\nVào phòng Voice 1 chạm: ${voiceLink}`,
+            .sendCoachingScheduleDm(customerDiscordId, {
+              event: isMakeupLateStart ? 'MAKEUP_STARTED' : 'STARTED',
+              orderCode,
+              gameName: (order as any).gameCode || 'LOL',
+              startAt: details.scheduled_start_at || new Date(),
+              hours: Number(details.hours || 1),
+              voiceUrl: details.discord_deep_link || details.discord_invite_url,
+              orderUrl: `https://www.leorank.site/orders/${orderCode}`,
             })
             .catch(() => {});
         }

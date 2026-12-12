@@ -429,6 +429,151 @@ export class DiscordService {
   }
 
   /**
+   * Gửi tin nhắn riêng (DM) dạng Rich Embed gọn gàng (bullet + highlight + nút bấm 1 chạm)
+   * cho các sự kiện lịch Coaching (Chốt lịch, Đổi lịch, Nhắc lịch, Bắt đầu buổi học).
+   * Dùng Embed + Link Button để không bị bung OG Preview khổng lồ trên điện thoại.
+   */
+  async sendCoachingScheduleDm(
+    discordUserId: string,
+    params: {
+      event:
+        | 'SCHEDULED'
+        | 'RESCHEDULED'
+        | 'REMINDER_10M'
+        | 'REMINDER_0M'
+        | 'STARTED'
+        | 'MAKEUP_STARTED';
+      orderCode: string;
+      gameName?: string;
+      startAt?: Date | string | null;
+      hours?: number;
+      voiceUrl?: string | null;
+      orderUrl?: string | null;
+    },
+  ): Promise<boolean> {
+    if (!discordUserId) return false;
+
+    const metaMap: Record<
+      typeof params.event,
+      { title: string; color: number; footerNote: string }
+    > = {
+      SCHEDULED: {
+        title: `Đã chốt lịch Coaching #${params.orderCode}`,
+        color: 0x10b981, // Emerald
+        footerNote: 'Phòng Voice riêng tư đã sẵn sàng — bấm nút bên dưới để vào 1 chạm.',
+      },
+      RESCHEDULED: {
+        title: `Lịch Coaching #${params.orderCode} đã được đổi`,
+        color: 0x06b6d4, // Cyan
+        footerNote: 'Lịch hẹn mới đã được cập nhật cho cả Học viên & Coach.',
+      },
+      REMINDER_10M: {
+        title: `Nhắc lịch Coaching #${params.orderCode} — Còn 10 phút`,
+        color: 0xf59e0b, // Amber
+        footerNote: 'Hãy chuẩn bị mic và vào phòng Voice Discord sớm để bắt đầu đúng giờ.',
+      },
+      REMINDER_0M: {
+        title: `Đến giờ buổi Coaching #${params.orderCode}!`,
+        color: 0xef4444, // Red
+        footerNote: 'Bấm nút bên dưới để tham gia phòng Voice Discord ngay lập tức.',
+      },
+      STARTED: {
+        title: `Buổi Coaching #${params.orderCode} đã bắt đầu`,
+        color: 0x22c55e, // Green
+        footerNote: 'Coach đã vào phòng — hãy tham gia phòng Voice để hệ thống ghi nhận thời lượng.',
+      },
+      MAKEUP_STARTED: {
+        title: `Coach vừa mở phòng học bù #${params.orderCode}`,
+        color: 0xf59e0b, // Amber
+        footerNote: 'Bấm nút bên dưới để vào phòng Voice ngay hoặc nhắn Chat nếu cần đổi giờ khác.',
+      },
+    };
+
+    const meta = metaMap[params.event];
+    const startDate = params.startAt ? new Date(params.startAt) : null;
+    const isValidDate = Boolean(startDate && !Number.isNaN(startDate.getTime()));
+
+    const timeOnly = isValidDate
+      ? new Intl.DateTimeFormat('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(startDate as Date)
+      : null;
+
+    const dateOnly = isValidDate
+      ? new Intl.DateTimeFormat('vi-VN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(startDate as Date)
+      : null;
+
+    const bullets: string[] = [];
+    if (params.gameName) {
+      bullets.push(`• **Tựa game:** \`${params.gameName.toUpperCase()}\``);
+    }
+    if (timeOnly) {
+      bullets.push(`• **Thời gian:** **\`${timeOnly}\`** *(GMT+7)*`);
+    }
+    if (dateOnly) {
+      bullets.push(`• **Ngày:** **\`${dateOnly}\`**`);
+    }
+    if (params.hours && Number(params.hours) > 0) {
+      bullets.push(`• **Thời lượng:** \`${params.hours} giờ học\``);
+    }
+
+    const description = [
+      ...bullets,
+      '',
+      `> ${meta.footerNote}`,
+    ].join('\n');
+
+    const isHttpUrl = (url?: string | null): url is string =>
+      Boolean(url && /^https?:\/\//i.test(url.trim()));
+
+    const buttons: Record<string, any>[] = [];
+    const safeVoiceUrl = isHttpUrl(params.voiceUrl) ? params.voiceUrl.trim() : null;
+    const defaultOrderUrl = `https://www.leorank.site/orders/${params.orderCode}`;
+    const safeOrderUrl = isHttpUrl(params.orderUrl) ? params.orderUrl.trim() : defaultOrderUrl;
+
+    if (safeVoiceUrl && safeVoiceUrl !== safeOrderUrl) {
+      buttons.push({
+        type: 2,
+        style: 5,
+        label: 'Vào phòng Voice Discord',
+        url: safeVoiceUrl,
+      });
+    }
+    buttons.push({
+      type: 2,
+      style: 5,
+      label: `Xem đơn #${params.orderCode}`,
+      url: safeOrderUrl,
+    });
+
+    return this.sendDirectMessage(discordUserId, {
+      embeds: [
+        {
+          title: meta.title,
+          description,
+          color: meta.color,
+          footer: { text: 'LEORANK Coaching • Tự động hóa 100%' },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+      components: [
+        {
+          type: 1,
+          components: buttons,
+        },
+      ],
+    });
+  }
+
+  /**
    * Tự động di chuyển thành viên đang ở kênh chờ Voice sang phòng Voice Coaching (yêu cầu quyền Move Members)
    */
   async moveMemberToVoiceChannel(

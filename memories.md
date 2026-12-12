@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 09:53 (GMT+7)
+Last updated: 2026-12-12 12:00 (GMT+7)
 
 Purpose:
 
@@ -1125,3 +1125,25 @@ caythuelol/
     - Thay 2 khối `fixed blur-[140px]/blur-[150px]` + `mix-blend-overlay` gây lag cuộn Mobile trên `/services` bằng `radial-gradient` CSS nhẹ, chuyển lưới Mobile sang `grid-cols-2 lg:grid-cols-4`, bổ sung `<EsportsFooter />`.
     - Cập nhật ô tìm kiếm `ServicesHero` lên `text-base sm:text-sm` + `id`/`name` (chống iOS Safari tự zoom) và thêm hiệu ứng fade mép phải cho thanh lọc danh mục cuộn ngang trên Mobile.
   - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.
+
+- **11:28 (GMT+7) — Checklist Dự Phòng Chuyển Đổi Domain (`leorank.site` → `leorankgg.vn`):**
+  - **8 Dịch vụ & Hạ tầng bên ngoài:**
+    1. **DNS / Cloudflare:** Trỏ `@` & `www` về Frontend (Vercel/VPS), trỏ subdomain API (`api.leorankgg.vn` / `apil-lr.leorankgg.vn`) về Backend + SSL; giữ `leorank.site` bật **Redirect 301** sang `https://www.leorankgg.vn` tối thiểu 6–12 tháng (giữ SEO, link cũ & Auto-Updater Desktop).
+    2. **Vercel:** Add domain mới, chọn Canonical Primary, cập nhật `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`.
+    3. **Backend NestJS (VPS/Coolify/Render):** Gắn domain API + SSL; cập nhật `FRONTEND_URL`, `PUBLIC_WEB_URL`, `API_URL`, `CORS_ORIGINS`, `EMAIL_FROM`.
+    4. **SePay (Quan trọng):** Đổi Webhook URL nạp tiền tự động sang domain mới.
+    5. **Discord Developer Portal:** Thêm OAuth2 Redirect URI `https://www.leorankgg.vn/api/auth/discord/callback`.
+    6. **Google Cloud Console:** Thêm Authorized JS Origins (`https://www.leorankgg.vn`, `https://leorankgg.vn`) & Redirect URI (`/api/auth/google/callback`).
+    7. **Email Service (Resend/SMTP):** Verify lại bản ghi DNS (SPF, DKIM, DMARC) cho `leorankgg.vn` (`noreply@leorankgg.vn`, `support@leorankgg.vn`).
+    8. **Google Search Console:** Thêm property mới, xác minh, submit `sitemap.xml` và dùng **Change of Address** từ `leorank.site` → `leorankgg.vn`.
+  - **4 Nhóm file cần đổi trong Codebase:**
+    - **Frontend Next.js:** `next.config.ts`, `src/middleware.ts`, `src/lib/api.ts`, `src/lib/socket.ts`, `src/app/layout.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/download/page.tsx`, `src/app/install.sh/route.ts`, `src/app/download/updater/[target]/[arch]/[current_version]/route.ts`, `src/app/contact/page.tsx`, `src/app/terms/page.tsx`, `src/app/banned/page.tsx`.
+    - **Backend NestJS:** `backend/src/main.ts` (`CORS_ORIGINS`, `.endsWith('.leorank.site')`), `backend/src/modules/auth/auth.controller.ts` (`clearCookie` domain `.leorank.site`, Google callback), `discord-auth.controller.ts`, `desktop.service.ts`, `mail.service.ts`, `discord.service.ts`, `order-lifecycle.service.ts`, `public-config.service.ts`, `admin-analytics.service.ts`.
+    - **App Desktop (`leoranksoft`):** `src-tauri/src/security/mod.rs` (`ALLOWED_EXTERNAL_HOSTS`), `src-tauri/tauri.conf.json` (CSP & Updater endpoint) → build release mới.
+    - **App Mobile (`leorankmobile`):** `app.json` (`siteUrl`), `src/core/config/env.ts` → build/OTA update mới.
+  - **Quy trình Zero-Downtime:** Chạy song song 2 domain trong CORS/OAuth → test xong Login, SePay, Discord Coaching trên `leorankgg.vn` → bật Redirect 301 ở `leorank.site` → phát hành bản cập nhật App Desktop/Mobile.
+
+- **12:00 (GMT+7) — Nâng Cấp Tin Nhắn Discord DM Lịch Coaching Sang Rich Embed + Bullet Highlight + Nút Bấm 1 Chạm:**
+  - **Backend (`backend/src/common/discord.service.ts`):** Tạo helper dùng chung `sendCoachingScheduleDm` gửi Discord Rich Embed phân tách rõ từng dòng bullet highlight (`• Tựa game`, `• Thời gian` nổi bật `GMT+7`, `• Ngày`, `• Thời lượng`) kèm Action Row Link Buttons (`Vào phòng Voice Discord`, `Xem đơn #...`), loại bỏ hoàn toàn thẻ OG Preview khổng lồ gây rối màn hình điện thoại.
+  - **Đồng bộ toàn bộ 4 điểm gửi DM Coaching:** `order-matches.service.ts` (chốt lịch & đổi lịch), `cron.service.ts` (nhắc lịch T-10p & T-0), `order-lifecycle.service.ts` (bắt đầu buổi học & mở phòng học bù).
+  - **Kiểm thử:** `npm --prefix backend run build` đạt **0 lỗi**.

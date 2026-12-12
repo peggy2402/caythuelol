@@ -681,11 +681,14 @@ export class CronService {
                 .catch(() => {});
             }
             this.discordService
-              .sendDirectMessage(dId, {
-                content:
-                  targetStage === '0M'
-                    ? `🔔 **ĐẾN GIỜ HỌC COACHING #${orderCode} (${gameName})!**\nBấm 1 chạm vào phòng Voice ngay: ${voiceLink}`
-                    : `⏰ **Nhắc lịch Coaching #${orderCode} (${gameName}) — Còn 10 phút nữa bắt đầu!**\nVào phòng Voice 1 chạm: ${voiceLink}`,
+              .sendCoachingScheduleDm(dId, {
+                event: targetStage === '0M' ? 'REMINDER_0M' : 'REMINDER_10M',
+                orderCode,
+                gameName,
+                startAt,
+                hours: Number(details.hours || 1),
+                voiceUrl: details.discord_deep_link || details.discord_invite_url,
+                orderUrl: `https://www.leorank.site/orders/${orderCode}`,
               })
               .catch(() => {});
           }
