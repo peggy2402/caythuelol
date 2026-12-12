@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 12:00 (GMT+7)
+Last updated: 2026-12-12 14:29 (GMT+7)
 
 Purpose:
 
@@ -1147,3 +1147,9 @@ caythuelol/
   - **Backend (`backend/src/common/discord.service.ts`):** Tạo helper dùng chung `sendCoachingScheduleDm` gửi Discord Rich Embed phân tách rõ từng dòng bullet highlight (`• Tựa game`, `• Thời gian` nổi bật `GMT+7`, `• Ngày`, `• Thời lượng`) kèm Action Row Link Buttons (`Vào phòng Voice Discord`, `Xem đơn #...`), loại bỏ hoàn toàn thẻ OG Preview khổng lồ gây rối màn hình điện thoại.
   - **Đồng bộ toàn bộ 4 điểm gửi DM Coaching:** `order-matches.service.ts` (chốt lịch & đổi lịch), `cron.service.ts` (nhắc lịch T-10p & T-0), `order-lifecycle.service.ts` (bắt đầu buổi học & mở phòng học bù).
   - **Kiểm thử:** `npm --prefix backend run build` đạt **0 lỗi**.
+
+- **14:15 – 14:29 (GMT+7) — Audit & Chuẩn Hóa Responsive Đa Thiết Bị (`360px`–`1440px+`) Toàn Bộ 6 Cụm Trang (`/services`, `/services/*`, `/wallet`, `/orders`, `/orders/*`, `/b/*` — 59 files):**
+  - **Đợt 1 — Hồ sơ Booster công khai `/b/*` (10 files):** Sửa cột hẹp MacBook `lg:col-span-5` trong `BoosterRankShowcase` (`lg:grid-cols-1 xl:grid-cols-2`), `BoosterSpecialtyCard` (pill `flex-wrap`), `BoosterGameSelectorModal` (`max-w-[88%] xl:max-w-[78%]`); đưa `HireBoosterModal` vào `createPortal` + `100dvh`; sửa `ShareProfileButton` iOS zoom (`text-base sm:text-sm`) + `100dvh`; giảm padding lồng trên `360px`, bỏ dấu `•` mồ côi, khóa `lg:sticky` chỉ cho màn cao (`min-height: 950px`), chuẩn hóa `BoosterProfileHeaderActions`, `BoosterReviewList`, `RelatedBoosters`.
+  - **Đợt 2 — `/wallet`, `/orders`, `/orders/*` (21 files):** Giảm padding lồng `<main>` (`px-3 py-4 sm:p-6 lg:p-8`) & các card chi tiết; chuẩn hóa `100dvh` flex-scroll clamping cho 11 modal (`DepositModal`, Withdraw Modal, `EditAccountModal`, `CancelOrderModal`, `SettlementModal`, `OrderDisputeBanner`, `EditOptionsModal`, `BatchMatchModal`, `MatchFormModal`, `MatchDetailModal`, `RatingModal`, `ReportRankMismatchModal`); sửa tràn ngang `OrderSettlementBanner`, 2 ô date `/orders`, `OrderBoosterCard` servers; sửa toàn bộ input `< 16px` chống iOS Safari auto-zoom; thêm `whitespace-nowrap shrink-0` cho giá `đ` & badge; thay emoji `💡`/`⭐` sang `lucide-react`.
+  - **Đợt 3 — `/services` & `/services/*` (28 files):** Sửa lưới 5 Lane (`grid-cols-3 sm:grid-cols-5`) trong `AddonsAndRolesSection`, lưới Rank/Division trong `RankSelectModal`, gỡ card lồng đôi `PlacementsBoostSection`, giới hạn tooltip `LpGainSection`; chuẩn hóa `100dvh` + `overscroll-contain` cho 8 modal/dropdown (gồm `BoosterHireModal` Portal, `SearchHistoryDropdown`, `SmartSearchHistoryDropdown`); sửa input `< 16px` (`text-base sm:text-sm`); chuẩn hóa `OrderSummarySidebar` non-coaching + `whitespace-nowrap shrink-0` cho giá `đ` & nhãn ngắn `< sm`; gỡ dấu `•` mồ côi & thay emoji `⭐`/`👉`.
+  - **Kiểm thử:** `npx tsc --noEmit` toàn dự án Frontend đạt **0 lỗi**.

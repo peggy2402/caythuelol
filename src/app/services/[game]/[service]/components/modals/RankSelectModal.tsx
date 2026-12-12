@@ -65,7 +65,7 @@ export function RankSelectModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto cursor-pointer"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -79,7 +79,7 @@ export function RankSelectModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-[#0e1017] border border-white/10 rounded-3xl p-5 sm:p-7 max-w-3xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-5 relative max-h-[92vh] flex flex-col will-change-transform cursor-default"
+            className="bg-[#0e1017] border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 max-w-3xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-3.5 sm:space-y-5 relative max-h-[min(92dvh,calc(100dvh-2rem))] overflow-hidden flex flex-col will-change-transform cursor-default"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
@@ -131,7 +131,7 @@ export function RankSelectModal({
                   )}
                 </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white shrink-0 ml-2">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white whitespace-nowrap shrink-0 ml-2">
                 {rankModalTarget === 'CURRENT'
                   ? `Yêu cầu: < ${desiredRankObj.label}`
                   : `Yêu cầu: > ${currentRankObj.label}`}
@@ -139,7 +139,7 @@ export function RankSelectModal({
             </div>
 
             {/* Scroll Content */}
-            <div className="overflow-y-auto custom-dark-scrollbar space-y-5 pr-1 flex-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar space-y-4 sm:space-y-5 pr-1">
               {/* 1. Chọn Tier Lớn */}
               <div>
                 <span className="text-xs sm:text-sm font-bold text-zinc-200 block mb-2.5">
@@ -147,8 +147,8 @@ export function RankSelectModal({
                 </span>
                 <div
                   className={`grid ${
-                    isValorant || isAov ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4'
-                  } gap-2.5 sm:gap-3`}
+                    isValorant || isAov ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-3 sm:grid-cols-4'
+                  } gap-2 sm:gap-3`}
                 >
                   {Object.entries(activeTierConfig).map(([tierKey, meta]) => {
                     const tierSteps = activeRankSteps.filter((r) => r.tier === tierKey);
@@ -253,11 +253,11 @@ export function RankSelectModal({
                         2. Chọn Phân Bậc (Division):
                       </span>
                       <div
-                        className={`grid ${
+                        className={`grid gap-1.5 sm:gap-2.5 ${
                           tierDivisions.length === 3
                             ? 'grid-cols-3'
                             : tierDivisions.length === 5
-                            ? 'grid-cols-5'
+                            ? 'grid-cols-3 sm:grid-cols-5'
                             : 'grid-cols-4'
                         }`}
                       >
@@ -336,18 +336,18 @@ export function RankSelectModal({
                   : `${activeTierConfig[tempTier]?.name || tempTier}${tempDivision ? ` ${tempDivision}` : ''}`;
 
               return (
-                <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-zinc-400">Đang chọn:</span>
+                <div className="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1">
+                    <span className="text-xs text-zinc-400 whitespace-nowrap">Đang chọn:</span>
                     <span
-                      className={`text-sm font-black ${
+                      className={`text-sm font-black truncate ${
                         isSelectionValid ? 'text-white' : 'text-red-400'
                       }`}
                     >
                       {selectedLabel}
                     </span>
                     {!isSelectionValid && (
-                      <span className="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
                         {rankModalTarget === 'CURRENT'
                           ? `Phải < ${desiredRankObj.label}`
                           : `Phải > ${currentRankObj.label}`}
@@ -355,11 +355,11 @@ export function RankSelectModal({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition-colors"
+                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Hủy
                     </button>
@@ -367,7 +367,7 @@ export function RankSelectModal({
                       type="button"
                       disabled={!isSelectionValid}
                       onClick={handleConfirmRank}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                         isSelectionValid
                           ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30 active:scale-95 cursor-pointer'
                           : 'bg-zinc-800 text-zinc-500 opacity-40 cursor-not-allowed'

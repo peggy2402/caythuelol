@@ -123,9 +123,9 @@ export default function BoosterProfileHeaderActions({
   );
 
   const statStrip = (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-0 sm:divide-x sm:divide-white/[0.07] bg-zinc-950/65 border border-white/[0.06] rounded-2xl p-3 sm:py-3.5 sm:px-2 w-full">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-0 md:divide-x md:divide-white/[0.07] bg-zinc-950/65 border border-white/[0.06] rounded-2xl p-3 md:py-3.5 md:px-2 w-full">
       {/* 1. Đánh giá */}
-      <div className="flex items-center gap-2.5 sm:justify-center sm:px-4 min-w-0">
+      <div className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
           <Star size={16} className="fill-amber-400/90 text-amber-400" />
         </div>
@@ -145,7 +145,7 @@ export default function BoosterProfileHeaderActions({
       </div>
 
       {/* 2. Đơn hoàn thành */}
-      <div className="flex items-center gap-2.5 sm:justify-center sm:px-4 min-w-0">
+      <div className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
           <CheckCircle2 size={16} />
         </div>
@@ -164,7 +164,7 @@ export default function BoosterProfileHeaderActions({
 
       {/* 3. Peak Rank */}
       <div
-        className="flex items-center gap-2.5 sm:justify-center sm:px-4 min-w-0"
+        className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0"
         title={`Rank cao nhất: ${displayPeak}`}
       >
         <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
@@ -184,7 +184,7 @@ export default function BoosterProfileHeaderActions({
       <button
         type="button"
         onClick={handleToggleBookmark}
-        className="flex items-center gap-2.5 sm:justify-center sm:px-4 min-w-0 text-left group cursor-pointer"
+        className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0 text-left group cursor-pointer"
         title={isBookmarked ? 'Bỏ yêu thích' : 'Thả tim yêu thích'}
       >
         <div

@@ -78,14 +78,14 @@ export default function OrderAccountCard({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-zinc-950 p-4 rounded-xl border border-zinc-800">
-          <div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800">
+          <div className="min-w-0">
             <span className="text-xs text-zinc-500 block mb-1">Discord ID (Voice &amp; Share Screen)</span>
-            <span className="font-mono text-indigo-300 font-bold text-sm select-all">{discordVal}</span>
+            <span className="font-mono text-indigo-300 font-bold text-sm select-all break-all">{discordVal}</span>
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="text-xs text-zinc-500 block mb-1">Riot ID / Tên Ingame học viên</span>
-            <span className="font-mono text-cyan-300 font-bold text-sm select-all">{riotOrIngame}</span>
+            <span className="font-mono text-cyan-300 font-bold text-sm select-all break-all">{riotOrIngame}</span>
           </div>
           <div>
             <span className="text-xs text-zinc-500 block mb-1">Máy chủ (Server)</span>
@@ -153,7 +153,7 @@ export default function OrderAccountCard({
       </div>
 
       <div
-        className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl border transition-all duration-500 ${
+        className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-500 ${
           isHighlighted
             ? 'bg-amber-950/30 border-amber-400 ring-2 ring-amber-400/70 shadow-[0_0_38px_rgba(245,158,11,0.4)]'
             : hasFreshUpdate
@@ -161,41 +161,41 @@ export default function OrderAccountCard({
               : 'bg-zinc-950 border-zinc-800'
         }`}
       >
-        <div>
+        <div className="min-w-0">
           <span className="text-xs text-zinc-500 block mb-1">Nền tảng / Loại tài khoản</span>
-          <div className="inline-flex items-center gap-2">
+          <div className="inline-flex items-center gap-2 min-w-0">
             <div className="w-6 h-6 rounded-md bg-zinc-900 border border-white/10 flex items-center justify-center shrink-0 p-0.5">
               <ProviderLogo provider={platform} className="w-4 h-4 object-contain" />
             </div>
-            <span className="font-semibold text-white text-sm">{platformLabel}</span>
+            <span className="font-semibold text-white text-sm truncate">{platformLabel}</span>
           </div>
         </div>
-        <div className={showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}>
+        <div className={`min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Tên tài khoản / Đăng nhập
           </span>
-          <span className={`font-mono font-bold text-sm ${showGoldenGlow ? 'text-amber-200' : 'text-cyan-300'}`}>
+          <span className={`font-mono font-bold text-sm break-all block ${showGoldenGlow ? 'text-amber-200' : 'text-cyan-300'}`}>
             {username}
           </span>
         </div>
-        <div className={showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}>
+        <div className={`min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Mật khẩu
           </span>
-          <div className="font-mono text-white flex items-center gap-2">
-            <span className={showGoldenGlow ? 'text-amber-100 font-bold' : ''}>
+          <div className="font-mono text-white flex items-center gap-2 min-w-0">
+            <span className={`min-w-0 break-all ${showGoldenGlow ? 'text-amber-100 font-bold' : ''}`}>
               {showPassword ? rawPassword || '••••••••' : '••••••••'}
             </span>
             {rawPassword ? (
               <button
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                 title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             ) : (
-              <Lock className="w-3 h-3 text-zinc-600" />
+              <Lock className="w-3 h-3 text-zinc-600 shrink-0" />
             )}
           </div>
         </div>

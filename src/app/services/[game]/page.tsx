@@ -355,7 +355,7 @@ function GameServicesContent() {
     <div className="min-h-screen bg-[#070709] text-white">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-24 pb-20">
         <Banner className="mb-6 sm:mb-8" />
 
         <div className="mb-6">

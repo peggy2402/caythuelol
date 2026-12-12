@@ -42,7 +42,7 @@ export function GameTabsAndSearch({
     } else {
       return boostersList.map((b) => ({
         label: b.displayName || b.username,
-        subLabel: `@${b.username} • ⭐ ${(b.rating ?? 5).toFixed(1)} (${b.completedOrders ?? 0} đơn)`,
+        subLabel: `@${b.username} · ${(b.rating ?? 5).toFixed(1)}/5 (${b.completedOrders ?? 0} đơn)`,
         category: 'Booster',
         avatar: b.avatar,
       }));
@@ -121,7 +121,7 @@ export function GameTabsAndSearch({
             setIsDropdownOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full h-12 bg-zinc-900/90 border border-white/10 rounded-2xl pl-11 pr-10 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-blue-500/70 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-lg"
+          className="w-full h-12 bg-zinc-900/90 border border-white/10 rounded-2xl pl-11 pr-10 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-blue-500/70 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-lg"
         />
         {searchTerm && (
           <button

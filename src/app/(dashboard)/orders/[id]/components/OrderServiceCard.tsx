@@ -179,9 +179,9 @@ export default function OrderServiceCard({
             <button
               type="button"
               onClick={() => setIsEditOptionsOpen(true)}
-              className="px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 border border-blue-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+              className="px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 border border-blue-500/25 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95 whitespace-nowrap shrink-0"
             >
-              <Pencil className="w-3.5 h-3.5" /> Điều chỉnh tùy chọn
+              <Pencil className="w-3.5 h-3.5 shrink-0" /> Điều chỉnh tùy chọn
             </button>
           )}
         </div>
@@ -398,7 +398,8 @@ export default function OrderServiceCard({
                     <span className="truncate">Lịch Cày Đặt Trước (SLA)</span>
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono text-[10px] font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
-                    {scheduleDetails?.timezone || 'GMT+7'}
+                    <span className="sm:hidden">GMT+7</span>
+                    <span className="hidden sm:inline">{scheduleDetails?.timezone || 'GMT+7'}</span>
                   </span>
                 </div>
 

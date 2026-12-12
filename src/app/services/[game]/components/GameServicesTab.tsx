@@ -76,7 +76,7 @@ export function GameServicesTab({
 
             const cardContent = (
               <div
-                className={`h-full rounded-3xl p-5 shadow-xl transition-all duration-300 flex flex-col justify-between ${
+                className={`h-full rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xl transition-all duration-300 flex flex-col justify-between ${
                   hasBoosters
                     ? 'bg-[#0c101d] group-hover:bg-[#11172a] border border-blue-500/30 group-hover:border-blue-500 group-hover:shadow-[0_0_30px_rgba(59,130,246,0.25)]'
                     : 'bg-[#0a0d14]/70 border border-zinc-800/60 opacity-60 grayscale-[35%] cursor-not-allowed select-none'
@@ -103,7 +103,7 @@ export function GameServicesTab({
                     </div>
                     {hasBoosters ? (
                       <span
-                        className={`text-[11px] font-bold px-3 py-1 rounded-full border ${
+                        className={`text-[11px] font-bold px-2.5 sm:px-3 py-1 rounded-full border whitespace-nowrap shrink-0 ${
                           isDeposit
                             ? 'bg-amber-950/40 text-amber-400 border-amber-500/30'
                             : 'bg-emerald-950/40 text-emerald-400 border-emerald-500/30'
@@ -112,7 +112,7 @@ export function GameServicesTab({
                         {isDeposit ? `Cọc ${group.depositPercent}%` : 'Trọn gói'}
                       </span>
                     ) : (
-                      <span className="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full border bg-zinc-800/80 text-zinc-400 border-zinc-700/60 flex items-center gap-1 shadow-inner">
+                      <span className="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full border bg-zinc-800/80 text-zinc-400 border-zinc-700/60 flex items-center gap-1 shadow-inner whitespace-nowrap shrink-0">
                         Chưa có Booster
                       </span>
                     )}
@@ -179,7 +179,7 @@ export function GameServicesTab({
                         </div>
 
                         {remainingCount > 0 && (
-                          <span className="text-xs font-black text-amber-400 pl-0.5">
+                          <span className="text-xs font-black text-amber-400 pl-0.5 whitespace-nowrap shrink-0">
                             +{remainingCount}
                           </span>
                         )}
@@ -193,11 +193,11 @@ export function GameServicesTab({
                   </div>
 
                   {hasBoosters ? (
-                    <div className="w-8 h-8 rounded-full bg-white/5 group-hover:bg-blue-600 border border-white/10 group-hover:border-blue-500 flex items-center justify-center text-white transition-all duration-200 group-hover:translate-x-1 shadow-md">
+                    <div className="w-8 h-8 rounded-full bg-white/5 group-hover:bg-blue-600 border border-white/10 group-hover:border-blue-500 flex items-center justify-center text-white transition-all duration-200 group-hover:translate-x-1 shadow-md shrink-0">
                       <ArrowRight size={16} />
                     </div>
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600 shadow-none">
+                    <div className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600 shadow-none shrink-0">
                       <Lock size={14} />
                     </div>
                   )}

@@ -11,6 +11,7 @@ import {
   ThumbsUp,
   Shuffle,
   CheckCircle2,
+  ArrowRight,
 } from 'lucide-react';
 import { ScheduleDetails } from '@/lib/rank-calculator';
 import {
@@ -130,7 +131,7 @@ export function ScheduleConfigPanel({
   };
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/90 border border-blue-500/40 shadow-xl space-y-4 text-xs animate-in fade-in zoom-in-95 duration-200">
+    <div className="p-3 sm:p-5 rounded-2xl bg-zinc-950/90 border border-blue-500/40 shadow-xl space-y-4 text-xs animate-in fade-in zoom-in-95 duration-200">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-zinc-800">
         <div className="flex items-center gap-2">
@@ -148,8 +149,9 @@ export function ScheduleConfigPanel({
           </div>
         </div>
 
-        <div className="self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 font-mono text-[10px] font-bold">
-          {scheduleDetails.timezone || 'GMT+7 (Việt Nam)'}
+        <div className="self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 font-mono text-[10px] font-bold whitespace-nowrap shrink-0">
+          <span className="sm:hidden">GMT+7</span>
+          <span className="hidden sm:inline">{scheduleDetails.timezone || 'GMT+7 (Việt Nam)'}</span>
         </div>
       </div>
 
@@ -212,7 +214,10 @@ export function ScheduleConfigPanel({
           </p>
 
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-            <span className="text-zinc-400 font-medium">👉 Giải pháp xử lý:</span>
+            <span className="text-zinc-400 font-medium inline-flex items-center gap-1">
+              <ArrowRight size={12} className="text-amber-400 shrink-0" />
+              <span>Giải pháp xử lý:</span>
+            </span>
             <button
               type="button"
               onClick={handleAutoAlignBooster}
@@ -293,7 +298,7 @@ export function ScheduleConfigPanel({
               min={todayStr}
               value={scheduleDetails.startDate || todayStr}
               onChange={(e) => onChangeSchedule({ ...scheduleDetails, startDate: e.target.value })}
-              className="bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-500 font-mono transition-colors cursor-pointer"
+              className="min-w-0 appearance-none bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-base sm:text-xs text-white outline-none focus:border-blue-500 font-mono transition-colors cursor-pointer"
             />
           </div>
         </div>
@@ -311,7 +316,7 @@ export function ScheduleConfigPanel({
 
       {/* 2. Chọn Khung Giờ (Ca Trực) */}
       <div className="space-y-1.5">
-        <label className="font-bold text-zinc-300 flex items-center justify-between">
+        <label className="font-bold text-zinc-300 flex flex-wrap items-center justify-between gap-1.5">
           <span className="flex items-center gap-1.5">
             <Clock size={13} className="text-cyan-400" />
             <span>2. Khung giờ thực hiện (Time Window):</span>
@@ -424,7 +429,7 @@ export function ScheduleConfigPanel({
                       customStartTime: e.target.value,
                     })
                   }
-                  className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white font-mono outline-none focus:border-purple-400"
+                  className="min-w-0 appearance-none bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-base sm:text-xs text-white font-mono outline-none focus:border-purple-400"
                 />
               </div>
 
@@ -439,7 +444,7 @@ export function ScheduleConfigPanel({
                       customEndTime: e.target.value,
                     })
                   }
-                  className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white font-mono outline-none focus:border-purple-400"
+                  className="min-w-0 appearance-none bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-base sm:text-xs text-white font-mono outline-none focus:border-purple-400"
                 />
               </div>
 
@@ -471,7 +476,7 @@ export function ScheduleConfigPanel({
           placeholder="Ví dụ: Chỉ cày vào buổi tối từ 20h đến 23h. Ban ngày tôi tự vào chơi..."
           value={scheduleDetails.customerNote || ''}
           onChange={(e) => onChangeSchedule({ ...scheduleDetails, customerNote: e.target.value })}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
+          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
         />
       </div>
 

@@ -128,13 +128,13 @@ export default function BatchMatchModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[620px] max-h-[90vh] flex flex-col bg-zinc-950 border border-white/10 text-white p-6 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden">
-        <DialogHeader className="space-y-1.5 pb-2 border-b border-white/10">
+      <DialogContent className="sm:max-w-[620px] max-h-[min(680px,calc(100dvh-2rem))] flex flex-col bg-zinc-950 border border-white/10 text-white p-4 sm:p-6 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden">
+        <DialogHeader className="space-y-1.5 pb-2 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center shadow-lg shadow-blue-500/10">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center shadow-lg shadow-blue-500/10 shrink-0">
               <Zap className="w-5 h-5 text-blue-400" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                 Nhập nhanh danh sách trận đấu
               </DialogTitle>
@@ -145,7 +145,7 @@ export default function BatchMatchModal({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 py-2 pr-1">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 py-2 pr-1">
           {/* Quick Helper Button / Selector */}
           {recentMatchDetails && recentMatchDetails.length > 0 ? (
             <div className="bg-zinc-900/70 border border-white/5 rounded-xl p-3 space-y-2">
@@ -267,15 +267,15 @@ export default function BatchMatchModal({
                   ? `ba7a9a92-be79-494e-bdad-483131edb85c +18\nba7a9a92-be79-494e-bdad-483131edb85c -14`
                   : `VN2_1640656388 +25\nVN2_1640608730 -14\nVN2_1640571634 +20\nVN2_1640492570 +21\nVN2_1640449961 -16`
               }
-              className="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 text-xs sm:text-sm font-mono text-white placeholder-zinc-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none"
+              className="w-full bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 text-base sm:text-sm font-mono text-white placeholder-zinc-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none"
             />
           </div>
 
           {/* Parsed Preview Table */}
           {parsedBatchMatches.length > 0 && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-white">
                     Xem trước ({parsedBatchMatches.length} trận):
                   </span>
@@ -376,7 +376,7 @@ export default function BatchMatchModal({
           )}
         </div>
 
-        <DialogFooter className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10 sm:space-x-0">
+        <DialogFooter className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10 sm:space-x-0 shrink-0">
           <button
             type="button"
             disabled={isSubmittingBatch}

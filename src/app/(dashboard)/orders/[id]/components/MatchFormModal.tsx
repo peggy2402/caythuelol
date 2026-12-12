@@ -266,23 +266,23 @@ export default function MatchFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[min(680px,calc(100dvh-2rem))] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden">
         {/* Modal Header cố định */}
-        <div className="flex justify-between items-center px-5 py-4 border-b border-zinc-800/80 shrink-0 bg-zinc-900/90 backdrop-blur-md">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Swords className="w-5 h-5 text-blue-500" />
+        <div className="flex justify-between items-center px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800/80 shrink-0 bg-zinc-900/90 backdrop-blur-md">
+          <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <Swords className="w-5 h-5 text-blue-500 shrink-0" />
             {editingMatchId ? 'Chỉnh sửa trận đấu' : 'Cập nhật trận đấu'}
           </h3>
           <button
             onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Scrollable Modal Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
           {/* Riot Match Fetcher (Only for new matches of Riot games, hidden for AOV) */}
           {!editingMatchId && !isAov && (
             <div className="space-y-2">
@@ -341,7 +341,7 @@ export default function MatchFormModal({
                     ? 'Nhập Match ID Valorant (VD: ba7a9a92-be79-494e-bdad-483131edb85c)'
                     : 'Nhập Match ID (VD: 1640656388 hoặc VN2_1640656388)'
                 }
-                className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                className="flex-1 min-w-0 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-base sm:text-sm text-white font-mono focus:border-blue-500 outline-none"
                 value={riotMatchId}
                 onChange={(e) => setRiotMatchId(e.target.value)}
               />
@@ -653,7 +653,7 @@ export default function MatchFormModal({
                                           const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
                                           setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
                                         }}
-                                        className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
+                                        className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-base sm:text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
                                       />
                                       <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
                                     </>
@@ -797,7 +797,7 @@ export default function MatchFormModal({
                                 : prev.result,
                             }));
                           }}
-                          className={`w-14 h-9 bg-transparent text-center font-mono font-black text-sm outline-none ${
+                          className={`w-14 h-9 bg-transparent text-center font-mono font-black text-base sm:text-sm outline-none ${
                             isEditWin ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                           required
@@ -818,7 +818,7 @@ export default function MatchFormModal({
                   <input
                     type="text"
                     placeholder="Ghi chú nhanh (Tùy chọn — VD: MVP 12/1/5)"
-                    className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white focus:border-blue-500 outline-none"
+                    className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
                     value={matchForm.reason}
                     onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
                   />
@@ -955,7 +955,7 @@ export default function MatchFormModal({
                               onFocus={(e) => e.currentTarget.select()}
                               onChange={(e) => handleAovStarTextChange(row.id, e.target.value)}
                               onBlur={() => updateAovRowStars(row.id, row.stars)}
-                              className={`w-10 h-8 bg-transparent text-center font-mono font-black text-xs outline-none ${
+                              className={`w-10 h-8 bg-transparent text-center font-mono font-black text-base sm:text-xs outline-none ${
                                 isWin ? 'text-emerald-400' : 'text-rose-400'
                               }`}
                               title="Nhập số Sao (+1, +2, +3 = Thắng; -1, 0 = Thua)"
@@ -991,7 +991,7 @@ export default function MatchFormModal({
                   <input
                     type="text"
                     placeholder="Ghi chú chung (Tùy chọn — VD: MVP +2 Sao, chuỗi thắng)"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:border-blue-500 outline-none"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:border-blue-500 outline-none"
                     value={aovSharedNote}
                     onChange={(e) => setAovSharedNote(e.target.value)}
                   />
@@ -1029,17 +1029,17 @@ export default function MatchFormModal({
           )
         ) : (
           <form onSubmit={onSaveMatch} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <input
               type="text"
               placeholder={isValorant ? "Đặc vụ (VD: Jett, Reyna)" : "Tướng (VD: Lee Sin)"}
-              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
+              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
               value={matchForm.champion}
               onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
               required
             />
             <select
-              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
+              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
               value={matchForm.result}
               onChange={(e) => {
                 const nextResult = e.target.value;
@@ -1067,7 +1067,7 @@ export default function MatchFormModal({
                   ? `Điểm (+${pointUnit}, bắt buộc ≥ 0)`
                   : `Điểm (+/- ${pointUnit})`
               }
-              className={`w-full bg-zinc-950 border rounded-lg px-3 py-3 text-sm text-white outline-none transition-colors ${
+              className={`w-full bg-zinc-950 border rounded-lg px-3 py-3 text-base sm:text-sm text-white outline-none transition-colors ${
                 isInvalidNegativeWin
                   ? 'border-rose-500 focus:border-rose-500'
                   : 'border-zinc-700 focus:border-blue-500'
@@ -1093,7 +1093,7 @@ export default function MatchFormModal({
           <input
             type="text"
             placeholder="Ghi chú (Tùy chọn)"
-            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-sm text-white focus:border-blue-500 outline-none"
+            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
             value={matchForm.reason}
             onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
           />

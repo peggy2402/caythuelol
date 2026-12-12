@@ -14,7 +14,7 @@ interface GameHeroBannerProps {
 
 export function GameHeroBanner({ game, servicesCount, boostersCount }: GameHeroBannerProps) {
   return (
-    <div className="relative rounded-3xl overflow-hidden p-6 sm:p-8 lg:p-10 border border-white/10 shadow-2xl mb-7 bg-[#0b0e17]">
+    <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden p-4 sm:p-8 lg:p-10 border border-white/10 shadow-2xl mb-7 bg-[#0b0e17]">
       {/* Background Banner Game */}
       {game.banner && (
         <div className="absolute inset-0 pointer-events-none opacity-40">
@@ -46,8 +46,8 @@ export function GameHeroBanner({ game, servicesCount, boostersCount }: GameHeroB
         </div>
 
         {/* Quick Stats Cards */}
-        <div className="grid grid-cols-2 gap-3 w-full md:w-auto shrink-0">
-          <div className="px-4 sm:px-5 py-3.5 rounded-2xl bg-black/45 border border-white/10 backdrop-blur-xl flex flex-col items-center justify-center min-w-[116px] shadow-inner">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
+          <div className="px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-black/45 border border-white/10 backdrop-blur-xl flex flex-col items-center justify-center min-w-0 sm:min-w-[116px] shadow-inner">
             <div className="flex items-center gap-1.5 text-xl sm:text-2xl font-black text-blue-400 font-mono leading-none">
               <Swords size={16} className="text-blue-400/80 shrink-0" />
               <span>{servicesCount}</span>
@@ -56,7 +56,7 @@ export function GameHeroBanner({ game, servicesCount, boostersCount }: GameHeroB
               Gói Dịch Vụ
             </div>
           </div>
-          <div className="px-4 sm:px-5 py-3.5 rounded-2xl bg-black/45 border border-white/10 backdrop-blur-xl flex flex-col items-center justify-center min-w-[116px] shadow-inner">
+          <div className="px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-black/45 border border-white/10 backdrop-blur-xl flex flex-col items-center justify-center min-w-0 sm:min-w-[116px] shadow-inner">
             <div className="flex items-center gap-1.5 text-xl sm:text-2xl font-black text-emerald-400 font-mono leading-none">
               <Users size={16} className="text-emerald-400/80 shrink-0" />
               <span>{boostersCount}</span>

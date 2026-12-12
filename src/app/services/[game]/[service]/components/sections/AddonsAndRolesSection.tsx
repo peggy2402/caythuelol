@@ -221,16 +221,16 @@ export function AddonsAndRolesSection({
             }}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>{isValorant ? 'Tùy chọn vai trò (Role)' : 'Tùy chọn vị trí / đường'}</span>
             {specificRoleCfg.enabled ? (
-              <span className="text-blue-400 font-bold">
+              <span className="text-blue-400 font-bold whitespace-nowrap">
                 +{Math.round(specificRoleCfg.percent)}%
               </span>
             ) : (
               <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
 
@@ -250,11 +250,11 @@ export function AddonsAndRolesSection({
             </div>
 
             <div
-              className={`grid gap-2.5 ${
+              className={`grid gap-2 sm:gap-2.5 ${
                 mobaLanes.length === 4
                   ? 'grid-cols-2 sm:grid-cols-4'
                   : mobaLanes.length === 5
-                    ? 'grid-cols-5'
+                    ? 'grid-cols-3 sm:grid-cols-5'
                     : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-6'
               }`}
             >
@@ -406,16 +406,16 @@ export function AddonsAndRolesSection({
             }}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40 cursor-pointer"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>{isValorant ? 'Tùy chọn Đặc vụ' : 'Tùy chọn tướng'}</span>
             {specificChampsCfg.enabled ? (
-              <span className="text-blue-400 font-bold">
+              <span className="text-blue-400 font-bold whitespace-nowrap">
                 +{Math.round(specificChampsCfg.percent)}%
               </span>
             ) : (
               <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
 
@@ -592,16 +592,16 @@ export function AddonsAndRolesSection({
             onChange={(e) => setAddons({ ...addons, livestream: e.target.checked })}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>Xem trực tiếp</span>
             {livestreamCfg.enabled ? (
-              <span className="text-amber-400 font-bold">
+              <span className="text-amber-400 font-bold whitespace-nowrap">
                 +{livestreamCfg.fee.toLocaleString('vi-VN')}đ
               </span>
             ) : (
               <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
 
@@ -662,16 +662,16 @@ export function AddonsAndRolesSection({
             onChange={(e) => setAddons({ ...addons, duo: e.target.checked })}
             className="w-4 h-4 rounded bg-zinc-900 border-zinc-700 text-blue-600 focus:ring-0 disabled:opacity-40"
           />
-          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-200 font-medium flex-wrap">
             <span>Chơi cùng Booster (Duo)</span>
             {duoCfg.enabled ? (
-              <span className="text-purple-400 font-bold">
+              <span className="text-purple-400 font-bold whitespace-nowrap">
                 +{Math.round(duoCfg.percent)}%
               </span>
             ) : (
               <span className="text-zinc-500 text-[11px] font-semibold">(Booster không nhận)</span>
             )}
-            <Info size={13} className="text-blue-400" />
+            <Info size={13} className="text-blue-400 shrink-0" />
           </div>
         </label>
       </div>

@@ -221,16 +221,16 @@ export default function EditOptionsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[min(680px,calc(100dvh-2rem))] overflow-hidden">
         {/* Header */}
-        <div className="flex justify-between items-center mb-5 pb-3 border-b border-zinc-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400">
+        <div className="flex justify-between items-center p-4 sm:p-6 pb-3 sm:pb-4 border-b border-zinc-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400 shrink-0">
               <Sliders className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-white">Điều chỉnh Tùy chọn Mở rộng</h3>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-white truncate">Điều chỉnh Tùy chọn Mở rộng</h3>
               <p className="text-xs text-zinc-400">
                 Thay đổi vị trí, tướng hoặc lịch cày của các tùy chọn bạn đã thanh toán
               </p>
@@ -238,13 +238,13 @@ export default function EditOptionsModal({
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-500 hover:text-white p-1 rounded-lg cursor-pointer transition-colors"
+            className="text-zinc-500 hover:text-white p-1 rounded-lg cursor-pointer transition-colors shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="space-y-5 text-sm">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 text-sm">
           {/* Thông báo điều kiện */}
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
@@ -318,13 +318,13 @@ export default function EditOptionsModal({
                     }
                   }}
                   placeholder="Nhập tên tướng (VD: Ahri, Yasuo...)"
-                  className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                  className="flex-1 min-w-0 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-amber-500"
                 />
                 <button
                   type="button"
                   onClick={handleAddChamp}
                   disabled={champions.length >= 3 || !champInput.trim()}
-                  className="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-500/30 transition-all flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-500/30 transition-all flex items-center gap-1 disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" /> Thêm
                 </button>
@@ -355,12 +355,14 @@ export default function EditOptionsModal({
           {/* 3. Lịch Cày Đặt Trước (SLA Cam Kết) */}
           {hasSchedule && (
             <div className="space-y-3 p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-blue-300 text-xs flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-blue-400" /> Lịch Cày Đặt Trước (SLA Cam Kết)
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-blue-300 text-xs flex items-center gap-1.5 min-w-0">
+                  <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <span className="truncate">Lịch Cày Đặt Trước (SLA Cam Kết)</span>
                 </span>
-                <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                  GMT+7 (Việt Nam)
+                <span className="text-[10px] font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20 whitespace-nowrap shrink-0">
+                  <span className="sm:hidden">GMT+7</span>
+                  <span className="hidden sm:inline">GMT+7 (Việt Nam)</span>
                 </span>
               </div>
 
@@ -370,7 +372,7 @@ export default function EditOptionsModal({
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none focus:border-blue-500"
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white font-mono outline-none focus:border-blue-500 [color-scheme:dark]"
                 />
               </div>
 
@@ -379,7 +381,7 @@ export default function EditOptionsModal({
                 <select
                   value={timeWindow}
                   onChange={(e) => setTimeWindow(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-blue-500"
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white outline-none focus:border-blue-500"
                 >
                   {PRESET_TIME_WINDOWS.map((pw) => (
                     <option key={pw.id} value={pw.id}>
@@ -390,14 +392,14 @@ export default function EditOptionsModal({
               </div>
 
               {timeWindow === 'CUSTOM' && (
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   <div>
                     <label className="text-zinc-400 text-[10px] block mb-1">Từ giờ:</label>
                     <input
                       type="time"
                       value={customStartTime}
                       onChange={(e) => setCustomStartTime(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-blue-500"
+                      className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-base sm:text-xs text-white font-mono outline-none focus:border-blue-500 [color-scheme:dark]"
                     />
                   </div>
                   <div>
@@ -406,7 +408,7 @@ export default function EditOptionsModal({
                       type="time"
                       value={customEndTime}
                       onChange={(e) => setCustomEndTime(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white font-mono outline-none focus:border-blue-500"
+                      className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-1.5 text-base sm:text-xs text-white font-mono outline-none focus:border-blue-500 [color-scheme:dark]"
                     />
                   </div>
                 </div>
@@ -419,7 +421,7 @@ export default function EditOptionsModal({
                   value={customerNote}
                   onChange={(e) => setCustomerNote(e.target.value)}
                   placeholder="Ghi chú thêm về lịch chơi..."
-                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500"
+                  className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-500 outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -427,7 +429,7 @@ export default function EditOptionsModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 pt-4 mt-5 border-t border-zinc-800">
+        <div className="flex items-center justify-end gap-2.5 p-4 sm:p-6 pt-3 sm:pt-4 border-t border-zinc-800 shrink-0">
           <button
             type="button"
             onClick={onClose}

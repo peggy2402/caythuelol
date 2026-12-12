@@ -44,7 +44,7 @@ export default function RatingModal({ isOpen, onClose, orderId, onSuccess }: Rat
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-zinc-900 border-zinc-800 text-white sm:max-w-md">
+      <DialogContent className="bg-zinc-900 border-zinc-800 text-white sm:max-w-md max-h-[min(680px,calc(100dvh-2rem))] overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle className="text-center text-xl font-bold">Đánh giá Booster</DialogTitle>
           <DialogDescription className="text-center text-zinc-400">
@@ -87,7 +87,7 @@ export default function RatingModal({ isOpen, onClose, orderId, onSuccess }: Rat
                 maxLength={100}
                 onChange={(e) => setComment(e.target.value.slice(0, 100))}
                 placeholder="Viết nhận xét của bạn (tùy chọn)..."
-                className="w-full h-28 bg-zinc-950 border border-zinc-800 rounded-xl p-3 pb-7 text-sm text-white focus:border-blue-500 outline-none resize-none placeholder:text-zinc-600"
+                className="w-full h-28 bg-zinc-950 border border-zinc-800 rounded-xl p-3 pb-7 text-base sm:text-sm text-white focus:border-blue-500 outline-none resize-none placeholder:text-zinc-600"
               />
               <div className="absolute bottom-2.5 right-3 text-[11px] font-mono text-zinc-500 select-none">
                 {comment.length}/100

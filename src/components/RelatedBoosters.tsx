@@ -10,9 +10,9 @@ export default function RelatedBoosters({ currentBooster, relatedBoosters }: { c
   }
 
   return (
-    <div className="mt-12">
-      <h2 className="text-2xl font-bold text-white mb-6">Booster tương tự</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+    <div className="mt-10 sm:mt-12">
+      <h2 className="text-xl sm:text-2xl font-bold text-white mb-5 sm:mb-6">Booster tương tự</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {relatedBoosters.map((booster) => {
           const isReady = booster.booster_info?.isReady ?? true;
           
@@ -20,9 +20,9 @@ export default function RelatedBoosters({ currentBooster, relatedBoosters }: { c
           <Link
             href={`/b/${booster.username}`}
             key={booster._id}
-            className="group block bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl p-4 transition-all duration-300 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1"
+            className="group block bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl p-3.5 sm:p-4 transition-all duration-300 hover:border-blue-500/50 hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1"
           >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3.5 sm:gap-4">
               {/* Avatar với Status Dot đặt ở lớp ngoài cùng, không bị overflow-hidden cắt góc */}
               <div className="relative w-14 h-14 shrink-0">
                 <div className="w-full h-full rounded-full overflow-hidden border-2 border-zinc-700 group-hover:border-blue-500 transition-colors bg-zinc-900 shadow-md">
@@ -45,18 +45,18 @@ export default function RelatedBoosters({ currentBooster, relatedBoosters }: { c
                 <h4 className="font-bold text-white group-hover:text-blue-400 transition-colors truncate">
                   {booster.displayName || booster.username}
                 </h4>
-                <div className="flex items-center gap-2.5 text-xs text-zinc-400 mt-1">
-                  <div className="flex items-center gap-1 text-amber-400 font-bold">
-                    <Star size={13} className="fill-amber-400" />
+                <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-zinc-400 mt-1">
+                  <div className="flex items-center gap-1 text-amber-400 font-bold whitespace-nowrap shrink-0">
+                    <Star size={13} className="fill-amber-400 shrink-0" />
                     <span>{booster.booster_info?.rating ? booster.booster_info.rating.toFixed(1) : '5.0'}</span>
                   </div>
-                  <span className="text-zinc-600">•</span>
-                  <span className="text-zinc-400">{booster.booster_info?.completed_orders || 0} đơn đã cày</span>
+                  <span className="text-zinc-400 whitespace-nowrap shrink-0">{booster.booster_info?.completed_orders || 0} đơn đã cày</span>
                 </div>
               </div>
             </div>
-            <div className="mt-4 text-xs text-zinc-500">
-              Giá từ: <span className="font-bold text-green-400">50.000 đ</span>
+            <div className="mt-4 text-xs text-zinc-500 flex items-center gap-1">
+              <span>Giá từ:</span>
+              <span className="font-bold text-green-400 whitespace-nowrap shrink-0">50.000 đ</span>
             </div>
           </Link>
         )})}

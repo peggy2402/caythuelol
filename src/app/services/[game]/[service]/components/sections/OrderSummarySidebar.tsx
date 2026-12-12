@@ -310,48 +310,48 @@ export function OrderSummarySidebar({
               </>
             ) : isPromotion ? (
               <>
-                <div className="flex justify-between text-zinc-300">
-                  <span>Chuỗi thăng hạng:</span>
-                  <span className="font-bold text-white flex items-center gap-1.5">
+                <div className="flex justify-between items-center gap-2 text-zinc-300">
+                  <span className="shrink-0">Chuỗi thăng hạng:</span>
+                  <span className="font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <span className="text-amber-400">{selectedPromo.fromLabel}</span>
                     <span>➔</span>
                     <span className="text-emerald-400">{selectedPromo.toLabel}</span>
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Loại hình:</span>
-                  <span className="font-bold text-zinc-200">Chuỗi BO3/BO5 Bậc I</span>
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Loại hình:</span>
+                  <span className="font-bold text-zinc-200 text-right">Chuỗi BO3/BO5 Bậc I</span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Cam kết:</span>
-                  <span className="font-medium text-emerald-400">Đạt {selectedPromo.toLabel} an toàn</span>
+                <div className="flex justify-between items-start gap-2 text-zinc-400">
+                  <span className="shrink-0">Cam kết:</span>
+                  <span className="font-medium text-emerald-400 text-right">Đạt {selectedPromo.toLabel} an toàn</span>
                 </div>
               </>
             ) : isLeveling ? (
               <>
-                <div className="flex justify-between text-zinc-300">
-                  <span>Lộ trình cấp độ:</span>
-                  <span className="font-bold text-white font-mono flex items-center gap-1.5">
+                <div className="flex justify-between items-center gap-2 text-zinc-300">
+                  <span className="shrink-0">Lộ trình cấp độ:</span>
+                  <span className="font-bold text-white font-mono flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <span className="text-zinc-300">Lv. {currentLevel}</span>
                     <span className="text-cyan-400">→</span>
                     <span className="text-emerald-400">Lv. {desiredLevel}</span>
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Số cấp cần cày:</span>
-                  <span className="font-bold text-amber-300 font-mono">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Số cấp cần cày:</span>
+                  <span className="font-bold text-amber-300 font-mono whitespace-nowrap shrink-0">
                     +{Math.max(0, desiredLevel - currentLevel)} cấp
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Đơn giá / cấp:</span>
-                  <span className="font-mono text-zinc-200">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Đơn giá / cấp:</span>
+                  <span className="font-mono text-zinc-200 whitespace-nowrap shrink-0">
                     {unitPrice.toLocaleString('vi-VN')} đ / cấp
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Mục tiêu:</span>
-                  <span className="font-medium text-emerald-400">
+                <div className="flex justify-between items-start gap-2 text-zinc-400">
+                  <span className="shrink-0">Mục tiêu:</span>
+                  <span className="font-medium text-emerald-400 text-right min-w-0">
                     {desiredLevel >= levelingMaxCap
                       ? `Mở khóa Đấu Xếp Hạng (Lv. ${levelingMaxCap})`
                       : `Đạt Level ${desiredLevel} (Cày tay 100%)`}
@@ -360,22 +360,22 @@ export function OrderSummarySidebar({
               </>
             ) : isMatches ? (
               <>
-                <div className="flex justify-between text-zinc-300">
-                  <span>Dịch vụ:</span>
-                  <span className="font-bold text-white flex items-center gap-1.5">
-                    <Gamepad2 size={13} className="text-emerald-400" />
-                    <span>Cày Rank · Theo Số Trận Thắng</span>
+                <div className="flex justify-between items-start gap-2 text-zinc-300">
+                  <span className="shrink-0">Dịch vụ:</span>
+                  <span className="font-bold text-white flex items-center gap-1.5 text-right min-w-0">
+                    <Gamepad2 size={13} className="text-emerald-400 shrink-0" />
+                    <span className="truncate">Cày Rank · Theo Số Trận Thắng</span>
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Số lượng:</span>
-                  <span className="font-extrabold text-emerald-400 text-sm">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Số lượng:</span>
+                  <span className="font-extrabold text-emerald-400 text-sm whitespace-nowrap shrink-0">
                     {matchCount} trận thắng
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>{isValorant || isAov ? 'Chế độ:' : 'Hàng chờ:'}</span>
-                  <span className="font-semibold text-zinc-200">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">{isValorant || isAov ? 'Chế độ:' : 'Hàng chờ:'}</span>
+                  <span className="font-semibold text-zinc-200 text-right">
                     {isValorant
                       ? 'Đấu Xếp Hạng (Competitive)'
                       : isAov
@@ -385,40 +385,40 @@ export function OrderSummarySidebar({
                           : 'Đơn / Đôi'}
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Đơn giá:</span>
-                  <span className="font-mono text-zinc-300">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Đơn giá:</span>
+                  <span className="font-mono text-zinc-300 whitespace-nowrap shrink-0">
                     {unitPrice.toLocaleString('vi-VN')} đ / trận thắng
                   </span>
                 </div>
                 {!isValorant && !isAov && (
-                  <div className="flex justify-between text-zinc-400">
-                    <span>Máy chủ (Server):</span>
-                    <span className="text-zinc-200 flex items-center gap-1.5">
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Máy chủ (Server):</span>
+                    <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
                       <ServerFlag code={currentServerObj.code} size="sm" />
-                      <span>{currentServerObj.name} ({currentServerObj.code})</span>
+                      <span className="truncate">{currentServerObj.name} ({currentServerObj.code})</span>
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-zinc-400">
-                  <span>Cam kết:</span>
-                  <span className="text-emerald-400 font-semibold text-xs">
+                <div className="flex justify-between items-start gap-2 text-zinc-400">
+                  <span className="shrink-0">Cam kết:</span>
+                  <span className="text-emerald-400 font-semibold text-xs text-right min-w-0">
                     Đủ {matchCount} trận thắng (Đánh bù nếu thua)
                   </span>
                 </div>
               </>
             ) : isPlacements ? (
               <>
-                <div className="flex justify-between text-zinc-300">
-                  <span>Dịch vụ:</span>
-                  <span className="font-bold text-white flex items-center gap-1.5">
-                    <Medal size={13} className="text-amber-400" />
+                <div className="flex justify-between items-center gap-2 text-zinc-300">
+                  <span className="shrink-0">Dịch vụ:</span>
+                  <span className="font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <Medal size={13} className="text-amber-400 shrink-0" />
                     <span>{isValorant ? 'Phân Hạng Valorant' : 'Phân Hạng Đầu Mùa'}</span>
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Rank mùa trước:</span>
-                  <span className="font-bold text-amber-400">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Rank mùa trước:</span>
+                  <span className="font-bold text-amber-400 text-right min-w-0 truncate">
                     {getPlacementTiers(isValorant ? 'VALORANT' : 'LOL').find(
                       (t) => t.id === previousSeasonRank
                     )?.name ||
@@ -426,15 +426,15 @@ export function OrderSummarySidebar({
                       previousSeasonRank}
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Số trận phân hạng:</span>
-                  <span className="font-extrabold text-blue-400 text-sm">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Số trận phân hạng:</span>
+                  <span className="font-extrabold text-blue-400 text-sm whitespace-nowrap shrink-0">
                     {placementMatches} trận
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>{isValorant ? 'Chế độ:' : 'Hàng chờ:'}</span>
-                  <span className="font-semibold text-zinc-200">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">{isValorant ? 'Chế độ:' : 'Hàng chờ:'}</span>
+                  <span className="font-semibold text-zinc-200 text-right">
                     {isValorant
                       ? 'Competitive (Đấu Rank)'
                       : queueType === 'FLEX'
@@ -442,24 +442,24 @@ export function OrderSummarySidebar({
                         : 'Đơn / Đôi'}
                   </span>
                 </div>
-                <div className="flex justify-between text-zinc-400">
-                  <span>Đơn giá:</span>
-                  <span className="font-mono text-zinc-300">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Đơn giá:</span>
+                  <span className="font-mono text-zinc-300 whitespace-nowrap shrink-0">
                     {placementEffectivePricePerMatch.toLocaleString('vi-VN')} đ / trận
                   </span>
                 </div>
                 {!isValorant && !isAov && (
-                  <div className="flex justify-between text-zinc-400">
-                    <span>Máy chủ (Server):</span>
-                    <span className="text-zinc-200 flex items-center gap-1.5">
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Máy chủ (Server):</span>
+                    <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
                       <ServerFlag code={currentServerObj.code} size="sm" />
-                      <span>{currentServerObj.name} ({currentServerObj.code})</span>
+                      <span className="truncate">{currentServerObj.name} ({currentServerObj.code})</span>
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-zinc-400">
-                  <span>Quy cách cày:</span>
-                  <span className="text-amber-400 font-semibold text-xs">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Quy cách cày:</span>
+                  <span className="text-amber-400 font-semibold text-xs text-right whitespace-nowrap shrink-0">
                     Đủ {placementMatches} trận phân hạng
                   </span>
                 </div>
@@ -468,57 +468,57 @@ export function OrderSummarySidebar({
               <>
                 {isAov && !isSelectedAovHighStar ? (
                   <>
-                    <div className="flex justify-between text-zinc-300">
-                      <span>Hình thức:</span>
-                      <span className="font-bold text-cyan-400">Cày Sao Lẻ ({selectedPointTierObj.label})</span>
+                    <div className="flex justify-between items-start gap-2 text-zinc-300">
+                      <span className="shrink-0">Hình thức:</span>
+                      <span className="font-bold text-cyan-400 text-right min-w-0">Cày Sao Lẻ ({selectedPointTierObj.label})</span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>Xuất phát:</span>
-                      <span className="font-bold text-white flex items-center gap-1">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">Xuất phát:</span>
+                      <span className="font-bold text-white flex items-center gap-1 whitespace-nowrap shrink-0">
                         <span>{aovOddStartStep.label}</span>
                         <span className="text-amber-300 font-mono">({aovOddCurrentStarsInDiv}</span>
                         <StarIcon size={12} />
                         <span className="text-amber-300 font-mono">)</span>
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>Dự kiến đạt được:</span>
-                      <span className="font-bold text-emerald-400">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">Dự kiến đạt được:</span>
+                      <span className="font-bold text-emerald-400 text-right">
                         {aovOddTargetRank?.targetStepLabel}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>Số sao cần cày:</span>
-                      <span className="font-bold font-mono text-amber-400">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">Số sao cần cày:</span>
+                      <span className="font-bold font-mono text-amber-400 whitespace-nowrap shrink-0">
                         +{aovOddStarsToAdd} Sao
                       </span>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex justify-between text-zinc-300">
-                      <span>Phân khúc:</span>
-                      <span className="font-bold text-cyan-400 text-right">
+                    <div className="flex justify-between items-start gap-2 text-zinc-300">
+                      <span className="shrink-0">Phân khúc:</span>
+                      <span className="font-bold text-cyan-400 text-right min-w-0">
                         {isAov && isSelectedAovHighStar
                           ? `${getAovHighRankByStars(currentPoints).label} → ${getAovHighRankByStars(desiredPoints).label}`
                           : selectedPointTierObj.label}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>{isAov ? 'Số sao hiện tại:' : 'Điểm hiện tại:'}</span>
-                      <span className="font-bold font-mono text-zinc-300">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">{isAov ? 'Số sao hiện tại:' : 'Điểm hiện tại:'}</span>
+                      <span className="font-bold font-mono text-zinc-300 whitespace-nowrap shrink-0">
                         {currentPoints} {pointUnit}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>{isAov ? 'Số sao mong muốn:' : 'Điểm mong muốn:'}</span>
-                      <span className="font-bold font-mono text-emerald-400">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">{isAov ? 'Số sao mong muốn:' : 'Điểm mong muốn:'}</span>
+                      <span className="font-bold font-mono text-emerald-400 whitespace-nowrap shrink-0">
                         {desiredPoints} {pointUnit}
                       </span>
                     </div>
-                    <div className="flex justify-between text-zinc-400">
-                      <span>{isAov ? 'Số sao cần cày:' : 'Số điểm cần cày:'}</span>
-                      <span className="font-bold font-mono text-amber-400">
+                    <div className="flex justify-between items-center gap-2 text-zinc-400">
+                      <span className="shrink-0">{isAov ? 'Số sao cần cày:' : 'Số điểm cần cày:'}</span>
+                      <span className="font-bold font-mono text-amber-400 whitespace-nowrap shrink-0">
                         {gainedPoints} {pointUnit}
                       </span>
                     </div>
@@ -542,11 +542,11 @@ export function OrderSummarySidebar({
                             <span className="text-zinc-200 font-medium truncate">
                               {seg.label}{rangeLabel}
                             </span>
-                            <span className="text-zinc-500 shrink-0 font-mono text-[10.5px]">
+                            <span className="text-zinc-500 shrink-0 font-mono text-[10.5px] whitespace-nowrap">
                               {renderWithStarIcon(`(${seg.stars}★ × ${seg.ratePerStar.toLocaleString('vi-VN')}đ)`, 10)}
                             </span>
                           </span>
-                          <span className="font-mono text-cyan-400 font-bold shrink-0">
+                          <span className="font-mono text-cyan-400 font-bold whitespace-nowrap shrink-0">
                             {seg.subtotal.toLocaleString('vi-VN')}đ
                           </span>
                         </div>
@@ -554,18 +554,18 @@ export function OrderSummarySidebar({
                     })}
                   </div>
                 ) : (
-                  <div className="flex justify-between text-zinc-400">
-                    <span>Đơn giá / {pointUnit}:</span>
-                    <span className="font-mono text-cyan-400 font-bold">
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Đơn giá / {pointUnit}:</span>
+                    <span className="font-mono text-cyan-400 font-bold whitespace-nowrap shrink-0">
                       {(isAov && aovStarCalc ? aovStarCalc.effectiveUnitPrice : segmentRate).toLocaleString('vi-VN')} đ / {pointUnit}
                     </span>
                   </div>
                 )}
               </>
             ) : (
-              <div className="flex justify-between text-zinc-300">
-                <span>Lộ trình:</span>
-                <span className="font-bold text-white flex items-center gap-1.5">
+              <div className="flex justify-between items-center gap-2 text-zinc-300">
+                <span className="shrink-0">Lộ trình:</span>
+                <span className="font-bold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0">
                   <span className={currentTierMeta.textColor}>{currentRankObj.label}</span>
                   <span>→</span>
                   <span className={desiredTierMeta.textColor}>{desiredRankObj.label}</span>
@@ -576,41 +576,41 @@ export function OrderSummarySidebar({
             {!isCoaching && !isValorant && !isAov && !isMatches && !isPlacements && (
               <>
                 {!isLeveling && (
-                  <div className="flex justify-between text-zinc-400">
-                    <span>Loại hàng đợi:</span>
-                    <span className="text-zinc-200">
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Loại hàng đợi:</span>
+                    <span className="text-zinc-200 whitespace-nowrap shrink-0">
                       {queueType === 'SOLO_DUO' ? 'Đơn / Đôi' : 'Linh Hoạt'}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between text-zinc-400">
-                  <span>Máy chủ (Server):</span>
-                  <span className="text-zinc-200 flex items-center gap-1.5">
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Máy chủ (Server):</span>
+                  <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
                     <ServerFlag code={currentServerObj.code} size="sm" />
-                    <span>{currentServerObj.name} ({currentServerObj.code})</span>
+                    <span className="truncate">{currentServerObj.name} ({currentServerObj.code})</span>
                   </span>
                 </div>
               </>
             )}
             {!isCoaching && !isPromotion && !isAov && !isMatches && !isPlacements && !isLeveling && (
-              <div className="flex justify-between text-zinc-400">
-                <span>Điểm cộng / ván:</span>
-                <span className="text-zinc-200 flex items-center gap-1">
+              <div className="flex justify-between items-center gap-2 text-zinc-400">
+                <span className="shrink-0">Điểm cộng / ván:</span>
+                <span className="text-zinc-200 flex items-center gap-1 whitespace-nowrap shrink-0">
                   <span>{activeGainOptions.find((o) => o.id === lpGain)?.label}</span>
-                  <span className={`text-[10px] font-bold px-1 rounded ${activeGainOptions.find((o) => o.id === lpGain)?.badgeClass}`}>
+                  <span className={`text-[10px] font-bold px-1 rounded whitespace-nowrap ${activeGainOptions.find((o) => o.id === lpGain)?.badgeClass}`}>
                     {activeGainOptions.find((o) => o.id === lpGain)?.discountLabel}
                   </span>
                 </span>
               </div>
             )}
             {!isCoaching && (
-              <div className="flex justify-between text-zinc-400">
-                <span>Loại tài khoản:</span>
-                <span className="text-zinc-200 flex items-center gap-1.5">
+              <div className="flex justify-between items-center gap-2 text-zinc-400">
+                <span className="shrink-0">Loại tài khoản:</span>
+                <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
                   <span className="w-4 h-4 rounded flex items-center justify-center shrink-0 overflow-hidden">
                     <ProviderLogo provider={accountType} className="w-4 h-4 object-contain" />
                   </span>
-                  <span>{currentAccountTypeObj.name}</span>
+                  <span className="truncate">{currentAccountTypeObj.name}</span>
                 </span>
               </div>
             )}
@@ -628,8 +628,9 @@ export function OrderSummarySidebar({
                         }`
                       : 'Đã hẹn lịch'}
                   </div>
-                  <div className="text-[10px] text-zinc-500 font-mono">
-                    {addons.scheduleDetails?.timezone || 'GMT+7 (Việt Nam)'}
+                  <div className="text-[10px] text-zinc-500 font-mono whitespace-nowrap">
+                    <span className="sm:hidden">GMT+7</span>
+                    <span className="hidden sm:inline">{addons.scheduleDetails?.timezone || 'GMT+7 (Việt Nam)'}</span>
                   </div>
                 </div>
               </div>
@@ -722,7 +723,7 @@ export function OrderSummarySidebar({
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
-                  <span className="font-mono font-bold">
+                  <span className="font-mono font-bold whitespace-nowrap shrink-0">
                     -{discountAmount.toLocaleString('vi-VN')} đ
                   </span>
                   <button

@@ -352,7 +352,7 @@ export default function OrdersPage() {
 
       {/* Bộ lọc & Tìm kiếm đơn hàng */}
       {orders.length > 0 && (
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 space-y-3.5">
+        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
           {/* Hàng 1: Tabs trạng thái + Ô tìm kiếm */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Filter Tabs */}
@@ -390,7 +390,7 @@ export default function OrdersPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm mã đơn, tên đơn, tên booster..."
-                className="w-full h-10 bg-zinc-950/90 border border-zinc-800 focus:border-blue-500/70 focus:ring-2 focus:ring-blue-500/20 rounded-xl pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 outline-none transition-all"
+                className="w-full h-10 bg-zinc-950/90 border border-zinc-800 focus:border-blue-500/70 focus:ring-2 focus:ring-blue-500/20 rounded-xl pl-10 pr-9 text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none transition-all"
               />
               {searchQuery && (
                 <button
@@ -471,7 +471,7 @@ export default function OrdersPage() {
             </div>
 
             {/* Chọn khoảng ngày cụ thể */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
               <div className="flex items-center gap-1.5 bg-zinc-950/80 border border-zinc-800 rounded-xl px-2.5 py-2 min-w-0">
                 <span className="text-[11px] text-zinc-500 font-medium shrink-0">Từ</span>
                 <input
@@ -484,7 +484,7 @@ export default function OrdersPage() {
                     setDatePreset(val || dateTo ? 'CUSTOM' : 'ALL');
                   }}
                   aria-label="Từ ngày"
-                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
+                  className="bg-transparent text-base sm:text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
                 />
               </div>
 
@@ -502,7 +502,7 @@ export default function OrdersPage() {
                     setDatePreset(val || dateFrom ? 'CUSTOM' : 'ALL');
                   }}
                   aria-label="Đến ngày"
-                  className="bg-transparent text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
+                  className="bg-transparent text-base sm:text-xs text-zinc-200 outline-none [color-scheme:dark] cursor-pointer w-full min-w-0"
                 />
               </div>
 
@@ -510,9 +510,9 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3 h-3 shrink-0" />
                   <span>Đặt lại</span>
                 </button>
               )}
@@ -574,22 +574,22 @@ export default function OrdersPage() {
               <Link
                 key={order._id}
                 href={`/orders/${orderIdentifier}`}
-                className="group relative block bg-zinc-900/90 hover:bg-zinc-800/80 border border-zinc-800 hover:border-blue-500/50 rounded-2xl p-5 transition-all shadow-lg hover:shadow-blue-500/10"
+                className="group relative block bg-zinc-900/90 hover:bg-zinc-800/80 border border-zinc-800 hover:border-blue-500/50 rounded-2xl p-3.5 sm:p-5 transition-all shadow-lg hover:shadow-blue-500/10"
               >
-                <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-5">
+                <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4 lg:gap-5">
                   {/* Left: Info */}
-                  <div className="flex items-start gap-4 min-w-0">
+                  <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                     <GameLogo
                       game={gameCode}
                       size="lg"
-                      className="group-hover:scale-105 transition-transform shadow-md"
+                      className="group-hover:scale-105 transition-transform shadow-md shrink-0"
                     />
 
                     <div className="space-y-1.5 min-w-0 flex-1">
                       {/* Title & Badges */}
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border shadow-sm"
+                          className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border shadow-sm whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: `${gameMeta.accentColor}15`,
                             color: gameMeta.accentColor,
@@ -599,11 +599,11 @@ export default function OrdersPage() {
                           {gameMeta.shortName}
                         </span>
 
-                        <h3 className="font-bold text-white text-base sm:text-lg group-hover:text-blue-400 transition-colors truncate">
+                        <h3 className="font-bold text-white text-base sm:text-lg group-hover:text-blue-400 transition-colors truncate min-w-0">
                           {serviceName}
                         </h3>
 
-                        <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+                        <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700/60 whitespace-nowrap shrink-0">
                           #{order.orderCode || order._id.slice(-6).toUpperCase()}
                         </span>
                       </div>
@@ -676,14 +676,10 @@ export default function OrdersPage() {
                         })()}
 
                         {order.details?.server && (
-                          <>
-                            <span className="w-1 h-1 rounded-full bg-zinc-700 self-center hidden sm:inline-block"></span>
-                            <span className="text-xs text-zinc-400">Máy chủ: {order.details.server}</span>
-                          </>
+                          <span className="text-xs text-zinc-400 whitespace-nowrap">Máy chủ: {order.details.server}</span>
                         )}
 
-                        <span className="w-1 h-1 rounded-full bg-zinc-700 self-center hidden sm:inline-block"></span>
-                        <span className="text-xs text-zinc-500">
+                        <span className="text-xs text-zinc-500 whitespace-nowrap shrink-0">
                           {new Date(order.createdAt).toLocaleDateString('vi-VN', {
                             day: '2-digit',
                             month: '2-digit',
@@ -713,12 +709,12 @@ export default function OrdersPage() {
                   </div>
 
                   {/* Right: Price & Status */}
-                  <div className="flex items-center justify-between lg:justify-end gap-5 border-t lg:border-t-0 border-white/5 pt-3 lg:pt-0">
-                    <div className="text-left lg:text-right">
+                  <div className="flex items-center justify-between lg:justify-end gap-3 sm:gap-5 border-t lg:border-t-0 border-white/5 pt-3 lg:pt-0 shrink-0">
+                    <div className="text-left lg:text-right min-w-0">
                       <p className="text-[11px] text-zinc-500 font-medium uppercase tracking-wider mb-0.5">
                         {currentUser?.role === 'BOOSTER' ? 'Giá trị đơn hàng nhận được' : 'Tổng thanh toán'}
                       </p>
-                      <p className="text-lg font-bold text-emerald-400 font-mono">
+                      <p className="text-base sm:text-lg font-bold text-emerald-400 font-mono whitespace-nowrap shrink-0">
                         {(currentUser?.role === 'BOOSTER'
                           ? getBoosterOrderValue(order.pricing)
                           : (order.pricing?.total_amount || 0)
@@ -726,8 +722,8 @@ export default function OrdersPage() {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 ${statusBadge.className}`}>
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      <div className={`px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 whitespace-nowrap shrink-0 ${statusBadge.className}`}>
                         <StatusIcon className={`w-3.5 h-3.5 shrink-0 ${statusBadge.isSpinning ? 'animate-spin' : ''}`} />
                         <span>{statusBadge.label}</span>
                       </div>

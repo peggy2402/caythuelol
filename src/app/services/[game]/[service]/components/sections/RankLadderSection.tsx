@@ -57,7 +57,7 @@ export function RankLadderSection({
 }: RankLadderSectionProps) {
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 mb-3">
         <label className="text-xs font-bold text-zinc-300 flex items-center gap-2">
           <Trophy size={14} className="text-amber-400" />
           <span>
@@ -84,19 +84,19 @@ export function RankLadderSection({
               ? 'Rank hiện tại đã được khóa theo kết quả kiểm tra tài khoản Riot'
               : undefined
           }
-          className={`md:col-span-5 p-4 rounded-2xl border transition-all group relative overflow-hidden bg-gradient-to-br ${currentTierMeta.bgGradient} ${currentTierMeta.borderColor} ${
+          className={`md:col-span-5 p-3.5 sm:p-4 rounded-2xl border transition-all group relative overflow-hidden bg-gradient-to-br ${currentTierMeta.bgGradient} ${currentTierMeta.borderColor} ${
             isCurrentRankLocked
               ? 'cursor-not-allowed opacity-95'
               : 'cursor-pointer hover:border-blue-400/80 hover:shadow-lg hover:shadow-blue-500/10 active:scale-[0.99]'
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1 whitespace-nowrap">
               <span>Rank Hiện Tại</span>
               <span className="text-red-500">*</span>
             </span>
             <span
-              className={`text-[10px] font-bold inline-flex items-center gap-1 ${
+              className={`text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                 isCurrentRankLocked
                   ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded'
                   : isRiotGame && checkedAccount
@@ -135,8 +135,8 @@ export function RankLadderSection({
               <div className={`text-base sm:text-lg font-black tracking-tight ${currentTierMeta.textColor}`}>
                 {currentRankObj.label}
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${currentTierMeta.badgeBg}`}>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${currentTierMeta.badgeBg}`}>
                   {isValorant
                     ? currentRankObj.tier === 'RADIANT'
                       ? 'Radiant'
@@ -147,7 +147,7 @@ export function RankLadderSection({
                     ? 'Cao Thủ'
                     : `Bậc ${currentRankObj.division}`}
                 </span>
-                <span className="text-[11px] text-zinc-400 font-mono">
+                <span className="text-[11px] text-zinc-400 font-mono whitespace-nowrap">
                   Mốc #{currentRankIndex + 1}
                 </span>
               </div>
@@ -165,14 +165,14 @@ export function RankLadderSection({
         {/* Card Rank Mong Muốn */}
         <div
           onClick={() => handleOpenRankModal('DESIRED')}
-          className={`md:col-span-5 p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden bg-gradient-to-br ${desiredTierMeta.bgGradient} ${desiredTierMeta.borderColor} hover:border-emerald-400/80 hover:shadow-lg hover:shadow-emerald-500/10 active:scale-[0.99]`}
+          className={`md:col-span-5 p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden bg-gradient-to-br ${desiredTierMeta.bgGradient} ${desiredTierMeta.borderColor} hover:border-emerald-400/80 hover:shadow-lg hover:shadow-emerald-500/10 active:scale-[0.99]`}
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1 whitespace-nowrap">
               <span>Rank Mong Muốn</span>
               <span className="text-red-500">*</span>
             </span>
-            <span className="text-[10px] font-semibold text-emerald-400 group-hover:underline">
+            <span className="text-[10px] font-semibold text-emerald-400 group-hover:underline whitespace-nowrap shrink-0">
               Thay đổi
             </span>
           </div>
@@ -189,8 +189,8 @@ export function RankLadderSection({
               <div className={`text-base sm:text-lg font-black tracking-tight ${desiredTierMeta.textColor}`}>
                 {desiredRankObj.label}
               </div>
-              <div className="flex items-center gap-2 mt-1">
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${desiredTierMeta.badgeBg}`}>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${desiredTierMeta.badgeBg}`}>
                   {isValorant
                     ? desiredRankObj.tier === 'RADIANT'
                       ? 'Radiant'
@@ -201,7 +201,7 @@ export function RankLadderSection({
                     ? 'Cao Thủ'
                     : `Bậc ${desiredRankObj.division}`}
                 </span>
-                <span className="text-[11px] text-emerald-400 font-bold">
+                <span className="text-[11px] text-emerald-400 font-bold whitespace-nowrap">
                   +{calculation.stepsCount} bậc nhảy
                 </span>
               </div>
@@ -212,7 +212,7 @@ export function RankLadderSection({
 
       {/* Bảng giá trọn bậc Liên Quân */}
       {isAov && (
-        <div className="mt-4 p-4 rounded-2xl bg-zinc-950/80 border border-amber-500/20 space-y-3">
+        <div className="mt-4 p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-amber-500/20 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
               <Sparkles size={14} className="text-amber-400" />
@@ -262,7 +262,7 @@ export function RankLadderSection({
                       <img src={pkg.toImage} alt="" className="w-5 h-5 object-contain" />
                     </div>
                     {pkg.isHighRank && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 whitespace-nowrap shrink-0">
                         Cao Thủ+
                       </span>
                     )}
@@ -270,7 +270,7 @@ export function RankLadderSection({
                   <div className="text-[11px] font-bold text-white leading-tight truncate">
                     {pkg.shortLabel}
                   </div>
-                  <div className="text-xs font-black font-mono text-amber-400">
+                  <div className="text-xs font-black font-mono text-amber-400 whitespace-nowrap">
                     {pkgTotal.toLocaleString('vi-VN')} đ
                   </div>
                 </button>

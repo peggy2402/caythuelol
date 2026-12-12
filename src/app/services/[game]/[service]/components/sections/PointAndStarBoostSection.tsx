@@ -286,7 +286,12 @@ export function PointAndStarBoostSection({
                 </span>
               </div>
               <span className="text-[10.5px] text-amber-300 font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 self-start sm:self-auto flex items-center gap-1 w-fit shrink-0 whitespace-nowrap">
-                {renderWithStarIcon('Tích lũy 0★ ➔ 100★+ (Tự tính lũy tiến)', 11)}
+                <span className="sm:hidden inline-flex items-center gap-1">
+                  {renderWithStarIcon('0★ ➔ 100★+ (Lũy tiến)', 11)}
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1">
+                  {renderWithStarIcon('Tích lũy 0★ ➔ 100★+ (Tự tính lũy tiến)', 11)}
+                </span>
               </span>
             </div>
             <p className="text-[11px] text-zinc-400">
@@ -305,7 +310,7 @@ export function PointAndStarBoostSection({
 
       {/* TRƯỜNG HỢP A: CÀY SAO LẺ DƯỚI CAO THỦ CHO LIÊN QUÂN MOBILE */}
       {isAov && !isSelectedAovHighStar ? (
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-cyan-500/30 shadow-xl space-y-5 animate-in fade-in duration-200">
+        <div className="p-3 sm:p-5 rounded-2xl bg-zinc-950/80 border border-cyan-500/30 shadow-xl space-y-5 animate-in fade-in duration-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-zinc-800">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -634,7 +639,7 @@ export function PointAndStarBoostSection({
                   <Sparkles size={13} />
                   <span>Chi tiết tính lũy tiến vượt mốc Rank</span>
                 </span>
-                <span className="text-zinc-400 font-mono">
+                <span className="text-zinc-400 font-mono whitespace-nowrap shrink-0">
                   TB {aovStarCalc.effectiveUnitPrice.toLocaleString('vi-VN')} đ/sao
                 </span>
               </div>
@@ -668,7 +673,7 @@ export function PointAndStarBoostSection({
         </div>
       ) : (
         /* TRƯỜNG HỢP B: CAO THỦ+ LIÊN QUÂN HOẶC CÁC TỰA GAME KHÁC (DUAL INPUTS) */
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800/90 shadow-xl space-y-4 animate-in fade-in duration-200">
+        <div className="p-3 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800/90 shadow-xl space-y-4 animate-in fade-in duration-200">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
             <div className="min-w-0">
               <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
@@ -757,11 +762,13 @@ export function PointAndStarBoostSection({
                   {isAov ? 'Số Sao Hiện Tại' : `Điểm ${pointUnit} Hiện Tại`}
                 </label>
                 {isCurrentPointLocked ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-cyan-400 font-semibold">
-                    <Lock size={10} /> Đã khóa theo Riot
+                  <span className="inline-flex items-center gap-1 text-[10px] text-cyan-400 font-semibold whitespace-nowrap shrink-0">
+                    <Lock size={10} className="shrink-0" />
+                    <span className="sm:hidden">Khóa Riot</span>
+                    <span className="hidden sm:inline">Đã khóa theo Riot</span>
                   </span>
                 ) : (
-                  <span className="text-[10px] text-zinc-500 font-mono">Bắt đầu từ</span>
+                  <span className="text-[10px] text-zinc-500 font-mono whitespace-nowrap shrink-0">Bắt đầu từ</span>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -947,7 +954,7 @@ export function PointAndStarBoostSection({
                     ? 'Chi tiết tính lũy tiến theo từng mốc sao'
                     : 'Chi tiết tạm tính theo sao'}
                 </span>
-                <span className="text-zinc-400 font-mono">
+                <span className="text-zinc-400 font-mono whitespace-nowrap shrink-0">
                   TB {aovStarCalc.effectiveUnitPrice.toLocaleString('vi-VN')} đ/sao
                 </span>
               </div>

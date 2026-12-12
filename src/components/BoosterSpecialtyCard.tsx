@@ -182,28 +182,28 @@ export default function BoosterSpecialtyCard({
   const renderIcon = () => {
     switch (config.iconType) {
       case 'fps':
-        return <Crosshair size={16} className={config.accentText} />;
+        return <Crosshair size={16} className={`${config.accentText} shrink-0`} />;
       case 'chess':
-        return <Layers size={16} className={config.accentText} />;
+        return <Layers size={16} className={`${config.accentText} shrink-0`} />;
       case 'generic':
-        return <Gamepad2 size={16} className={config.accentText} />;
+        return <Gamepad2 size={16} className={`${config.accentText} shrink-0`} />;
       default:
-        return <Shield size={16} className={config.accentText} />;
+        return <Shield size={16} className={`${config.accentText} shrink-0`} />;
     }
   };
 
   const showLolChampionPool = activeEntry.code === 'LOL' && championPool.length > 0;
 
   return (
-    <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 shadow-lg backdrop-blur-md space-y-3.5">
+    <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md space-y-3.5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
+        <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2 min-w-0">
           {renderIcon()}
-          <span>{showLolChampionPool ? `Tướng tủ & Vị trí (${championPool.length})` : config.title}</span>
+          <span className="truncate">{showLolChampionPool ? `Tướng tủ & Vị trí (${championPool.length})` : config.title}</span>
         </h3>
         <span
-          className={`text-[10px] font-semibold border px-2 py-0.5 rounded whitespace-nowrap ${config.accentBadge}`}
+          className={`text-[10px] font-semibold border px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${config.accentBadge}`}
         >
           {config.badge}
         </span>
@@ -220,7 +220,7 @@ export default function BoosterSpecialtyCard({
                 key={g.code}
                 type="button"
                 onClick={() => setSelectedCode(g.code)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
                     ? gConf.tabActive
                     : 'bg-zinc-950/60 border-white/5 text-zinc-400 hover:text-white hover:border-white/15'
@@ -260,11 +260,11 @@ export default function BoosterSpecialtyCard({
       <p className="text-xs text-zinc-400 leading-relaxed">{config.description}</p>
 
       {/* Danh sách Vai trò / Vị trí / Phong cách tương ứng tựa game */}
-      <div className={`grid ${config.gridCols} gap-1.5 text-center`}>
+      <div className="flex flex-wrap gap-1.5">
         {config.roles.map((role) => (
           <div
             key={role}
-            className="py-1.5 px-2 rounded-lg bg-zinc-950/70 border border-white/5 text-[11px] font-bold text-zinc-200 truncate"
+            className="py-1.5 px-2.5 rounded-lg bg-zinc-950/70 border border-white/5 text-[11px] font-bold text-zinc-200 whitespace-nowrap"
           >
             {role}
           </div>

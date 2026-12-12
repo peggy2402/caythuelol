@@ -323,27 +323,27 @@ export default function BookCustomServicePage() {
     <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-blue-500/30">
       <Navbar />
 
-      <main className="relative pt-24 pb-20 px-4 sm:px-6 max-w-6xl mx-auto">
+      <main className="relative pt-24 pb-20 px-3 sm:px-6 max-w-6xl mx-auto">
         <div className="mb-6">
           <BackButton />
         </div>
 
         {/* Header Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Left Column: Form & Details */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-5 sm:space-y-6">
             {/* Service & Booster Card */}
-            <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-6 backdrop-blur-md">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase">
+            <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase whitespace-nowrap shrink-0">
                   {service.gameCode}
                 </span>
                 {service.depositPercent < 100 ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold whitespace-nowrap shrink-0">
                     Cọc {service.depositPercent}%
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold whitespace-nowrap shrink-0">
                     Trọn gói 100%
                   </span>
                 )}
@@ -361,10 +361,10 @@ export default function BookCustomServicePage() {
 
               {/* Booster Profile Row */}
               {booster && (
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+                <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <Link
                     href={`/b/${booster.username}`}
-                    className="flex items-center gap-3 group"
+                    className="flex items-center gap-3 group min-w-0 flex-1"
                   >
                     <div className="w-12 h-12 rounded-xl bg-zinc-800 border border-white/10 overflow-hidden shrink-0 group-hover:border-blue-500 transition-colors">
                       {booster.avatar ? (
@@ -377,29 +377,28 @@ export default function BookCustomServicePage() {
                         <User className="w-full h-full p-2 text-zinc-500" />
                       )}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-white group-hover:text-blue-400 transition-colors">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-bold text-white group-hover:text-blue-400 transition-colors truncate">
                           {booster.displayName || booster.username}
                         </span>
-                        <span className="text-[10px] font-semibold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                        <span className="text-[10px] font-semibold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20 whitespace-nowrap shrink-0">
                           Booster
                         </span>
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-zinc-400 mt-0.5">
-                        <span className="flex items-center gap-1 text-amber-400 font-bold">
-                          <Star className="w-3.5 h-3.5 fill-amber-400" />
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-zinc-400 mt-0.5">
+                        <span className="flex items-center gap-1 text-amber-400 font-bold whitespace-nowrap">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 shrink-0" />
                           {booster.rating.toFixed(1)}
                         </span>
-                        <span>•</span>
-                        <span>{booster.completedOrders} đơn hoàn thành</span>
+                        <span className="whitespace-nowrap">{booster.completedOrders} đơn hoàn thành</span>
                       </div>
                     </div>
                   </Link>
 
                   <Link
                     href={`/b/${booster.username}`}
-                    className="text-xs font-semibold text-zinc-400 hover:text-white transition-colors"
+                    className="text-xs font-semibold text-zinc-400 hover:text-white transition-colors whitespace-nowrap shrink-0"
                   >
                     Xem hồ sơ
                   </Link>
@@ -409,16 +408,16 @@ export default function BookCustomServicePage() {
 
             {/* Booster Coupon Banner */}
             {booster?.coupon?.isActive && (
-              <div className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border border-blue-500/30 rounded-2xl p-4 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
+              <div className="bg-gradient-to-r from-blue-900/30 to-purple-900/30 border border-blue-500/30 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
                     <Tag className="w-5 h-5" />
                   </div>
-                  <div>
-                    <div className="text-sm font-bold text-white">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-white truncate">
                       Ưu đãi từ Booster: Giảm {booster.coupon.discountPercent}%
                     </div>
-                    <div className="text-xs text-zinc-400">
+                    <div className="text-xs text-zinc-400 truncate">
                       Mã: <span className="font-mono font-bold text-blue-400">{booster.coupon.code}</span>
                     </div>
                   </div>
@@ -431,7 +430,7 @@ export default function BookCustomServicePage() {
                     setAppliedDiscount(booster.coupon?.discountPercent || 0);
                     toast.success('Đã áp dụng mã giảm giá!');
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
                   Áp dụng
                 </button>
@@ -439,12 +438,12 @@ export default function BookCustomServicePage() {
             )}
 
             {/* Form Requirements */}
-            <form onSubmit={handleCheckout} className="space-y-6">
+            <form onSubmit={handleCheckout} className="space-y-5 sm:space-y-6">
               {/* Pricing Specification (if PER_UNIT) */}
               {service.pricingType === 'PER_UNIT' && (
-                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-6 backdrop-blur-md space-y-4">
+                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md space-y-4">
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <Coins className="w-4 h-4 text-blue-400" />
+                    <Coins className="w-4 h-4 text-blue-400 shrink-0" />
                     Số lượng {service.unitName || 'điểm / trận'} cần thuê
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -458,12 +457,12 @@ export default function BookCustomServicePage() {
                         max="1000"
                         value={quantity}
                         onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                       />
                     </div>
                     <div>
                       <label className="text-xs text-zinc-400 block mb-1.5">Đơn giá</label>
-                      <div className="w-full bg-zinc-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-emerald-400 text-sm font-bold">
+                      <div className="w-full bg-zinc-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-emerald-400 text-sm font-bold whitespace-nowrap">
                         {service.price.toLocaleString('vi-VN')} đ / {service.unitName || 'Điểm'}
                       </div>
                     </div>
@@ -473,9 +472,9 @@ export default function BookCustomServicePage() {
 
               {/* Account Credentials (if required) */}
               {service.requiredFields?.includes('account_credentials') && (
-                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-6 backdrop-blur-md space-y-4">
+                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md space-y-4">
                   <div className="flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-blue-400" />
+                    <Lock className="w-4 h-4 text-blue-400 shrink-0" />
                     <h3 className="text-base font-bold text-white">
                       Thông tin tài khoản Game
                     </h3>
@@ -495,7 +494,7 @@ export default function BookCustomServicePage() {
                         placeholder="Tài khoản Riot / Game"
                         value={formData.accountUsername}
                         onChange={(e) => setFormData({ ...formData, accountUsername: e.target.value })}
-                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                       />
                     </div>
                     <div>
@@ -508,7 +507,7 @@ export default function BookCustomServicePage() {
                         placeholder="Mật khẩu"
                         value={formData.accountPassword}
                         onChange={(e) => setFormData({ ...formData, accountPassword: e.target.value })}
-                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                       />
                     </div>
                     <div>
@@ -520,7 +519,7 @@ export default function BookCustomServicePage() {
                         placeholder="VD: Faker#VN2"
                         value={formData.ingameName}
                         onChange={(e) => setFormData({ ...formData, ingameName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                       />
                     </div>
                     <div>
@@ -530,7 +529,7 @@ export default function BookCustomServicePage() {
                       <select
                         value={formData.server}
                         onChange={(e) => setFormData({ ...formData, server: e.target.value })}
-                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                        className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                       >
                         <option value="VN">Việt Nam (VN)</option>
                         <option value="KR">Hàn Quốc (KR)</option>
@@ -545,9 +544,9 @@ export default function BookCustomServicePage() {
 
               {/* Ranks Requirement */}
               {(service.requiredFields?.includes('current_rank') || service.requiredFields?.includes('desired_rank')) && (
-                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-6 backdrop-blur-md space-y-4">
+                <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md space-y-4">
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-blue-400" />
+                    <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
                     Cấu hình Hạng mục Rank
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -559,7 +558,7 @@ export default function BookCustomServicePage() {
                           placeholder="VD: Vàng IV, Bạch Kim II..."
                           value={formData.currentRank}
                           onChange={(e) => setFormData({ ...formData, currentRank: e.target.value })}
-                          className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                          className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                         />
                       </div>
                     )}
@@ -571,7 +570,7 @@ export default function BookCustomServicePage() {
                           placeholder="VD: Kim Cương IV, Cao Thủ..."
                           value={formData.desiredRank}
                           onChange={(e) => setFormData({ ...formData, desiredRank: e.target.value })}
-                          className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:border-blue-500 outline-none"
+                          className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-white text-base sm:text-sm focus:border-blue-500 outline-none"
                         />
                       </div>
                     )}
@@ -580,7 +579,7 @@ export default function BookCustomServicePage() {
               )}
 
               {/* Notes */}
-              <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-6 backdrop-blur-md space-y-3">
+              <div className="bg-zinc-900/60 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md space-y-3">
                 <label className="text-sm font-bold text-white block">
                   Yêu cầu / Ghi chú cho Booster
                 </label>
@@ -589,7 +588,7 @@ export default function BookCustomServicePage() {
                   placeholder="Ví dụ: Chỉ chơi vị trí Đi Rừng, tướng Lee Sin/Viego, không chat trong game..."
                   value={formData.customerNotes}
                   onChange={(e) => setFormData({ ...formData, customerNotes: e.target.value })}
-                  className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-white text-sm focus:border-blue-500 outline-none placeholder:text-zinc-600 resize-none"
+                  className="w-full bg-zinc-950 border border-white/10 rounded-xl p-3 text-white text-base sm:text-sm focus:border-blue-500 outline-none placeholder:text-zinc-600 resize-none"
                 />
               </div>
             </form>
@@ -597,46 +596,48 @@ export default function BookCustomServicePage() {
 
           {/* Right Column: Sticky Summary & Checkout */}
           <div className="space-y-6">
-            <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-6 backdrop-blur-md sticky top-28 space-y-6 shadow-2xl">
+            <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-4 sm:p-6 backdrop-blur-md sticky top-28 space-y-5 sm:space-y-6 shadow-2xl">
               <h3 className="text-lg font-bold text-white pb-3 border-b border-white/10">
                 Tóm tắt thanh toán
               </h3>
 
               {/* Pricing breakdown */}
               <div className="space-y-3 text-sm">
-                <div className="flex items-center justify-between text-zinc-400">
-                  <span>Giá dịch vụ gốc:</span>
-                  <span className="font-semibold text-white">
+                <div className="flex items-center justify-between gap-2 text-zinc-400">
+                  <span className="min-w-0 truncate">Giá dịch vụ gốc:</span>
+                  <span className="font-semibold text-white whitespace-nowrap shrink-0">
                     {rawTotal.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
 
                 {appliedDiscount > 0 && (
-                  <div className="flex items-center justify-between text-blue-400">
-                    <span className="flex items-center gap-1">
-                      <Tag className="w-3.5 h-3.5" />
-                      Giảm giá ({appliedDiscount}%):
+                  <div className="flex items-center justify-between gap-2 text-blue-400">
+                    <span className="flex items-center gap-1 min-w-0 truncate">
+                      <Tag className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Giảm giá ({appliedDiscount}%):</span>
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold whitespace-nowrap shrink-0">
                       -{discountAmount.toLocaleString('vi-VN')} đ
                     </span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-zinc-300 pt-2 border-t border-white/5">
-                  <span className="font-medium">Tổng giá trị đơn:</span>
-                  <span className="font-extrabold text-white text-base">
+                <div className="flex items-center justify-between gap-2 text-zinc-300 pt-2 border-t border-white/5">
+                  <span className="font-medium min-w-0 truncate">Tổng giá trị đơn:</span>
+                  <span className="font-extrabold text-white text-base whitespace-nowrap shrink-0">
                     {finalTotal.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
 
                 {/* Deposit Highlight Box */}
                 <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/20 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-300">
-                      Tiền cọc thanh toán ngay ({depositPercent}%):
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-blue-300 min-w-0">
+                      {depositPercent < 100
+                        ? `Tiền cọc thanh toán ngay (${depositPercent}%):`
+                        : 'Thanh toán trọn gói (100%):'}
                     </span>
-                    <span className="text-lg font-black text-blue-400">
+                    <span className="text-lg font-black text-blue-400 whitespace-nowrap shrink-0">
                       {depositAmount.toLocaleString('vi-VN')} đ
                     </span>
                   </div>
@@ -657,12 +658,12 @@ export default function BookCustomServicePage() {
                     placeholder="Nhập mã KM..."
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-xs text-white uppercase tracking-wider focus:border-blue-500 outline-none"
+                    className="flex-1 min-w-0 bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-base sm:text-xs text-white uppercase tracking-wider focus:border-blue-500 outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleApplyCoupon}
-                    className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition-colors"
+                    className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Áp dụng
                   </button>
@@ -672,13 +673,13 @@ export default function BookCustomServicePage() {
 
               {/* Wallet Balance Check */}
               <div className="p-3 rounded-xl bg-zinc-950 border border-white/5 space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-400 flex items-center gap-1.5">
-                    <Wallet className="w-3.5 h-3.5 text-zinc-400" />
-                    Số dư ví hiện tại:
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-zinc-400 flex items-center gap-1.5 min-w-0">
+                    <Wallet className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    <span className="truncate">Số dư ví hiện tại:</span>
                   </span>
                   <span
-                    className={`font-bold ${
+                    className={`font-bold whitespace-nowrap shrink-0 ${
                       isBalanceSufficient ? 'text-emerald-400' : 'text-red-400'
                     }`}
                   >

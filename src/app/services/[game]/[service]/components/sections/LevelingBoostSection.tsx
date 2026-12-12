@@ -91,11 +91,11 @@ export function LevelingBoostSection({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-extrabold font-mono">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-extrabold font-mono whitespace-nowrap shrink-0">
             Cần cày: +{levelsToBoost} cấp
           </span>
-          <span className="px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-cyan-300 text-xs font-bold font-mono">
+          <span className="px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-cyan-300 text-xs font-bold font-mono whitespace-nowrap shrink-0">
             {unitPrice.toLocaleString('vi-VN')} đ/cấp
           </span>
         </div>
@@ -104,18 +104,19 @@ export function LevelingBoostSection({
       {/* 2 Stepper Cards: Cấp hiện tại -> Cấp mục tiêu */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {/* Cấp hiện tại */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
               Cấp độ hiện tại
             </span>
             {hasValidRiotLevel ? (
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded-full">
-                <Lock size={10} />
-                <span>Đã khóa theo Riot</span>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                <Lock size={10} className="shrink-0" />
+                <span className="sm:hidden">Khóa Riot</span>
+                <span className="hidden sm:inline">Đã khóa theo Riot</span>
               </span>
             ) : (
-              <span className="text-[10.5px] text-zinc-500">1 – {maxLevel - 1}</span>
+              <span className="text-[10.5px] text-zinc-500 whitespace-nowrap shrink-0">1 – {maxLevel - 1}</span>
             )}
           </div>
 
@@ -158,12 +159,12 @@ export function LevelingBoostSection({
         </div>
 
         {/* Cấp mục tiêu */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-emerald-500/25 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-emerald-500/25 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
               Cấp độ mong muốn
             </span>
-            <span className="text-[10.5px] text-zinc-400">Tối đa Lv. {maxLevel}</span>
+            <span className="text-[10.5px] text-zinc-400 whitespace-nowrap shrink-0">Tối đa Lv. {maxLevel}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -228,14 +229,14 @@ export function LevelingBoostSection({
       </div>
 
       {/* Thanh lộ trình cấp độ trực quan */}
-      <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2.5">
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 font-bold text-white">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 font-bold text-white whitespace-nowrap shrink-0">
             <span className="font-mono text-zinc-300">Level {currentLevel}</span>
-            <ArrowRight size={14} className="text-cyan-400" />
+            <ArrowRight size={14} className="text-cyan-400 shrink-0" />
             <span className="font-mono text-emerald-400">Level {desiredLevel}</span>
           </div>
-          <span className="text-[11px] text-zinc-400 font-mono">
+          <span className="text-[11px] text-zinc-400 font-mono whitespace-nowrap shrink-0">
             {levelsToBoost} × {unitPrice.toLocaleString('vi-VN')}đ ={' '}
             <strong className="text-white">
               {(levelsToBoost * unitPrice).toLocaleString('vi-VN')} đ
@@ -259,13 +260,13 @@ export function LevelingBoostSection({
           />
         </div>
 
-        <div className="flex items-center justify-between text-[10.5px] text-zinc-500">
-          <span>Lv. 1</span>
-          <span className="inline-flex items-center gap-1 text-emerald-400/90 font-medium">
-            <ShieldCheck size={12} />
-            Cày tay 100% · Không dùng tool · Giữ nguyên toàn bộ phần thưởng lên cấp
+        <div className="flex items-center justify-between gap-2 text-[10.5px] text-zinc-500">
+          <span className="whitespace-nowrap shrink-0">Lv. 1</span>
+          <span className="inline-flex items-center gap-1 text-emerald-400/90 font-medium text-center min-w-0">
+            <ShieldCheck size={12} className="shrink-0" />
+            <span className="truncate sm:whitespace-normal">Cày tay 100% · Không dùng tool · Giữ nguyên phần thưởng</span>
           </span>
-          <span>Lv. {maxLevel}</span>
+          <span className="whitespace-nowrap shrink-0">Lv. {maxLevel}</span>
         </div>
       </div>
     </div>

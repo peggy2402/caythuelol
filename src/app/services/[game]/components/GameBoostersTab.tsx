@@ -43,7 +43,7 @@ export function GameBoostersTab({
               <div
                 key={booster._id}
                 onClick={() => router.push(`/b/${encodeURIComponent(booster.username)}`)}
-                className="group bg-zinc-900/60 border border-white/10 hover:border-blue-500/40 rounded-2xl p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between cursor-pointer"
+                className="group bg-zinc-900/60 border border-white/10 hover:border-blue-500/40 rounded-2xl p-3.5 sm:p-5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between cursor-pointer"
               >
                 <div>
                   {/* Avatar & Online status */}
@@ -77,14 +77,14 @@ export function GameBoostersTab({
                         <UserBadge role={booster.role || 'BOOSTER'} size="sm" />
                       </div>
 
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
                         <div
-                          className={`flex items-center gap-1 font-bold ${
+                          className={`flex items-center gap-1 font-bold whitespace-nowrap shrink-0 ${
                             booster.rating && booster.rating > 0 ? 'text-amber-400' : 'text-zinc-500'
                           }`}
                         >
                           <Star
-                            className={`w-3.5 h-3.5 ${
+                            className={`w-3.5 h-3.5 shrink-0 ${
                               booster.rating && booster.rating > 0
                                 ? 'fill-amber-400'
                                 : 'fill-zinc-600 text-zinc-600'
@@ -94,8 +94,7 @@ export function GameBoostersTab({
                             {booster.rating && booster.rating > 0 ? booster.rating.toFixed(1) : '0.0'}
                           </span>
                         </div>
-                        <span className="text-zinc-600">·</span>
-                        <span className="text-zinc-400 font-medium">
+                        <span className="text-zinc-400 font-medium whitespace-nowrap">
                           {completedCount} đơn hoàn thành
                         </span>
                       </div>
@@ -106,7 +105,7 @@ export function GameBoostersTab({
                   <div className="space-y-2 mb-4">
                     <div>
                       <span
-                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${
                           isReady
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
@@ -134,7 +133,7 @@ export function GameBoostersTab({
                   <Link
                     href={`/b/${booster.username}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs text-center transition-colors"
+                    className="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs text-center transition-colors whitespace-nowrap"
                   >
                     Hồ sơ chi tiết
                   </Link>
@@ -144,7 +143,7 @@ export function GameBoostersTab({
                       e.stopPropagation();
                       onSelectBoosterForHire(booster);
                     }}
-                    className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs text-center transition-colors shadow-md shadow-blue-600/20 cursor-pointer"
+                    className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs text-center transition-colors shadow-md shadow-blue-600/20 cursor-pointer whitespace-nowrap"
                   >
                     Thuê Booster
                   </button>

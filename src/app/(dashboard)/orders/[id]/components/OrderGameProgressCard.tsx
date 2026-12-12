@@ -413,7 +413,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       type="text"
                       value={ingameName}
                       onChange={(e) => setIngameName(e.target.value)}
-                      className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
+                      className="flex-1 min-w-0 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
                       placeholder="Tên Ingame#Tag..."
                     />
                     <button
@@ -444,9 +444,9 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                 )}
               </div>
               {order.details?.ingame_name ? (
-                <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex items-center gap-2">
-                  <span className="text-xs text-zinc-400">Tên nhân vật:</span>
-                  <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80">
+                <div className="p-3 bg-zinc-950/90 rounded-xl border border-zinc-800 flex items-center gap-2 min-w-0">
+                  <span className="text-xs text-zinc-400 whitespace-nowrap shrink-0">Tên nhân vật:</span>
+                  <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 min-w-0 truncate">
                     {order.details.ingame_name}
                   </span>
                 </div>
@@ -457,7 +457,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       type="text"
                       value={ingameName}
                       onChange={(e) => setIngameName(e.target.value)}
-                      className="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500 outline-none"
+                      className="flex-1 min-w-0 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-base sm:text-sm text-white focus:border-amber-500 outline-none"
                       placeholder="Nhập tên nhân vật trong game..."
                     />
                     <button
@@ -534,9 +534,9 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
       {/* Customer View of Ingame Name */}
       {!isBooster && (
         <div className="pt-3 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-zinc-500">Tên Ingame:</span>
-            <span className="font-medium text-white font-mono bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-zinc-500 whitespace-nowrap shrink-0">Tên Ingame:</span>
+            <span className="font-medium text-white font-mono bg-zinc-950 px-2.5 py-1 rounded border border-zinc-800 min-w-0 truncate">
               {order.details?.ingame_name || 'Chưa cập nhật'}
             </span>
           </div>
@@ -546,10 +546,10 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                 href={getValorantTrackerUrl(order.details.ingame_name)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline font-semibold whitespace-nowrap shrink-0"
               >
                 <span>Xem trên Tracker.gg</span>
-                <ExternalLink size={11} />
+                <ExternalLink size={11} className="shrink-0" />
               </a>
             ) : (
               <a
@@ -560,10 +560,10 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline font-semibold"
+                className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline font-semibold whitespace-nowrap shrink-0"
               >
                 <span>Xem trên OP.GG</span>
-                <ExternalLink size={11} />
+                <ExternalLink size={11} className="shrink-0" />
               </a>
             )
           )}

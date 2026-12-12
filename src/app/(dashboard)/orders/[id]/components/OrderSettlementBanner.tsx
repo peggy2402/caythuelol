@@ -82,11 +82,11 @@ export default function OrderSettlementBanner({
   };
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-zinc-900/90 to-zinc-950 p-5 shadow-xl shadow-amber-500/5 mb-4">
+    <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-zinc-900/90 to-zinc-950 p-3.5 sm:p-5 shadow-xl shadow-amber-500/5 mb-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
+        <div className="space-y-1.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
               <ShieldCheck className="h-4 w-4" />
             </span>
             <h4 className="text-sm font-bold text-white tracking-wide">
@@ -94,7 +94,7 @@ export default function OrderSettlementBanner({
                 ? 'Booster đã hoàn thành mục tiêu — Yêu cầu quyết toán'
                 : 'Đang chờ Khách hàng thanh toán phần còn lại'}
             </h4>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase whitespace-nowrap shrink-0">
               Escrow Ký Quỹ
             </span>
           </div>
@@ -103,28 +103,26 @@ export default function OrderSettlementBanner({
             {isCustomer ? (
               <>
                 Booster đã báo cáo hoàn thành đơn hàng. Tiền đặt cọc ban đầu{' '}
-                <b className="text-amber-300 font-mono">{depositAmount.toLocaleString('vi-VN')} đ</b> đang được giữ an toàn trong két Escrow. Vui lòng thanh toán số tiền còn lại{' '}
-                <b className="text-rose-400 font-mono">{remainingAmount.toLocaleString('vi-VN')} đ</b> để hoàn tất bàn giao và giải ngân cho Booster.
+                <b className="text-amber-300 font-mono whitespace-nowrap">{depositAmount.toLocaleString('vi-VN')} đ</b> đang được giữ an toàn trong két Escrow. Vui lòng thanh toán số tiền còn lại{' '}
+                <b className="text-rose-400 font-mono whitespace-nowrap">{remainingAmount.toLocaleString('vi-VN')} đ</b> để hoàn tất bàn giao và giải ngân cho Booster.
               </>
             ) : (
               <>
                 Bạn đã gửi báo cáo hoàn thành. Tiền cọc{' '}
-                <b className="text-amber-300 font-mono">{depositAmount.toLocaleString('vi-VN')} đ</b> của khách đang được giữ an toàn trong Escrow. Hệ thống đang đợi khách thanh toán nốt{' '}
-                <b className="text-rose-400 font-mono">{remainingAmount.toLocaleString('vi-VN')} đ</b> để tự động giải ngân toàn bộ tiền công vào ví của bạn.
+                <b className="text-amber-300 font-mono whitespace-nowrap">{depositAmount.toLocaleString('vi-VN')} đ</b> của khách đang được giữ an toàn trong Escrow. Hệ thống đang đợi khách thanh toán nốt{' '}
+                <b className="text-rose-400 font-mono whitespace-nowrap">{remainingAmount.toLocaleString('vi-VN')} đ</b> để tự động giải ngân toàn bộ tiền công vào ví của bạn.
               </>
             )}
           </p>
 
-          <div className="flex items-center gap-4 pt-1 text-[11px] text-zinc-400">
-            <span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-[11px] text-zinc-400">
+            <span className="whitespace-nowrap">
               Tổng đơn: <b className="text-white font-mono">{totalAmount.toLocaleString('vi-VN')} đ</b>
             </span>
-            <span>•</span>
-            <span>
+            <span className="whitespace-nowrap">
               Đã cọc Escrow: <b className="text-amber-300 font-mono">{depositAmount.toLocaleString('vi-VN')} đ</b>
             </span>
-            <span>•</span>
-            <span>
+            <span className="whitespace-nowrap">
               Còn thiếu: <b className="text-rose-400 font-mono">{remainingAmount.toLocaleString('vi-VN')} đ</b>
             </span>
           </div>
@@ -136,18 +134,18 @@ export default function OrderSettlementBanner({
               type="button"
               onClick={handlePayRemaining}
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-2.5 text-xs font-bold text-black shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 active:scale-95 disabled:opacity-50 transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-4 py-2.5 text-xs font-bold text-black shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-amber-500 active:scale-95 disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap"
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                   Đang xử lý quyết toán...
                 </>
               ) : (
                 <>
-                  <Wallet className="h-4 w-4" />
+                  <Wallet className="h-4 w-4 shrink-0" />
                   Thanh toán nốt ({remainingAmount.toLocaleString('vi-VN')} đ)
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </>
               )}
             </button>

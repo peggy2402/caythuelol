@@ -65,7 +65,7 @@ function OrderStatusBadge({
 }) {
   if (awaitingRemainingPayment) {
     return (
-      <span className="px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/10">
+      <span className="px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/40 shadow-sm shadow-amber-500/10 whitespace-nowrap shrink-0">
         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
         Chờ thanh toán nốt
       </span>
@@ -76,7 +76,7 @@ function OrderStatusBadge({
 
   if (status === 'PAID') {
     return (
-      <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
+      <span className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${statusInfo.style}`}>
         <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />
         {statusInfo.label}
       </span>
@@ -85,7 +85,7 @@ function OrderStatusBadge({
 
   if (status === 'IN_PROGRESS' || status === 'IN_PROCESS') {
     return (
-      <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 ${statusInfo.style}`}>
+      <span className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${statusInfo.style}`}>
         <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping shrink-0" />
         {statusInfo.label}
       </span>
@@ -93,7 +93,7 @@ function OrderStatusBadge({
   }
 
   return (
-    <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider ${statusInfo.style}`}>
+    <span className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold uppercase border tracking-wider whitespace-nowrap shrink-0 ${statusInfo.style}`}>
       {statusInfo.label}
     </span>
   );
@@ -2437,7 +2437,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
             <div className="flex border-b border-zinc-800 rounded-t-2xl overflow-hidden">
               <button
                 onClick={() => setActiveTab('INFO')}
-                className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 ${
+                className={`flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold transition-all border-b-2 ${
                   activeTab === 'INFO'
                     ? 'bg-zinc-800/50 text-white border-blue-500'
                     : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'
@@ -2450,7 +2450,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               {!(order.serviceType === 'COACHING' || order.details?.is_coaching) && (
                 <button
                   onClick={() => setActiveTab('PROGRESS')}
-                  className={`flex-1 py-4 text-sm font-bold transition-all border-b-2 ${
+                  className={`flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold transition-all border-b-2 ${
                     activeTab === 'PROGRESS'
                       ? 'bg-zinc-800/50 text-white border-blue-500'
                       : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'

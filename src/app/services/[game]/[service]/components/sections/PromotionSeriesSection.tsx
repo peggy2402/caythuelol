@@ -47,9 +47,10 @@ export function PromotionSeriesSection({
             <span className="text-red-500">*</span>
           </label>
           {isLockedByRiot ? (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
               <Lock size={11} className="shrink-0" />
-              <span>Đã khóa đúng bậc I từ Riot API</span>
+              <span className="sm:hidden">Khóa từ Riot API</span>
+              <span className="hidden sm:inline">Đã khóa đúng bậc I từ Riot API</span>
             </span>
           ) : (
             <span className="text-[11px] text-zinc-400">
@@ -104,7 +105,7 @@ export function PromotionSeriesSection({
         </div>
 
         {/* Thẻ Lộ Trình Thăng Hạng & Cam Kết */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Bắt đầu */}
             <div className="flex items-center gap-2.5">
@@ -151,11 +152,11 @@ export function PromotionSeriesSection({
           </div>
 
           {/* Giá & Cam kết */}
-          <div className="text-left sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
+          <div className="text-left sm:text-right pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80 shrink-0">
             <div className="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">
               Đơn Giá Chuỗi
             </div>
-            <div className="text-xl font-black font-mono text-cyan-400">
+            <div className="text-xl font-black font-mono text-cyan-400 whitespace-nowrap">
               {(
                 assignedBooster?.stepOverrides?.[selectedPromo.id] ??
                 matchingBoosterService?.stepOverrides?.[selectedPromo.id] ??

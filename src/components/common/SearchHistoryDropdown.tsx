@@ -92,18 +92,19 @@ export default function SearchHistoryDropdown({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute top-full left-0 right-0 mt-1.5 bg-[#0f1118]/95 border border-zinc-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      className="absolute top-full left-0 right-0 mt-1.5 bg-[#0f1118]/95 border border-zinc-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-xl z-50 flex flex-col max-h-[min(480px,calc(100dvh-10rem))] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
     >
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar">
       {/* 1. Phần Gợi Ý Dữ Liệu Hệ Thống (Nếu đang gõ và có data khớp) */}
       {hasSuggestions && (
         <div className="border-b border-zinc-800/80">
-          <div className="px-3.5 py-2 bg-zinc-950/60 text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between">
-            <span>Gợi ý phù hợp</span>
-            <span className="text-[10px] text-cyan-400 font-mono font-normal">
+          <div className="px-3.5 py-2 bg-zinc-950/60 text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center justify-between gap-2">
+            <span className="truncate">Gợi ý phù hợp</span>
+            <span className="text-[10px] text-cyan-400 font-mono font-normal whitespace-nowrap shrink-0">
               {filteredSuggestions.length} kết quả
             </span>
           </div>
-          <div className="max-h-56 overflow-y-auto py-1 divide-y divide-zinc-800/30 custom-dark-scrollbar">
+          <div className="py-1 divide-y divide-zinc-800/30">
             {filteredSuggestions.slice(0, 6).map((sugg, idx) => (
               <div
                 key={idx}
@@ -132,7 +133,7 @@ export default function SearchHistoryDropdown({
                   </div>
                 </div>
                 {sugg.category && (
-                  <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700/50 text-[10px] font-medium text-cyan-300 shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700/50 text-[10px] font-medium text-cyan-300 whitespace-nowrap shrink-0">
                     {sugg.category}
                   </span>
                 )}
@@ -160,7 +161,7 @@ export default function SearchHistoryDropdown({
             </button>
           </div>
 
-          <div className="max-h-52 overflow-y-auto py-1 divide-y divide-zinc-800/30">
+          <div className="py-1 divide-y divide-zinc-800/30">
             {filteredHistory.map((item, idx) => (
               <div
                 key={idx}
@@ -190,13 +191,15 @@ export default function SearchHistoryDropdown({
         </div>
       )}
 
+      </div>
+
       {/* Footer Ghi Chú */}
-      <div className="px-3.5 py-1.5 bg-zinc-950/80 border-t border-zinc-800/60 flex items-center justify-between text-[10px] text-zinc-500">
-        <span>Gõ từ khóa để lọc • Nhấn để chọn</span>
+      <div className="shrink-0 px-3.5 py-1.5 bg-zinc-950/80 border-t border-zinc-800/60 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+        <span className="truncate">Gõ từ khóa để lọc · Nhấn để chọn</span>
         <button
           type="button"
           onClick={onClose}
-          className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          className="text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           Đóng (ESC)
         </button>

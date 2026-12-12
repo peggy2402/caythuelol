@@ -56,27 +56,31 @@ export function MatchesBoostSection({
         </div>
 
         {/* Badge hiển thị số trận thắng hiện tại */}
-        <div className="self-start sm:self-auto flex items-center gap-2 bg-gradient-to-r from-emerald-600/20 to-blue-600/20 border border-emerald-500/30 px-3.5 py-1.5 rounded-2xl shadow-sm">
-          <span className="text-xs text-zinc-400 font-medium">Đã chọn:</span>
-          <span className="text-sm font-black text-emerald-400 font-mono">
+        <div className="self-start sm:self-auto flex items-center gap-2 bg-gradient-to-r from-emerald-600/20 to-blue-600/20 border border-emerald-500/30 px-3 sm:px-3.5 py-1.5 rounded-2xl shadow-sm whitespace-nowrap shrink-0">
+          <span className="text-xs text-zinc-400 font-medium whitespace-nowrap">Đã chọn:</span>
+          <span className="text-sm font-black text-emerald-400 font-mono whitespace-nowrap">
             {matchCount} trận thắng
           </span>
         </div>
       </div>
 
       {/* Khối Thanh Kéo Slider */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-zinc-400">1 trận thắng</span>
-          <div className="text-center">
-            <span className="text-2xl font-black text-white tracking-tight">
-              {matchCount} <span className="text-sm font-bold text-emerald-400">TRẬN THẮNG</span>
+      <div className="p-3.5 sm:p-6 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] sm:text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">
+            1 <span className="hidden sm:inline">trận thắng</span><span className="sm:hidden">trận</span>
+          </span>
+          <div className="text-center min-w-0 flex-1">
+            <span className="text-xl sm:text-2xl font-black text-white tracking-tight whitespace-nowrap">
+              {matchCount} <span className="text-xs sm:text-sm font-bold text-emerald-400">TRẬN THẮNG</span>
             </span>
-            <div className="text-[11px] text-zinc-400 mt-0.5 font-mono">
+            <div className="text-[11px] text-zinc-400 mt-0.5 font-mono whitespace-nowrap">
               {unitPrice.toLocaleString('vi-VN')} đ / trận thắng
             </div>
           </div>
-          <span className="text-xs font-bold text-zinc-400">10 trận thắng</span>
+          <span className="text-[11px] sm:text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">
+            10 <span className="hidden sm:inline">trận thắng</span><span className="sm:hidden">trận</span>
+          </span>
         </div>
 
         {/* Range Input Slider */}
@@ -119,7 +123,7 @@ export function MatchesBoostSection({
       </div>
 
       {/* Cam kết chất lượng dịch vụ Cày Theo Số Trận Thắng */}
-      <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5 text-xs leading-relaxed shadow-lg shadow-emerald-500/5">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5 text-xs leading-relaxed shadow-lg shadow-emerald-500/5">
         <div className="flex items-center gap-2 font-bold text-emerald-400 text-sm">
           <Shield className="w-4 h-4 shrink-0 text-emerald-400" />
           <span>Cam kết hoàn thành đủ số trận Thắng — An tâm tuyệt đối</span>
@@ -236,7 +240,7 @@ export function MatchesBoostSection({
             <div className="flex items-center gap-2.5 min-w-0">
               <ServerFlag code={currentServerObj.code} size="sm" />
               <span className="font-bold truncate text-white">{currentServerObj.name}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono whitespace-nowrap shrink-0">
                 {currentServerObj.code} · {currentServerObj.platformId}
               </span>
             </div>

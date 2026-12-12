@@ -409,30 +409,31 @@ export default async function ShortProfilePage({ params }: Props) {
         <div className="absolute top-1/2 left-1/3 w-[450px] h-[350px] bg-indigo-600/15 rounded-full blur-[150px]" />
       </div>
 
-      <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 relative">
+      <div className="max-w-6xl mx-auto py-5 sm:py-8 px-3 sm:px-6 relative">
         {/* Navigation bar with BackButton */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-5 sm:mb-6 flex items-center justify-between gap-2">
           <BackButton fallbackUrl="/boosters" />
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold border ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
                 isReady
                   ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
                   : 'bg-zinc-800/80 text-zinc-400 border-zinc-700/50'
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
+                className={`w-2 h-2 rounded-full shrink-0 ${
                   isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
                 }`}
               />
-              {isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ / Đang bận'}
+              <span className="sm:hidden">{isReady ? 'Sẵn sàng' : 'Đang bận'}</span>
+              <span className="hidden sm:inline">{isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ / Đang bận'}</span>
             </span>
           </div>
         </div>
 
         {/* Hero Card Banner */}
-        <div className="relative p-5 sm:p-7 bg-[#0c1018]/90 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl mb-8 backdrop-blur-xl overflow-hidden">
+        <div className="relative p-3.5 sm:p-7 bg-[#0c1018]/90 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl mb-6 sm:mb-8 backdrop-blur-xl overflow-hidden">
           {/* Subtle Ambient Glows */}
           <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-500/12 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -470,17 +471,17 @@ export default async function ShortProfilePage({ params }: Props) {
                 {/* Identity & Schedule Metadata */}
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight break-words max-w-full">
                       {boosterName}
                     </h1>
                     <UserBadge role="BOOSTER" size="lg" />
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold whitespace-nowrap shrink-0">
                       <CheckCircle2 size={11} className="shrink-0" />
                       Đã xác thực
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-400">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm text-zinc-400">
                     <span className="font-mono font-medium text-zinc-400">@{boosterUsername}</span>
                     {(() => {
                       const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
@@ -488,13 +489,10 @@ export default async function ShortProfilePage({ params }: Props) {
                         return null;
                       const cleanSchedule = scheduleText.replace(/\s*->\s*/g, ' – ');
                       return (
-                        <>
-                          <span className="hidden sm:inline text-zinc-700">•</span>
-                          <span className="inline-flex items-center gap-1.5 text-xs text-cyan-300/90 font-medium">
-                            <Clock size={13} className="text-cyan-400 shrink-0" />
-                            <span>{cleanSchedule}</span>
-                          </span>
-                        </>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300/90 font-medium">
+                          <Clock size={12} className="text-cyan-400 shrink-0" />
+                          <span>{cleanSchedule}</span>
+                        </span>
                       );
                     })()}
                   </div>
@@ -532,25 +530,25 @@ export default async function ShortProfilePage({ params }: Props) {
 
         {/* Booster Active Coupon Banner */}
         {coupon?.isActive && coupon?.code && (
-          <div className="bg-gradient-to-r from-blue-900/30 via-purple-900/30 to-blue-900/20 border border-blue-500/30 rounded-2xl p-4 sm:p-5 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
-                <Tag className="w-6 h-6" />
+          <div className="bg-gradient-to-r from-blue-900/30 via-purple-900/30 to-blue-900/20 border border-blue-500/30 rounded-2xl p-3.5 sm:p-5 mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xl">
+            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
+                <Tag className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                  <span>Ưu đãi độc quyền từ {boosterName}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm sm:text-base font-bold text-white flex items-center flex-wrap gap-2">
+                  <span className="break-words">Ưu đãi độc quyền từ {boosterName}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
                     Giảm {coupon.discountPercent}%
                   </span>
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
-                  Áp dụng cho mọi dịch vụ khi thanh toán với mã: <span className="font-mono font-bold text-blue-400">{coupon.code}</span>
+                  Áp dụng cho mọi dịch vụ khi thanh toán với mã: <span className="font-mono font-bold text-blue-400 whitespace-nowrap">{coupon.code}</span>
                 </div>
               </div>
             </div>
 
-            <div className="px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-mono font-bold text-sm text-center shrink-0">
+            <div className="px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-mono font-bold text-sm text-center whitespace-nowrap shrink-0">
               {coupon.code}
             </div>
           </div>
@@ -558,12 +556,12 @@ export default async function ShortProfilePage({ params }: Props) {
 
         {/* 2-Column Responsive Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (5 Cols) - Sticky on desktop to eliminate blank voids */}
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+          {/* Left Column (5 Cols) - Sticky only on tall desktop viewports to avoid clipping on 1280x720 */}
+          <div className="lg:col-span-5 space-y-6 lg:[@media(min-height:950px)]:sticky lg:[@media(min-height:950px)]:top-24">
             {/* Bio & Service Guarantees Card */}
-            <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-5 shadow-lg backdrop-blur-md">
+            <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md">
               <h3 className="text-sm font-bold text-zinc-200 mb-3 flex items-center gap-2">
-                <MessageSquare size={16} className="text-blue-400" />
+                <MessageSquare size={16} className="text-blue-400 shrink-0" />
                 Giới thiệu về Booster
               </h3>
               <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-line bg-zinc-950/60 p-3.5 rounded-xl border border-white/5 italic">
@@ -602,22 +600,22 @@ export default async function ShortProfilePage({ params }: Props) {
             />
 
             {/* Winrate Stat Box: Phong độ gần đây (30 ngày) */}
-            <div className="bg-[#0d1017]/90 border border-white/10 rounded-2xl p-5 shadow-lg backdrop-blur-md">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
-                  <TrendingUp size={16} className="text-emerald-400" />
-                  Phong độ gần đây (30 ngày)
+            <div className="bg-[#0d1017]/90 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2 min-w-0">
+                  <TrendingUp size={16} className="text-emerald-400 shrink-0" />
+                  <span className="truncate">Phong độ gần đây (30 ngày)</span>
                 </h3>
-                <span className="text-[10px] text-zinc-500 font-mono">
+                <span className="text-[10px] text-zinc-500 font-mono whitespace-nowrap shrink-0">
                   Match History
                 </span>
               </div>
 
               {wins + losses > 0 ? (
                 <>
-                  <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-3xl font-black text-emerald-400">{winRate}%</span>
-                    <span className="text-xs text-zinc-400">
+                  <div className="flex items-baseline flex-wrap gap-2 mb-2">
+                    <span className="text-3xl font-black text-emerald-400 whitespace-nowrap shrink-0">{winRate}%</span>
+                    <span className="text-xs text-zinc-400 whitespace-nowrap shrink-0">
                       ({wins} Thắng - {losses} Thua)
                     </span>
                   </div>
@@ -629,9 +627,9 @@ export default async function ShortProfilePage({ params }: Props) {
                 </>
               ) : (
                 <div className="py-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl font-black text-emerald-400">100%</span>
-                    <span className="text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                  <div className="flex items-center flex-wrap gap-2">
+                    <span className="text-2xl font-black text-emerald-400 whitespace-nowrap shrink-0">100%</span>
+                    <span className="text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                       Cam kết chất lượng
                     </span>
                   </div>

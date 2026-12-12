@@ -110,7 +110,7 @@ export function AccountCredentialsSection({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute left-0 top-full mt-1.5 w-full sm:min-w-[250px] z-40 rounded-2xl bg-[#0e1017]/98 border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.85)] backdrop-blur-xl p-1.5 space-y-1 max-h-64 overflow-y-auto custom-dark-scrollbar"
+                className="absolute left-0 top-full mt-1.5 w-full sm:min-w-[250px] z-40 rounded-2xl bg-[#0e1017]/98 border border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.85)] backdrop-blur-xl p-1.5 space-y-1 max-h-[min(16rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain custom-dark-scrollbar"
               >
                 {activeAccountTypes.map((acc) => {
                   const isSelected = accountType === acc.id;
@@ -140,7 +140,7 @@ export function AccountCredentialsSection({
                               {acc.name}
                             </span>
                             {acc.badge && (
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/25 shrink-0">
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/25 whitespace-nowrap shrink-0">
                                 {acc.badge}
                               </span>
                             )}

@@ -130,35 +130,35 @@ export default function EditAccountModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl animate-in zoom-in-95 duration-200">
-        <div className="flex justify-between items-center mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[min(680px,calc(100dvh-2rem))] overflow-hidden">
+        <div className="flex justify-between items-center p-4 sm:p-6 pb-3 sm:pb-4 border-b border-zinc-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2.5 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-400 shrink-0">
               <Shield className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Chỉnh sửa tài khoản Game</h3>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-white truncate">Chỉnh sửa tài khoản Game</h3>
               <p className="text-xs text-zinc-400">Cập nhật ID, mật khẩu hoặc ghi chú cho Booster</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-zinc-500 hover:text-white p-1 rounded-lg cursor-pointer"
+            className="text-zinc-500 hover:text-white p-1 rounded-lg cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Tên đăng nhập / ID:</label>
               <input
                 type="text"
                 autoComplete="off"
-                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-mono focus:border-blue-500 outline-none"
                 value={form.username}
                 onChange={(e) => setForm((prev) => ({ ...prev, username: e.target.value }))}
                 placeholder="Username..."
@@ -169,7 +169,7 @@ export default function EditAccountModal({
               <input
                 type="text"
                 autoComplete="off"
-                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:border-blue-500 outline-none"
+                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-mono focus:border-blue-500 outline-none"
                 value={form.password}
                 onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
                 placeholder="Mật khẩu..."
@@ -278,7 +278,7 @@ export default function EditAccountModal({
           <div>
             <label className="text-xs font-semibold text-zinc-400 block mb-1.5">Ghi chú thêm cho Booster:</label>
             <textarea
-              className="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-3 text-sm text-white focus:border-blue-500 outline-none h-20"
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none h-20"
               value={form.note}
               onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
               placeholder={
@@ -290,7 +290,7 @@ export default function EditAccountModal({
           </div>
         </div>
 
-        <div className="flex gap-3 justify-end mt-6 pt-4 border-t border-zinc-800">
+        <div className="flex gap-3 justify-end p-4 sm:p-6 pt-3 sm:pt-4 border-t border-zinc-800 shrink-0">
           <button
             type="button"
             onClick={onClose}

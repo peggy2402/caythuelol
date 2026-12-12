@@ -47,7 +47,7 @@ export function AccountTypeModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto cursor-pointer"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -61,7 +61,7 @@ export function AccountTypeModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-[#0e1017] border border-white/10 rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-4 relative max-h-[90vh] flex flex-col will-change-transform cursor-default"
+            className="bg-[#0e1017] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-3.5 sm:space-y-4 relative max-h-[min(90dvh,calc(100dvh-2rem))] overflow-hidden flex flex-col will-change-transform cursor-default"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
@@ -88,7 +88,7 @@ export function AccountTypeModal({
             </div>
 
             {/* Provider Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto custom-dark-scrollbar py-1 pr-1">
+            <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 overflow-y-auto overscroll-contain custom-dark-scrollbar py-1 pr-1">
               {activeAccountTypes.map((acc) => {
                 const isSelected = accountType === acc.id;
                 return (
@@ -115,7 +115,7 @@ export function AccountTypeModal({
                             {acc.name}
                           </span>
                           {acc.badge && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20 whitespace-nowrap shrink-0">
                               {acc.badge}
                             </span>
                           )}
@@ -137,15 +137,15 @@ export function AccountTypeModal({
             </div>
 
             {/* Footer */}
-            <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400 shrink-0">
-              <span className="flex items-center gap-1.5">
-                <Shield size={12} className="text-emerald-400" />
-                <span>Bảo mật thông tin đăng nhập tuyệt đối</span>
+            <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-400 shrink-0">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Shield size={12} className="text-emerald-400 shrink-0" />
+                <span className="truncate">Bảo mật thông tin đăng nhập tuyệt đối</span>
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="text-xs text-zinc-400 hover:text-white font-medium"
+                className="text-xs text-zinc-400 hover:text-white font-medium whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Đóng
               </button>

@@ -282,21 +282,21 @@ export default function MatchDetailModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-150"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Chi tiết trận đấu"
     >
       <div
-        className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
+        className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[min(780px,calc(100dvh-2rem))] overflow-hidden flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/95">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Swords className="w-5 h-5 text-yellow-500" /> Chi tiết trận đấu
+        <div className="p-3.5 sm:p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/95 shrink-0">
+          <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <Swords className="w-5 h-5 text-yellow-500 shrink-0" /> Chi tiết trận đấu
           </h3>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-800 border border-zinc-700 text-[10px] font-mono font-semibold text-zinc-400">
               ESC
             </kbd>
@@ -311,7 +311,7 @@ export default function MatchDetailModal({
           </div>
         </div>
 
-        <div className="overflow-y-auto p-4 md:p-6 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-6">
           {showSkeleton ? (
             <MatchDetailSkeleton />
           ) : (

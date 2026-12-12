@@ -383,7 +383,7 @@ export default function OrderBoosterCard({
                 <div
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
-                  className="w-full rounded-2xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-zinc-800/90 p-4 shadow-xl transition-all select-none space-y-3"
+                  className="w-full rounded-2xl bg-gradient-to-br from-zinc-900/95 via-zinc-900/70 to-zinc-950 border border-zinc-800/90 p-3 sm:p-4 shadow-xl transition-all select-none space-y-3"
                 >
                   {/* Top Bar: GameLogo + Tên Game + Server + Số dịch vụ */}
                   <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
@@ -403,9 +403,12 @@ export default function OrderBoosterCard({
                             {currentGame.gameCode}
                           </span>
                         </div>
-                        <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
-                          <span className="text-zinc-500">Server:</span>
-                          <span className="font-mono font-semibold text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800 leading-none whitespace-nowrap">
+                        <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5 min-w-0">
+                          <span className="text-zinc-500 shrink-0">Server:</span>
+                          <span
+                            className="font-mono font-semibold text-zinc-200 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800 leading-none min-w-0 truncate"
+                            title={currentGame.servers.join(', ')}
+                          >
                             {currentGame.servers.join(', ')}
                           </span>
                         </div>

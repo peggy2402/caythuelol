@@ -243,7 +243,7 @@ export function BoosterSelectionSection({
           <BoosterRadarScanner />
         ) : (
           <div
-            className={`p-4 sm:p-5 rounded-2xl border space-y-3.5 relative overflow-visible transition-all duration-300 animate-in fade-in zoom-in-95 ${
+            className={`p-3.5 sm:p-5 rounded-2xl border space-y-3.5 relative overflow-visible transition-all duration-300 animate-in fade-in zoom-in-95 ${
               isManualSelectBooster
                 ? 'bg-purple-950/20 border-purple-500/40 shadow-[0_0_20px_rgba(168,85,247,0.12)]'
                 : 'bg-zinc-950/80 border-zinc-800 shadow-xl'
@@ -283,27 +283,22 @@ export function BoosterSelectionSection({
                     <UserBadge role="BOOSTER" size="sm" tooltipPosition="top" />
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs text-zinc-400 mt-1 flex-wrap">
-                    <span className="font-mono text-zinc-300">@{username}</span>
-                    <span>•</span>
-                    <span className="flex items-center gap-0.5 text-amber-400 font-bold">
-                      <Star size={12} fill="currentColor" />
+                  <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 mt-1 flex-wrap">
+                    <span className="font-mono text-zinc-300 whitespace-nowrap">@{username}</span>
+                    <span className="flex items-center gap-0.5 text-amber-400 font-bold whitespace-nowrap">
+                      <Star size={12} fill="currentColor" className="shrink-0" />
                       {rating > 0 ? rating.toFixed(1) : '5.0'}
                     </span>
-                    <span>•</span>
-                    <span className="text-zinc-300">{completedCount} đơn hoàn thành</span>
+                    <span className="text-zinc-300 whitespace-nowrap">{completedCount} đơn hoàn thành</span>
                     {username && (
-                      <>
-                        <span>•</span>
-                        <Link
-                          href={`/b/${username}`}
-                          target="_blank"
-                          className="text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-0.5 hover:underline"
-                        >
-                          <span>Xem hồ sơ</span>
-                          <span className="text-xs">➔</span>
-                        </Link>
-                      </>
+                      <Link
+                        href={`/b/${username}`}
+                        target="_blank"
+                        className="text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-0.5 hover:underline whitespace-nowrap"
+                      >
+                        <span>Xem hồ sơ</span>
+                        <span className="text-xs">➔</span>
+                      </Link>
                     )}
                   </div>
                 </div>
@@ -315,7 +310,7 @@ export function BoosterSelectionSection({
                   type="button"
                   onClick={handleRerollWithRadar}
                   disabled={isRadarScanning}
-                  className="px-3.5 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/70 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/70 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                   title="Tìm và ghép Booster khác"
                 >
                   <Shuffle size={13} className={isRadarScanning ? 'animate-spin text-cyan-400' : ''} />

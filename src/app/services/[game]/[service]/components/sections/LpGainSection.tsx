@@ -75,7 +75,7 @@ export function LpGainSection({
 
   return (
     <div className="relative space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative inline-flex items-center gap-1.5">
           <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
             <span>Điểm cộng mỗi ván ({isValorant ? 'RR Gain' : 'LP Gain'})</span>
@@ -98,7 +98,7 @@ export function LpGainSection({
           {showGainTooltip && (
             <div
               onMouseLeave={() => setShowGainTooltip(false)}
-              className="absolute left-0 top-7 z-50 w-72 sm:w-84 p-4 rounded-2xl bg-zinc-950/95 border border-cyan-500/40 shadow-2xl backdrop-blur-xl text-xs space-y-2.5 animate-in fade-in zoom-in-95"
+              className="absolute left-0 top-7 z-50 w-[min(18rem,calc(100vw-2.5rem))] sm:w-80 p-3.5 sm:p-4 rounded-2xl bg-zinc-950/95 border border-cyan-500/40 shadow-2xl backdrop-blur-xl text-xs space-y-2.5 animate-in fade-in zoom-in-95"
             >
               <div className="flex items-center justify-between pb-2 border-b border-zinc-800">
                 <span className="font-extrabold text-white flex items-center gap-1.5">
@@ -145,14 +145,15 @@ export function LpGainSection({
 
         {gainAnalysis ? (
           <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 ${
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap shrink-0 ${
               isStrictLocked
                 ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
                 : 'bg-blue-500/10 text-blue-300 border-blue-500/30'
             }`}
           >
             <Lock size={10} className="shrink-0" />
-            <span>{isStrictLocked ? 'Đã khóa theo Riot API' : 'Đã xác thực MMR'}</span>
+            <span className="sm:hidden">{isStrictLocked ? 'Khóa Riot API' : 'Đã xác thực'}</span>
+            <span className="hidden sm:inline">{isStrictLocked ? 'Đã khóa theo Riot API' : 'Đã xác thực MMR'}</span>
           </span>
         ) : (
           <span className="text-[11px] text-zinc-400 hidden sm:inline">
@@ -246,7 +247,7 @@ export function LpGainSection({
                   <span>{opt.label}</span>
                   {isOptionLocked && <Lock size={11} className="text-zinc-500 shrink-0" />}
                 </span>
-                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border font-mono shrink-0 ${opt.badgeClass}`}>
+                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border font-mono whitespace-nowrap shrink-0 ${opt.badgeClass}`}>
                   {opt.discountLabel}
                 </span>
               </div>

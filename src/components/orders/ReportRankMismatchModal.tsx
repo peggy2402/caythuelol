@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, Upload, X, Loader2, ShieldAlert, ZoomIn, Calculator, Zap } from 'lucide-react';
+import { AlertTriangle, Upload, X, Loader2, ShieldAlert, ZoomIn, Calculator, Zap, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 import ImageLightbox from '@/components/ui/ImageLightbox';
@@ -587,7 +587,7 @@ export default function ReportRankMismatchModal({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={onClose}
-              className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+              className="fixed inset-0 z-[9990] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 14 }}
@@ -595,10 +595,10 @@ export default function ReportRankMismatchModal({
                 exit={{ opacity: 0, scale: 0.94, y: 14 }}
                 transition={{ type: 'spring', stiffness: 360, damping: 28 }}
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-zinc-900 border border-amber-500/30 p-5 sm:p-6 shadow-2xl [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700/70 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-600"
+                className="relative w-full max-w-lg max-h-[min(680px,calc(100dvh-2rem))] flex flex-col overflow-hidden rounded-2xl bg-zinc-900 border border-amber-500/30 shadow-2xl"
               >
                 {/* Header */}
-                <div className="flex items-center justify-between gap-3 pb-4 border-b border-zinc-800">
+                <div className="flex items-center justify-between gap-3 p-4 sm:p-6 pb-3 sm:pb-4 border-b border-zinc-800 shrink-0">
                   <div className="flex items-center gap-2.5 text-amber-400 min-w-0">
                     <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 shrink-0">
                       <ShieldAlert className="w-5 h-5" />
@@ -622,7 +622,8 @@ export default function ReportRankMismatchModal({
                   </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-700/70 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-600">
                   {/* Thông tin Rank khai báo */}
                   <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800 text-xs flex items-center justify-between gap-2">
                     <span className="text-zinc-400">Rank khách khai báo ban đầu:</span>
@@ -659,7 +660,7 @@ export default function ReportRankMismatchModal({
                             ? 'Ví dụ: Tinh Anh III (4 sao), Cao Thủ (1 sao)...'
                             : 'Ví dụ: Bạc II (20 LP), Vàng IV, Kim Cương I...'
                         }
-                        className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors"
+                        className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors"
                       />
                     ) : (
                       (() => {
@@ -739,13 +740,14 @@ export default function ReportRankMismatchModal({
                                     type="button"
                                     key={s}
                                     onClick={() => handleSelectStars(s)}
-                                    className={`text-[11px] px-3 py-1.5 rounded-lg border font-bold transition-all cursor-pointer ${
+                                    className={`text-[11px] px-3 py-1.5 rounded-lg border font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
                                       selectedStars === s
                                         ? 'bg-amber-500/20 border-amber-500 text-amber-300 ring-1 ring-amber-500/40 shadow-sm'
                                         : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
                                     }`}
                                   >
-                                    {s} ⭐
+                                    <span>{s}</span>
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
                                   </button>
                                 ))}
 
@@ -775,7 +777,7 @@ export default function ReportRankMismatchModal({
                                         max={currentConfig.maxStars ?? 999}
                                         value={selectedStars}
                                         onChange={(e) => handleSelectStars(Math.max(0, Number(e.target.value) || 0))}
-                                        className="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1 text-xs text-white text-center font-bold focus:border-amber-500 outline-none"
+                                        className="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1 text-base sm:text-xs text-white text-center font-bold focus:border-amber-500 outline-none"
                                         placeholder={`Số ${currentConfig.unit}`}
                                       />
                                       <span className="text-xs text-zinc-400 font-medium">{currentConfig.unit}</span>
@@ -866,7 +868,7 @@ export default function ReportRankMismatchModal({
                           ? 'VD: Tài khoản vào sảnh đã ở Tinh Anh 4 sao, cần bù thêm phí theo bảng giá...'
                           : 'VD: Tài khoản vào game thực tế đang ở Bạc II (20 LP), cần bù thêm phí theo bảng giá...'
                       }
-                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors resize-none"
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-base sm:text-xs text-white placeholder-zinc-500 focus:border-amber-500 focus:outline-none transition-colors resize-none"
                     />
                   </div>
 
@@ -913,62 +915,63 @@ export default function ReportRankMismatchModal({
 
                       return (
                         <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 text-xs space-y-1.5">
-                          <div className="flex justify-between text-zinc-400">
-                            <span>Khoảng cách leo rank mới:</span>
-                            <span className="font-bold text-amber-300">
+                          <div className="flex justify-between items-center gap-2 text-zinc-400">
+                            <span className="min-w-0">Khoảng cách leo rank mới:</span>
+                            <span className="font-bold text-amber-300 whitespace-nowrap shrink-0">
                               {autoCalcInfo.totalUnits} {autoCalcInfo.unitLabel}
                             </span>
                           </div>
-                          <div className="flex justify-between text-zinc-400">
-                            <span>Giá trị dịch vụ mới:</span>
-                            <span className="font-mono text-zinc-200">
+                          <div className="flex justify-between items-center gap-2 text-zinc-400">
+                            <span className="min-w-0">Giá trị dịch vụ mới:</span>
+                            <span className="font-mono text-zinc-200 whitespace-nowrap shrink-0">
                               {serviceVal.toLocaleString('vi-VN')} đ (Phí 2%: {fee.toLocaleString('vi-VN')} đ)
                             </span>
                           </div>
-                          <div className="flex justify-between text-zinc-400">
-                            <span>Tổng giá trị đơn hàng mới:</span>
-                            <span className="font-mono font-bold text-white">{totalVal.toLocaleString('vi-VN')} đ</span>
+                          <div className="flex justify-between items-center gap-2 text-zinc-400">
+                            <span className="min-w-0">Tổng giá trị đơn hàng mới:</span>
+                            <span className="font-mono font-bold text-white whitespace-nowrap shrink-0">{totalVal.toLocaleString('vi-VN')} đ</span>
                           </div>
-                          <div className="flex justify-between text-zinc-400">
-                            <span>Tiền cọc yêu cầu (40%):</span>
-                            <span className="font-mono text-zinc-300">{reqDep.toLocaleString('vi-VN')} đ</span>
+                          <div className="flex justify-between items-center gap-2 text-zinc-400">
+                            <span className="min-w-0">Tiền cọc yêu cầu (40%):</span>
+                            <span className="font-mono text-zinc-300 whitespace-nowrap shrink-0">{reqDep.toLocaleString('vi-VN')} đ</span>
                           </div>
-                          <div className="flex justify-between text-zinc-400">
-                            <span>Khách đã đặt cọc:</span>
-                            <span className="font-mono text-emerald-400">{paidDep.toLocaleString('vi-VN')} đ</span>
+                          <div className="flex justify-between items-center gap-2 text-zinc-400">
+                            <span className="min-w-0">Khách đã đặt cọc:</span>
+                            <span className="font-mono text-emerald-400 whitespace-nowrap shrink-0">{paidDep.toLocaleString('vi-VN')} đ</span>
                           </div>
-                          <div className="flex justify-between text-amber-400 font-bold pt-1.5 border-t border-zinc-800">
-                            <span>Khách cần bù cọc:</span>
-                            <span className="font-mono text-amber-300 text-sm">+{addDep.toLocaleString('vi-VN')} đ</span>
+                          <div className="flex justify-between items-center gap-2 text-amber-400 font-bold pt-1.5 border-t border-zinc-800">
+                            <span className="min-w-0">Khách cần bù cọc:</span>
+                            <span className="font-mono text-amber-300 text-sm whitespace-nowrap shrink-0">+{addDep.toLocaleString('vi-VN')} đ</span>
                           </div>
-                          <div className="flex justify-between text-[11px] text-zinc-500">
-                            <span>Còn lại sau khi hoàn thành:</span>
-                            <span className="font-mono text-zinc-400">{remBal.toLocaleString('vi-VN')} đ</span>
+                          <div className="flex justify-between items-center gap-2 text-[11px] text-zinc-500">
+                            <span className="min-w-0">Còn lại sau khi hoàn thành:</span>
+                            <span className="font-mono text-zinc-400 whitespace-nowrap shrink-0">{remBal.toLocaleString('vi-VN')} đ</span>
                           </div>
                         </div>
                       );
                     })()}
                   </div>
+                  </div>
 
                   {/* Buttons */}
-                  <div className="flex items-center justify-end gap-3 pt-3 border-t border-zinc-800">
+                  <div className="flex flex-wrap items-center justify-end gap-2.5 p-4 sm:p-6 pt-3 sm:pt-4 border-t border-zinc-800 shrink-0">
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={submitting}
-                      className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                      className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Hủy bỏ
                     </button>
                     <button
                       type="submit"
                       disabled={submitting || uploading}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+                      className="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                     >
                       {submitting ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                       ) : (
-                        <AlertTriangle className="w-4 h-4" />
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
                       )}
                       <span>
                         {isTargetExceeded ? 'Gửi báo cáo sai lệch Rank' : 'Gửi báo cáo & Yêu cầu bù phí'}

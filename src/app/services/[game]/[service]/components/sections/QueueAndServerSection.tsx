@@ -42,25 +42,25 @@ export function QueueAndServerSection({
           <button
             type="button"
             onClick={() => setQueueType('SOLO_DUO')}
-            className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`py-2.5 px-2.5 sm:px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               queueType === 'SOLO_DUO'
                 ? 'bg-blue-600/20 border-blue-500 text-blue-300 ring-1 ring-blue-500/40'
                 : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
             }`}
           >
-            <Swords size={13} />
+            <Swords size={13} className="shrink-0" />
             <span>Đơn / Đôi</span>
           </button>
           <button
             type="button"
             onClick={() => setQueueType('FLEX')}
-            className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`py-2.5 px-2.5 sm:px-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               queueType === 'FLEX'
                 ? 'bg-blue-600/20 border-blue-500 text-blue-300 ring-1 ring-blue-500/40'
                 : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
             }`}
           >
-            <Users size={13} />
+            <Users size={13} className="shrink-0" />
             <span>Linh Hoạt (Flex)</span>
           </button>
         </div>
@@ -69,12 +69,12 @@ export function QueueAndServerSection({
 
       {/* Chọn Server (Modal Popup giữa màn hình) */}
       <div>
-        <label className="text-xs font-bold text-zinc-300 block mb-2 flex items-center justify-between">
+        <label className="text-xs font-bold text-zinc-300 mb-2 flex items-center justify-between gap-2">
           <span>
             Chọn Máy Chủ (Server) <span className="text-red-500">*</span>
           </span>
           <span
-            className="text-[11px] text-blue-400 cursor-pointer font-semibold"
+            className="text-[11px] text-blue-400 cursor-pointer font-semibold whitespace-nowrap shrink-0"
             onClick={() => setIsServerModalOpen(true)}
           >
             16 máy chủ
@@ -88,7 +88,7 @@ export function QueueAndServerSection({
           <div className="flex items-center gap-2.5 min-w-0">
             <ServerFlag code={currentServerObj.code} size="sm" />
             <span className="font-bold truncate text-white">{currentServerObj.name}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono whitespace-nowrap shrink-0">
               {currentServerObj.code} · {currentServerObj.platformId}
             </span>
           </div>

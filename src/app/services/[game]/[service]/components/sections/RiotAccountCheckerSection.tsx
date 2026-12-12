@@ -238,7 +238,7 @@ export function RiotAccountCheckerSection({
   return (
     <div
       id="riot-account-check-box"
-      className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-blue-500/30 shadow-[0_0_25px_rgba(59,130,246,0.08)] space-y-4 relative backdrop-blur-sm z-30"
+      className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/80 border border-blue-500/30 shadow-[0_0_25px_rgba(59,130,246,0.08)] space-y-4 relative backdrop-blur-sm z-30"
     >
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500/60 to-transparent pointer-events-none" />
 
@@ -265,12 +265,12 @@ export function RiotAccountCheckerSection({
         </div>
 
         {checkedAccount ? (
-          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1 shrink-0 self-start sm:self-auto">
-            <CheckCircle2 size={12} /> Đã đồng bộ thông tin
+          <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 self-start sm:self-auto">
+            <CheckCircle2 size={12} className="shrink-0" /> Đã đồng bộ thông tin
           </span>
         ) : (
-          <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 shrink-0 self-start sm:self-auto">
-            <AlertCircle size={12} /> Chưa xác thực
+          <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 self-start sm:self-auto">
+            <AlertCircle size={12} className="shrink-0" /> Chưa xác thực
           </span>
         )}
       </div>
@@ -324,7 +324,7 @@ export function RiotAccountCheckerSection({
                 ? 'RiotID#Tagline — tự động kiểm tra'
                 : 'Ingame#Tagline — tự động kiểm tra'
             }
-            className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-36 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
+            className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-24 sm:pr-36 text-base sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
           />
 
           {/* Trạng thái & thao tác gọn gàng ngay bên trong ô nhập */}
@@ -441,26 +441,20 @@ export function RiotAccountCheckerSection({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 mt-1 text-xs text-zinc-400 flex-wrap">
-                  <span className={`font-bold ${isUnranked ? 'text-zinc-300' : 'text-amber-400'}`}>
+                <div className="flex items-center gap-x-2.5 gap-y-1 mt-1 text-xs text-zinc-400 flex-wrap">
+                  <span className={`font-bold whitespace-nowrap ${isUnranked ? 'text-zinc-300' : 'text-amber-400'}`}>
                     {formatAccountRankDisplay(checkedAccount)}
                   </span>
                   {!isUnranked && (
-                    <>
-                      <span>•</span>
-                      <span className="font-mono text-cyan-400 font-bold">
-                        {checkedAccount.lp} {unitLabel}
-                      </span>
-                    </>
+                    <span className="font-mono text-cyan-400 font-bold whitespace-nowrap">
+                      {checkedAccount.lp} {unitLabel}
+                    </span>
                   )}
                   {checkedAccount.wins + checkedAccount.losses > 0 && (
-                    <>
-                      <span>•</span>
-                      <span className="text-zinc-400">
-                        {checkedAccount.wins}W / {checkedAccount.losses}L (
-                        {Math.round((checkedAccount.wins / (checkedAccount.wins + checkedAccount.losses)) * 100)}%)
-                      </span>
-                    </>
+                    <span className="text-zinc-400 whitespace-nowrap">
+                      {checkedAccount.wins}W / {checkedAccount.losses}L (
+                      {Math.round((checkedAccount.wins / (checkedAccount.wins + checkedAccount.losses)) * 100)}%)
+                    </span>
                   )}
                 </div>
               </div>

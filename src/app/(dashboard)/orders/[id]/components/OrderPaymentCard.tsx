@@ -92,7 +92,7 @@ export default function OrderPaymentCard({
         <h3 className="text-sm font-bold text-zinc-400 uppercase mb-3 flex items-center gap-2">
           <DollarSign className="w-4 h-4" /> Chi tiết tài chính & Ký quỹ
         </h3>
-        <div className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 space-y-3 text-sm">
+        <div className="bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800 space-y-3 text-sm">
           {Boolean(
             isBooster &&
               (order.pricing?.funding_source === 'PLATFORM' ||
@@ -122,15 +122,15 @@ export default function OrderPaymentCard({
               Number(order.pricing.discount_amount) > 0
           ) && (
             <>
-              <div className="flex justify-between text-xs text-zinc-400">
-                <span>Giá niêm yết dịch vụ:</span>
-                <span className="font-mono text-zinc-300">
+              <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
+                <span className="min-w-0">Giá niêm yết dịch vụ:</span>
+                <span className="font-mono text-zinc-300 whitespace-nowrap shrink-0">
                   {Number(order.pricing.listed_price || order.pricing.original_price).toLocaleString()} đ
                 </span>
               </div>
-              <div className="flex justify-between text-xs text-emerald-400">
-                <span>Voucher giảm giá (Khách dùng):</span>
-                <span className="font-mono">
+              <div className="flex justify-between items-center gap-2 text-xs text-emerald-400">
+                <span className="min-w-0">Voucher giảm giá (Khách dùng):</span>
+                <span className="font-mono whitespace-nowrap shrink-0">
                   -{Number(order.pricing.discount_amount).toLocaleString()} đ{' '}
                   {order.pricing.funding_source === 'PLATFORM' ? '(Sàn bù 100%)' : ''}
                 </span>
@@ -141,41 +141,41 @@ export default function OrderPaymentCard({
           {/* Cấu trúc chi tiết tài chính đối soát minh bạch */}
           <div className="space-y-2 text-xs">
             {/* 1. Tạm tính gói cày / Thu nhập dịch vụ */}
-            <div className="flex justify-between text-zinc-400">
-              <span>{isBooster ? 'Thu nhập dịch vụ dự kiến (100%):' : 'Tạm tính gói dịch vụ:'}</span>
-              <span className={`font-mono font-bold ${isBooster ? 'text-emerald-400' : 'text-zinc-200'}`}>
+            <div className="flex justify-between items-center gap-2 text-zinc-400">
+              <span className="min-w-0">{isBooster ? 'Thu nhập dịch vụ dự kiến (100%):' : 'Tạm tính gói dịch vụ:'}</span>
+              <span className={`font-mono font-bold whitespace-nowrap shrink-0 ${isBooster ? 'text-emerald-400' : 'text-zinc-200'}`}>
                 {(isBooster ? boosterEarning : serviceAmount).toLocaleString()} đ
               </span>
             </div>
 
             {/* 2. Phí nền tảng Admin */}
-            <div className="flex justify-between text-zinc-400">
-              <span>Phí nền tảng Admin ({platformFeePercentLabel}):</span>
-              <span className="font-mono text-zinc-300">
+            <div className="flex justify-between items-center gap-2 text-zinc-400">
+              <span className="min-w-0">Phí nền tảng Admin ({platformFeePercentLabel}):</span>
+              <span className="font-mono text-zinc-300 whitespace-nowrap shrink-0">
                 {platformFee.toLocaleString()} đ
               </span>
             </div>
 
             {/* 3. Tổng giá trị đơn hàng */}
-            <div className="flex justify-between items-center pt-1.5 border-t border-zinc-800/60 text-sm">
-              <span className="text-zinc-300 font-semibold">Tổng giá trị đơn hàng:</span>
-              <span className="font-mono font-extrabold text-white">
+            <div className="flex justify-between items-center gap-2 pt-1.5 border-t border-zinc-800/60 text-sm">
+              <span className="text-zinc-300 font-semibold min-w-0">Tổng giá trị đơn hàng:</span>
+              <span className="font-mono font-extrabold text-white whitespace-nowrap shrink-0">
                 {totalAmount.toLocaleString()} đ
               </span>
             </div>
 
             {isZeroSettledRefund ? (
               <div className="pt-1.5 border-t border-zinc-800/60 space-y-2">
-                <div className="flex justify-between items-center text-zinc-400">
-                  <span>Quyết toán thực tế (0 tiến độ):</span>
-                  <span className="font-mono font-bold text-zinc-300">0 đ (Phí sàn: 0 đ)</span>
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="min-w-0">Quyết toán thực tế (0 tiến độ):</span>
+                  <span className="font-mono font-bold text-zinc-300 whitespace-nowrap shrink-0">0 đ (Phí sàn: 0 đ)</span>
                 </div>
                 <div className="flex justify-between items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
-                  <span className="text-emerald-300 font-semibold inline-flex items-center gap-1.5">
+                  <span className="text-emerald-300 font-semibold inline-flex items-center gap-1.5 min-w-0">
                     <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
                     <span>Đã hoàn 100% cọc về ví khách:</span>
                   </span>
-                  <span className="font-mono font-extrabold text-emerald-400 whitespace-nowrap">
+                  <span className="font-mono font-extrabold text-emerald-400 whitespace-nowrap shrink-0">
                     +{depositAmount.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
@@ -226,9 +226,9 @@ export default function OrderPaymentCard({
 
             {isBooster && !isZeroSettledRefund && (
               <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 space-y-1 mt-2">
-                <div className="flex justify-between">
-                  <span>Trạng thái ví thu nhập:</span>
-                  <span className={`font-semibold ${order.payment?.booster_received_pending ? 'text-emerald-400' : 'text-amber-300'}`}>
+                <div className="flex justify-between items-center gap-2">
+                  <span className="min-w-0">Trạng thái ví thu nhập:</span>
+                  <span className={`font-semibold whitespace-nowrap shrink-0 ${order.payment?.booster_received_pending ? 'text-emerald-400' : 'text-amber-300'}`}>
                     {order.payment?.booster_received_pending ? 'Đã nhận vào ví khả dụng' : 'Đang tạm giữ trong Escrow'}
                   </span>
                 </div>

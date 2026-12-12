@@ -93,23 +93,23 @@ export default function ShareProfileButton({
       onClick={() => setIsOpen(false)}
     >
       <div
-        className="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-2xl text-left animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 max-h-[min(600px,calc(100dvh-2rem))] overflow-y-auto overscroll-contain shadow-2xl text-left animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+        <div className="flex items-center justify-between gap-2 mb-5">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
               <Share2 size={20} />
             </div>
-            <div>
-              <h3 className="font-bold text-white text-base">Chia sẻ hồ sơ Booster</h3>
-              <p className="text-xs text-zinc-400">Giới thiệu {name} tới bạn bè và cộng đồng</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-bold text-white text-base truncate">Chia sẻ hồ sơ Booster</h3>
+              <p className="text-xs text-zinc-400 truncate">Giới thiệu {name} tới bạn bè và cộng đồng</p>
             </div>
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
           >
             <X size={18} />
           </button>
@@ -125,20 +125,20 @@ export default function ShareProfileButton({
               type="text"
               readOnly
               value={currentUrl}
-              className="bg-transparent flex-1 text-sm text-zinc-300 px-3 outline-none select-all font-mono truncate"
+              className="bg-transparent flex-1 min-w-0 text-base sm:text-sm text-zinc-300 px-3 outline-none select-all font-mono truncate"
             />
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-all shrink-0 active:scale-95"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-all shrink-0 whitespace-nowrap active:scale-95"
             >
               {copied ? (
                 <>
-                  <Check size={14} className="text-green-300" />
+                  <Check size={14} className="text-green-300 shrink-0" />
                   <span>Đã chép</span>
                 </>
               ) : (
                 <>
-                  <Copy size={14} />
+                  <Copy size={14} className="shrink-0" />
                   <span>Sao chép</span>
                 </>
               )}
@@ -159,7 +159,7 @@ export default function ShareProfileButton({
               className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-zinc-800/60 hover:bg-blue-600/20 border border-zinc-700/50 hover:border-blue-500/40 text-zinc-300 hover:text-blue-400 transition-all group"
             >
               <Facebook size={20} className="group-hover:scale-110 transition-transform text-[#1877F2]" />
-              <span className="text-xs font-medium">Facebook</span>
+              <span className="text-xs font-medium whitespace-nowrap">Facebook</span>
             </a>
 
             <a
@@ -169,7 +169,7 @@ export default function ShareProfileButton({
               className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-zinc-800/60 hover:bg-sky-600/20 border border-zinc-700/50 hover:border-sky-500/40 text-zinc-300 hover:text-sky-400 transition-all group"
             >
               <Send size={20} className="group-hover:scale-110 transition-transform text-[#229ED9]" />
-              <span className="text-xs font-medium">Telegram</span>
+              <span className="text-xs font-medium whitespace-nowrap">Telegram</span>
             </a>
 
             <a
@@ -179,7 +179,7 @@ export default function ShareProfileButton({
               className="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-zinc-800/60 hover:bg-zinc-700/40 border border-zinc-700/50 hover:border-zinc-500 text-zinc-300 hover:text-white transition-all group"
             >
               <Twitter size={20} className="group-hover:scale-110 transition-transform text-[#1DA1F2]" />
-              <span className="text-xs font-medium">Twitter / X</span>
+              <span className="text-xs font-medium whitespace-nowrap">Twitter / X</span>
             </a>
           </div>
         </div>

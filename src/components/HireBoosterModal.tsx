@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -173,6 +174,11 @@ export default function HireBoosterModal({
 
   // State game đang được chọn trong modal (mặc định game đầu tiên)
   const [selectedGameId, setSelectedGameId] = useState<string>(availableGames[0]?.id || 'lol');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Đồng bộ lại game đang chọn khi mở modal hoặc danh sách game booster thay đổi
   useEffect(() => {
@@ -216,7 +222,9 @@ export default function HireBoosterModal({
     (g) => normalizeGameCode(g.gameCode || (g as any)?.game) === normalizeGameCode(currentGame?.id)
   );
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -229,7 +237,7 @@ export default function HireBoosterModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
         >
           <motion.div
             key="hire-booster-panel"
@@ -238,7 +246,7 @@ export default function HireBoosterModal({
             exit={{ opacity: 0, y: 20, scale: 0.97 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-4xl bg-[#0B0F1A] border-t sm:border border-white/[0.09] rounded-t-3xl sm:rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col max-h-[92dvh] sm:max-h-[88vh] overflow-hidden will-change-transform"
+            className="relative w-full max-w-4xl bg-[#0B0F1A] border-t sm:border border-white/[0.09] rounded-t-3xl sm:rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col max-h-[92dvh] sm:max-h-[min(88dvh,calc(100dvh-3rem))] overflow-hidden will-change-transform"
           >
         {/* Subtle top accent line */}
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/60 to-transparent pointer-events-none" />
@@ -252,7 +260,7 @@ export default function HireBoosterModal({
 
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 px-4 sm:px-6 pt-3 sm:pt-5 pb-4 border-b border-white/[0.07] shrink-0 relative z-10">
-          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
             <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden ring-2 ring-blue-500/40 shrink-0 bg-zinc-900 shadow-lg shadow-black/40">
               {boosterAvatar ? (
                 <Image src={boosterAvatar} alt={boosterName} fill className="object-cover" />
@@ -267,7 +275,7 @@ export default function HireBoosterModal({
               />
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3
                   id="hire-booster-modal-title"
@@ -275,7 +283,7 @@ export default function HireBoosterModal({
                 >
                   Thuê {boosterName}
                 </h3>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/[0.08] shrink-0">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white/[0.06] text-zinc-300 border border-white/[0.08] whitespace-nowrap shrink-0">
                   @{boosterUsername}
                 </span>
               </div>
@@ -296,31 +304,31 @@ export default function HireBoosterModal({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-dark-scrollbar px-4 sm:px-6 py-4 sm:py-5 space-y-5 relative z-10">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar px-4 sm:px-6 py-4 sm:py-5 space-y-5 relative z-10">
           {/* Step 1: Chọn Tựa Game */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-400 text-[11px] font-bold flex items-center justify-center">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-5 h-5 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-400 text-[11px] font-bold flex items-center justify-center shrink-0">
                   1
                 </span>
-                <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider whitespace-nowrap">
                   Chọn tựa game
                 </span>
-                <span className="text-[11px] text-zinc-500 font-medium">
+                <span className="text-[11px] text-zinc-500 font-medium whitespace-nowrap">
                   ({availableGames.length} game hỗ trợ)
                 </span>
               </div>
 
               {boosterGameInfo?.ranks?.[0] && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   <Award size={12} className="text-amber-400 shrink-0" />
                   <span>Rank: {boosterGameInfo.ranks[0]}</span>
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 max-h-40 overflow-y-auto custom-dark-scrollbar p-1 -m-1">
+            <div className="flex flex-wrap items-center gap-2 max-h-40 overflow-y-auto overscroll-contain custom-dark-scrollbar p-1 -m-1">
               {availableGames.map((game) => {
                 const isSelected = game.id === currentGame?.id;
                 const svcCount = (customServices || []).filter(
@@ -336,7 +344,7 @@ export default function HireBoosterModal({
                     key={game.id}
                     type="button"
                     onClick={() => setSelectedGameId(game.id)}
-                    className={`group/game flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-150 border cursor-pointer ${
+                    className={`group/game flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 border cursor-pointer ${
                       isSelected
                         ? 'bg-blue-600/20 text-white border-blue-500/70 shadow-[0_0_16px_rgba(37,99,235,0.22)] ring-1 ring-blue-500/30'
                         : 'bg-white/[0.03] text-zinc-400 border-white/[0.08] hover:text-zinc-100 hover:bg-white/[0.07] hover:border-white/[0.16]'
@@ -387,7 +395,7 @@ export default function HireBoosterModal({
           {/* Step 2: Danh sách gói dịch vụ */}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span className="w-5 h-5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-bold flex items-center justify-center shrink-0">
                   2
                 </span>
@@ -396,7 +404,7 @@ export default function HireBoosterModal({
                 </span>
               </div>
               {activeCustomServices.length > 0 && (
-                <span className="text-[11px] text-zinc-500 shrink-0 tabular-nums">
+                <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">
                   {activeCustomServices.length} dịch vụ khả dụng
                 </span>
               )}
@@ -462,14 +470,14 @@ export default function HireBoosterModal({
                           </div>
 
                           <span
-                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${
                               isDeposit
                                 ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
                                 : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
                             }`}
                           >
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                 isDeposit ? 'bg-amber-400' : 'bg-emerald-400'
                               }`}
                             />
@@ -491,13 +499,13 @@ export default function HireBoosterModal({
 
                       {/* Row 3: Price & CTA Pill */}
                       <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                        <div className="min-w-0 truncate">
+                        <div className="min-w-0 truncate whitespace-nowrap">
                           {pricePrefix && (
                             <span className="text-[11px] text-zinc-400 font-medium mr-0.5">
                               {pricePrefix}
                             </span>
                           )}
-                          <span className="text-[13px] sm:text-sm font-extrabold text-emerald-400 tabular-nums">
+                          <span className="text-[13px] sm:text-sm font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">
                             {formattedNumber}
                           </span>
                           {priceUnit && (
@@ -508,12 +516,12 @@ export default function HireBoosterModal({
                         </div>
 
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-semibold text-zinc-200 transition-all duration-150 shrink-0 ${visual.ctaHoverClass}`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-semibold text-zinc-200 transition-all duration-150 whitespace-nowrap shrink-0 ${visual.ctaHoverClass}`}
                         >
                           <span>Đặt cày</span>
                           <ArrowRight
                             size={13}
-                            className="transition-transform duration-150 group-hover:translate-x-0.5"
+                            className="transition-transform duration-150 group-hover:translate-x-0.5 shrink-0"
                           />
                         </span>
                       </div>
@@ -537,7 +545,7 @@ export default function HireBoosterModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-200 hover:text-white font-semibold transition-colors text-xs cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-zinc-200 hover:text-white font-semibold transition-colors text-xs whitespace-nowrap shrink-0 cursor-pointer"
           >
             Đóng
           </button>
@@ -545,6 +553,7 @@ export default function HireBoosterModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

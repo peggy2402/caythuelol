@@ -84,10 +84,10 @@ export default function SmartSearchHistoryDropdown({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute top-full left-0 right-0 mt-2 bg-[#0c0f17] border border-zinc-700/80 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.92)] ring-1 ring-white/5 z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      className="absolute top-full left-0 right-0 mt-2 bg-[#0c0f17] border border-zinc-700/80 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.92)] ring-1 ring-white/5 z-50 flex flex-col max-h-[min(460px,calc(100dvh-10rem))] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
     >
       {/* Top Banner Thông Báo (Gọn gàng 1 dòng trên mobile, không vỡ chữ RIOT ID) */}
-      <div className="px-3.5 py-2.5 bg-blue-950/50 border-b border-blue-500/20 flex items-center gap-2">
+      <div className="shrink-0 px-3.5 py-2.5 bg-blue-950/50 border-b border-blue-500/20 flex items-center gap-2">
         <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white font-extrabold text-[10px] tracking-wide whitespace-nowrap shrink-0 shadow-sm">
           RIOT ID
         </span>
@@ -97,7 +97,7 @@ export default function SmartSearchHistoryDropdown({
       </div>
 
       {/* Tabs Chuyển Đổi: Gần Đây / Yêu Thích (1 dòng sắc nét trên mọi màn hình) */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800 px-2.5 sm:px-3.5 bg-[#090b12]">
+      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-zinc-800 px-2.5 sm:px-3.5 bg-[#090b12]">
         <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
           <button
             type="button"
@@ -155,7 +155,7 @@ export default function SmartSearchHistoryDropdown({
       </div>
 
       {/* Danh Sách Mục Lịch Sử */}
-      <div className="max-h-64 overflow-y-auto divide-y divide-zinc-800/60 bg-[#0c0f17]">
+      <div className="flex-1 min-h-0 max-h-64 overflow-y-auto overscroll-contain divide-y divide-zinc-800/60 bg-[#0c0f17]">
         {filteredItems.length === 0 ? (
           <div className="py-8 px-4 text-center">
             <Search className="w-6 h-6 text-zinc-600 mx-auto mb-2 opacity-60" />
@@ -216,7 +216,7 @@ export default function SmartSearchHistoryDropdown({
       </div>
 
       {/* Footer Ghi Chú Tinh Tế (1 dòng gọn, không dùng emoji, nút Đóng rõ ràng) */}
-      <div className="px-3.5 py-2.5 bg-[#090b12] border-t border-zinc-800 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+      <div className="shrink-0 px-3.5 py-2.5 bg-[#090b12] border-t border-zinc-800 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
         <div className="flex items-center gap-1.5 min-w-0">
           <Lightbulb size={13} className="text-amber-400 shrink-0" />
           <span className="truncate sm:hidden">Chạm vào tài khoản để đồng bộ rank</span>

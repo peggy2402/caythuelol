@@ -142,13 +142,13 @@ export default function BoosterGameSelectorModal({
     <div className="space-y-4">
       {/* SECTION HEADER */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
             <Gamepad2 size={18} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2 truncate">
-              <span>Tựa Game & Dịch Vụ Cung Cấp</span>
+              <span className="truncate">Tựa Game & Dịch Vụ Cung Cấp</span>
             </h3>
             <p className="text-[11px] text-zinc-400 truncate">
               Nhấn vào tựa game để xem chi tiết bảng giá các dịch vụ của {boosterName}
@@ -157,7 +157,7 @@ export default function BoosterGameSelectorModal({
         </div>
 
         <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800/80 text-zinc-300 border border-white/5 shrink-0 whitespace-nowrap">
-          {displayGames.length} tựa game
+          {displayGames.length} <span className="hidden sm:inline">tựa </span>game
         </span>
       </div>
 
@@ -322,7 +322,7 @@ export default function BoosterGameSelectorModal({
             <div
               key={game.id}
               onClick={() => onSelectGameToHire?.(game.id)}
-              className="group relative bg-[#0d1017]/90 hover:bg-[#10141f] border rounded-2xl p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer min-h-[195px]"
+              className="group relative bg-[#0d1017]/90 hover:bg-[#10141f] border rounded-2xl p-3.5 sm:p-4 xl:p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer min-h-[195px]"
               style={{
                 borderColor,
                 boxShadow: glowShadow,
@@ -352,11 +352,11 @@ export default function BoosterGameSelectorModal({
               />
 
               {/* Nội dung bên trái Card: Logo chính thức đồng bộ từ GameLogo + Tên game sắc nét */}
-              <div className="space-y-2.5 relative z-20 max-w-[75%]">
+              <div className="space-y-2.5 relative z-20 max-w-[88%] xl:max-w-[78%]">
                 {/* Header Card: GameLogo + Tên Game + Trạng Thái Gói Cày */}
                 <div className="flex items-start gap-2.5">
                   <GameLogo game={game.id} size="sm" className="mt-0.5 shrink-0 shadow-md" />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h4 className="font-extrabold text-white text-base sm:text-lg tracking-tight group-hover:text-cyan-300 transition-colors leading-snug">
                       {game.name}
                     </h4>
@@ -364,7 +364,7 @@ export default function BoosterGameSelectorModal({
                       <span className={`text-[11px] font-semibold inline-flex items-center gap-1.5 ${
                         servicesCount > 0 ? 'text-cyan-400' : 'text-zinc-500'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           servicesCount > 0 ? 'bg-cyan-400 animate-pulse' : 'bg-zinc-600'
                         }`} />
                         {servicesCount > 0 ? `${servicesCount} gói dịch vụ nhận cày` : 'Chưa mở gói dịch vụ'}
@@ -382,9 +382,9 @@ export default function BoosterGameSelectorModal({
 
                 {/* Badge Trình độ: Chỉ hiển thị khi có thông tin rank xác thực hoặc đã mở gói dịch vụ */}
                 {topRank && (
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold max-w-full whitespace-nowrap">
                     <Trophy size={13} className="text-amber-400 shrink-0" />
-                    <span>
+                    <span className="truncate">
                       Trình độ: <strong className="text-amber-200">{topRank}</strong>
                     </span>
                   </div>
@@ -394,11 +394,11 @@ export default function BoosterGameSelectorModal({
               {/* Bottom: Action link Xem các dịch vụ */}
               <div className="pt-3.5 mt-3.5 relative z-20 flex items-center justify-between">
                 <span
-                  className="text-xs font-bold flex items-center gap-1.5 group-hover:translate-x-1 transition-all"
+                  className="text-xs font-bold flex items-center gap-1.5 group-hover:translate-x-1 transition-all whitespace-nowrap"
                   style={{ color: servicesCount > 0 ? actionColor : '#71717a' }}
                 >
                   <span>{servicesCount > 0 ? 'Xem các dịch vụ' : 'Chưa mở dịch vụ'}</span>
-                  <ArrowRight size={13} />
+                  <ArrowRight size={13} className="shrink-0" />
                 </span>
               </div>
             </div>

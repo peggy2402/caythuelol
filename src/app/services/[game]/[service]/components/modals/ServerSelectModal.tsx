@@ -70,7 +70,7 @@ export function ServerSelectModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto cursor-pointer"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) handleClose();
           }}
@@ -84,7 +84,7 @@ export function ServerSelectModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-[#0e1017] border border-white/10 rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-4 relative max-h-[90vh] flex flex-col will-change-transform cursor-default"
+            className="bg-[#0e1017] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-3.5 sm:space-y-4 relative max-h-[min(90dvh,calc(100dvh-2rem))] overflow-hidden flex flex-col will-change-transform cursor-default"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
@@ -118,7 +118,7 @@ export function ServerSelectModal({
                 placeholder="Tìm theo tên máy chủ (Vietnam, Korea, NA...) hoặc mã VN, KR, EUW..."
                 value={serverSearchTerm}
                 onChange={(e) => setServerSearchTerm(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-blue-500 transition-colors"
                 autoFocus
               />
             </div>
@@ -142,7 +142,7 @@ export function ServerSelectModal({
             </div>
 
             {/* Server Grid Scrollable */}
-            <div className="overflow-y-auto custom-dark-scrollbar space-y-2 pr-1 flex-1 min-h-[260px] max-h-[460px]">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar space-y-2 pr-1">
               {filteredServers.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {filteredServers.map((s) => {
@@ -200,7 +200,7 @@ export function ServerSelectModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="text-xs text-zinc-400 hover:text-white font-medium"
+                className="text-xs text-zinc-400 hover:text-white font-medium whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Đóng
               </button>

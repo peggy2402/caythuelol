@@ -57,7 +57,7 @@ export default function BoosterProfileRightSection({
   return (
     <div className="space-y-6">
       {/* 1. TỰA GAME VÀ DỊCH VỤ CUNG CẤP (SHOWCASE NEON GLOW CỰC ĐẸP) */}
-      <div className="bg-[#090d16]/80 border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl backdrop-blur-md relative overflow-hidden">
+      <div className="bg-[#090d16]/80 border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-2xl backdrop-blur-md relative overflow-hidden">
         {/* Ambient Glows */}
         <div className="absolute top-0 right-10 w-64 h-64 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
         <div className="absolute bottom-0 left-10 w-64 h-64 bg-rose-600/10 rounded-full blur-[80px] pointer-events-none" />

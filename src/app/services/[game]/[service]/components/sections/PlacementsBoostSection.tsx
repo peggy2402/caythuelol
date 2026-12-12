@@ -47,7 +47,7 @@ export function PlacementsBoostSection({
     placementTiers.find((t) => t.id === previousSeasonRank) || placementTiers[0];
 
   return (
-    <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-zinc-900/80 border border-white/10 shadow-2xl backdrop-blur-md space-y-5 sm:space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header Cấu hình Phân Hạng Đầu Mùa */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-white/5">
         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
@@ -186,7 +186,7 @@ export function PlacementsBoostSection({
           <span className="text-red-500">*</span>
         </label>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-4 sm:space-y-5">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-zinc-950/80 border border-white/5 space-y-4 sm:space-y-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">
               1 trận <span className="hidden sm:inline font-medium text-zinc-500">(Tối thiểu)</span>

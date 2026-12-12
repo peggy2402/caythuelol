@@ -151,7 +151,7 @@ export default function OrderDisputeBanner({
       {/* ================= ACTIVE DISPUTE RESOLUTION CARD (KHI ĐƠN ĐANG BỊ KHIẾU NẠI / SỰ CỐ) ================= */}
       {isDisputedGeneral && (
         <div
-          className={`mt-4 p-4 sm:p-5 rounded-2xl border shadow-xl space-y-4 relative z-10 ${
+          className={`mt-4 p-3.5 sm:p-5 rounded-2xl border shadow-xl space-y-4 relative z-10 ${
             openerRole === 'BOOSTER'
               ? 'bg-gradient-to-br from-amber-950/35 via-zinc-950/90 to-rose-950/25 border-amber-500/35'
               : 'bg-gradient-to-br from-rose-950/35 via-zinc-950/90 to-zinc-950 border-rose-500/35'
@@ -159,7 +159,7 @@ export default function OrderDisputeBanner({
         >
           {/* Header: Ai báo cáo + Loại sự cố + Thời gian */}
           <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                   openerRole === 'BOOSTER'
@@ -169,7 +169,7 @@ export default function OrderDisputeBanner({
               >
                 <ShieldAlert className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="text-sm sm:text-base font-extrabold text-white">
                     {openerRole === 'BOOSTER'
@@ -177,7 +177,7 @@ export default function OrderDisputeBanner({
                       : 'Đơn hàng đang ở trạng thái Khiếu nại'}
                   </h4>
                   {categoryMeta && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35 whitespace-nowrap shrink-0">
                       {categoryMeta.shortLabel}
                     </span>
                   )}
@@ -195,24 +195,24 @@ export default function OrderDisputeBanner({
             </div>
 
             {order.dispute?.createdAt && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-800 font-mono">
-                <Clock className="w-3 h-3 text-zinc-500" />
+              <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-800 font-mono whitespace-nowrap shrink-0">
+                <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
                 {format(new Date(order.dispute.createdAt), 'HH:mm • dd/MM/yyyy')}
               </span>
             )}
           </div>
 
           {/* Hộp hiển thị chi tiết nội dung người mở khiếu nại đã viết */}
-          <div className="p-3.5 rounded-xl bg-black/50 border border-zinc-800/90 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-black/50 border border-zinc-800/90 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                <MessageSquareWarning className="w-3.5 h-3.5 text-rose-400" />
+                <MessageSquareWarning className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                 <span>
                   {openerRole === 'BOOSTER' ? 'Nội dung Booster báo cáo:' : 'Nội dung Khách hàng khiếu nại:'}
                 </span>
               </span>
               {!hasPlayedAnyMatch && (
-                <span className="text-[10.5px] font-semibold text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                <span className="text-[10.5px] font-semibold text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800 whitespace-nowrap shrink-0">
                   Tiến độ: Chưa cày (0 trận)
                 </span>
               )}
@@ -332,14 +332,14 @@ export default function OrderDisputeBanner({
       {/* Dispute Deadline Card vs. Accepted & Completed Card */}
       {order.status === 'COMPLETED' && (
         hasRated ? (
-          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-zinc-950/80 to-emerald-950/30 border border-emerald-500/30 shadow-lg space-y-2.5 relative z-10">
+          <div className="mt-4 p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-zinc-950/80 to-emerald-950/30 border border-emerald-500/30 shadow-lg space-y-2.5 relative z-10">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-white font-bold text-sm sm:text-base">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <span>Đơn hàng đã được nghiệm thu hoàn tất</span>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-[0_0_12px_rgba(16,185,129,0.25)]">
-                <CheckCircle2 size={13} />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold shadow-[0_0_12px_rgba(16,185,129,0.25)] whitespace-nowrap shrink-0">
+                <CheckCircle2 size={13} className="shrink-0" />
                 Đã nghiệm thu &amp; Đánh giá
               </span>
             </div>
@@ -350,7 +350,7 @@ export default function OrderDisputeBanner({
             </p>
           </div>
         ) : isDisputeFinalizedByAdmin ? (
-          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-950/35 via-zinc-950/90 to-cyan-950/20 border border-emerald-500/35 shadow-md space-y-2.5 relative z-10">
+          <div className="mt-4 p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-950/35 via-zinc-950/90 to-cyan-950/20 border border-emerald-500/35 shadow-md space-y-2.5 relative z-10">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm sm:text-base">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -360,7 +360,7 @@ export default function OrderDisputeBanner({
                     : 'Khiếu nại đã được Ban Quản Trị giải quyết'}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap shrink-0">
                 <Lock size={12} className="shrink-0" />
                 {isBooster ? 'Đã giải ngân ví chính' : 'Quyết định cuối cùng'}
               </span>
@@ -372,14 +372,14 @@ export default function OrderDisputeBanner({
             </p>
           </div>
         ) : isBooster && isBoosterAlreadyReleased ? (
-          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 shadow-md space-y-2 relative z-10">
+          <div className="mt-4 p-3.5 sm:p-5 rounded-2xl bg-emerald-950/25 border border-emerald-500/30 shadow-md space-y-2 relative z-10">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm sm:text-base">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <span>Tiền công đã được giải ngân vào số dư khả dụng</span>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap">
-                <CheckCircle2 size={12} />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold whitespace-nowrap shrink-0">
+                <CheckCircle2 size={12} className="shrink-0" />
                 Đã quyết toán
               </span>
             </div>
@@ -388,7 +388,7 @@ export default function OrderDisputeBanner({
             </p>
           </div>
         ) : disputeDeadline ? (
-          <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 shadow-md space-y-3 relative z-10">
+          <div className="mt-4 p-3.5 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 shadow-md space-y-3 relative z-10">
             {/* Title */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-white font-bold text-sm sm:text-base">
@@ -400,8 +400,8 @@ export default function OrderDisputeBanner({
             {/* Content: Hạn cuối + Thời gian + Badge đếm ngược */}
             <div className="space-y-1">
               <div className="text-xs text-zinc-400 font-medium">Hạn cuối</div>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className="text-xl sm:text-2xl font-bold font-mono text-white tracking-tight">
+              <div className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap">
+                <span className="text-lg sm:text-2xl font-bold font-mono text-white tracking-tight">
                   {(() => {
                     const h = disputeDeadline.getHours();
                     const period = h < 6 ? 'Rạng sáng' : h < 12 ? 'Sáng' : h < 18 ? 'Chiều' : 'Tối';
@@ -412,7 +412,7 @@ export default function OrderDisputeBanner({
                   })()}
                 </span>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border ${
+                  className={`px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border whitespace-nowrap shrink-0 ${
                     disputeRemainingMs > 0
                       ? 'bg-amber-950/50 border-amber-900/60 text-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.15)] animate-pulse'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-500'
@@ -656,25 +656,25 @@ export default function OrderDisputeBanner({
       {/* ================= CUSTOM CONFIRM MODAL: RÚT KHIẾU NẠI / RÚT BÁO CÁO ================= */}
       {isWithdrawModalOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200"
           onClick={() => {
             if (!isWithdrawingDispute) setIsWithdrawModalOpen(false);
           }}
         >
           <div
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl animate-in zoom-in-95 duration-200 space-y-4"
+            className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[min(680px,calc(100dvh-2rem))] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-3 p-4 sm:p-6 pb-3 sm:pb-4 border-b border-zinc-800/80 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
                   <RotateCcw className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base sm:text-lg font-extrabold text-white">
                     {isBooster ? 'Rút báo cáo & Tiếp tục cày?' : 'Xác nhận rút lại khiếu nại?'}
                   </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <p className="text-xs text-zinc-400 mt-0.5 font-mono">
                     Đơn #{order.orderCode || order._id?.slice(-6).toUpperCase()}
                   </p>
                 </div>
@@ -683,26 +683,28 @@ export default function OrderDisputeBanner({
                 type="button"
                 disabled={isWithdrawingDispute}
                 onClick={() => setIsWithdrawModalOpen(false)}
-                className="text-zinc-500 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="text-zinc-500 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 leading-relaxed space-y-1.5">
-              <p>
-                {isBooster
-                  ? 'Khi rút báo cáo sự cố, trạng thái tranh chấp sẽ được đóng lại và đơn hàng trở về trạng thái trước đó để bạn tiếp tục cày bình thường.'
-                  : 'Khi rút lại khiếu nại, đơn hàng sẽ được mở khóa và tiếp tục theo lộ trình trước đó (nếu tiền công Booster đang bị tạm giữ do khiếu nại sẽ được giải tỏa tương ứng).'}
-              </p>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+              <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 leading-relaxed space-y-1.5">
+                <p>
+                  {isBooster
+                    ? 'Khi rút báo cáo sự cố, trạng thái tranh chấp sẽ được đóng lại và đơn hàng trở về trạng thái trước đó để bạn tiếp tục cày bình thường.'
+                    : 'Khi rút lại khiếu nại, đơn hàng sẽ được mở khóa và tiếp tục theo lộ trình trước đó (nếu tiền công Booster đang bị tạm giữ do khiếu nại sẽ được giải tỏa tương ứng).'}
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 p-4 sm:p-6 pt-3 sm:pt-4 border-t border-zinc-800/80 shrink-0">
               <button
                 type="button"
                 disabled={isWithdrawingDispute}
                 onClick={() => setIsWithdrawModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
               >
                 Hủy bỏ
               </button>
@@ -710,12 +712,12 @@ export default function OrderDisputeBanner({
                 type="button"
                 disabled={isWithdrawingDispute}
                 onClick={handleConfirmWithdraw}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 disabled:opacity-50 transition-colors cursor-pointer"
+                className="px-4 sm:px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/25 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
               >
                 {isWithdrawingDispute ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 ) : (
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                 )}
                 <span>{isBooster ? 'Xác nhận tiếp tục cày' : 'Xác nhận rút khiếu nại'}</span>
               </button>

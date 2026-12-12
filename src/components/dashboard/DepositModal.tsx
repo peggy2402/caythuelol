@@ -12,6 +12,7 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  Lightbulb,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
@@ -435,19 +436,19 @@ export default function DepositModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-zinc-900 border border-zinc-800 rounded-2xl w-full shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden max-h-[92vh] flex flex-col transition-all my-auto ${
+        className={`bg-zinc-900 border border-zinc-800 rounded-2xl w-full shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden max-h-[min(680px,calc(100dvh-2rem))] flex flex-col transition-all my-auto ${
           pendingTx ? 'sm:max-w-2xl' : 'max-w-md'
         }`}
       >
         {/* Header Modal */}
         <div className="p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-950 shrink-0">
           <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-red-500" />
+            <CreditCard className="w-5 h-5 text-red-500 shrink-0" />
             Nạp tiền
           </h3>
           <button
             onClick={handleCloseModal}
-            className="text-zinc-400 hover:text-white transition-colors p-1"
+            className="text-zinc-400 hover:text-white transition-colors p-1 shrink-0"
             title="Đóng (ESC)"
           >
             <XCircle className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -455,7 +456,7 @@ export default function DepositModal({
         </div>
 
         {/* Body Modal */}
-        <div className="p-4 sm:p-5 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {isSuccess ? (
             /* Màn hình THÀNH CÔNG */
             <div className="flex flex-col items-center justify-center py-6 space-y-4 animate-in zoom-in duration-300">
@@ -519,7 +520,8 @@ export default function DepositModal({
                 </button>
               </div>
               <p className="text-[11px] text-zinc-500 text-center max-w-[300px] leading-relaxed">
-                💡 Nếu bạn chưa chuyển khoản, bạn có thể quay lại xem QR hoặc đóng cửa sổ này và bấm <b>"Thanh toán"</b> trong Lịch sử giao dịch.
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400 inline-block mr-1 -mt-0.5 shrink-0" />
+                Nếu bạn chưa chuyển khoản, bạn có thể quay lại xem QR hoặc đóng cửa sổ này và bấm <b>"Thanh toán"</b> trong Lịch sử giao dịch.
               </p>
             </div>
           ) : !pendingTx ? (
@@ -583,16 +585,16 @@ export default function DepositModal({
               </div>
 
               {/* Cột phải: Thông tin chuyển khoản chi tiết */}
-              <div className="sm:col-span-7 space-y-2">
+              <div className="sm:col-span-7 space-y-2 min-w-0">
                 {/* Ngân hàng & Chủ tài khoản */}
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2 bg-zinc-950 rounded-lg border border-zinc-800/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div className="p-2.5 bg-zinc-950 rounded-lg border border-zinc-800/80 min-w-0">
                     <span className="text-zinc-500 block text-[10px] uppercase font-bold">Ngân hàng</span>
                     <span className="font-bold text-white truncate block mt-0.5">
                       {(pendingTx.info as any).bankName || pendingTx.info.bankId}
                     </span>
                   </div>
-                  <div className="p-2 bg-zinc-950 rounded-lg border border-zinc-800/80">
+                  <div className="p-2.5 bg-zinc-950 rounded-lg border border-zinc-800/80 min-w-0">
                     <span className="text-zinc-500 block text-[10px] uppercase font-bold">Chủ tài khoản</span>
                     <span className="font-bold text-white uppercase truncate block mt-0.5">
                       {pendingTx.info.accountName || 'LeoRank'}
@@ -601,14 +603,14 @@ export default function DepositModal({
                 </div>
 
                 {/* Số tài khoản */}
-                <div className="flex justify-between items-center px-3 py-2 bg-zinc-950 rounded-lg border border-zinc-800/80 text-xs">
-                  <span className="text-zinc-400 font-medium">Số tài khoản</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-bold text-sm text-white">{pendingTx.info.accountNo}</span>
+                <div className="flex justify-between items-center gap-2 px-3 py-2 bg-zinc-950 rounded-lg border border-zinc-800/80 text-xs">
+                  <span className="text-zinc-400 font-medium shrink-0">Số tài khoản</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-mono font-bold text-sm text-white truncate">{pendingTx.info.accountNo}</span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(pendingTx.info.accountNo)}
-                      className="p-1 hover:bg-zinc-800 rounded transition-colors text-zinc-400 hover:text-white"
+                      className="p-1 hover:bg-zinc-800 rounded transition-colors text-zinc-400 hover:text-white shrink-0"
                       title="Sao chép STK"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -617,19 +619,19 @@ export default function DepositModal({
                 </div>
 
                 {/* Nội dung CK (Highlight) */}
-                <div className="flex justify-between items-center px-3 py-2 bg-blue-950/40 rounded-lg border border-blue-500/40 text-xs">
-                  <div>
+                <div className="flex justify-between items-center gap-2 px-3 py-2 bg-blue-950/40 rounded-lg border border-blue-500/40 text-xs">
+                  <div className="min-w-0">
                     <span className="text-blue-300 font-semibold block text-[11px]">Nội dung CK</span>
                     <span className="text-[10px] text-blue-400/80 font-normal">Bắt buộc chính xác</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-base text-blue-400 tracking-wider select-all">
+                  <div className="flex items-center gap-2 min-w-0 shrink-0">
+                    <span className="font-mono font-black text-sm sm:text-base text-blue-400 tracking-wider select-all whitespace-nowrap">
                       {pendingTx.info.content}
                     </span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(pendingTx.info.content)}
-                      className="p-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-md transition-colors"
+                      className="p-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-md transition-colors shrink-0"
                       title="Sao chép nội dung CK"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -638,9 +640,9 @@ export default function DepositModal({
                 </div>
 
                 {/* Số tiền */}
-                <div className="flex justify-between items-center px-3 py-2 bg-zinc-950 rounded-lg border border-zinc-800/80 text-xs">
-                  <span className="text-zinc-400 font-medium">Số tiền</span>
-                  <span className="font-mono font-black text-base text-emerald-400">
+                <div className="flex justify-between items-center gap-2 px-3 py-2 bg-zinc-950 rounded-lg border border-zinc-800/80 text-xs">
+                  <span className="text-zinc-400 font-medium shrink-0">Số tiền</span>
+                  <span className="font-mono font-black text-base text-emerald-400 whitespace-nowrap shrink-0">
                     {formatCurrency(pendingTx.info.amount)}
                   </span>
                 </div>

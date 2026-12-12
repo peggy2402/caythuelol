@@ -60,7 +60,7 @@ export function BoosterSelectModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto cursor-pointer"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) handleClose();
           }}
@@ -74,7 +74,7 @@ export function BoosterSelectModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-[#0e1017] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-3.5 sm:space-y-4 relative max-h-[90vh] flex flex-col will-change-transform cursor-default"
+            className="bg-[#0e1017] border border-white/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 max-w-2xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] space-y-3.5 sm:space-y-4 relative max-h-[min(90dvh,calc(100dvh-2rem))] overflow-hidden flex flex-col will-change-transform cursor-default"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
@@ -108,13 +108,13 @@ export function BoosterSelectModal({
                 placeholder="Tìm theo tên hiển thị hoặc username..."
                 value={boosterSearchTerm}
                 onChange={(e) => setBoosterSearchTerm(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-purple-500 transition-colors"
                 autoFocus
               />
             </div>
 
             {/* Booster List Scrollable */}
-            <div className="overflow-y-auto custom-dark-scrollbar space-y-2.5 pr-1 flex-1 min-h-[120px] max-h-[65vh] sm:max-h-[480px]">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar space-y-2.5 pr-1">
               {filteredBoosters.length > 0 ? (
                 filteredBoosters.map((b) => {
                   const isSelected = assignedBooster?.user?._id === b._id;
@@ -242,7 +242,7 @@ export function BoosterSelectModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-3 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 Đóng
               </button>

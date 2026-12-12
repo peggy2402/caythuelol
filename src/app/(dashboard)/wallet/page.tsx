@@ -738,35 +738,35 @@ export default function WalletPage() {
       </div>
 
       {/* Balance Card */}
-      <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 sm:p-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <Wallet className="w-32 h-32 text-white" />
           </div>
           
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-              <p className="text-zinc-400 font-medium">{t('currentBalance')} (Khả dụng rút)</p>
+              <p className="text-zinc-400 font-medium text-sm sm:text-base">{t('currentBalance')} (Khả dụng rút)</p>
               {pendingBalance > 0 && (
-                <span className="text-xs bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2.5 py-1 rounded-full font-medium">
+                <span className="text-xs bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2.5 py-1 rounded-full font-medium whitespace-nowrap shrink-0">
                   Tổng tài sản: {formatCurrency(balance + pendingBalance)}
                 </span>
               )}
             </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4 whitespace-nowrap tracking-tight">
               {formatCurrency(balance)}
             </h2>
             
-            <div className="space-y-2 mb-6">
+            <div className="space-y-2 mb-5 sm:mb-6">
               {lockedBalance > 0 && (
-                <div className="flex items-center gap-2 text-orange-400 bg-orange-500/10 px-3 py-1.5 rounded-lg w-fit border border-orange-500/20">
-                  <Lock className="w-4 h-4" />
-                  <span className="text-sm font-medium">Tạm giữ 24h chờ khiếu nại: {formatCurrency(lockedBalance)}</span>
+                <div className="flex items-center gap-2 text-orange-400 bg-orange-500/10 px-3 py-1.5 rounded-lg w-fit max-w-full border border-orange-500/20">
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span className="text-xs sm:text-sm font-medium min-w-0">Tạm giữ 24h chờ khiếu nại: <span className="whitespace-nowrap font-mono font-bold">{formatCurrency(lockedBalance)}</span></span>
                 </div>
               )}
               {pendingBalance > 0 && (
-                <div className="flex items-center gap-2 text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg w-fit border border-amber-500/20">
-                  <Clock className="w-4 h-4 text-amber-400 animate-pulse" />
-                  <span className="text-sm font-medium">Tạm giữ Escrow (24h đối soát): {formatCurrency(pendingBalance)}</span>
+                <div className="flex items-center gap-2 text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg w-fit max-w-full border border-amber-500/20">
+                  <Clock className="w-4 h-4 text-amber-400 animate-pulse shrink-0" />
+                  <span className="text-xs sm:text-sm font-medium min-w-0">Tạm giữ Escrow (24h đối soát): <span className="whitespace-nowrap font-mono font-bold">{formatCurrency(pendingBalance)}</span></span>
                 </div>
               )}
             </div>
@@ -793,12 +793,12 @@ export default function WalletPage() {
       {/* Transaction History (Card List Feed) */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
         {/* Header & Filter Controls */}
-        <div className="p-4 sm:p-6 border-b border-zinc-800 space-y-4 bg-zinc-950/40">
+        <div className="p-3.5 sm:p-6 border-b border-zinc-800 space-y-3.5 sm:space-y-4 bg-zinc-950/40">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <History className="w-5 h-5 text-blue-400" />
-              {t('transactionHistory')}
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 font-normal">
+            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2 flex-wrap">
+              <History className="w-5 h-5 text-blue-400 shrink-0" />
+              <span>{t('transactionHistory')}</span>
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 font-normal whitespace-nowrap shrink-0">
                 {totalCount} giao dịch
               </span>
             </h3>
@@ -814,15 +814,15 @@ export default function WalletPage() {
                   fetchWalletData(1, limit, filterType, filterStatus, e.target.value);
                 }}
                 placeholder="Tìm nội dung, mã đơn..."
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-zinc-700 placeholder:text-zinc-600 transition-colors"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2 sm:py-1.5 text-base sm:text-xs text-white focus:outline-none focus:border-zinc-700 placeholder:text-zinc-600 transition-colors"
               />
             </div>
           </div>
 
           {/* Filter Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 pt-1">
             {/* Filter by Type */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap -mx-1 px-1">
               {[
                 { key: 'ALL', label: 'Tất cả' },
                 { key: 'DEPOSIT', label: 'Nạp tiền' },
@@ -840,7 +840,7 @@ export default function WalletPage() {
                     setFilterType(tab.key);
                     fetchWalletData(1, limit, tab.key, filterStatus, searchQuery);
                   }}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
+                  className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     filterType === tab.key
                       ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
                       : 'bg-zinc-950/70 text-zinc-400 hover:text-white hover:bg-zinc-800 border border-zinc-800/80'
@@ -852,14 +852,14 @@ export default function WalletPage() {
             </div>
 
             {/* Filter by Status */}
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-1.5 text-xs shrink-0">
               <select
                 value={filterStatus}
                 onChange={(e) => {
                   setFilterStatus(e.target.value);
                   fetchWalletData(1, limit, filterType, e.target.value, searchQuery);
                 }}
-                className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300 text-xs focus:outline-none focus:border-zinc-700"
+                className="w-full sm:w-auto bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 sm:py-1.5 text-zinc-300 text-base sm:text-xs focus:outline-none focus:border-zinc-700"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="PENDING">Chờ thanh toán / Chờ xử lý</option>
@@ -959,7 +959,7 @@ export default function WalletPage() {
                   onClick={() => {
                     if (isPendingDeposit) handleResumeDeposit(tx);
                   }}
-                  className={`group relative p-4 rounded-2xl border transition-all ${
+                  className={`group relative p-3 sm:p-4 rounded-2xl border transition-all ${
                     isPendingDeposit
                       ? 'bg-amber-500/[0.03] hover:bg-amber-500/[0.07] border-amber-500/30 cursor-pointer shadow-sm hover:shadow-amber-500/10'
                       : isHoldAlreadyReleased
@@ -993,29 +993,29 @@ export default function WalletPage() {
                   </div>
 
                   {/* Bottom: Status Pill Badge on Left, Amount + Chevron on Right */}
-                  <div className="mt-3.5 pt-3 border-t border-zinc-800/60 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${statusMeta.style}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`}></span>
+                  <div className="mt-3 pt-3 border-t border-zinc-800/60 flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${statusMeta.style}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusMeta.dotColor}`}></span>
                         {statusMeta.label}
                       </span>
 
                       {/* Action Buttons for Pending Deposit */}
                       {isPendingDeposit && (
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={() => handleResumeDeposit(tx)}
-                            className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-all shadow-md shadow-blue-600/20 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                             title="Tiếp tục thanh toán"
                           >
-                            <CreditCard className="w-3.5 h-3.5" />
+                            <CreditCard className="w-3.5 h-3.5 shrink-0" />
                             <span>Thanh toán</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => setCancelTxId(tx._id)}
-                            className="p-1 hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400 rounded-lg transition-colors border border-transparent hover:border-rose-500/20 cursor-pointer"
+                            className="p-1 hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400 rounded-lg transition-colors border border-transparent hover:border-rose-500/20 cursor-pointer shrink-0"
                             title="Hủy yêu cầu nạp này"
                           >
                             <X className="w-4 h-4" />
@@ -1074,7 +1074,7 @@ export default function WalletPage() {
         </div>
 
         {/* Pagination Controls */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-zinc-800 bg-zinc-950/60 text-xs text-zinc-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 border-t border-zinc-800 bg-zinc-950/60 text-xs text-zinc-400">
           <div className="flex items-center gap-2">
             <span>Hiển thị</span>
             <select
@@ -1084,7 +1084,7 @@ export default function WalletPage() {
                 setLimit(newLimit);
                 fetchWalletData(1, newLimit, filterType, filterStatus, searchQuery);
               }}
-              className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-white focus:outline-none focus:border-zinc-700"
+              className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1 text-base sm:text-xs text-white focus:outline-none focus:border-zinc-700"
             >
               {[10, 20, 30, 50].map((n) => (
                 <option key={n} value={n}>
@@ -1095,12 +1095,12 @@ export default function WalletPage() {
             <span>giao dịch / trang</span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span>
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <span className="whitespace-nowrap">
               Trang <b className="text-white">{currentPage}</b> / {totalPages || 1}
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               <button
                 type="button"
                 onClick={() => fetchWalletData(currentPage - 1, limit, filterType, filterStatus, searchQuery)}
@@ -1170,45 +1170,45 @@ export default function WalletPage() {
       {isWithdrawModalOpen && (
         <div 
           onClick={() => setIsWithdrawModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200"
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden"
+            className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[min(680px,calc(100dvh-2rem))]"
           >
-            <div className="p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-950">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <ArrowDownLeft className="w-5 h-5 text-blue-500" />
+            <div className="p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-950 shrink-0">
+              <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <ArrowDownLeft className="w-5 h-5 text-blue-500 shrink-0" />
                 {t('withdraw')}
               </h3>
               <button 
                 onClick={() => setIsWithdrawModalOpen(false)} 
-                className="text-zinc-400 hover:text-white p-1"
+                className="text-zinc-400 hover:text-white p-1 shrink-0"
                 title="Đóng (ESC)"
               >
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
               <div className="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 text-sm">
                 <div className="text-zinc-400 mb-1 text-xs">Nhận tiền qua:</div>
-                <div className="font-bold text-white">{userBankInfo?.bankName} - {userBankInfo?.accountNumber}</div>
-                <div className="text-zinc-500 uppercase text-xs mt-0.5">{userBankInfo?.accountHolder}</div>
+                <div className="font-bold text-white break-words">{userBankInfo?.bankName} - {userBankInfo?.accountNumber}</div>
+                <div className="text-zinc-500 uppercase text-xs mt-0.5 break-words">{userBankInfo?.accountHolder}</div>
               </div>
 
               {/* Bảng chi tiết trạng thái số dư */}
               <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 space-y-2 text-xs">
-                <div className="flex justify-between items-center text-zinc-300">
-                  <span>Khả dụng để rút:</span>
-                  <strong className="text-emerald-400 font-mono text-sm">{formatCurrency(availableBalance)}</strong>
+                <div className="flex justify-between items-center gap-2 text-zinc-300">
+                  <span className="min-w-0">Khả dụng để rút:</span>
+                  <strong className="text-emerald-400 font-mono text-sm whitespace-nowrap shrink-0">{formatCurrency(availableBalance)}</strong>
                 </div>
                 {pendingBalance > 0 && (
-                  <div className="flex justify-between items-center text-amber-400/90 pt-2 border-t border-zinc-800/60">
-                    <span className="flex items-center gap-1.5">
+                  <div className="flex justify-between items-center gap-2 text-amber-400/90 pt-2 border-t border-zinc-800/60">
+                    <span className="flex items-center gap-1.5 min-w-0">
                       <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      Tạm giữ 24h đối soát:
+                      <span>Tạm giữ 24h đối soát:</span>
                     </span>
-                    <strong className="font-mono text-sm text-amber-400">{formatCurrency(pendingBalance)}</strong>
+                    <strong className="font-mono text-sm text-amber-400 whitespace-nowrap shrink-0">{formatCurrency(pendingBalance)}</strong>
                   </div>
                 )}
               </div>
@@ -1217,10 +1217,10 @@ export default function WalletPage() {
               {pendingBalance > 0 && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 leading-relaxed flex items-start gap-2.5">
                   <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-bold text-amber-200">Bảo vệ Escrow 24h:</span>
                     <p className="text-amber-300/80 mt-0.5">
-                      Số tiền <strong className="text-amber-200">{formatCurrency(pendingBalance)}</strong> từ đơn hàng mới hoàn tất đang trong thời hạn 24h bảo đảm khiếu nại. Tiền sẽ tự động khả dụng để rút sau khi khách hàng đánh giá hoặc hết 24h.
+                      Số tiền <strong className="text-amber-200 whitespace-nowrap">{formatCurrency(pendingBalance)}</strong> từ đơn hàng mới hoàn tất đang trong thời hạn 24h bảo đảm khiếu nại. Tiền sẽ tự động khả dụng để rút sau khi khách hàng đánh giá hoặc hết 24h.
                     </p>
                   </div>
                 </div>
@@ -1234,18 +1234,18 @@ export default function WalletPage() {
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
                     placeholder="50000"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-4 pr-20 py-3 text-white text-lg font-bold focus:outline-none focus:border-blue-500 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button 
                     onClick={() => setWithdrawAmount(availableBalance.toString())}
-                    className="absolute right-3 top-2.5 text-xs bg-zinc-800 hover:bg-zinc-700 text-blue-400 px-2 py-1.5 rounded transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs bg-zinc-800 hover:bg-zinc-700 text-blue-400 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     Rút hết
                   </button>
                 </div>
-                <div className="flex justify-between text-xs text-zinc-500 mt-2">
-                  <span>Khả dụng tối đa: <strong className="text-zinc-300">{formatCurrency(availableBalance)}</strong></span>
-                  <span>Phí rút: {formatCurrency(withdrawFee)}</span>
+                <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-zinc-500 mt-2">
+                  <span>Khả dụng tối đa: <strong className="text-zinc-300 whitespace-nowrap">{formatCurrency(availableBalance)}</strong></span>
+                  <span className="whitespace-nowrap">Phí rút: {formatCurrency(withdrawFee)}</span>
                 </div>
                 {withdrawAmountNum > availableBalance && (
                   <p className="text-xs text-rose-400 font-medium mt-1.5 flex items-center gap-1">
@@ -1254,9 +1254,9 @@ export default function WalletPage() {
                   </p>
                 )}
                 {withdrawAmountNum > 0 && withdrawAmountNum <= availableBalance && (
-                  <div className="flex justify-between text-sm font-bold text-white mt-3 pt-3 border-t border-zinc-800">
+                  <div className="flex justify-between items-center gap-2 text-sm font-bold text-white mt-3 pt-3 border-t border-zinc-800">
                     <span>Thực nhận về bank:</span>
-                    <span className="text-emerald-400 font-mono">{formatCurrency(netReceived)}</span>
+                    <span className="text-emerald-400 font-mono whitespace-nowrap shrink-0">{formatCurrency(netReceived)}</span>
                   </div>
                 )}
               </div>
