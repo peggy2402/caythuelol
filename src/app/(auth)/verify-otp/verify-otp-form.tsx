@@ -40,6 +40,8 @@ export default function VerifyOtpForm({ email }: VerifyOtpFormProps) {
   // Xóa cookie token cũ khi vào trang OTP & phục hồi email nếu URL không có
   useEffect(() => {
     document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    document.cookie = 'token=; path=/; domain=.leorankgg.vn; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    document.cookie = 'token=; path=/; domain=www.leorankgg.vn; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     document.cookie = 'token=; path=/; domain=.leorank.site; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     document.cookie = 'token=; path=/; domain=www.leorank.site; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 

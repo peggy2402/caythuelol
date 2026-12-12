@@ -14,7 +14,7 @@ describe('core/api/client — ApiClient & interceptors', () => {
     };
 
     const client = new ApiClient({
-      baseUrl: 'https://www.leorank.site',
+      baseUrl: 'https://www.leorankgg.vn',
       timeoutMs: 5000,
       getToken: async () => 'jwt-secret-token',
       fetchImpl: mockFetch,
@@ -34,7 +34,7 @@ describe('core/api/client — ApiClient & interceptors', () => {
       new Response(JSON.stringify({ message: 'Token expired' }), { status: 401 });
 
     const client = new ApiClient({
-      baseUrl: 'https://www.leorank.site',
+      baseUrl: 'https://www.leorankgg.vn',
       timeoutMs: 5000,
       getToken: async () => 'expired-jwt',
       fetchImpl: mockFetch,
@@ -64,7 +64,7 @@ describe('core/api/client — ApiClient & interceptors', () => {
     };
 
     const client = new ApiClient({
-      baseUrl: 'https://www.leorank.site',
+      baseUrl: 'https://www.leorankgg.vn',
       timeoutMs: 5000,
       getToken: async () => null,
       fetchImpl: mockFetch,

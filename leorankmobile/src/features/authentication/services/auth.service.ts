@@ -24,7 +24,7 @@ export const authService = {
 
     if (res.requireVerification) {
       throw new AppError(
-        'Tài khoản chưa xác thực email OTP. Vui lòng xác thực trên leorank.site.',
+        'Tài khoản chưa xác thực email OTP. Vui lòng xác thực trên leorankgg.vn.',
         403,
         'EMAIL_UNVERIFIED'
       );

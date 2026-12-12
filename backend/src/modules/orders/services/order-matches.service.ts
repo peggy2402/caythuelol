@@ -637,7 +637,7 @@ export class OrderMatchesService {
       details.coaching_type_label || details.coaching_type || 'Huấn Luyện Coaching 1-1';
     const hours = Number(details.hours || details.steps_count || 1);
     const unit = details.unit || 'Giờ';
-    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
     const orderUrl = `${frontendUrl}/orders/${orderCode}`;
 
     const sendIcsToBoth = async (startAt: Date, isRescheduled: boolean) => {

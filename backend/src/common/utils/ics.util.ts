@@ -39,7 +39,7 @@ export function buildCoachingIcsContent(input: CoachingIcsInput): string {
   const start = new Date(input.startAt);
   const end = new Date(start.getTime() + Math.max(30, input.durationMinutes) * 60 * 1000);
   const now = new Date();
-  const uid = `leorank-coaching-${input.orderCode}-${start.getTime()}@leorank.site`;
+  const uid = `leorank-coaching-${input.orderCode}-${start.getTime()}@leorankgg.vn`;
 
   const summary = `[LEORANK] Coaching 1-1 ${input.gameName} - #${input.orderCode}`;
   const description = [

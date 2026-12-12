@@ -12,19 +12,19 @@ describe('Feature DTO Mappers', () => {
     const user = mapMobileUser({
       _id: 'u1',
       username: 'booster_pro',
-      email: 'pro@leorank.site',
+      email: 'pro@leorankgg.vn',
       role: 'booster',
       isEmailVerified: true,
       wallet_balance: 1500000,
       pending_balance: 250000,
-      profile: { avatar: 'https://cdn.leorank.site/a.png' },
+      profile: { avatar: 'https://cdn.leorankgg.vn/a.png' },
     });
 
     assert.equal(user.id, 'u1');
     assert.equal(user.role, 'BOOSTER');
     assert.equal(user.walletBalance, 1500000);
     assert.equal(user.pendingBalance, 250000);
-    assert.equal(user.avatarUrl, 'https://cdn.leorank.site/a.png');
+    assert.equal(user.avatarUrl, 'https://cdn.leorankgg.vn/a.png');
   });
 
   it('maps multi-game order DTOs cleanly', () => {

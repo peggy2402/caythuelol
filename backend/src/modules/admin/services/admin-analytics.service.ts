@@ -1072,7 +1072,7 @@ export class AdminAnalyticsService {
     const payload: any = {
       title: body.title || 'LeoRank Traffic Campaign',
       type: body.type || 'direct',
-      domain: body.domain || 'leorank.site',
+      domain: body.domain || 'leorankgg.vn',
       visitorsPerDay: Number(body.visitorsPerDay || 500),
     };
 
@@ -1102,7 +1102,7 @@ export class AdminAnalyticsService {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            domain: body.domain || 'leorank.site',
+            domain: body.domain || 'leorankgg.vn',
             keywords: body.keywords,
             countryCodes: body.countryCodes || ['VN'],
           }),
@@ -1127,7 +1127,7 @@ export class AdminAnalyticsService {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        domain: body.domain || 'leorank.site',
+        domain: body.domain || 'leorankgg.vn',
         keywords: body.keywords || [],
         countryCodes: body.countryCodes || ['VN'],
       }),

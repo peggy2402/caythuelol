@@ -40,7 +40,7 @@ interface DesktopReleasesResponse {
 
 type DetectedOs = 'macos' | 'windows' | 'other';
 
-const MACOS_INSTALL_CMD = 'curl -fsSL https://www.leorank.site/install.sh | sh';
+const MACOS_INSTALL_CMD = 'curl -fsSL https://www.leorankgg.vn/install.sh | sh';
 const MACOS_QUARANTINE_CMD = 'xattr -cr "/Applications/LeoRank GG.app"';
 
 function formatBytes(bytes: number): string {

@@ -57,7 +57,7 @@ export default function AdminTrafficPage() {
   const [newProject, setNewProject] = useState({
     title: 'Chiến dịch SEO LeoRank ' + new Date().toLocaleDateString('vi-VN'),
     type: 'serp' as 'direct' | 'serp',
-    domain: 'leorank.site',
+    domain: 'leorankgg.vn',
     visitorsPerDay: 500,
     keywords: 'cày thuê liên quân, cày thuê liên minh, cày rank lol, cày thuê uy tín',
     countryCode: 'VN',
@@ -202,7 +202,7 @@ export default function AdminTrafficPage() {
           <p className="text-[11px] text-zinc-400 mt-1.5 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             Domain đích:{' '}
-            <span className="text-white font-mono font-bold">leorank.site</span>
+            <span className="text-white font-mono font-bold">leorankgg.vn</span>
           </p>
         </div>
 

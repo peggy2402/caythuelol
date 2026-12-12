@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorank.site';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn';
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -83,7 +83,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fetch danh sách Booster để index hồ sơ booster công khai
   let boosterRoutes: MetadataRoute.Sitemap = [];
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://apil-lr.leorank.site';
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
     const res = await fetch(`${apiBase}/api/boosters?limit=50`, { next: { revalidate: 3600 } });
     if (res.ok) {
       const data = await res.json();

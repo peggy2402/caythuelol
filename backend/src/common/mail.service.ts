@@ -33,7 +33,7 @@ export class MailService {
     // 1. Ưu tiên gửi qua Resend HTTPS API (Siêu nhanh <200ms, không bị block/delay cổng SMTP)
     if (this.resend && process.env.RESEND_API_KEY) {
       try {
-        const fromEmail = process.env.EMAIL_FROM || 'noreply@leorank.site';
+        const fromEmail = process.env.EMAIL_FROM || 'noreply@leorankgg.vn';
         const { data, error } = await this.resend.emails.send({
           from: `LEORANK <${fromEmail}>`,
           to: [to],
@@ -96,7 +96,7 @@ export class MailService {
     icsContent: string;
     isRescheduled?: boolean;
   }): Promise<boolean> {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
     const orderUrl = `${frontendUrl}/orders/${params.orderCode || params.orderId}`;
     const timeStr = params.startAt.toLocaleString('vi-VN', {
       timeZone: 'Asia/Ho_Chi_Minh',
@@ -153,7 +153,7 @@ export class MailService {
     minutesLeft: number;
     discordId?: string;
   }): Promise<boolean> {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
     const orderUrl = `${frontendUrl}/orders/${params.orderCode || params.orderId}`;
     const timeStr = params.startAt.toLocaleString('vi-VN', {
       timeZone: 'Asia/Ho_Chi_Minh',
@@ -190,7 +190,7 @@ export class MailService {
       CHANGE_EMAIL: 'Xác Thực Đổi Email LEORANK',
     };
     const title = titles[type] || 'Mã Xác Thực LEORANK';
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
 
     const html = `
       <!DOCTYPE html>
@@ -299,7 +299,7 @@ export class MailService {
       assignedBoosterName,
     } = params;
 
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
     const orderLink = `${frontendUrl}/orders/${orderId}`;
     const subject = `[LEORANK] 🎉 Xác nhận đơn hàng #${orderCode} - ${gameName}`;
 
@@ -416,7 +416,7 @@ export class MailService {
   ): Promise<boolean> {
     const orderCode = orderId.slice(-6).toUpperCase();
     const subject = `[LEORANK] 🚀 Bạn nhận được đơn hàng mới #${orderCode}`;
-    const frontendUrl = process.env.FRONTEND_URL || 'https://leorank.site';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
 
     const html = `
       <!DOCTYPE html>
@@ -546,7 +546,7 @@ export class MailService {
       eventStatus,
       triggerAction = 'BROADCAST',
     } = params;
-    const frontendUrl = (process.env.FRONTEND_URL || 'https://leorank.site').replace(/\/+$/, '');
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
     const rawLink = ctaLink
       ? ctaLink.startsWith('http://') || ctaLink.startsWith('https://')
         ? ctaLink
@@ -682,7 +682,7 @@ export class MailService {
                 <tr>
                   <td style="background-color: #0b0e14; padding: 20px 30px; text-align: center; border-top: 1px solid #1a2233;">
                     <p style="margin: 0 0 4px; color: #64748b; font-size: 12px;">LEORANK — Hệ Thống Esports Hàng Đầu</p>
-                    <p style="margin: 0; color: #475569; font-size: 11px;">Bạn nhận được email này vì là thành viên đăng ký tại leorank.site</p>
+                    <p style="margin: 0; color: #475569; font-size: 11px;">Bạn nhận được email này vì là thành viên đăng ký tại leorankgg.vn</p>
                   </td>
                 </tr>
               </table>

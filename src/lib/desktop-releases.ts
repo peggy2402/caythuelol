@@ -386,7 +386,7 @@ export async function getSignedUpdaterPayload(
     return null;
   }
 
-  // Lấy tên tệp artifact từ manifest để định tuyến qua cổng chính thức leorank.site
+  // Lấy tên tệp artifact từ manifest để định tuyến qua cổng chính thức leorankgg.vn
   let assetFileName = '';
   try {
     const parsedUrl = new URL(selected.url);

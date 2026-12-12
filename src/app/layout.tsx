@@ -26,7 +26,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.leorank.site"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.leorankgg.vn"),
   title: {
     default: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
     template: "%s | LEORANK",
@@ -56,17 +56,17 @@ export const metadata: Metadata = {
   authors: [{ name: "LEORANK Team" }],
   creator: "LEORANK",
   alternates: {
-    canonical: "https://www.leorank.site",
+    canonical: "https://www.leorankgg.vn",
   },
   openGraph: {
     title: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
     description: "Hệ thống cày thuê game uy tín số 1 Việt Nam. Chuyên cày thuê liên quân giá rẻ, cày thuê liên minh LMHT, Valorant, Tốc Chiến. An toàn 100% với cơ chế Escrow bảo vệ người dùng.",
-    url: "https://www.leorank.site",
+    url: "https://www.leorankgg.vn",
     siteName: "LEORANK",
     images: [
       {
-        url: "https://www.leorank.site/og-image.png?v=2",
-        secureUrl: "https://www.leorank.site/og-image.png?v=2",
+        url: "https://www.leorankgg.vn/og-image.png?v=2",
+        secureUrl: "https://www.leorankgg.vn/og-image.png?v=2",
         width: 1200,
         height: 630,
         type: "image/png",
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
     description: "Hệ thống cày thuê game uy tín số 1 Việt Nam. Chuyên cày thuê liên quân giá rẻ, cày thuê liên minh LMHT, Valorant. 100% Escrow Hold bảo vệ quyền lợi.",
-    images: ["https://www.leorank.site/og-image.png?v=2"],
+    images: ["https://www.leorankgg.vn/og-image.png?v=2"],
     creator: "@leorank",
   },
   robots: {
@@ -107,8 +107,8 @@ export default function RootLayout({
   return (
     <html lang="vi" className="overflow-x-clip" suppressHydrationWarning>
       <head>
-        <link rel="canonical" href="https://www.leorank.site" />
-        <link rel="image_src" href="https://www.leorank.site/og-image.png?v=2" />
+        <link rel="canonical" href="https://www.leorankgg.vn" />
+        <link rel="image_src" href="https://www.leorankgg.vn/og-image.png?v=2" />
         {/* Google Tag Manager (GTM) */}
         <Script
           id="google-tag-manager"
@@ -134,29 +134,29 @@ export default function RootLayout({
               "@graph": [
                 {
                   "@type": "Organization",
-                  "@id": "https://www.leorank.site/#organization",
+                  "@id": "https://www.leorankgg.vn/#organization",
                   "name": "LeoRank",
-                  "url": "https://www.leorank.site",
+                  "url": "https://www.leorankgg.vn",
                   "logo": {
                     "@type": "ImageObject",
-                    "url": "https://www.leorank.site/og-image.png",
+                    "url": "https://www.leorankgg.vn/og-image.png",
                     "width": 1200,
                     "height": 630
                   },
                   "description": "Hệ thống cày thuê game và kéo rank uy tín số 1 Việt Nam: LMHT, Liên Quân Mobile, Valorant, Tốc Chiến, ĐTCL, FC Online.",
-                  "email": "contact@leorank.site"
+                  "email": "contact@leorankgg.vn"
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://www.leorank.site/#website",
-                  "url": "https://www.leorank.site",
+                  "@id": "https://www.leorankgg.vn/#website",
+                  "url": "https://www.leorankgg.vn",
                   "name": "LeoRank - Dịch Vụ Cày Thuê Game Uy Tín",
                   "publisher": {
-                    "@id": "https://www.leorank.site/#organization"
+                    "@id": "https://www.leorankgg.vn/#organization"
                   },
                   "potentialAction": {
                     "@type": "SearchAction",
-                    "target": "https://www.leorank.site/boosters?search={search_term_string}",
+                    "target": "https://www.leorankgg.vn/boosters?search={search_term_string}",
                     "query-input": "required name=search_term_string"
                   }
                 },
@@ -164,7 +164,7 @@ export default function RootLayout({
                   "@type": "Service",
                   "name": "Dịch vụ cày thuê & kéo rank game chuyên nghiệp",
                   "provider": {
-                    "@id": "https://www.leorank.site/#organization"
+                    "@id": "https://www.leorankgg.vn/#organization"
                   },
                   "areaServed": "VN",
                   "serviceType": "Game Boosting",

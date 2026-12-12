@@ -182,7 +182,7 @@ export default function EsportsFooter() {
             <ul className="space-y-3 text-sm text-zinc-400">
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Headphones size={13} /></div>
-                <a href="mailto:support@leorank.site" className="hover:text-cyan-300 transition-colors text-xs break-all">support@leorank.site</a>
+                <a href="mailto:support@leorankgg.vn" className="hover:text-cyan-300 transition-colors text-xs break-all">support@leorankgg.vn</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Shield size={13} /></div>

@@ -90,7 +90,7 @@ export class DesktopService {
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    const redirectUri = `${process.env.API_URL || 'https://apil-lr.leorank.site'}/api/auth/google/callback`;
+    const redirectUri = `${process.env.API_URL || 'https://api.leorankgg.vn'}/api/auth/google/callback`;
     const params = new URLSearchParams({
       client_id: googleClientId,
       redirect_uri: redirectUri,
@@ -405,7 +405,7 @@ export class DesktopService {
     }
 
     const repo = (process.env.DESKTOP_GITHUB_REPO || 'peggy2402/caythuelol').trim();
-    const publicBaseUrl = (process.env.PUBLIC_WEB_URL || 'https://www.leorank.site').replace(
+    const publicBaseUrl = (process.env.PUBLIC_WEB_URL || 'https://www.leorankgg.vn').replace(
       /\/+$/,
       '',
     );

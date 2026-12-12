@@ -16,7 +16,7 @@ mod tests {
         UserProfile {
             id: "user_123".to_string(),
             username: "chien2402".to_string(),
-            email: "chien@leorank.site".to_string(),
+            email: "chien@leorankgg.vn".to_string(),
             role: UserRole::Customer,
             avatar_url: None,
             is_email_verified: true,

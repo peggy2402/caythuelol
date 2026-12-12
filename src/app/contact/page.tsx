@@ -86,7 +86,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <div className="text-xs text-zinc-500 mb-0.5">Email hỗ trợ khách hàng</div>
-                  <a href="mailto:support@leorank.site" className="font-bold text-white hover:text-cyan-400 transition-colors">support@leorank.site</a>
+                  <a href="mailto:support@leorankgg.vn" className="font-bold text-white hover:text-cyan-400 transition-colors">support@leorankgg.vn</a>
                 </div>
               </div>
 

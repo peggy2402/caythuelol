@@ -478,7 +478,7 @@ export class CronService {
         const voiceLink =
           details.discord_deep_link ||
           details.discord_invite_url ||
-          `https://www.leorank.site/orders/${order.orderCode || order._id}`;
+          `https://www.leorankgg.vn/orders/${order.orderCode || order._id}`;
 
         // Quá hạn 24 giờ sau giờ hẹn mà đơn vẫn ở APPROVED (chưa bắt đầu & chưa có thời lượng học chung)
         if (
@@ -688,7 +688,7 @@ export class CronService {
                 startAt,
                 hours: Number(details.hours || 1),
                 voiceUrl: details.discord_deep_link || details.discord_invite_url,
-                orderUrl: `https://www.leorank.site/orders/${orderCode}`,
+                orderUrl: `https://www.leorankgg.vn/orders/${orderCode}`,
               })
               .catch(() => {});
           }

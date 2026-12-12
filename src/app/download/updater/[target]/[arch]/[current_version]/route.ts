@@ -22,7 +22,7 @@ export async function GET(
   const publicOrigin =
     process.env.NEXT_PUBLIC_SITE_URL ||
     new URL(request.url).origin ||
-    'https://www.leorank.site';
+    'https://www.leorankgg.vn';
 
   const payload = await getSignedUpdaterPayload(target, arch, currentVersion, publicOrigin);
 

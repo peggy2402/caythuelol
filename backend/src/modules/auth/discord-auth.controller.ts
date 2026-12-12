@@ -41,9 +41,9 @@ export class DiscordAuthController {
     const envUrl = (process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_APP_URL || '')
       .trim()
       .replace(/\/+$/, '');
-    // Chuẩn hóa về canonical domain https://www.leorank.site để khớp tuyệt đối với Discord OAuth2 Redirect URI
-    if (!envUrl || envUrl === 'https://leorank.site' || envUrl === 'http://leorank.site') {
-      return 'https://www.leorank.site';
+    // Chuẩn hóa về canonical domain https://www.leorankgg.vn để khớp tuyệt đối với Discord OAuth2 Redirect URI
+    if (!envUrl || envUrl === 'https://leorankgg.vn' || envUrl === 'http://leorankgg.vn') {
+      return 'https://www.leorankgg.vn';
     }
     return envUrl;
   }

@@ -86,7 +86,7 @@ Chỉ cài đúng các plugin chính thức tối thiểu:
 3. `tauri-plugin-updater` — Cơ chế cập nhật chính thức có xác minh chữ ký Ed25519 (không bao giờ tắt ở production).
 4. `tauri-plugin-process` — Chỉ dùng `relaunch()` sau khi cài xong bản cập nhật.
 5. `tauri-plugin-dialog` — Cho phép người dùng chọn thủ công thư mục cài game khi auto-detect không thấy.
-6. `tauri-plugin-opener` — Mở liên kết ngoài (website LeoRank, trang tải, hướng dẫn) qua **strict URL allowlist** (`https://www.leorank.site/*`, `https://leorank.site/*`).
+6. `tauri-plugin-opener` — Mở liên kết ngoài (website LeoRank, trang tải, hướng dẫn) qua **strict URL allowlist** (`https://www.leorankgg.vn/*`, `https://leorankgg.vn/*`, và tương thích ngược `https://www.leorank.site/*`, `https://leorank.site/*`).
 
 > **Tuyệt đối KHÔNG dùng:** `tauri-plugin-shell` (tránh mở bề mặt thực thi lệnh shell từ frontend), `tauri-plugin-fs` quyền rộng.
 
@@ -198,7 +198,7 @@ Thực chất gồm 4 thành phần:
   - **Code Signing & Notarization:**
     - macOS: Cần Apple Developer ID Application Certificate + App Store Connect API Key / Apple ID notarization credentials (chưa có → đánh dấu rõ là bản Unsigned Dev/Beta cho đến khi cấu hình secret).
     - Windows: Cần EV/OV Code Signing Certificate (hoặc Azure Trusted Signing) để tránh cảnh báo Windows SmartScreen.
-  - **Website Download:** Tạo trang `https://www.leorank.site/download` đọc release metadata mới nhất, tự nhận diện OS (macOS Apple Silicon / Intel / Windows x64) kèm SHA-256 checksum.
+  - **Website Download:** Tạo trang `https://www.leorankgg.vn/download` đọc release metadata mới nhất, tự nhận diện OS (macOS Apple Silicon / Intel / Windows x64) kèm SHA-256 checksum.
 
 ---
 
@@ -224,4 +224,4 @@ Thực chất gồm 4 thành phần:
 - **Phase 5 — LoL Adapter & Authorized Spectator POC:** Bổ sung `SpectatorModule` trên NestJS (single-use session + Spectator-V5 server-side), triển khai `LolAdapter` + `SpectatorProvider` + Live Match view + kiểm thử trực tiếp trên máy thật (macOS/Windows) đối chiếu hành vi Vanguard.
 - **Phase 6 — Deep Links, Updater & Security Hardening:** Kích hoạt `leorank://spectate?session=...` (cold-start & running), `tauri-plugin-updater` có chữ ký, redacted diagnostics export, security audit.
 - **Phase 7 — Cross-Platform Builds (CI/CD):** Thiết lập GitHub Actions build macOS ARM64/x64 + Windows x64, ký số & notarization khi có credentials.
-- **Phase 8 — Production Release & `/download`:** Xuất bản bản phát hành có chữ ký + tích hợp trang `https://www.leorank.site/download`.
+- **Phase 8 — Production Release & `/download`:** Xuất bản bản phát hành có chữ ký + tích hợp trang `https://www.leorankgg.vn/download`.

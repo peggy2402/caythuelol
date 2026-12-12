@@ -95,7 +95,7 @@ Feature Service (DTO normalization -> typed domain entities)
 Core API Client (Auth Interceptor -> Fetch + Timeout -> Error Interceptor)
    │
    ▼
-NestJS Backend (https://www.leorank.site/api/*)
+NestJS Backend (https://www.leorankgg.vn/api/*)
 ```
 
 ---

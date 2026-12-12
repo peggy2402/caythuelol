@@ -39,6 +39,7 @@ export class AuthController {
   async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
     // 1. Xóa sạch mọi cookie token cũ nếu có trước khi đăng ký
     res.clearCookie('token', { path: '/' });
+    res.clearCookie('token', { path: '/', domain: '.leorankgg.vn' });
     res.clearCookie('token', { path: '/', domain: '.leorank.site' });
 
     const result = await this.authService.register(dto);
@@ -60,6 +61,7 @@ export class AuthController {
 
     if ((result as any).requireVerification) {
       res.clearCookie('token', { path: '/' });
+      res.clearCookie('token', { path: '/', domain: '.leorankgg.vn' });
       res.clearCookie('token', { path: '/', domain: '.leorank.site' });
       res.cookie('verification_email', (result as any).email, {
         httpOnly: false,
@@ -135,7 +137,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Initiate Google OAuth login redirect' })
   async googleAuth(@Res() res: Response) {
     const googleClientId = process.env.GOOGLE_CLIENT_ID;
-    const redirectUri = `${process.env.API_URL || 'https://apil-lr.leorank.site'}/api/auth/google/callback`;
+    const redirectUri = `${process.env.API_URL || 'https://api.leorankgg.vn'}/api/auth/google/callback`;
 
     const params = new URLSearchParams({
       client_id: googleClientId || '',
@@ -158,8 +160,8 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorank.site';
-    const redirectUri = `${process.env.API_URL || 'https://apil-lr.leorank.site'}/api/auth/google/callback`;
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
+    const redirectUri = `${process.env.API_URL || 'https://api.leorankgg.vn'}/api/auth/google/callback`;
     const isDesktopFlow = typeof state === 'string' && state.startsWith('desktop:');
     const desktopState = isDesktopFlow ? state.slice('desktop:'.length).trim() : '';
 
@@ -221,7 +223,9 @@ export class AuthController {
   @Post('logout')
   @ApiOperation({ summary: 'Logout and clear cookies' })
   async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('token');
+    res.clearCookie('token', { path: '/' });
+    res.clearCookie('token', { path: '/', domain: '.leorankgg.vn' });
+    res.clearCookie('token', { path: '/', domain: '.leorank.site' });
     return { success: true, message: 'Đăng xuất thành công' };
   }
 }

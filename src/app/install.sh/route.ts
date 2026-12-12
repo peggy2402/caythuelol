@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const origin = (
     process.env.NEXT_PUBLIC_SITE_URL ||
     new URL(request.url).origin ||
-    'https://www.leorank.site'
+    'https://www.leorankgg.vn'
   ).replace(/\/+$/, '');
 
   const version = latest?.version || '0.1.5';

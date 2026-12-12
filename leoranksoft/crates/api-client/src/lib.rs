@@ -28,7 +28,7 @@ mod tests {
                 let url = client.endpoint("/desktop/orders");
                 assert_eq!(
                     url.map(|u| u.to_string()).ok().as_deref(),
-                    Some("https://www.leorank.site/api/desktop/orders")
+                    Some("https://www.leorankgg.vn/api/desktop/orders")
                 );
             }
         }

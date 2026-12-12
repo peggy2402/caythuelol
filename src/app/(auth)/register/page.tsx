@@ -104,6 +104,8 @@ export default function RegisterPage() {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      document.cookie = 'token=; path=/; domain=.leorankgg.vn; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+      document.cookie = 'token=; path=/; domain=www.leorankgg.vn; expires=Thu, 01 Jan 1970 00:00:00 GMT';
       document.cookie = 'token=; path=/; domain=.leorank.site; expires=Thu, 01 Jan 1970 00:00:00 GMT';
       document.cookie = 'token=; path=/; domain=www.leorank.site; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 

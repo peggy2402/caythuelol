@@ -950,7 +950,7 @@ export class WebhooksService {
         currentRank: boosterApp?.currentRank,
         highestRank: boosterApp?.highestRank,
         opggLink: boosterApp?.opggLink,
-        adminUrl: `${process.env.FRONTEND_URL || 'https://www.leorank.site'}/admin/boosters`,
+        adminUrl: `${process.env.FRONTEND_URL || 'https://www.leorankgg.vn'}/admin/boosters`,
       });
     } catch (e: any) {
       this.logger.warn(`Failed to send Discord booster notification: ${e.message}`);

@@ -2,7 +2,12 @@ use leorank_spectator::validate_session_id;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-const ALLOWED_EXTERNAL_HOSTS: &[&str] = &["www.leorank.site", "leorank.site"];
+const ALLOWED_EXTERNAL_HOSTS: &[&str] = &[
+    "www.leorankgg.vn",
+    "leorankgg.vn",
+    "www.leorank.site",
+    "leorank.site",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "action", rename_all = "SCREAMING_SNAKE_CASE")]
@@ -169,7 +174,7 @@ mod tests {
         )
         .is_err());
         assert!(
-            parse_deep_link("https://www.leorank.site/spectate?session=sess_0123456789abcdef")
+            parse_deep_link("https://www.leorankgg.vn/spectate?session=sess_0123456789abcdef")
                 .is_err()
         );
         assert!(parse_deep_link("leorank://exec?cmd=calc").is_err());
@@ -177,8 +182,12 @@ mod tests {
 
     #[test]
     fn allows_only_https_leorank_external_urls() {
+        assert!(validate_external_url("https://www.leorankgg.vn/download").is_ok());
+        assert!(validate_external_url("https://leorankgg.vn/orders").is_ok());
+        // Dual-domain backwards compatibility with legacy leorank.site links
         assert!(validate_external_url("https://www.leorank.site/download").is_ok());
         assert!(validate_external_url("https://leorank.site/orders").is_ok());
+        assert!(validate_external_url("http://www.leorankgg.vn/download").is_err());
         assert!(validate_external_url("http://www.leorank.site/download").is_err());
         assert!(validate_external_url("https://evil.example.com").is_err());
     }

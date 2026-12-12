@@ -38,7 +38,7 @@ async function getMaintenanceMode(isPrefetch: boolean): Promise<boolean> {
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://apil-lr.leorank.site';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
     const res = await fetch(`${apiUrl}/api/public/system-config`, {
       cache: 'no-store',
       signal: AbortSignal.timeout(CONFIG_FETCH_TIMEOUT_MS),

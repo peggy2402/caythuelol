@@ -29,7 +29,7 @@ export default function TermsPage() {
       content: (
         <>
           <p className="leading-relaxed">
-            Chào mừng bạn đến với sàn giao dịch dịch vụ thể thao điện tử <strong>LEORANK</strong> (gọi tắt là "LEORANK", "chúng tôi"). Bằng việc truy cập, đăng ký tài khoản hoặc sử dụng bất kỳ tính năng nào trên nền tảng (bao gồm website <code className="text-cyan-400 bg-zinc-950 px-2 py-0.5 rounded">leorank.site</code> và hệ thống API liên kết), bạn xác nhận đã đọc, hiểu rõ và đồng ý bị ràng buộc vô điều kiện bởi toàn bộ các điều khoản được quy định tại văn bản này.
+            Chào mừng bạn đến với sàn giao dịch dịch vụ thể thao điện tử <strong>LEORANK</strong> (gọi tắt là "LEORANK", "chúng tôi"). Bằng việc truy cập, đăng ký tài khoản hoặc sử dụng bất kỳ tính năng nào trên nền tảng (bao gồm website <code className="text-cyan-400 bg-zinc-950 px-2 py-0.5 rounded">leorankgg.vn</code> và hệ thống API liên kết), bạn xác nhận đã đọc, hiểu rõ và đồng ý bị ràng buộc vô điều kiện bởi toàn bộ các điều khoản được quy định tại văn bản này.
           </p>
           <p className="mt-3 leading-relaxed">
             Nếu bạn không đồng ý với bất kỳ phần nào trong Điều khoản này, vui lòng ngừng ngay việc truy cập và sử dụng dịch vụ của LEORANK.

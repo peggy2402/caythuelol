@@ -87,7 +87,7 @@ export function DesktopLayout({ children }: { children: ReactNode }) {
     (isUpdateAvailable && bannerDismissedVersion !== latestVersionKey);
 
   const handleOpenWebsite = () => {
-    void desktopApi.openExternalUrl('https://www.leorank.site/');
+    void desktopApi.openExternalUrl('https://www.leorankgg.vn/');
   };
 
   return (

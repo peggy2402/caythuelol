@@ -395,7 +395,7 @@ export class PublicConfigService {
     if (webhookUrl) {
       const payload = {
         username: 'LeoRank Contact Bot',
-        avatar_url: 'https://www.leorank.site/logo.png',
+        avatar_url: 'https://www.leorankgg.vn/logo.png',
         embeds: [
           {
             title: `📩 TIN NHẮN LIÊN HỆ MỚI TỪ KHÁCH HÀNG`,
@@ -451,7 +451,7 @@ export class PublicConfigService {
     if (webhookUrl) {
       const payload = {
         username: 'LeoRank Feedback Bot',
-        avatar_url: 'https://www.leorank.site/logo.png',
+        avatar_url: 'https://www.leorankgg.vn/logo.png',
         embeds: [
           {
             title: `📣 PHẢN HỒI MỚI TỪ NGƯỜI DÙNG [${typeLabel}]`,

@@ -14,8 +14,8 @@ version = "0.1.9"
 edition = "2021"
 rust-version = "1.78"
 license = "PROPRIETARY"
-authors = ["LeoRank Engineering <engineering@leorank.site>"]
-homepage = "https://www.leorank.site/"
+authors = ["LeoRank Engineering <engineering@leorankgg.vn>"]
+homepage = "https://www.leorankgg.vn/"
 
 [workspace.dependencies]
 anyhow = "1.0"

@@ -309,7 +309,7 @@ export class OrderLifecycleService implements OnModuleInit {
       const voiceLink =
         details.discord_deep_link ||
         details.discord_invite_url ||
-        `https://www.leorank.site/orders/${orderCode}`;
+        `https://www.leorankgg.vn/orders/${orderCode}`;
 
       if (customerIdStr) {
         this.notificationsService
@@ -350,7 +350,7 @@ export class OrderLifecycleService implements OnModuleInit {
               startAt: details.scheduled_start_at || new Date(),
               hours: Number(details.hours || 1),
               voiceUrl: details.discord_deep_link || details.discord_invite_url,
-              orderUrl: `https://www.leorank.site/orders/${orderCode}`,
+              orderUrl: `https://www.leorankgg.vn/orders/${orderCode}`,
             })
             .catch(() => {});
         }
@@ -882,7 +882,7 @@ export class OrderLifecycleService implements OnModuleInit {
 
       // Với đơn Coaching hoàn thành: gửi Bot DM mời đánh giá 1-5 sao cho Học viên & thông báo hoàn tất cho Coach
       if (order.status === OrderStatus.COMPLETED && (order.serviceType === 'COACHING' || order.details?.is_coaching)) {
-        const orderLink = `https://www.leorank.site/orders/${order.orderCode || order._id}`;
+        const orderLink = `https://www.leorankgg.vn/orders/${order.orderCode || order._id}`;
         const customerDiscordId = order.details?.customer_discord_user_id;
         const boosterDiscordId = order.details?.booster_discord_user_id;
         if (customerDiscordId) {

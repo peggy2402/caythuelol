@@ -54,7 +54,7 @@ describe('Integration — 401 session reset clears QueryClient & all feature sto
     });
 
     const client = new ApiClient({
-      baseUrl: 'https://www.leorank.site',
+      baseUrl: 'https://www.leorankgg.vn',
       timeoutMs: 5000,
       getToken: async () => 'stale-jwt',
       fetchImpl: async () =>

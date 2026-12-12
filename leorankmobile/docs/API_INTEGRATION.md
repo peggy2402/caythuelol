@@ -7,7 +7,7 @@ All HTTP calls route through `apiClient` (`src/core/api/client.ts`) using valida
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `EXPO_PUBLIC_APP_ENV` | Runtime environment (`development` \| `staging` \| `production`) | `production` (or `development` in `__DEV__`) |
-| `EXPO_PUBLIC_SITE_URL` | Public HTTPS site URL proxying `/api/*` | `https://www.leorank.site` |
+| `EXPO_PUBLIC_SITE_URL` | Public HTTPS site URL proxying `/api/*` | `https://www.leorankgg.vn` |
 | `EXPO_PUBLIC_SOCKET_URL` | Optional Socket.IO endpoint override (e.g. local LAN testing) | Falls back to `EXPO_PUBLIC_SITE_URL` |
 | `EXPO_PUBLIC_API_TIMEOUT_MS` | HTTP request timeout in ms (`3000`–`60000`) | `15000` |
 

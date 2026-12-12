@@ -19,7 +19,7 @@ export default function BannedPage() {
           <p className="text-sm text-zinc-300 font-medium">Cách liên hệ hỗ trợ mở khóa:</p>
           <div className="flex items-center gap-3 text-sm text-zinc-400">
             <Mail className="w-4 h-4 text-blue-400" />
-            <span>Email: support@leorank.site</span>
+            <span>Email: support@leorankgg.vn</span>
           </div>
           <div className="flex items-center gap-3 text-sm text-zinc-400">
             <MessageCircle className="w-4 h-4 text-blue-400 shrink-0" />

@@ -3,8 +3,8 @@ use url::Url;
 
 use crate::error::CoreError;
 
-pub const DEFAULT_API_BASE_URL: &str = "https://www.leorank.site";
-pub const DEFAULT_WEBSITE_URL: &str = "https://www.leorank.site";
+pub const DEFAULT_API_BASE_URL: &str = "https://www.leorankgg.vn";
+pub const DEFAULT_WEBSITE_URL: &str = "https://www.leorankgg.vn";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

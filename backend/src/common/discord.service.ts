@@ -536,7 +536,7 @@ export class DiscordService {
 
     const buttons: Record<string, any>[] = [];
     const safeVoiceUrl = isHttpUrl(params.voiceUrl) ? params.voiceUrl.trim() : null;
-    const defaultOrderUrl = `https://www.leorank.site/orders/${params.orderCode}`;
+    const defaultOrderUrl = `https://www.leorankgg.vn/orders/${params.orderCode}`;
     const safeOrderUrl = isHttpUrl(params.orderUrl) ? params.orderUrl.trim() : defaultOrderUrl;
 
     if (safeVoiceUrl && safeVoiceUrl !== safeOrderUrl) {
@@ -822,10 +822,10 @@ export class DiscordService {
         timeZone: 'Asia/Ho_Chi_Minh',
       });
       const orderUrl = params.orderCode
-        ? `https://www.leorank.site/orders/${params.orderCode}`
+        ? `https://www.leorankgg.vn/orders/${params.orderCode}`
         : params.orderId
-        ? `https://www.leorank.site/orders/${params.orderId}`
-        : 'https://www.leorank.site/orders';
+        ? `https://www.leorankgg.vn/orders/${params.orderId}`
+        : 'https://www.leorankgg.vn/orders';
 
       const content = params.isWelcome
         ? `Chào mừng ${customerTag} & ${boosterTag} đến với phòng Coaching **#${params.orderCode}**!`
@@ -886,7 +886,7 @@ export class DiscordService {
 
     const payload = {
       username: 'LeoRank Bot',
-      avatar_url: 'https://www.leorank.site/og-image.png',
+      avatar_url: 'https://www.leorankgg.vn/og-image.png',
       embeds: [
         {
           ...embed,
@@ -1047,7 +1047,7 @@ export class DiscordService {
     opggLink?: string;
     adminUrl?: string;
   }) {
-    const adminUrl = data.adminUrl || 'https://www.leorank.site/admin/boosters';
+    const adminUrl = data.adminUrl || 'https://www.leorankgg.vn/admin/boosters';
     return this.sendEmbed(
       {
         title: '🛡️ [HỒ SƠ BOOSTER MỚI] ĐÃ NỘP PHÍ KÍCH HOẠT - CẦN DUYỆT!',

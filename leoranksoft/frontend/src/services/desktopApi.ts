@@ -69,7 +69,7 @@ const PREVIEW_APP_INFO: AppInfoDto = {
   version: '0.1.7',
   platform: PREVIEW_PLATFORM,
   connectionSecure: true,
-  websiteUrl: 'https://www.leorank.site/',
+  websiteUrl: 'https://www.leorankgg.vn/',
 };
 
 const PREVIEW_AUTH_STATE: PublicAuthState = {

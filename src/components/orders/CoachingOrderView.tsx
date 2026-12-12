@@ -44,7 +44,7 @@ function downloadCoachingIcs(params: {
   const fmt = (d: Date) =>
     `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
   const endAt = new Date(params.startAt.getTime() + Math.max(1, params.hours) * 60 * 60 * 1000);
-  const url = typeof window !== 'undefined' ? window.location.href : 'https://www.leorank.site';
+  const url = typeof window !== 'undefined' ? window.location.href : 'https://www.leorankgg.vn';
   const descParts = [
     `Hinh thuc: ${params.coachingLabel}`,
     params.discordId ? `Discord: ${params.discordId}` : '',
@@ -56,7 +56,7 @@ function downloadCoachingIcs(params: {
     'VERSION:2.0',
     'PRODID:-//LEORANK//Coaching Scheduler//VI',
     'BEGIN:VEVENT',
-    `UID:leorank-coaching-${params.orderCode}-${params.startAt.getTime()}@leorank.site`,
+    `UID:leorank-coaching-${params.orderCode}-${params.startAt.getTime()}@leorankgg.vn`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(params.startAt)}`,
     `DTEND:${fmt(endAt)}`,

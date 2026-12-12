@@ -92,7 +92,7 @@ async function callMyMemorySingle(text: string, tl: string): Promise<string | nu
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
       text
-    )}&langpair=vi|${tl}&de=contact@leorank.site`;
+    )}&langpair=vi|${tl}&de=contact@leorankgg.vn`;
 
     const res = await fetch(url, {
       headers: { 'User-Agent': 'LeoRank-I18n/1.0' },

@@ -43,7 +43,7 @@ export default function ShareProfileButton({
   const name = displayName || username;
   const currentUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/b/${username}`
-    : `https://www.leorank.site/b/${username}`;
+    : `https://www.leorankgg.vn/b/${username}`;
 
   const shareText = `Thuê Booster ${name} cày thuê LMHT uy tín, tỉ lệ thắng cao trên LeoRank:`;
 

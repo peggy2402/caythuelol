@@ -11,7 +11,10 @@ import { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
-const allowedOrigins = (process.env.CORS_ORIGINS || 'https://leorank.site,http://localhost:3000')
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ||
+  'https://www.leorankgg.vn,https://leorankgg.vn,https://www.leorank.site,https://leorank.site,http://localhost:3000'
+)
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -23,6 +26,7 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'https://leorank.site,http:/
       if (!origin) return callback(null, true);
       if (
         allowedOrigins.includes(origin) ||
+        origin.endsWith('.leorankgg.vn') ||
         origin.endsWith('.leorank.site') ||
         process.env.NODE_ENV !== 'production'
       ) {

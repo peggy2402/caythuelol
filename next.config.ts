@@ -120,7 +120,7 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://apil-lr.leorank.site';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
     return {
       beforeFiles: [
         {

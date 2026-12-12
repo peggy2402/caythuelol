@@ -9,7 +9,7 @@ export interface AppEnvConfig {
   isDev: boolean;
 }
 
-const DEFAULT_SITE_URL = 'https://www.leorank.site';
+const DEFAULT_SITE_URL = 'https://www.leorankgg.vn';
 const DEFAULT_API_TIMEOUT_MS = 15_000;
 const MIN_API_TIMEOUT_MS = 3_000;
 const MAX_API_TIMEOUT_MS = 60_000;

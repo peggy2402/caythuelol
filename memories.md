@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 16:58 (GMT+7)
+Last updated: 2026-12-12 17:19 (GMT+7)
 
 Purpose:
 
@@ -1177,3 +1177,9 @@ caythuelol/
 
 - **16:58 (GMT+7) — Cuộn Mượt (`< 1s`) Khi Bấm "Tính Giá & Đặt Cày Ngay" (`HeroSection.tsx`):**
   - Gắn `smoothScrollToElement('calculator-section', { maxDurationMs: 720, offsetPx: 64 })` từ `@/lib/smoothScroll` (`requestAnimationFrame` + `easeInOutCubic`, tự hiệu chỉnh vị trí đích từng frame & hủy ngay khi người dùng cuộn/chạm) cho nút CTA `#calculator-section` trong `HeroSection.tsx`.
+
+- **17:15 – 17:19 (GMT+7) — Chuyển Đổi Domain Chính Thức `leorank.site` → `www.leorankgg.vn` & `api.leorankgg.vn` (Zero-Downtime Dual-Domain — 65 files):**
+  - **Frontend Next.js (28 files):** Cập nhật `next.config.ts`, `middleware.ts`, `api.ts`, `socket.ts`, `ApiInterceptor.tsx`, SEO (`layout.tsx`, `sitemap.ts`, `robots.ts`), `download`, `install.sh`, `updater`, `contact`, `terms`, `banned`, `EsportsFooter`, `CoachingOrderView`, `ShareProfileButton`, các trang Admin; giữ clear cookie song song `.leorankgg.vn` + `.leorank.site` tại `login`/`register`/`verify-otp`.
+  - **Backend NestJS (15 files):** Mở rộng CORS song song `.leorankgg.vn` + `.leorank.site` tại `main.ts` & `chat.gateway.ts`; clear cookie song song tại `auth.controller.ts`; chuẩn hóa canonical `https://www.leorankgg.vn` tại `discord-auth.controller.ts`; cập nhật toàn bộ link/email sang `www.leorankgg.vn`, `api.leorankgg.vn`, `noreply@leorankgg.vn` tại `mail.service.ts`, `discord.service.ts`, `ics.util.ts`, `order-lifecycle.service.ts`, `order-matches.service.ts`, `cron.service.ts`, `desktop.service.ts`, `webhooks.service.ts`, `public-config.service.ts`, `admin-analytics.service.ts`, `admin-cms.service.ts`.
+  - **Desktop App (`leoranksoft`, 13 files) & Mobile App (`leorankmobile`, 9 files):** Cập nhật API/Website/Updater URL sang `https://www.leorankgg.vn`, giữ dual-domain trong `ALLOWED_EXTERNAL_HOSTS`, `capabilities/default.json` và CSP `img-src`; cập nhật `app.json`, `env.ts` và toàn bộ test suites.
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` **0 lỗi**, Backend `nest build` **0 lỗi**, `leorankmobile` test **18/18 PASS**, `leoranksoft/frontend` test **4/4 PASS**.

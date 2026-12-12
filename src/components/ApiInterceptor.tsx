@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://apil-lr.leorank.site';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
 
 export default function ApiInterceptor() {
   useEffect(() => {
@@ -20,6 +20,12 @@ export default function ApiInterceptor() {
           isOurApi = true;
         } else if (input.startsWith('http://localhost:3000/api/')) {
           targetUrl = input.replace('http://localhost:3000/api/', `${API_BASE_URL}/api/`);
+          isOurApi = true;
+        } else if (input.startsWith('https://leorankgg.vn/api/')) {
+          targetUrl = input.replace('https://leorankgg.vn/api/', `${API_BASE_URL}/api/`);
+          isOurApi = true;
+        } else if (input.startsWith('https://www.leorankgg.vn/api/')) {
+          targetUrl = input.replace('https://www.leorankgg.vn/api/', `${API_BASE_URL}/api/`);
           isOurApi = true;
         } else if (input.startsWith('https://leorank.site/api/')) {
           targetUrl = input.replace('https://leorank.site/api/', `${API_BASE_URL}/api/`);

@@ -387,7 +387,7 @@ export default function ExpensesTaxTab({
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-                placeholder="VD: Gia hạn tên miền leorank.site / Phí Apple Developer hàng năm"
+                placeholder="VD: Gia hạn tên miền leorankgg.vn / Phí Apple Developer hàng năm"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white placeholder:text-zinc-600 focus:border-blue-500 focus:outline-none"
               />
             </div>

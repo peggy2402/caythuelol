@@ -189,7 +189,7 @@ function ApplicationsTab() {
   const handleDownloadContract = async (url: string, suggestedName?: string) => {
     try {
       toast.info("Đang xử lý tải xuống file PDF...");
-      // Proxy qua /media/ trên cùng domain www.leorank.site để tránh chặn CORS từ Cloudinary
+      // Proxy qua /media/ trên cùng domain www.leorankgg.vn để tránh chặn CORS từ Cloudinary
       const proxyUrl = url.replace('https://res.cloudinary.com/dgepbbgpb/', '/media/');
       const res = await fetch(proxyUrl);
       if (!res.ok) throw new Error("Không thể tải file từ máy chủ");
@@ -1405,7 +1405,7 @@ function ActiveBoostersTab() {
                     </label>
                     <input
                       type="email"
-                      placeholder="booster@leorank.site"
+                      placeholder="booster@leorankgg.vn"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200 focus:border-blue-500 outline-none"

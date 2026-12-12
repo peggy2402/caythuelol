@@ -14,7 +14,7 @@ mod tests {
 
     #[test]
     fn config_rejects_non_https_remote_urls() {
-        let err = AppConfig::build("http://www.leorank.site", DEFAULT_WEBSITE_URL);
+        let err = AppConfig::build("http://www.leorankgg.vn", DEFAULT_WEBSITE_URL);
         assert!(err.is_err());
     }
 

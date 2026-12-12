@@ -1,7 +1,7 @@
 // src/lib/api.ts
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://apil-lr.leorank.site';
+  process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
 
 export interface ApiResponse<T = any> {
   success?: boolean;

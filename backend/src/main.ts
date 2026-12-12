@@ -52,7 +52,10 @@ async function bootstrap() {
   app.setGlobalPrefix('api', { exclude: ['/'] });
 
   // CORS configuration
-  const allowedOrigins = (process.env.CORS_ORIGINS || 'https://leorank.site,http://localhost:3000')
+  const allowedOrigins = (
+    process.env.CORS_ORIGINS ||
+    'https://www.leorankgg.vn,https://leorankgg.vn,https://www.leorank.site,https://leorank.site,http://localhost:3000'
+  )
     .split(',')
     .map((origin) => origin.trim());
 
@@ -62,6 +65,7 @@ async function bootstrap() {
       if (!origin) return callback(null, true);
       if (
         allowedOrigins.includes(origin) ||
+        origin.endsWith('.leorankgg.vn') ||
         origin.endsWith('.leorank.site') ||
         process.env.NODE_ENV !== 'production'
       ) {

@@ -117,7 +117,7 @@ const INITIAL_MEMBERS: VipMember[] = [
     id: 'vip-01',
     userId: 'u-faker',
     username: 'faker_god',
-    email: 'faker@leorank.site',
+    email: 'faker@leorankgg.vn',
     avatar: 'https://ui-avatars.com/api/?name=Faker+God&background=10b981&color=fff',
     packageType: 'LeoRank VIP Pass (3 Tháng)',
     discountPercent: 10,

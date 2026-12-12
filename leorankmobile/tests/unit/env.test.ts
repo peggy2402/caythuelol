@@ -6,13 +6,13 @@ import { buildEnvConfig } from '@/core/config/env';
 describe('core/config/env — buildEnvConfig', () => {
   it('resolves sensible production defaults and strips trailing slashes', () => {
     const cfg = buildEnvConfig({
-      siteUrl: 'https://www.leorank.site///',
+      siteUrl: 'https://www.leorankgg.vn///',
       isDev: false,
     });
 
     assert.equal(cfg.appEnv, 'production');
-    assert.equal(cfg.siteUrl, 'https://www.leorank.site');
-    assert.equal(cfg.socketUrl, 'https://www.leorank.site');
+    assert.equal(cfg.siteUrl, 'https://www.leorankgg.vn');
+    assert.equal(cfg.socketUrl, 'https://www.leorankgg.vn');
     assert.equal(cfg.apiTimeoutMs, 15_000);
     assert.equal(cfg.appVersion, '0.1.0');
   });
@@ -21,14 +21,14 @@ describe('core/config/env — buildEnvConfig', () => {
     const tooLow = buildEnvConfig({
       appEnv: 'staging',
       apiTimeoutMs: '500',
-      siteUrl: 'https://staging.leorank.site',
-      socketUrl: 'https://ws.staging.leorank.site/',
+      siteUrl: 'https://staging.leorankgg.vn',
+      socketUrl: 'https://ws.staging.leorankgg.vn/',
       appVersion: '1.2.3',
     });
 
     assert.equal(tooLow.appEnv, 'staging');
     assert.equal(tooLow.apiTimeoutMs, 3_000);
-    assert.equal(tooLow.socketUrl, 'https://ws.staging.leorank.site');
+    assert.equal(tooLow.socketUrl, 'https://ws.staging.leorankgg.vn');
     assert.equal(tooLow.appVersion, '1.2.3');
 
     const tooHigh = buildEnvConfig({ apiTimeoutMs: 999_999 });
@@ -43,7 +43,7 @@ describe('core/config/env — buildEnvConfig', () => {
     });
 
     assert.equal(cfg.appEnv, 'development');
-    assert.equal(cfg.siteUrl, 'https://www.leorank.site');
-    assert.equal(cfg.socketUrl, 'https://www.leorank.site');
+    assert.equal(cfg.siteUrl, 'https://www.leorankgg.vn');
+    assert.equal(cfg.socketUrl, 'https://www.leorankgg.vn');
   });
 });

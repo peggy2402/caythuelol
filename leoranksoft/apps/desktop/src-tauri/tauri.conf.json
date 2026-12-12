@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.leorank.site https://leorank.site https://res.cloudinary.com https://ddragon.leagueoflegends.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.leorankgg.vn https://leorankgg.vn https://www.leorank.site https://leorank.site https://res.cloudinary.com https://ddragon.leagueoflegends.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     }
   },
   "bundle": {
@@ -50,7 +50,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI0ODVFNTM2QTcxNjkyNkEKUldScWtoYW5OdVdGdE1qVDJ4S2pRTEYrREtleGhFM1V6VjFlSEFaZHlnLzFBVnNGMlh3d0prUGoK",
       "endpoints": [
-        "https://www.leorank.site/download/updater/{{target}}/{{arch}}/{{current_version}}"
+        "https://www.leorankgg.vn/download/updater/{{target}}/{{arch}}/{{current_version}}"
       ],
       "windows": {
         "installMode": "passive"

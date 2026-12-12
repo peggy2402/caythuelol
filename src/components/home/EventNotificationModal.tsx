@@ -193,7 +193,7 @@ export default function EventNotificationModal() {
     };
   }, [resolveEventFromPayload, eventData]);
 
-  // Hỗ trợ deep-link trực tiếp từ nút CTA trong Email (VD: https://leorank.site/#events?eventId=...&status=ENDED)
+  // Hỗ trợ deep-link trực tiếp từ nút CTA trong Email (VD: https://www.leorankgg.vn/#events?eventId=...&status=ENDED)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 

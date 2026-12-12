@@ -618,7 +618,7 @@ export class AdminCmsService {
       });
     }
 
-    const frontendUrl = (process.env.FRONTEND_URL || 'https://leorank.site').replace(/\/+$/, '');
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
     const rawCta = dto.ctaLink || inAppEventLink;
     const ctaLink =
       rawCta.startsWith('http://') || rawCta.startsWith('https://')

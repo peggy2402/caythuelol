@@ -680,7 +680,7 @@ export default function AdminStaffsPage() {
                     </label>
                     <input
                       type="email"
-                      placeholder="staff@leorank.site"
+                      placeholder="staff@leorankgg.vn"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200 focus:border-blue-500 outline-none"
