@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { Resend } from 'resend';
+import { isSandboxedAppEnv } from '../config/environment-guard';
 
 @Injectable()
 export class MailService {
@@ -30,6 +31,18 @@ export class MailService {
     html: string,
     attachments?: Array<{ filename: string; content: string | Buffer; contentType?: string }>,
   ): Promise<boolean> {
+    // 0. Ngoài Production: chuyển hướng toàn bộ email về hộp thư Dev (hoặc bỏ qua) để không gửi nhầm
+    //    cho Khách hàng & Booster thật có trong dữ liệu Staging đồng bộ từ Production.
+    if (isSandboxedAppEnv()) {
+      const devInbox = (process.env.MAIL_DEV_REDIRECT_TO || '').trim();
+      if (!devInbox) {
+        this.logger.warn(`[NON-PROD] Bỏ qua gửi email tới ${to} — chưa cấu hình MAIL_DEV_REDIRECT_TO. Tiêu đề: ${subject}`);
+        return true;
+      }
+      subject = `[${(process.env.APP_ENV || 'DEV').toUpperCase()} → ${to}] ${subject}`;
+      to = devInbox;
+    }
+
     // 1. Ưu tiên gửi qua Resend HTTPS API (Siêu nhanh <200ms, không bị block/delay cổng SMTP)
     if (this.resend && process.env.RESEND_API_KEY) {
       try {

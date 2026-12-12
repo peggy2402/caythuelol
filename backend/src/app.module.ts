@@ -42,7 +42,9 @@ import { MarketingModule } from './modules/marketing/marketing.module';
       }),
       inject: [ConfigService],
     }),
-    ScheduleModule.forRoot(),
+    // ENABLE_CRON=false (máy Development) => tắt toàn bộ Cron Job (tự hoàn tiền, tự hoàn thành đơn,
+    // tự đăng bài mạng xã hội...) để không chạy trùng lặp với server Production trên Render.
+    ...(process.env.ENABLE_CRON === 'false' ? [] : [ScheduleModule.forRoot()]),
     DatabaseModule,
     CommonModule,
     AuthModule,

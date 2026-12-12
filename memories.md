@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 23:38 (GMT+7)
+Last updated: 2026-12-12 23:47 (GMT+7)
 
 Purpose:
 
@@ -1244,3 +1244,11 @@ caythuelol/
   - **Backend AI & Smart Content Generator (`backend/src/modules/marketing/marketing.controller.ts`, `marketing.service.ts`):** Bổ sung endpoint `POST /admin/marketing/generate-script` (Admin RBAC) — tự gọi **Gemini 2.5 Flash** khi cấu hình `GEMINI_API_KEY` trên Render, hoặc fallback tức thì sang **Smart Generator đa tựa game** xáo trộn Hook/Nội dung/CTA/Hashtag theo đúng tựa game & mục tiêu chiến dịch (`BRAND`, `RANK_BOOST`, `COACHING`, `VIP_PROMO`, `RECRUIT_BOOSTER`, `TRENDING`), tuyệt đối không bịa số liệu giả và không dùng emoji.
   - **Mở rộng Video Studio (`types.ts`, `VideoStudioTab.tsx`):** Nâng cấp kho mẫu nhanh từ 2 → **8 mẫu kịch bản 35s**; tích hợp khung **Tự Sinh Kịch Bản 5 Cảnh + Caption & Hashtag** dùng `GameGroupPicker` động, tự đồng bộ banner game sang Cảnh 1, cho phép sửa/sao chép Caption hoặc gửi thẳng sang Tab Lịch Đăng Bài (`onSendToScheduler`).
   - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` (`nest build`) đạt **0 lỗi**.
+
+- **23:47 (GMT+7) — Tách Biệt Triệt Để Development / Staging / Production (Bảo vệ dữ liệu Khách hàng & Booster):**
+  - **Phát hiện rủi ro P0:** `backend/.env` máy local để `NODE_ENV=development` nhưng `MONGODB_URI` trỏ thẳng DB Production `caythuelol` + Discord Webhook thật + Resend thật + 10 Cron Job → chạy `start:dev` sẽ ghi vào dữ liệu thật và chạy Cron trùng với Render (tự hoàn tiền/hoàn thành đơn/đăng bài MXH 2 lần).
+  - **`backend/src/config/environment-guard.ts` (mới):** Biến `APP_ENV` (`production|staging|development`); `assertSafeEnvironment()` gọi đầu `bootstrap()` trong `main.ts` — chặn khởi động nếu Dev/Staging trỏ DB không có hậu tố `_staging|_dev|_test|_local`, hoặc Production trỏ DB Staging; log banner môi trường + URI đã che mật khẩu. Chỉ cưỡng chế khi `APP_ENV` khai báo tường minh → Render hiện tại không bị ảnh hưởng.
+  - **`app.module.ts`:** `ENABLE_CRON=false` → không đăng ký `ScheduleModule` (tắt toàn bộ Cron trên máy Dev).
+  - **`mail.service.ts`:** Khi `APP_ENV=staging|development` mọi email chuyển về `MAIL_DEV_REDIRECT_TO` (tiêu đề gắn `[DEVELOPMENT → email gốc]`), để trống thì chỉ ghi log.
+  - **File môi trường (gitignored):** Sao lưu cấu hình cũ sang `backend/.env.production.local`; viết lại `backend/.env` = Development (DB `caythuelol_staging`, localhost, JWT riêng, Cron tắt, Discord Webhook trống, `GEMINI_API_KEY=` chờ điền); tạo `.env.development.local` cho Frontend trỏ `http://localhost:4000`. Thêm `backend/.env.example` (không bí mật) + `!.env.example` trong `.gitignore`.
+  - **Kiểm thử:** `nest build` 0 lỗi; chạy thử 5 kịch bản guard (Dev→DB prod: CHẶN, Dev→staging: OK, Prod→staging: CHẶN, Prod→prod: OK, không APP_ENV: bỏ qua + không sandbox email) đều đúng.

@@ -5,6 +5,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as cookieParser from 'cookie-parser';
 import { json, urlencoded } from 'express';
+import { assertSafeEnvironment } from './config/environment-guard';
 
 // Khắc phục lỗi querySrv ECONNREFUSED của Node.js (c-ares) trên Windows/ISP khi phân giải mongodb+srv://
 if (process.env.MONGODB_DNS_SERVERS || process.env.NODE_ENV !== 'production') {
@@ -19,6 +20,8 @@ if (process.env.MONGODB_DNS_SERVERS || process.env.NODE_ENV !== 'production') {
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
+  // Chốt chặn: không cho Development/Staging kết nối nhầm Database Production (và ngược lại)
+  assertSafeEnvironment();
   const app = await NestFactory.create(AppModule, { bodyParser: false });
 
   // Increase payload size limits for JSON and URL-encoded bodies and preserve rawBody for HMAC verification
