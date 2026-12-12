@@ -50,6 +50,10 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
   const [ttOpenId, setTtOpenId] = useState('');
   const [ttToken, setTtToken] = useState('');
 
+  const [thUserId, setThUserId] = useState('');
+  const [thUsername, setThUsername] = useState('');
+  const [thToken, setThToken] = useState('');
+
   useEffect(() => {
     if (!channels) return;
     setFbPageId(channels.facebook.pageId || '');
@@ -60,6 +64,8 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
     setXClientId(channels.x.clientId || '');
     setTtHandle(channels.tiktok.handle || '');
     setTtOpenId(channels.tiktok.openId || '');
+    setThUserId(channels.threads?.threadsUserId || '');
+    setThUsername(channels.threads?.username || '');
   }, [channels]);
 
   const handleSaveAll = async () => {
@@ -94,6 +100,12 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
           openId: ttOpenId.trim(),
           ...(ttToken.trim() ? { accessToken: ttToken.trim() } : {}),
         },
+        threads: {
+          enabled: Boolean(thUserId.trim() && (thToken.trim() || channels?.threads?.hasToken)),
+          threadsUserId: thUserId.trim(),
+          username: thUsername.trim(),
+          ...(thToken.trim() ? { accessToken: thToken.trim() } : {}),
+        },
       };
 
       const res = await apiFetch('/admin/marketing/channels', {
@@ -109,6 +121,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
         setXOAuth2AccessToken('');
         setXOAuth2RefreshToken('');
         setTtToken('');
+        setThToken('');
         toast.success('Đã lưu & mã hóa AES-256 cấu hình các nền tảng thành công!');
       }
     } catch (err: any) {
@@ -423,6 +436,59 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
             </p>
             <TestConnectionBar platform="TIKTOK" configured={channels?.tiktok.isConfigured} />
           </div>
+        </div>
+
+        {/* 5. THREADS (META) */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                <AtSign className="w-4 h-4 text-purple-300" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white truncate">Threads (Meta Threads API v1.0)</h3>
+                <p className="text-xs text-zinc-400 truncate">Tự động đăng Text, Ảnh và Video (.mp4) trực tiếp lên Threads</p>
+              </div>
+            </div>
+            <StatusBadge ok={channels?.threads?.isConfigured} />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">Threads User ID</label>
+              <input
+                type="text"
+                value={thUserId}
+                onChange={(e) => setThUserId(e.target.value)}
+                placeholder="VD: 25123456789012345"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">Username Threads</label>
+              <input
+                type="text"
+                value={thUsername}
+                onChange={(e) => setThUsername(e.target.value)}
+                placeholder="@leorankgg.vn"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                Threads Access Token {channels?.threads?.hasToken && <span className="text-emerald-400">(Đã lưu mã hóa)</span>}
+              </label>
+              <input
+                type="password"
+                value={thToken}
+                onChange={(e) => setThToken(e.target.value)}
+                placeholder={channels?.threads?.hasToken ? 'Nhập token mới nếu muốn thay thế...' : 'Dán Long-Lived Token (threads_content_publish)'}
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
+              />
+            </div>
+          </div>
+
+          <TestConnectionBar platform="THREADS" configured={channels?.threads?.isConfigured} />
         </div>
       </div>
 

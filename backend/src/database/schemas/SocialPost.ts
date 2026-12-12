@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK';
+export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
 export type SocialPostStatus =
   | 'DRAFT'
@@ -38,7 +38,7 @@ const SocialPublishResultSchema = new Schema<ISocialPublishResult>(
   {
     platform: {
       type: String,
-      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK'],
+      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
       required: true,
     },
     status: {
@@ -66,7 +66,7 @@ const SocialPostSchema = new Schema<ISocialPost>(
     },
     platforms: {
       type: [String],
-      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK'],
+      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
       default: ['FACEBOOK'],
     },
     status: {

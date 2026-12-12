@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 19:51 (GMT+7)
+Last updated: 2026-12-12 20:03 (GMT+7)
 
 Purpose:
 
@@ -1211,3 +1211,7 @@ caythuelol/
 - **19:51 (GMT+7) — Bổ Sung Nút "Kiểm Tra Kết Nối" Cho Cả 4 Nền Tảng Trên `/admin/marketing`:**
   - Thêm endpoint `POST /api/admin/marketing/channels/:platform/test` trong `MarketingController` & `MarketingService` gọi trực tiếp API xác thực thật của từng nền tảng (Facebook Page `GET /{pageId}`, Instagram `GET /{igUserId}`, X `GET /2/users/me` có auto-refresh, TikTok `creator_info/query`) mà không đăng bài rác.
   - Gắn nút **`Kiểm tra kết nối`** kèm hộp kết quả xanh/đỏ trực quan ngay dưới từng thẻ nền tảng trong `SocialChannelsTab.tsx`.
+
+- **20:03 (GMT+7) — Bổ Sung Nền Tảng Threads (Meta Threads API v1.0) Vào `/admin/marketing`:**
+  - Mở rộng `SocialPlatform` thêm `'THREADS'` (đủ 5 nền tảng: Facebook, Instagram, Threads, X, TikTok).
+  - Tích hợp thật Meta Threads API v1.0 (`POST /v1.0/{userId}/threads` hỗ trợ cả `VIDEO`, `IMAGE`, `TEXT` → poll `FINISHED` cho video → `threads_publish`) và nút **Kiểm tra kết nối** (`GET /v1.0/me`) trong `marketing.service.ts` & `SocialChannelsTab.tsx`.

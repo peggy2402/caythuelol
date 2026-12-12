@@ -44,6 +44,7 @@ interface Props {
 const ALL_PLATFORMS: { id: SocialPlatform; label: string }[] = [
   { id: 'FACEBOOK', label: 'Facebook Page' },
   { id: 'INSTAGRAM', label: 'Instagram Reels' },
+  { id: 'THREADS', label: 'Threads' },
   { id: 'X', label: 'X (Twitter)' },
   { id: 'TIKTOK', label: 'TikTok' },
 ];
@@ -204,6 +205,7 @@ export default function SocialSchedulerTab({
     if (!channels) return false;
     if (p === 'FACEBOOK') return channels.facebook.isConfigured;
     if (p === 'INSTAGRAM') return channels.instagram.isConfigured;
+    if (p === 'THREADS') return Boolean(channels.threads?.isConfigured);
     if (p === 'X') return channels.x.isConfigured;
     return channels.tiktok.isConfigured;
   };

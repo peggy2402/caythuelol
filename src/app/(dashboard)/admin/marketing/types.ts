@@ -1,4 +1,4 @@
-export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK';
+export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
 export type SocialPostStatus =
   | 'DRAFT'
@@ -59,6 +59,13 @@ export interface SocialChannelsState {
     enabled: boolean;
     handle: string;
     openId: string;
+    hasToken: boolean;
+    isConfigured: boolean;
+  };
+  threads: {
+    enabled: boolean;
+    threadsUserId: string;
+    username: string;
     hasToken: boolean;
     isConfigured: boolean;
   };

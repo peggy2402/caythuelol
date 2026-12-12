@@ -22,7 +22,7 @@ import { ISystemSetting } from '../../database/schemas/SystemSetting';
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
-const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK'];
+const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'];
 
 interface StoredChannelSecrets {
   facebook?: {
@@ -55,6 +55,12 @@ interface StoredChannelSecrets {
     enabled?: boolean;
     handle?: string;
     openId?: string;
+    accessTokenEnc?: string;
+  };
+  threads?: {
+    enabled?: boolean;
+    threadsUserId?: string;
+    username?: string;
     accessTokenEnc?: string;
   };
 }
@@ -142,6 +148,15 @@ export class MarketingService {
         hasToken: Boolean(stored.tiktok?.accessTokenEnc),
         isConfigured: Boolean(stored.tiktok?.accessTokenEnc),
       },
+      threads: {
+        enabled: Boolean(stored.threads?.enabled),
+        threadsUserId: stored.threads?.threadsUserId || '',
+        username: stored.threads?.username || '',
+        hasToken: Boolean(stored.threads?.accessTokenEnc),
+        isConfigured: Boolean(
+          stored.threads?.threadsUserId && stored.threads?.accessTokenEnc,
+        ),
+      },
     };
   }
 
@@ -155,6 +170,7 @@ export class MarketingService {
       instagram: { ...(current.instagram || {}) },
       x: { ...(current.x || {}) },
       tiktok: { ...(current.tiktok || {}) },
+      threads: { ...(current.threads || {}) },
     };
 
     if (body?.facebook && typeof body.facebook === 'object') {
@@ -251,6 +267,24 @@ export class MarketingService {
       }
       if (body.tiktok.clearToken === true) {
         next.tiktok!.accessTokenEnc = '';
+      }
+    }
+
+    if (body?.threads && typeof body.threads === 'object') {
+      if (typeof body.threads.enabled === 'boolean') {
+        next.threads!.enabled = body.threads.enabled;
+      }
+      if (typeof body.threads.threadsUserId === 'string') {
+        next.threads!.threadsUserId = body.threads.threadsUserId.trim();
+      }
+      if (typeof body.threads.username === 'string') {
+        next.threads!.username = body.threads.username.trim();
+      }
+      if (typeof body.threads.accessToken === 'string' && body.threads.accessToken.trim()) {
+        next.threads!.accessTokenEnc = encryptSecret(body.threads.accessToken.trim());
+      }
+      if (body.threads.clearToken === true) {
+        next.threads!.accessTokenEnc = '';
       }
     }
 
@@ -377,6 +411,24 @@ export class MarketingService {
         }
 
         return { ok: false, message: 'Chưa lưu thông tin xác thực X (OAuth 2.0).' };
+      }
+
+      if (platform === 'THREADS') {
+        const th = channels.threads;
+        if (!th?.accessTokenEnc) {
+          return { ok: false, message: 'Chưa lưu Threads Access Token.' };
+        }
+        const token = decryptSecret(th.accessTokenEnc);
+        const res = await axios.get('https://graph.threads.net/v1.0/me', {
+          params: { fields: 'id,username,name', access_token: token },
+          timeout: 15000,
+        });
+        const uname = res.data?.username ? `@${res.data.username}` : res.data?.id || 'Threads';
+        return {
+          ok: true,
+          accountName: uname,
+          message: `Kết nối Threads thành công: ${uname} (ID: ${res.data?.id || th.threadsUserId}).`,
+        };
       }
 
       // TIKTOK
@@ -665,6 +717,8 @@ export class MarketingService {
           res = await this.publishToInstagram(post, channels);
         } else if (platform === 'X') {
           res = await this.publishToX(post, channels);
+        } else if (platform === 'THREADS') {
+          res = await this.publishToThreads(post, channels);
         } else {
           res = await this.publishToTikTok(post, channels);
         }
@@ -1112,6 +1166,97 @@ export class MarketingService {
       postUrl: tt.handle
         ? `https://www.tiktok.com/@${tt.handle.replace(/^@/, '')}`
         : 'https://www.tiktok.com/',
+      publishedAt: new Date(),
+    };
+  }
+
+  // ==================== 5. THREADS (Meta Threads Graph API v1.0) ====================
+  private async publishToThreads(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const th = channels.threads;
+    if (!th?.threadsUserId || !th?.accessTokenEnc) {
+      return {
+        platform: 'THREADS',
+        status: 'FAILED',
+        error: 'Chưa cấu hình Threads User ID hoặc Threads Access Token.',
+      };
+    }
+
+    const token = decryptSecret(th.accessTokenEnc);
+    const userId = th.threadsUserId;
+    const text = post.caption.length > 500 ? `${post.caption.slice(0, 497)}...` : post.caption;
+
+    // Bước 1: Tạo Threads Media Container (VIDEO / IMAGE / TEXT)
+    const createParams: Record<string, string> = {
+      text,
+      access_token: token,
+    };
+    if (post.mediaType === 'VIDEO' && post.mediaUrl) {
+      createParams.media_type = 'VIDEO';
+      createParams.video_url = post.mediaUrl;
+    } else if (post.mediaType === 'IMAGE' && post.mediaUrl) {
+      createParams.media_type = 'IMAGE';
+      createParams.image_url = post.mediaUrl;
+    } else {
+      createParams.media_type = 'TEXT';
+    }
+
+    const createRes = await axios.post(
+      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
+      new URLSearchParams(createParams).toString(),
+      {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 30000,
+      },
+    );
+    const creationId = createRes.data?.id;
+    if (!creationId) {
+      throw new Error('Threads API không trả về creation_id.');
+    }
+
+    // Bước 2: Với Video, poll trạng thái xử lý trước khi publish
+    if (post.mediaType === 'VIDEO' && post.mediaUrl) {
+      for (let attempt = 0; attempt < 9; attempt++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const stRes = await axios.get(
+          `https://graph.threads.net/v1.0/${encodeURIComponent(creationId)}`,
+          {
+            params: { fields: 'status,error_message', access_token: token },
+            timeout: 15000,
+          },
+        );
+        const st = stRes.data?.status;
+        if (st === 'FINISHED') break;
+        if (st === 'ERROR') {
+          throw new Error(
+            stRes.data?.error_message || 'Threads từ chối xử lý video (.mp4).',
+          );
+        }
+      }
+    }
+
+    // Bước 3: Publish Container
+    const pubRes = await axios.post(
+      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads_publish`,
+      new URLSearchParams({
+        creation_id: creationId,
+        access_token: token,
+      }).toString(),
+      {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 30000,
+      },
+    );
+
+    const threadId = pubRes.data?.id;
+    const uname = th.username ? th.username.replace(/^@/, '') : '';
+    return {
+      platform: 'THREADS',
+      status: 'SUCCESS',
+      postId: threadId,
+      postUrl: uname ? `https://www.threads.net/@${uname}` : 'https://www.threads.net/',
       publishedAt: new Date(),
     };
   }

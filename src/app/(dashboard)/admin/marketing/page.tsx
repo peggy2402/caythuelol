@@ -53,6 +53,7 @@ export default function AdminMarketingPage() {
     ? [
         channels.facebook.isConfigured,
         channels.instagram.isConfigured,
+        channels.threads?.isConfigured,
         channels.x.isConfigured,
         channels.tiktok.isConfigured,
       ].filter(Boolean).length
@@ -76,7 +77,7 @@ export default function AdminMarketingPage() {
             Video Studio &amp; Auto-Post Đa Kênh
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-            Dựng video quảng cáo 9:16 chuẩn TikTok/Reels và hẹn lịch tự động đăng lên Facebook, Instagram, X, TikTok.
+            Dựng video quảng cáo 9:16 chuẩn TikTok/Reels và hẹn lịch tự động đăng lên Facebook, Instagram, Threads, X, TikTok.
           </p>
         </div>
 
@@ -85,7 +86,7 @@ export default function AdminMarketingPage() {
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
             <div className="text-base sm:text-lg font-black text-cyan-400 flex items-center justify-center gap-1">
               <Share2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{connectedCount}/4</span>
+              <span>{connectedCount}/5</span>
             </div>
             <div className="text-[10px] text-zinc-400 whitespace-nowrap">Kênh kết nối</div>
           </div>
@@ -112,7 +113,7 @@ export default function AdminMarketingPage() {
           [
             { id: 'studio', label: 'Video Studio 9:16', icon: Clapperboard },
             { id: 'scheduler', label: `Lịch Đăng Bài (${posts.length})`, icon: CalendarClock },
-            { id: 'channels', label: `Kết Nối Kênh (${connectedCount}/4)`, icon: Link2 },
+            { id: 'channels', label: `Kết Nối Kênh (${connectedCount}/5)`, icon: Link2 },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
