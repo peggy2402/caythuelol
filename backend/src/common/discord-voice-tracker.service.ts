@@ -1,7 +1,18 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Client, GatewayIntentBits, Interaction, VoiceState } from 'discord.js';
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  Client,
+  GatewayIntentBits,
+  Interaction,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+  VoiceState,
+} from 'discord.js';
 import axios from 'axios';
 import { IOrder, OrderStatus } from '../database/schemas/Order';
 import { IUser } from '../database/schemas/User';
@@ -43,6 +54,13 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
   private client: Client | null = null;
   private activeToken = '';
   private isConnecting = false;
+  private rateOrderHandler:
+    | ((
+        orderId: string,
+        customerId: string,
+        rating: { stars: number; comment?: string },
+      ) => Promise<any>)
+    | null = null;
 
   constructor(
     @Optional() @InjectModel('Order') private readonly orderModel?: Model<IOrder>,
@@ -50,6 +68,16 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
     @Optional() @InjectModel('SystemSetting') private readonly settingModel?: Model<ISystemSetting>,
     @Optional() private readonly discordService?: DiscordService,
   ) {}
+
+  registerRateOrderHandler(
+    handler: (
+      orderId: string,
+      customerId: string,
+      rating: { stars: number; comment?: string },
+    ) => Promise<any>,
+  ) {
+    this.rateOrderHandler = handler;
+  }
 
   async onModuleInit() {
     // Khởi chạy nền, tuyệt đối không chặn NestJS bootstrap nếu mạng hoặc token lỗi
@@ -489,9 +517,19 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
   }
 
   /**
-   * Xử lý lệnh /link <code> trực tiếp trên App Discord (không cần đăng nhập Discord qua trình duyệt!)
+   * Xử lý Slash Command (/link), Button chọn sao (rate_order:...) và Modal gửi nhận xét (rate_order_modal:...)
    */
   private async handleInteraction(interaction: Interaction) {
+    if (interaction.isButton() && interaction.customId.startsWith('rate_order:')) {
+      await this.handleRateOrderButton(interaction);
+      return;
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('rate_order_modal:')) {
+      await this.handleRateOrderModalSubmit(interaction);
+      return;
+    }
+
     if (!interaction.isChatInputCommand() || interaction.commandName !== 'link') return;
 
     await interaction.deferReply({ ephemeral: true });
@@ -561,5 +599,144 @@ export class DiscordVoiceTrackerService implements OnModuleInit, OnModuleDestroy
     await interaction.editReply(
       `✅ **Liên kết thành công!** Tài khoản LEORANK **@${user.username}** đã được kết nối với Discord của bạn. Bạn có thể quay lại trình duyệt ngay bây giờ!`,
     );
+  }
+
+  private buildDisabledStarRow(orderId: string, selectedStars?: number) {
+    const row = new ActionRowBuilder<ButtonBuilder>();
+    for (let s = 1; s <= 5; s++) {
+      row.addComponents(
+        new ButtonBuilder()
+          .setCustomId(`rate_order:${orderId}:${s}`)
+          .setLabel(`${s} ★`)
+          .setStyle(
+            selectedStars === s
+              ? ButtonStyle.Success
+              : s === 5
+                ? ButtonStyle.Success
+                : s === 4
+                  ? ButtonStyle.Primary
+                  : ButtonStyle.Secondary,
+          )
+          .setDisabled(true),
+      );
+    }
+    return row;
+  }
+
+  private async verifyDiscordOrderCustomer(orderId: string, discordUserId: string) {
+    if (!this.orderModel) return { error: 'Hệ thống tạm thời chưa sẵn sàng.' };
+    const order = await this.orderModel.findById(orderId);
+    if (!order) return { error: 'Không tìm thấy đơn hàng này trên hệ thống.' };
+    if (order.status !== OrderStatus.COMPLETED) {
+      return { error: 'Đơn hàng chưa ở trạng thái hoàn thành để đánh giá.' };
+    }
+    const existingStars = Number((order as any).rating?.stars || 0);
+    if (existingStars > 0) {
+      return {
+        alreadyRated: true,
+        existingStars,
+        order,
+        error: `Bạn đã đánh giá **${existingStars}/5 sao** cho đơn #${order.orderCode || orderId.slice(-6).toUpperCase()} trước đó rồi!`,
+      };
+    }
+
+    const customerIdStr =
+      (order.customerId as any)?._id?.toString() || order.customerId?.toString();
+    let expectedDiscordId = String((order.details as any)?.customer_discord_user_id || '').trim();
+    if (!expectedDiscordId && customerIdStr && this.userModel) {
+      const custUser = await this.userModel
+        .findById(customerIdStr)
+        .select('profile.discord_oauth.discord_user_id')
+        .lean()
+        .catch(() => null);
+      expectedDiscordId = String(
+        (custUser as any)?.profile?.discord_oauth?.discord_user_id || '',
+      ).trim();
+    }
+
+    if (!expectedDiscordId || expectedDiscordId !== discordUserId) {
+      return { error: 'Bạn không phải là chủ đơn hàng này nên không thể gửi đánh giá.' };
+    }
+
+    return { order, customerIdStr };
+  }
+
+  private async handleRateOrderButton(interaction: any) {
+    const parts = String(interaction.customId || '').split(':');
+    const orderId = parts[1];
+    const stars = Math.min(5, Math.max(1, Number(parts[2]) || 5));
+    if (!orderId) return;
+
+    const check = await this.verifyDiscordOrderCustomer(orderId, interaction.user.id);
+    if (check.error) {
+      if (check.alreadyRated && interaction.message?.edit) {
+        interaction.message
+          .edit({ components: [this.buildDisabledStarRow(orderId, check.existingStars)] })
+          .catch(() => {});
+      }
+      await interaction.reply({ content: check.error, ephemeral: true }).catch(() => {});
+      return;
+    }
+
+    const orderCode =
+      check.order?.orderCode || orderId.slice(-6).toUpperCase();
+    const modal = new ModalBuilder()
+      .setCustomId(`rate_order_modal:${orderId}:${stars}`)
+      .setTitle(`Đánh giá ${stars} sao — #${orderCode}`.slice(0, 45));
+
+    const commentInput = new TextInputBuilder()
+      .setCustomId('review_comment')
+      .setLabel('Nhận xét về Coach (không bắt buộc)')
+      .setPlaceholder('VD: Coach hướng dẫn dễ hiểu, nhiệt tình, chỉ ra đúng lỗi...')
+      .setStyle(TextInputStyle.Paragraph)
+      .setRequired(false)
+      .setMaxLength(500);
+
+    modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(commentInput));
+    await interaction.showModal(modal);
+  }
+
+  private async handleRateOrderModalSubmit(interaction: any) {
+    await interaction.deferReply({ ephemeral: true });
+
+    const parts = String(interaction.customId || '').split(':');
+    const orderId = parts[1];
+    const stars = Math.min(5, Math.max(1, Number(parts[2]) || 5));
+    const comment = String(interaction.fields.getTextInputValue('review_comment') || '').trim();
+
+    if (!orderId || !this.rateOrderHandler) {
+      await interaction.editReply('Hệ thống đánh giá tạm thời chưa sẵn sàng. Vui lòng thử lại trên website!');
+      return;
+    }
+
+    const check = await this.verifyDiscordOrderCustomer(orderId, interaction.user.id);
+    if (check.error || !check.customerIdStr) {
+      await interaction.editReply(check.error || 'Không thể xác thực đơn hàng.');
+      return;
+    }
+
+    try {
+      await this.rateOrderHandler(orderId, check.customerIdStr, { stars, comment });
+      const orderCode = check.order?.orderCode || orderId.slice(-6).toUpperCase();
+
+      // Khóa 5 nút bấm trên tin nhắn DM gốc và hiển thị kết quả đánh giá
+      if (interaction.message?.edit) {
+        const baseContent = String(interaction.message.content || '').split('\n\n⭐')[0];
+        await interaction.message
+          .edit({
+            content: `${baseContent}\n\n⭐ Bạn đã đánh giá **${stars}/5 sao**${comment ? ` — "${comment}"` : ''}!`,
+            components: [this.buildDisabledStarRow(orderId, stars)],
+          })
+          .catch(() => {});
+      }
+
+      await interaction.editReply(
+        `✅ **Cảm ơn bạn đã đánh giá ${'★'.repeat(stars)} (${stars}/5 sao) cho đơn #${orderCode}!** Đánh giá đã được đồng bộ lên hệ thống LEORANK.`,
+      );
+    } catch (err: any) {
+      await interaction.editReply(
+        err?.message || 'Không thể lưu đánh giá lúc này. Vui lòng thử lại trên website LEORANK.',
+      );
+    }
   }
 }

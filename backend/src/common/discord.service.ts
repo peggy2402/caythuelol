@@ -389,7 +389,11 @@ export class DiscordService {
    */
   async sendDirectMessage(
     discordUserId: string,
-    payload: { content?: string; embeds?: Record<string, any>[] },
+    payload: {
+      content?: string;
+      embeds?: Record<string, any>[];
+      components?: Record<string, any>[];
+    },
   ): Promise<boolean> {
     if (!discordUserId) return false;
     const cfg = await this.loadDiscordSettings();

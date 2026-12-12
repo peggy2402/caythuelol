@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Logger,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
@@ -17,6 +18,7 @@ import {
 } from '../../../database/schemas/Transaction';
 import { MailService } from '../../../common/mail.service';
 import { DiscordService } from '../../../common/discord.service';
+import { DiscordVoiceTrackerService } from '../../../common/discord-voice-tracker.service';
 import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
@@ -31,7 +33,7 @@ import {
 } from '../../../common/aov.config';
 
 @Injectable()
-export class OrderLifecycleService {
+export class OrderLifecycleService implements OnModuleInit {
   private readonly logger = new Logger(OrderLifecycleService.name);
 
   constructor(
@@ -46,7 +48,14 @@ export class OrderLifecycleService {
     private notificationsService: NotificationsService,
     private chatGateway: ChatGateway,
     private discordService: DiscordService,
+    private discordVoiceTrackerService: DiscordVoiceTrackerService,
   ) {}
+
+  onModuleInit() {
+    this.discordVoiceTrackerService.registerRateOrderHandler((orderId, customerId, rating) =>
+      this.rateBooster(orderId, customerId, rating),
+    );
+  }
 
   async confirmOrder(orderId: string, boosterId: string) {
     const order = await this.orderModel.findById(orderId);
@@ -875,7 +884,19 @@ export class OrderLifecycleService {
         if (customerDiscordId) {
           this.discordService
             .sendDirectMessage(customerDiscordId, {
-              content: `✅ **Buổi Coaching #${completedCode} đã hoàn thành!**\nHãy dành 10 giây đánh giá Coach (1–5 sao) để giúp cộng đồng LEORANK và nhận điểm thưởng tích lũy nhé:\n${orderLink}`,
+              content: `✅ **Buổi Coaching #${completedCode} đã hoàn thành!**\nBấm chọn số sao bên dưới để đánh giá Coach ngay tại Discord (hoặc xem chi tiết trên web: ${orderLink}):`,
+              components: [
+                {
+                  type: 1, // ActionRow
+                  components: [
+                    { type: 2, style: 2, label: '1 ★', custom_id: `rate_order:${order._id}:1` },
+                    { type: 2, style: 2, label: '2 ★', custom_id: `rate_order:${order._id}:2` },
+                    { type: 2, style: 2, label: '3 ★', custom_id: `rate_order:${order._id}:3` },
+                    { type: 2, style: 1, label: '4 ★', custom_id: `rate_order:${order._id}:4` },
+                    { type: 2, style: 3, label: '5 ★', custom_id: `rate_order:${order._id}:5` },
+                  ],
+                },
+              ],
             })
             .catch(() => {});
         }
