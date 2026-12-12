@@ -91,7 +91,7 @@ jobs:
 
             ### Lưu ý bảo mật
             - Lưu trữ phiên đăng nhập bằng macOS Keychain / Windows Credential Manager.
-            - Tải trực tiếp từ trang chính thức: https://www.leorank.site/download
+            - Tải trực tiếp từ trang chính thức: https://www.leorankgg.vn/download
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

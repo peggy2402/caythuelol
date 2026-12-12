@@ -130,7 +130,7 @@ async function main() {
       try {
         await axios.post(DISCORD_WEBHOOK_URL, {
           username: 'LeoRank Bot',
-          avatar_url: 'https://www.leorank.site/og-image.png',
+          avatar_url: 'https://www.leorankgg.vn/og-image.png',
           embeds: [
             {
               title: '🧹 DATABASE PRODUCTION ĐÃ ĐƯỢC DỌN DẸP SẠCH SẼ!',

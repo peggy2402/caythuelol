@@ -989,7 +989,7 @@ async function main() {
     assert.ok(!html.includes('<img src=x'), 'Tuyệt đối không lọt thẻ img injection trong mô tả');
     assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'Phải escape username');
     assert.ok(html.includes('Dòng 1 &lt;img src=x onerror=alert(1)&gt;<br />Dòng 2'), 'Phải giữ xuống dòng <br /> sau khi escape');
-    assert.ok(html.includes('https://leorank.site/#events?eventId=aic-golden-hour&amp;status=ENDED'), 'Link CTA phải là URL tuyệt đối đã escape &');
+    assert.ok(html.includes('https://www.leorankgg.vn/#events?eventId=aic-golden-hour&amp;status=ENDED'), 'Link CTA phải là URL tuyệt đối đã escape &');
     assert.ok(html.includes('THÔNG BÁO TẠM DỪNG SỰ KIỆN'), 'Phải có badge trạng thái tạm dừng');
   });
 

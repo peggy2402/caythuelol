@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 17:36 (GMT+7)
+Last updated: 2026-12-12 17:40 (GMT+7)
 
 Purpose:
 
@@ -1186,3 +1186,7 @@ caythuelol/
 
 - **17:36 (GMT+7) — Sửa Nhãn Cọc Escrow Hardcode `(40%)` Trong Thông Báo Discord Admin (`discord.service.ts`):**
   - Tính động `depositPct = Math.round((depositAmount / totalAmount) * 100)` trong `DiscordService.notifyNewOrder` thay vì hardcode `Cọc Escrow (40%)`; tự đổi tiêu đề & nhãn sang `Đã thanh toán (100%)` với gói trả đủ 100%, và đổi nhãn `Coach phụ trách` cho đơn Coaching.
+
+- **17:40 (GMT+7) — Rà Soát Sạch Toàn Bộ `.github/workflows` & 3 Project (`backend`, `leorankmobile`, `leoranksoft`):**
+  - Cập nhật link tải chính thức sang `https://www.leorankgg.vn/download` trong `.github/workflows/desktop-release.yml`, cập nhật `backend/scripts/prepare-production-launch.ts` và `backend/scripts/verify-event-accounting.ts`.
+  - Xác nhận `leorankmobile` (0 tham chiếu cũ), `leoranksoft` và `backend/src` chỉ giữ duy nhất các dòng dual-domain tương thích ngược có chủ đích.
