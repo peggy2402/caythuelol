@@ -933,7 +933,7 @@ export class DiscordService {
   }
 
   /**
-   * 2. Thông báo đơn hàng mới được tạo (Đã cọc Escrow)
+   * 2. Thông báo đơn hàng mới được tạo (Đã thanh toán / đặt cọc Escrow)
    */
   async notifyNewOrder(data: {
     orderCode: string;
@@ -944,17 +944,34 @@ export class DiscordService {
     totalAmount: number;
     depositAmount: number;
   }) {
+    const depositPct =
+      data.totalAmount > 0
+        ? Math.min(100, Math.round((data.depositAmount / data.totalAmount) * 100))
+        : 0;
+    const isFullPayment = depositPct >= 100;
+    const isCoaching = String(data.serviceName || '').toUpperCase().includes('COACH');
+
     return this.sendEmbed({
-      title: '🎮 ĐƠN HÀNG MỚI ĐÃ ĐẶT CỌC (ESCROW HOLD)',
+      title: isFullPayment
+        ? '🎮 ĐƠN HÀNG MỚI ĐÃ THANH TOÁN 100% (ESCROW HOLD)'
+        : `🎮 ĐƠN HÀNG MỚI ĐÃ ĐẶT CỌC ${depositPct}% (ESCROW HOLD)`,
       color: 0x06b6d4, // Cyan
       fields: [
         { name: '📦 Mã đơn', value: `**#${data.orderCode}**`, inline: true },
         { name: '👤 Khách hàng', value: data.customerName, inline: true },
-        { name: '⚡ Booster nhận cày', value: data.boosterName ? `**${data.boosterName}**` : '🔍 Chờ nhận đơn', inline: true },
+        {
+          name: isCoaching ? '🎓 Coach phụ trách' : '⚡ Booster nhận cày',
+          value: data.boosterName ? `**${data.boosterName}**` : '🔍 Chờ nhận đơn',
+          inline: true,
+        },
         { name: '🎯 Tựa game', value: data.game, inline: true },
         { name: '⚔️ Gói dịch vụ', value: data.serviceName, inline: true },
         { name: '💰 Tổng giá trị', value: `\`${data.totalAmount.toLocaleString('vi-VN')} đ\``, inline: true },
-        { name: '🛡️ Cọc Escrow (40%)', value: `\`${data.depositAmount.toLocaleString('vi-VN')} đ\``, inline: true },
+        {
+          name: isFullPayment ? '🛡️ Đã thanh toán (100%)' : `🛡️ Cọc Escrow (${depositPct}%)`,
+          value: `\`${data.depositAmount.toLocaleString('vi-VN')} đ\``,
+          inline: true,
+        },
       ],
     });
   }

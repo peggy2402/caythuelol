@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 17:19 (GMT+7)
+Last updated: 2026-12-12 17:36 (GMT+7)
 
 Purpose:
 
@@ -1183,3 +1183,6 @@ caythuelol/
   - **Backend NestJS (15 files):** Mở rộng CORS song song `.leorankgg.vn` + `.leorank.site` tại `main.ts` & `chat.gateway.ts`; clear cookie song song tại `auth.controller.ts`; chuẩn hóa canonical `https://www.leorankgg.vn` tại `discord-auth.controller.ts`; cập nhật toàn bộ link/email sang `www.leorankgg.vn`, `api.leorankgg.vn`, `noreply@leorankgg.vn` tại `mail.service.ts`, `discord.service.ts`, `ics.util.ts`, `order-lifecycle.service.ts`, `order-matches.service.ts`, `cron.service.ts`, `desktop.service.ts`, `webhooks.service.ts`, `public-config.service.ts`, `admin-analytics.service.ts`, `admin-cms.service.ts`.
   - **Desktop App (`leoranksoft`, 13 files) & Mobile App (`leorankmobile`, 9 files):** Cập nhật API/Website/Updater URL sang `https://www.leorankgg.vn`, giữ dual-domain trong `ALLOWED_EXTERNAL_HOSTS`, `capabilities/default.json` và CSP `img-src`; cập nhật `app.json`, `env.ts` và toàn bộ test suites.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` **0 lỗi**, Backend `nest build` **0 lỗi**, `leorankmobile` test **18/18 PASS**, `leoranksoft/frontend` test **4/4 PASS**.
+
+- **17:36 (GMT+7) — Sửa Nhãn Cọc Escrow Hardcode `(40%)` Trong Thông Báo Discord Admin (`discord.service.ts`):**
+  - Tính động `depositPct = Math.round((depositAmount / totalAmount) * 100)` trong `DiscordService.notifyNewOrder` thay vì hardcode `Cọc Escrow (40%)`; tự đổi tiêu đề & nhãn sang `Đã thanh toán (100%)` với gói trả đủ 100%, và đổi nhãn `Coach phụ trách` cho đơn Coaching.
