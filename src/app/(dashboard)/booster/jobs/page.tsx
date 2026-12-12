@@ -177,7 +177,18 @@ export default function JobMarketPage() {
           fetchJobs(); // Reload list
       }
     } catch (error: any) {
-      toast.error(error.message || 'Có lỗi xảy ra');
+      const msg = error.message || 'Có lỗi xảy ra';
+      if (/kết nối discord|\/profile/i.test(msg)) {
+        toast.error(msg, {
+          duration: 10000,
+          action: {
+            label: 'Kết nối Discord ngay',
+            onClick: () => router.push('/profile?highlight=discord'),
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setProcessingId(null);
     }
@@ -231,7 +242,18 @@ export default function JobMarketPage() {
       toast.success('Nhận đơn thành công!');
       router.push(`/orders/${jobId}`);
     } catch (error: any) {
-      toast.error(error.message || 'Có lỗi xảy ra');
+      const msg = error.message || 'Có lỗi xảy ra';
+      if (/kết nối discord|\/profile/i.test(msg)) {
+        toast.error(msg, {
+          duration: 10000,
+          action: {
+            label: 'Kết nối Discord ngay',
+            onClick: () => router.push('/profile?highlight=discord'),
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
       fetchJobs();
     } finally {
       setProcessingId(null);

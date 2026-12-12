@@ -432,6 +432,26 @@ export default function ProfilePage() {
       .catch(() => {});
   }, []);
 
+  const [highlightDiscord, setHighlightDiscord] = useState(false);
+
+  // Tự cuộn & highlight sáng vùng Kết nối Discord khi được điều hướng từ cảnh báo nhận đơn Coaching
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('highlight') === 'discord') {
+      setHighlightDiscord(true);
+      const scrollTimer = setTimeout(() => {
+        const el = document.getElementById('discord-connect-section');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 200);
+      const clearTimer = setTimeout(() => setHighlightDiscord(false), 8000);
+      return () => {
+        clearTimeout(scrollTimer);
+        clearTimeout(clearTimer);
+      };
+    }
+  }, [loading]);
+
   // Fetch initial profile
   useEffect(() => {
     if (typeof window !== 'undefined') setOrigin(window.location.origin);
@@ -1129,7 +1149,22 @@ export default function ProfilePage() {
       )}
 
       {/* Banner liên kết Discord OAuth2 cho cả Khách hàng & Booster */}
-      <DiscordConnectBanner returnTo="/profile" />
+      <div
+        id="discord-connect-section"
+        className={`relative rounded-2xl transition-all duration-500 ${
+          highlightDiscord
+            ? 'ring-2 ring-amber-400 shadow-[0_0_36px_rgba(251,191,36,0.45)]'
+            : ''
+        }`}
+      >
+        {highlightDiscord && (
+          <div className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-extrabold animate-bounce">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Bấm &ldquo;Kết nối Discord&rdquo; ngay tại đây để mở nhận đơn Coaching 1-1</span>
+          </div>
+        )}
+        <DiscordConnectBanner returnTo="/profile" />
+      </div>
 
       {/* =========================================================================
           CASE 1: PROFILE VIEW FOR ROLE 'BOOSTER'
