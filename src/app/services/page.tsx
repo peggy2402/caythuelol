@@ -8,6 +8,7 @@ import ServicesHero, { CategoryKey } from '@/components/services/ServicesHero';
 import GameCard from '@/components/services/GameCard';
 import EscrowGuarantees from '@/components/services/EscrowGuarantees';
 import Banner from '@/components/home/Banner';
+import EsportsFooter from '@/components/home/EsportsFooter';
 
 const INITIAL_DISPLAY_COUNT = 8; // 2 hàng x 4 cards trên Desktop
 
@@ -83,15 +84,16 @@ export default function ServicesHubPage() {
   const isExpanded = displayCount >= filteredGames.length;
 
   return (
-    <div className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip pt-20 sm:pt-28 pb-24 sm:pb-32">
+    <div
+      className="min-h-screen bg-[#050608] text-zinc-100 font-sans selection:bg-cyan-500/30 overflow-x-clip pt-20 sm:pt-28"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 80% 40% at 50% 0%, rgba(6, 182, 212, 0.14), transparent 70%), radial-gradient(ellipse 50% 35% at 95% 95%, rgba(245, 158, 11, 0.08), transparent 70%)',
+      }}
+    >
       <Navbar />
 
-      {/* Dynamic Ambient Background Glows */}
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] mix-blend-overlay" style={{ backgroundImage: 'url("/noise.png")' }} />
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] bg-gradient-to-b from-cyan-600/15 via-blue-600/10 to-transparent blur-[140px] pointer-events-none rounded-full" />
-      <div className="fixed bottom-0 right-0 w-[600px] h-[500px] bg-amber-500/10 blur-[150px] pointer-events-none rounded-full" />
-
-      <main className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6">
+      <main className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 pb-16 sm:pb-24">
         {/* 0. Promotional Banner (Cấu hình từ Admin Settings -> banner_config) */}
         <Banner className="mb-4 sm:mb-8" />
 
@@ -103,8 +105,8 @@ export default function ServicesHubPage() {
           setSelectedCategory={setSelectedCategory}
         />
 
-        {/* 2. Games Grid (4 Cards 1 Hàng trên Desktop) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {/* 2. Games Grid (2 Cột gọn mượt trên Mobile, 4 Cột trên Desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {visibleGames.map((game, idx) => (
             <GameCard key={game.id} game={game} priority={idx < 4} />
           ))}
@@ -159,6 +161,8 @@ export default function ServicesHubPage() {
         {/* 4. Escrow Guarantees */}
         <EscrowGuarantees />
       </main>
+
+      <EsportsFooter />
     </div>
   );
 }

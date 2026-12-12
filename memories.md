@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-11 16:11 (GMT+7)
+Last updated: 2026-12-12 09:53 (GMT+7)
 
 Purpose:
 
@@ -1109,3 +1109,19 @@ caythuelol/
 
 - **16:11 (GMT+7) — Chuẩn Hóa Quy Trình Ghi Nhật Ký & Kiểm Thử Đa Vai Trò (`AGENTS.md` & `memories.md`):**
   - Bổ sung quy tắc bắt buộc vào `AGENTS.md`: (1) Luôn kiểm thử đa vai trò theo từng ngành nghề liên quan trước khi bàn giao; (2) Tự động ghi nhật ký chi tiết kèm thời gian rõ ràng vào `memories.md` sau mỗi đợt cập nhật/sửa lỗi.
+
+36. 2026-12-12 — Tối Ưu Điều Hướng Mobile (`/services`), Gọn Nhẹ Mục Chọn Game Trang Chủ & Hiệu Năng 60fps Trang `/services`
+
+- **09:45 – 09:53 (GMT+7) — Điều Hướng Mobile, Trang Chủ & Tối Ưu GPU 60fps `/services`:**
+  - **Mobile Navigation (`src/components/Navbar.tsx`):**
+    - Bổ sung nút pill **`Dịch vụ`** (`/services`) ngay trên thanh Mobile Top Header để người dùng truy cập danh mục game 1 chạm từ mọi trang mà không cần mở Drawer.
+    - Bổ sung đầy đủ các liên kết khám phá chung (**`Dịch vụ`**, **`Booster`**, **`Tin tức`**) vào Mobile Drawer cho cả tài khoản đã đăng nhập (trước đây bị thiếu hẳn nhóm này) và trỏ nút **`Thuê Ngay`** về `/services`.
+    - Sửa lỗi huy hiệu VIP bị cắt mép phải cạnh username trong Mobile Drawer (`min-w-0 flex-1`, `truncate`, `shrink-0`).
+  - **Trang Chủ (`src/components/home/EsportsGamesGrid.tsx`):**
+    - Rút gọn mục *"Chọn Tựa Game Của Bạn"* còn **6 tựa game nổi bật** theo lưới `grid-cols-2 lg:grid-cols-3` (Mobile chỉ còn 3 hàng gọn nhẹ thay vì sổ 8–18 thẻ dọc gây lag), bỏ `backdrop-blur-md` trên section & bỏ `motion.div` từng card.
+    - Thay nút mở rộng 18 game tại chỗ bằng CTA chính **`Xem tất cả 18 tựa game & Dịch vụ →`** dẫn thẳng sang `/services`.
+  - **Hiệu Năng 60fps & UI `/services` (`src/components/services/GameCard.tsx`, `src/app/services/page.tsx`, `src/components/services/ServicesHero.tsx`):**
+    - Chuyển ảnh nền thẻ game từ raw `<img>` sang Next.js `<Image fill sizes="..." quality={75} />` để tự động nén WebP/AVIF theo kích thước màn hình, bổ sung `[content-visibility:auto]` và bỏ toàn bộ `backdrop-blur-md` trên badge (loại bỏ hàng chục lớp compositing GPU khi cuộn).
+    - Thay 2 khối `fixed blur-[140px]/blur-[150px]` + `mix-blend-overlay` gây lag cuộn Mobile trên `/services` bằng `radial-gradient` CSS nhẹ, chuyển lưới Mobile sang `grid-cols-2 lg:grid-cols-4`, bổ sung `<EsportsFooter />`.
+    - Cập nhật ô tìm kiếm `ServicesHero` lên `text-base sm:text-sm` + `id`/`name` (chống iOS Safari tự zoom) và thêm hiệu ứng fade mép phải cho thanh lọc danh mục cuộn ngang trên Mobile.
+  - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.

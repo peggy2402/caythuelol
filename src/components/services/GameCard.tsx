@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Flame, Sparkles, ThumbsUp, Award, TrendingUp, Info } from 'lucide-react';
+import { ArrowRight, Flame, Sparkles, ThumbsUp, Award, TrendingUp } from 'lucide-react';
 import { resolveGameBadge, type GameDefinition } from '@/lib/games';
 
 interface GameCardProps {
@@ -82,76 +82,82 @@ export default function GameCard({ game, priority = false }: GameCardProps) {
   return (
     <Link
       href={`/services/${game.id}`}
-      className="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800/80 bg-[#0c0e14] hover:border-cyan-500/60 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_15px_35px_rgba(6,182,212,0.18)] flex flex-col justify-between p-4 sm:p-5 h-44 sm:h-48 select-none"
+      className="group relative rounded-2xl sm:rounded-3xl overflow-hidden border border-zinc-800/80 bg-[#0c0e14] hover:border-cyan-500/60 transition-colors transition-transform duration-200 sm:hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(6,182,212,0.16)] flex flex-col justify-between p-3 sm:p-5 h-36 sm:h-48 select-none [content-visibility:auto] [contain-intrinsic-size:144px]"
     >
       {/* 1. Large Ghost Watermark Text in Background */}
-      <div className="absolute left-4 bottom-4 text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white/[0.04] select-none pointer-events-none truncate max-w-[80%] font-mono leading-none z-0">
+      <div className="absolute left-3 sm:left-4 bottom-3 sm:bottom-4 text-3xl sm:text-5xl font-black uppercase tracking-tighter text-white/[0.04] select-none pointer-events-none truncate max-w-[80%] font-mono leading-none z-0">
         {game.shortName || game.name}
       </div>
 
       {/* 2. Right Side Character Artwork / Banner with Smooth Gradient Fades */}
       <div className="absolute right-0 top-0 bottom-0 w-3/5 sm:w-1/2 overflow-hidden pointer-events-none z-0">
         {currentSrc && !isFailed ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={currentSrc}
             alt={game.name}
-            loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={priority ? 'high' : 'auto'}
+            fill
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 20vw"
+            quality={75}
+            priority={priority}
             onError={handleImageError}
-            className="w-full h-full object-cover object-center group-hover:scale-105 opacity-80 group-hover:opacity-100 transition-all duration-500"
+            className="object-cover object-center opacity-80 group-hover:opacity-100 sm:group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
           <div className="w-full h-full relative flex items-center justify-end pr-4">
             <div
-              className={`w-32 h-32 rounded-full bg-gradient-to-br ${game.gradient || 'from-cyan-600 to-blue-700'} blur-3xl opacity-30 group-hover:opacity-50 transition-opacity`}
+              className={`w-28 h-28 rounded-full bg-gradient-to-br ${game.gradient || 'from-cyan-600 to-blue-700'} opacity-25 group-hover:opacity-45 transition-opacity`}
             />
           </div>
         )}
 
         {/* Fading Gradient Overlay (from dark background to artwork) */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0c0e14] via-[#0c0e14]/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0c0e14] via-[#0c0e14]/55 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e14]/90 via-transparent to-transparent" />
       </div>
 
       {/* 3. Top Content: Tag Badge, Services Count & Nổi Bật (HOT / Mới / Phổ Biến...) */}
-      <div className="relative z-10 space-y-2 max-w-[70%]">
-        <div className="flex items-center flex-wrap gap-1.5">
-          <span className="px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-black uppercase tracking-wider text-cyan-300 border border-cyan-500/30 shadow-sm">
+      <div className="relative z-10 space-y-1.5 sm:space-y-2 max-w-[82%] sm:max-w-[74%]">
+        <div className="flex items-center flex-wrap gap-1 sm:gap-1.5">
+          <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-black/80 text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-cyan-300 border border-cyan-500/30 whitespace-nowrap shrink-0">
             {game.shortName}
           </span>
 
           {badgeInfo && (
             <span
               title={resolved.reason}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border backdrop-blur-md transition-all ${badgeInfo.style}`}
+              className={`inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black uppercase tracking-wider border whitespace-nowrap shrink-0 ${badgeInfo.style}`}
             >
-              {BadgeIcon && <BadgeIcon size={10} className="stroke-[2.5]" />}
+              {BadgeIcon && <BadgeIcon size={9} className="stroke-[2.5] shrink-0" />}
               {badgeInfo.label}
             </span>
           )}
 
           {servicesCount > 0 && (
-            <span className="text-[10px] font-bold text-emerald-400">
+            <span className="hidden sm:inline text-[10px] font-bold text-emerald-400 whitespace-nowrap">
               {servicesCount} gói
             </span>
           )}
         </div>
 
-        <h3 className="text-base sm:text-lg font-black text-white uppercase tracking-tight leading-snug group-hover:text-cyan-300 transition-colors drop-shadow-md line-clamp-2">
+        <h3 className="text-[13px] sm:text-base xl:text-[17px] font-black text-white uppercase tracking-tight leading-snug group-hover:text-cyan-300 transition-colors drop-shadow-md line-clamp-2">
           {game.name}
         </h3>
       </div>
 
       {/* 4. Bottom Content: Circular Navigation Arrow Only (Chuẩn Riot UI/UX, loại bỏ chữ lặp lại) */}
-      <div className="relative z-10 flex items-center justify-between mt-auto pt-2">
-        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-900/90 border border-white/10 text-zinc-300 flex items-center justify-center group-hover:bg-cyan-500 group-hover:text-black group-hover:border-cyan-400 group-hover:scale-110 transition-all duration-300 shadow-md">
-          <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+      <div className="relative z-10 flex items-center justify-between gap-2 mt-auto pt-1.5 sm:pt-2">
+        <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-zinc-900/90 border border-white/10 text-zinc-300 flex items-center justify-center group-hover:bg-cyan-500 group-hover:text-black group-hover:border-cyan-400 sm:group-hover:scale-110 transition-colors transition-transform duration-200 shadow-md shrink-0">
+          <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
         </div>
 
-        {/* Thông tin phụ mờ nhẹ giúp card cân đối, không lặp lại icon mũi tên */}
-        <span className="text-[10px] font-semibold text-zinc-500 group-hover:text-zinc-400 transition-colors tracking-wide">
+        {servicesCount > 0 && (
+          <span className="sm:hidden text-[10px] font-bold text-emerald-400 bg-black/65 px-2 py-0.5 rounded-full border border-emerald-500/25 whitespace-nowrap">
+            {servicesCount} gói
+          </span>
+        )}
+
+        {/* Thông tin phụ mờ nhẹ giúp card cân đối trên màn hình lớn */}
+        <span className="hidden sm:inline text-[10px] font-semibold text-zinc-500 group-hover:text-zinc-400 transition-colors tracking-wide whitespace-nowrap">
           Bảo chứng Escrow 100%
         </span>
       </div>

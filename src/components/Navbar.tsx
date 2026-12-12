@@ -29,6 +29,7 @@ import {
   Check,
   Download,
   Headphones,
+  Gamepad2,
 } from 'lucide-react';
 import { useLanguage, Language } from '../lib/i18n';
 import UserBadge from '@/components/UserBadge';
@@ -793,8 +794,20 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Mobile & Tablet Notification Bell + Avatar + Hamburger Button */}
+          {/* Mobile & Tablet Quick Services CTA + Notification Bell + Avatar + Hamburger Button */}
           <div className="flex xl:hidden items-center gap-1.5" suppressHydrationWarning>
+            <Link
+              href="/services"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors border ${
+                pathname?.startsWith('/services')
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                  : 'bg-white/5 text-zinc-200 border-white/10 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Gamepad2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span>{t('services')}</span>
+            </Link>
+
             {user && (
               <>
                 {/* Mobile (< md): Bấm icon Bell chuyển thẳng tới trang /notifications riêng có nút Back */}
@@ -963,15 +976,17 @@ export default function Navbar() {
                           )}
                         </div>
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-base font-bold text-white leading-tight flex items-center gap-1.5 truncate">
-                          <span>{user.username}</span>
-                          <UserBadge
-                            role={user.role}
-                            vipTier={user.vip_info?.package_type || user.vip_tier}
-                            totalSpent={user.total_spent || (user.total_points_earned ? user.total_points_earned * 1000 : 0)}
-                            size="xs"
-                          />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-base font-bold text-white leading-tight flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{user.username}</span>
+                          <span className="shrink-0">
+                            <UserBadge
+                              role={user.role}
+                              vipTier={user.vip_info?.package_type || user.vip_tier}
+                              totalSpent={user.total_spent || (user.total_points_earned ? user.total_points_earned * 1000 : 0)}
+                              size="xs"
+                            />
+                          </span>
                         </div>
                         <div className="text-sm font-medium text-emerald-400 mt-0.5">
                           {user.wallet_balance?.toLocaleString('vi-VN')} đ
@@ -981,8 +996,26 @@ export default function Navbar() {
 
                     {/* Navigation Links */}
                     <div className="space-y-1.5">
+                      {/* Khám phá chung (đồng bộ với Desktop Navbar) */}
+                      <Link
+                        href="/services"
+                        onClick={closeMobileMenu}
+                        className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl transition-colors text-sm font-bold ${
+                          pathname?.startsWith('/services')
+                            ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                            : 'bg-white/[0.04] hover:bg-white/10 text-white border border-white/5'
+                        }`}
+                      >
+                        <Gamepad2 className="h-4 w-4 text-cyan-400 shrink-0" />
+                        <span>{t('services')}</span>
+                      </Link>
+                      <Link href="/boosters" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Users className="h-4 w-4 text-zinc-400 shrink-0" />{t('boosters')}</Link>
+                      <Link href="/blogs" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Newspaper className="h-4 w-4 text-zinc-400 shrink-0" />{t('blog')}</Link>
+
+                      <div className="my-2 border-t border-white/10" />
+
                       {/* Common Links */}
-                      <Link href={dashboardHref} onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><LayoutDashboard className="h-4 w-4 text-zinc-400" />{t('dashboard')}</Link>
+                      <Link href={dashboardHref} onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><LayoutDashboard className="h-4 w-4 text-zinc-400 shrink-0" />{t('dashboard')}</Link>
 
                       {/* Customer Links */}
                       {user.role === 'CUSTOMER' && (
@@ -1039,7 +1072,7 @@ export default function Navbar() {
 
                     {/* Actions */}
                     <div className="pt-5 border-t border-white/10 space-y-2.5" suppressHydrationWarning>
-                      <Link href="/dashboard" onClick={closeMobileMenu} className="block w-full text-center rounded-xl bg-blue-600 hover:bg-blue-500 transition-colors px-5 py-2.5 text-white font-bold text-sm shadow-md shadow-blue-600/25">{t('rentNow')}</Link>
+                      <Link href="/services" onClick={closeMobileMenu} className="block w-full text-center rounded-xl bg-blue-600 hover:bg-blue-500 transition-colors px-5 py-2.5 text-white font-bold text-sm shadow-md shadow-blue-600/25">{t('rentNow')}</Link>
                       <Link href="/wallet" onClick={closeMobileMenu} className="block w-full text-center rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 transition-colors px-5 py-2.5 text-emerald-400 font-bold text-sm">{t('depositNow')}</Link>
                       <button onClick={() => { logout(); closeMobileMenu(); }} className="flex w-full items-center justify-center gap-2.5 rounded-xl py-2.5 text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer text-sm font-semibold">
                         <LogOut className="h-4 w-4" /> {t('logout')}
