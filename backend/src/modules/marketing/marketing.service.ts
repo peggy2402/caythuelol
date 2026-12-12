@@ -271,6 +271,152 @@ export class MarketingService {
   }
 
   /**
+   * Kiểm tra kết nối trực tiếp tới API của từng nền tảng (không đăng bài thật).
+   */
+  async testChannelConnection(platformRaw: string) {
+    const platform = String(platformRaw || '').toUpperCase() as SocialPlatform;
+    if (!VALID_PLATFORMS.includes(platform)) {
+      throw new BadRequestException('Nền tảng không hợp lệ.');
+    }
+
+    const channels = await this.loadStoredChannels();
+
+    try {
+      if (platform === 'FACEBOOK') {
+        const fb = channels.facebook;
+        if (!fb?.pageId || !fb?.pageAccessTokenEnc) {
+          return { ok: false, message: 'Chưa lưu Facebook Page ID hoặc Page Access Token.' };
+        }
+        const token = decryptSecret(fb.pageAccessTokenEnc);
+        const res = await axios.get(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(fb.pageId)}`,
+          { params: { fields: 'id,name', access_token: token }, timeout: 15000 },
+        );
+        const pageName = res.data?.name || fb.pageId;
+        return {
+          ok: true,
+          accountName: pageName,
+          message: `Kết nối thành công tới Fanpage "${pageName}" (ID: ${res.data?.id || fb.pageId}).`,
+        };
+      }
+
+      if (platform === 'INSTAGRAM') {
+        const ig = channels.instagram;
+        if (!ig?.igUserId || !ig?.accessTokenEnc) {
+          return { ok: false, message: 'Chưa lưu Instagram Business User ID hoặc Access Token.' };
+        }
+        const token = decryptSecret(ig.accessTokenEnc);
+        const res = await axios.get(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(ig.igUserId)}`,
+          { params: { fields: 'id,username', access_token: token }, timeout: 15000 },
+        );
+        const uname = res.data?.username ? `@${res.data.username}` : ig.igUserId;
+        return {
+          ok: true,
+          accountName: uname,
+          message: `Kết nối thành công tới tài khoản Instagram ${uname}.`,
+        };
+      }
+
+      if (platform === 'X') {
+        const x = channels.x;
+        const meUrl = 'https://api.x.com/2/users/me';
+        if (x?.oauth2AccessTokenEnc) {
+          let token = decryptSecret(x.oauth2AccessTokenEnc);
+          try {
+            const res = await axios.get(meUrl, {
+              headers: { Authorization: `Bearer ${token}` },
+              timeout: 15000,
+            });
+            const u = res.data?.data;
+            return {
+              ok: true,
+              accountName: u?.username ? `@${u.username}` : 'X OAuth 2.0',
+              message: `Kết nối X (OAuth 2.0) thành công: @${u?.username || 'verified'} (${u?.name || 'OK'}).`,
+            };
+          } catch (err: any) {
+            if (err?.response?.status === 401 && x.oauth2RefreshTokenEnc) {
+              const refreshed = await this.refreshXOAuth2Token(channels);
+              if (refreshed) {
+                token = refreshed;
+                const retryRes = await axios.get(meUrl, {
+                  headers: { Authorization: `Bearer ${token}` },
+                  timeout: 15000,
+                });
+                const u = retryRes.data?.data;
+                return {
+                  ok: true,
+                  accountName: u?.username ? `@${u.username}` : 'X OAuth 2.0',
+                  message: `Đã tự động gia hạn Refresh Token & kết nối X thành công: @${u?.username || 'verified'}.`,
+                };
+              }
+            }
+            throw err;
+          }
+        }
+
+        if (x?.apiKeyEnc && x?.apiSecretEnc && x?.accessTokenEnc && x?.accessTokenSecretEnc) {
+          const authHeader = this.buildOAuth1Header(
+            'GET',
+            meUrl,
+            decryptSecret(x.apiKeyEnc),
+            decryptSecret(x.apiSecretEnc),
+            decryptSecret(x.accessTokenEnc),
+            decryptSecret(x.accessTokenSecretEnc),
+          );
+          const res = await axios.get(meUrl, {
+            headers: { Authorization: authHeader },
+            timeout: 15000,
+          });
+          const u = res.data?.data;
+          return {
+            ok: true,
+            accountName: u?.username ? `@${u.username}` : 'X OAuth 1.0a',
+            message: `Kết nối X (OAuth 1.0a) thành công: @${u?.username || 'verified'}.`,
+          };
+        }
+
+        return { ok: false, message: 'Chưa lưu thông tin xác thực X (OAuth 2.0).' };
+      }
+
+      // TIKTOK
+      const tt = channels.tiktok;
+      if (!tt?.accessTokenEnc) {
+        return { ok: false, message: 'Chưa lưu TikTok OAuth Access Token.' };
+      }
+      const token = decryptSecret(tt.accessTokenEnc);
+      const res = await axios.post(
+        'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          timeout: 15000,
+        },
+      );
+      const nick = res.data?.data?.creator_nickname || res.data?.data?.creator_username || 'TikTok Creator';
+      return {
+        ok: true,
+        accountName: nick,
+        message: `Kết nối TikTok Content Posting API thành công (${nick}).`,
+      };
+    } catch (err: any) {
+      const apiMsg =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.detail ||
+        err?.response?.data?.title ||
+        err?.message ||
+        'Không thể kết nối tới API nền tảng.';
+      return {
+        ok: false,
+        message: String(apiMsg).slice(0, 320),
+      };
+    }
+  }
+
+  /**
    * Upload Video (.mp4 / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
    */
   async uploadMedia(file: { buffer: Buffer; mimetype: string; size: number; originalname?: string }) {

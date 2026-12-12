@@ -13,10 +13,11 @@ import {
   AtSign,
   Clapperboard,
   Info,
+  PlugZap,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
-import type { SocialChannelsState } from '../types';
+import type { SocialChannelsState, SocialPlatform } from '../types';
 
 interface Props {
   channels: SocialChannelsState | null;
@@ -25,6 +26,10 @@ interface Props {
 
 export default function SocialChannelsTab({ channels, onUpdated }: Props) {
   const [saving, setSaving] = useState(false);
+  const [testingPlatform, setTestingPlatform] = useState<SocialPlatform | null>(null);
+  const [testResults, setTestResults] = useState<
+    Partial<Record<SocialPlatform, { ok: boolean; message: string }>>
+  >({});
 
   // Form states (token fields always stay empty unless Admin types a new token)
   const [fbPageId, setFbPageId] = useState('');
@@ -113,6 +118,75 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
     }
   };
 
+  const handleTestChannel = async (platform: SocialPlatform) => {
+    setTestingPlatform(platform);
+    try {
+      const res = await apiFetch(`/admin/marketing/channels/${platform}/test`, {
+        method: 'POST',
+      });
+      const ok = Boolean(res?.ok);
+      const msg = res?.message || (ok ? 'Kết nối thành công!' : 'Kết nối thất bại.');
+      setTestResults((prev) => ({ ...prev, [platform]: { ok, message: msg } }));
+      if (ok) toast.success(msg);
+      else toast.error(msg);
+    } catch (err: any) {
+      const msg = err?.message || 'Lỗi khi kiểm tra kết nối.';
+      setTestResults((prev) => ({ ...prev, [platform]: { ok: false, message: msg } }));
+      toast.error(msg);
+    } finally {
+      setTestingPlatform(null);
+    }
+  };
+
+  const TestConnectionBar = ({
+    platform,
+    configured,
+  }: {
+    platform: SocialPlatform;
+    configured?: boolean;
+  }) => {
+    const result = testResults[platform];
+    const isTesting = testingPlatform === platform;
+    return (
+      <div className="pt-2 border-t border-zinc-800/80 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-zinc-500">
+            {configured ? 'Đã lưu khóa — bấm để kiểm tra API thật' : 'Lưu cấu hình trước khi kiểm tra'}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleTestChannel(platform)}
+            disabled={isTesting || !configured}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-cyan-300 transition disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {isTesting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <PlugZap className="w-3.5 h-3.5" />
+            )}
+            <span>{isTesting ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</span>
+          </button>
+        </div>
+        {result && (
+          <div
+            className={`rounded-xl px-3 py-2 text-xs border flex items-start gap-2 ${
+              result.ok
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+            }`}
+          >
+            {result.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span className="break-words">{result.message}</span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const StatusBadge = ({ ok }: { ok?: boolean }) =>
     ok ? (
       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold whitespace-nowrap shrink-0">
@@ -185,6 +259,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
               />
             </div>
+            <TestConnectionBar platform="FACEBOOK" configured={channels?.facebook.isConfigured} />
           </div>
         </div>
 
@@ -236,6 +311,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
                 className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-pink-500 outline-none"
               />
             </div>
+            <TestConnectionBar platform="INSTAGRAM" configured={channels?.instagram.isConfigured} />
           </div>
         </div>
 
@@ -299,6 +375,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
               <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
               <span>Đảm bảo OAuth 2.0 Access Token trên console.x.com đã bật quyền <strong className="text-zinc-300">tweet.write</strong> và <strong className="text-zinc-300">offline.access</strong>.</span>
             </p>
+            <TestConnectionBar platform="X" configured={channels?.x.isConfigured} />
           </div>
         </div>
 
@@ -344,6 +421,7 @@ export default function SocialChannelsTab({ channels, onUpdated }: Props) {
               <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
               <span>Khi chưa qua App Audit của TikTok, API sẽ tự gửi video vào hộp thư Nháp (Draft) trên điện thoại để bạn bấm đăng 1 chạm.</span>
             </p>
+            <TestConnectionBar platform="TIKTOK" configured={channels?.tiktok.isConfigured} />
           </div>
         </div>
       </div>

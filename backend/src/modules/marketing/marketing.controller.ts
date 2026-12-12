@@ -45,6 +45,12 @@ export class MarketingController {
     return this.marketingService.updateChannels(body);
   }
 
+  @Post('channels/:platform/test')
+  @ApiOperation({ summary: 'Test live API connectivity for a social platform' })
+  async testChannel(@Param('platform') platform: string) {
+    return this.marketingService.testChannelConnection(platform);
+  }
+
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {

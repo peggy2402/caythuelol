@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 19:49 (GMT+7)
+Last updated: 2026-12-12 19:51 (GMT+7)
 
 Purpose:
 
@@ -1207,3 +1207,7 @@ caythuelol/
 
 - **19:49 (GMT+7) — Nâng Cấp X (Twitter) Sang Chuẩn Mới OAuth 2.0 + Tự Động Refresh Token (`marketing.service.ts`, `SocialChannelsTab.tsx`):**
   - Hỗ trợ nhập trực tiếp `Client ID`, `Client Secret`, `OAuth 2.0 Access Token`, `OAuth 2.0 Refresh Token` (tương thích 100% thay đổi mới của X từ 01/12/2026); tự động gọi `POST /2/oauth2/token` gia hạn & lưu mã hóa AES-256 khi token hết hạn 401.
+
+- **19:51 (GMT+7) — Bổ Sung Nút "Kiểm Tra Kết Nối" Cho Cả 4 Nền Tảng Trên `/admin/marketing`:**
+  - Thêm endpoint `POST /api/admin/marketing/channels/:platform/test` trong `MarketingController` & `MarketingService` gọi trực tiếp API xác thực thật của từng nền tảng (Facebook Page `GET /{pageId}`, Instagram `GET /{igUserId}`, X `GET /2/users/me` có auto-refresh, TikTok `creator_info/query`) mà không đăng bài rác.
+  - Gắn nút **`Kiểm tra kết nối`** kèm hộp kết quả xanh/đỏ trực quan ngay dưới từng thẻ nền tảng trong `SocialChannelsTab.tsx`.
