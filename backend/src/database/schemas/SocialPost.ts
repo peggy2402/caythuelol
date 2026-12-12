@@ -12,6 +12,8 @@ export type SocialPostStatus =
 
 export interface ISocialPublishResult {
   platform: SocialPlatform;
+  accountId?: string;
+  accountLabel?: string;
   status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
   postId?: string;
   postUrl?: string;
@@ -25,6 +27,8 @@ export interface ISocialPost extends Document {
   mediaUrl?: string;
   mediaType: SocialMediaType;
   platforms: SocialPlatform[];
+  targetAccountIds?: string[];
+  staggerMinutes?: number;
   status: SocialPostStatus;
   scheduledAt?: Date | null;
   publishedAt?: Date | null;
@@ -41,6 +45,8 @@ const SocialPublishResultSchema = new Schema<ISocialPublishResult>(
       enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
       required: true,
     },
+    accountId: { type: String },
+    accountLabel: { type: String },
     status: {
       type: String,
       enum: ['SUCCESS', 'FAILED', 'SKIPPED'],
@@ -68,6 +74,14 @@ const SocialPostSchema = new Schema<ISocialPost>(
       type: [String],
       enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
       default: ['FACEBOOK'],
+    },
+    targetAccountIds: {
+      type: [String],
+      default: [],
+    },
+    staggerMinutes: {
+      type: Number,
+      default: 0,
     },
     status: {
       type: String,

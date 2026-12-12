@@ -14,13 +14,13 @@ import { apiFetch } from '@/lib/api';
 import VideoStudioTab from './components/VideoStudioTab';
 import SocialSchedulerTab from './components/SocialSchedulerTab';
 import SocialChannelsTab from './components/SocialChannelsTab';
-import type { SocialChannelsState, SocialMediaType, SocialPostItem } from './types';
+import type { SocialAccountItem, SocialMediaType, SocialPostItem } from './types';
 
 type TabKey = 'studio' | 'scheduler' | 'channels';
 
 export default function AdminMarketingPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('studio');
-  const [channels, setChannels] = useState<SocialChannelsState | null>(null);
+  const [accounts, setAccounts] = useState<SocialAccountItem[]>([]);
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [draftFromStudio, setDraftFromStudio] = useState<{
@@ -32,11 +32,11 @@ export default function AdminMarketingPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [chRes, postsRes] = await Promise.all([
-        apiFetch('/admin/marketing/channels'),
+      const [accRes, postsRes] = await Promise.all([
+        apiFetch('/admin/marketing/accounts'),
         apiFetch('/admin/marketing/posts'),
       ]);
-      if (chRes?.channels) setChannels(chRes.channels);
+      if (Array.isArray(accRes?.accounts)) setAccounts(accRes.accounts);
       if (Array.isArray(postsRes?.posts)) setPosts(postsRes.posts);
     } catch {
       // Handled gracefully
@@ -49,15 +49,7 @@ export default function AdminMarketingPage() {
     loadData();
   }, [loadData]);
 
-  const connectedCount = channels
-    ? [
-        channels.facebook.isConfigured,
-        channels.instagram.isConfigured,
-        channels.threads?.isConfigured,
-        channels.x.isConfigured,
-        channels.tiktok.isConfigured,
-      ].filter(Boolean).length
-    : 0;
+  const connectedCount = accounts.filter((a) => a.isActive).length;
 
   const scheduledCount = posts.filter((p) => p.status === 'SCHEDULED').length;
   const publishedCount = posts.filter(
@@ -86,9 +78,9 @@ export default function AdminMarketingPage() {
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
             <div className="text-base sm:text-lg font-black text-cyan-400 flex items-center justify-center gap-1">
               <Share2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{connectedCount}/5</span>
+              <span>{connectedCount}</span>
             </div>
-            <div className="text-[10px] text-zinc-400 whitespace-nowrap">Kênh kết nối</div>
+            <div className="text-[10px] text-zinc-400 whitespace-nowrap">Tài khoản</div>
           </div>
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
             <div className="text-base sm:text-lg font-black text-amber-400 flex items-center justify-center gap-1">
@@ -113,7 +105,7 @@ export default function AdminMarketingPage() {
           [
             { id: 'studio', label: 'Video Studio 9:16', icon: Clapperboard },
             { id: 'scheduler', label: `Lịch Đăng Bài (${posts.length})`, icon: CalendarClock },
-            { id: 'channels', label: `Kết Nối Kênh (${connectedCount}/5)`, icon: Link2 },
+            { id: 'channels', label: `Kết Nối Kênh (${connectedCount})`, icon: Link2 },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -152,15 +144,15 @@ export default function AdminMarketingPage() {
       ) : activeTab === 'scheduler' ? (
         <SocialSchedulerTab
           posts={posts}
-          channels={channels}
+          accounts={accounts}
           draftFromStudio={draftFromStudio}
           onClearStudioDraft={() => setDraftFromStudio(null)}
           onRefresh={loadData}
         />
       ) : (
         <SocialChannelsTab
-          channels={channels}
-          onUpdated={(next) => setChannels(next)}
+          accounts={accounts}
+          onAccountsChanged={loadData}
         />
       )}
     </div>

@@ -51,6 +51,38 @@ export class MarketingController {
     return this.marketingService.testChannelConnection(platform);
   }
 
+  // ==================== MULTI-ACCOUNT ENDPOINTS ====================
+
+  @Get('accounts')
+  @ApiOperation({ summary: 'List all connected social accounts (multi-account)' })
+  async listAccounts() {
+    return this.marketingService.listAccounts();
+  }
+
+  @Post('accounts')
+  @ApiOperation({ summary: 'Add a new social account or Fanpage (AES-256 encrypted)' })
+  async createAccount(@Body() body: any) {
+    return this.marketingService.createAccount(body);
+  }
+
+  @Post('accounts/sync-facebook')
+  @ApiOperation({ summary: 'Auto-import all Facebook Pages & linked Instagram accounts from 1 Facebook User Token' })
+  async syncFacebookPages(@Body() body: any) {
+    return this.marketingService.syncFacebookPages(body?.userAccessToken, body?.groupTag);
+  }
+
+  @Post('accounts/:id/test')
+  @ApiOperation({ summary: 'Test live API connectivity for a specific social account' })
+  async testAccount(@Param('id') id: string) {
+    return this.marketingService.testAccountConnection(id);
+  }
+
+  @Delete('accounts/:id')
+  @ApiOperation({ summary: 'Delete a connected social account' })
+  async deleteAccount(@Param('id') id: string) {
+    return this.marketingService.deleteAccount(id);
+  }
+
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {

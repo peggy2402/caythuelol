@@ -10,11 +10,27 @@ export type SocialPostStatus =
 
 export interface SocialPublishResult {
   platform: SocialPlatform;
+  accountId?: string;
+  accountLabel?: string;
   status: 'SUCCESS' | 'FAILED' | 'SKIPPED';
   postId?: string;
   postUrl?: string;
   error?: string;
   publishedAt?: string;
+}
+
+export interface SocialAccountItem {
+  _id: string;
+  platform: SocialPlatform;
+  label: string;
+  handle: string;
+  externalId: string;
+  groupTag: string;
+  isActive: boolean;
+  lastTestedAt?: string | null;
+  lastTestOk?: boolean | null;
+  lastTestMessage?: string;
+  createdAt?: string;
 }
 
 export interface SocialPostItem {
@@ -24,6 +40,8 @@ export interface SocialPostItem {
   mediaUrl?: string;
   mediaType: SocialMediaType;
   platforms: SocialPlatform[];
+  targetAccountIds?: string[];
+  staggerMinutes?: number;
   status: SocialPostStatus;
   scheduledAt?: string | null;
   publishedAt?: string | null;

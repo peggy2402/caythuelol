@@ -1,508 +1,526 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
-  Save,
+  Plus,
   Loader2,
   ShieldCheck,
-  KeyRound,
+  PlugZap,
+  Trash2,
+  RefreshCw,
   Share2,
   Film,
   AtSign,
   Clapperboard,
-  Info,
-  PlugZap,
+  Layers,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
-import type { SocialChannelsState, SocialPlatform } from '../types';
+import ConfirmModal from '@/components/ui/confirm-modal';
+import type { SocialAccountItem, SocialPlatform } from '../types';
 
 interface Props {
-  channels: SocialChannelsState | null;
-  onUpdated: (next: SocialChannelsState) => void;
+  accounts: SocialAccountItem[];
+  onAccountsChanged: () => Promise<void>;
 }
 
-export default function SocialChannelsTab({ channels, onUpdated }: Props) {
-  const [saving, setSaving] = useState(false);
-  const [testingPlatform, setTestingPlatform] = useState<SocialPlatform | null>(null);
-  const [testResults, setTestResults] = useState<
-    Partial<Record<SocialPlatform, { ok: boolean; message: string }>>
-  >({});
+const PLATFORM_OPTIONS: { id: SocialPlatform; label: string; badgeCls: string }[] = [
+  { id: 'FACEBOOK', label: 'Facebook Page', badgeCls: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+  { id: 'INSTAGRAM', label: 'Instagram Reels', badgeCls: 'bg-pink-500/15 text-pink-300 border-pink-500/30' },
+  { id: 'THREADS', label: 'Threads', badgeCls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+  { id: 'X', label: 'X (Twitter)', badgeCls: 'bg-zinc-700/60 text-white border-zinc-600' },
+  { id: 'TIKTOK', label: 'TikTok', badgeCls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+];
 
-  // Form states (token fields always stay empty unless Admin types a new token)
-  const [fbPageId, setFbPageId] = useState('');
-  const [fbPageName, setFbPageName] = useState('');
-  const [fbToken, setFbToken] = useState('');
+const GROUP_TAGS = ['Chung', 'LMHT', 'VALORANT', 'Liên Quân', 'TFT'];
 
-  const [igUserId, setIgUserId] = useState('');
-  const [igUsername, setIgUsername] = useState('');
-  const [igToken, setIgToken] = useState('');
+export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props) {
+  // 1. Bulk sync Facebook Pages + linked IG
+  const [fbUserToken, setFbUserToken] = useState('');
+  const [fbSyncGroup, setFbSyncGroup] = useState('Chung');
+  const [syncingFb, setSyncingFb] = useState(false);
 
-  const [xHandle, setXHandle] = useState('');
+  // 2. Add single account form
+  const [platform, setPlatform] = useState<SocialPlatform>('X');
+  const [label, setLabel] = useState('');
+  const [handle, setHandle] = useState('');
+  const [externalId, setExternalId] = useState('');
+  const [groupTag, setGroupTag] = useState('Chung');
+  const [accessToken, setAccessToken] = useState('');
   const [xClientId, setXClientId] = useState('');
   const [xClientSecret, setXClientSecret] = useState('');
-  const [xOAuth2AccessToken, setXOAuth2AccessToken] = useState('');
-  const [xOAuth2RefreshToken, setXOAuth2RefreshToken] = useState('');
+  const [xRefreshToken, setXRefreshToken] = useState('');
+  const [adding, setAdding] = useState(false);
 
-  const [ttHandle, setTtHandle] = useState('');
-  const [ttOpenId, setTtOpenId] = useState('');
-  const [ttToken, setTtToken] = useState('');
+  // 3. List actions
+  const [filterPlatform, setFilterPlatform] = useState<string>('ALL');
+  const [testingId, setTestingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SocialAccountItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const [thUserId, setThUserId] = useState('');
-  const [thUsername, setThUsername] = useState('');
-  const [thToken, setThToken] = useState('');
+  const handleSyncFacebook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fbUserToken.trim()) {
+      toast.error('Vui lòng dán Facebook User Access Token.');
+      return;
+    }
+    setSyncingFb(true);
+    try {
+      const res = await apiFetch('/admin/marketing/accounts/sync-facebook', {
+        method: 'POST',
+        body: JSON.stringify({
+          userAccessToken: fbUserToken.trim(),
+          groupTag: fbSyncGroup,
+        }),
+      });
+      toast.success(res?.message || 'Đã đồng bộ toàn bộ Fanpage Facebook!');
+      setFbUserToken('');
+      await onAccountsChanged();
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể kéo danh sách Fanpage từ Facebook.');
+    } finally {
+      setSyncingFb(false);
+    }
+  };
 
-  useEffect(() => {
-    if (!channels) return;
-    setFbPageId(channels.facebook.pageId || '');
-    setFbPageName(channels.facebook.pageName || '');
-    setIgUserId(channels.instagram.igUserId || '');
-    setIgUsername(channels.instagram.username || '');
-    setXHandle(channels.x.handle || '');
-    setXClientId(channels.x.clientId || '');
-    setTtHandle(channels.tiktok.handle || '');
-    setTtOpenId(channels.tiktok.openId || '');
-    setThUserId(channels.threads?.threadsUserId || '');
-    setThUsername(channels.threads?.username || '');
-  }, [channels]);
-
-  const handleSaveAll = async () => {
-    setSaving(true);
+  const handleAddAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!label.trim()) {
+      toast.error('Vui lòng nhập tên gợi nhớ cho tài khoản / Fanpage.');
+      return;
+    }
+    setAdding(true);
     try {
       const payload: Record<string, any> = {
-        facebook: {
-          enabled: Boolean(fbPageId.trim() && (fbToken.trim() || channels?.facebook.hasToken)),
-          pageId: fbPageId.trim(),
-          pageName: fbPageName.trim(),
-          ...(fbToken.trim() ? { pageAccessToken: fbToken.trim() } : {}),
-        },
-        instagram: {
-          enabled: Boolean(igUserId.trim() && (igToken.trim() || channels?.instagram.hasToken)),
-          igUserId: igUserId.trim(),
-          username: igUsername.trim(),
-          ...(igToken.trim() ? { accessToken: igToken.trim() } : {}),
-        },
-        x: {
-          enabled: Boolean(
-            xOAuth2AccessToken.trim() || channels?.x.hasCredentials,
-          ),
-          handle: xHandle.trim(),
-          clientId: xClientId.trim(),
-          ...(xClientSecret.trim() ? { clientSecret: xClientSecret.trim() } : {}),
-          ...(xOAuth2AccessToken.trim() ? { oauth2AccessToken: xOAuth2AccessToken.trim() } : {}),
-          ...(xOAuth2RefreshToken.trim() ? { oauth2RefreshToken: xOAuth2RefreshToken.trim() } : {}),
-        },
-        tiktok: {
-          enabled: Boolean(ttToken.trim() || channels?.tiktok.hasToken),
-          handle: ttHandle.trim(),
-          openId: ttOpenId.trim(),
-          ...(ttToken.trim() ? { accessToken: ttToken.trim() } : {}),
-        },
-        threads: {
-          enabled: Boolean(thUserId.trim() && (thToken.trim() || channels?.threads?.hasToken)),
-          threadsUserId: thUserId.trim(),
-          username: thUsername.trim(),
-          ...(thToken.trim() ? { accessToken: thToken.trim() } : {}),
-        },
+        platform,
+        label: label.trim(),
+        handle: handle.trim(),
+        externalId: externalId.trim(),
+        groupTag,
+        accessToken: accessToken.trim(),
       };
-
-      const res = await apiFetch('/admin/marketing/channels', {
-        method: 'PUT',
+      if (platform === 'X') {
+        payload.clientId = xClientId.trim();
+        payload.clientSecret = xClientSecret.trim();
+        payload.oauth2AccessToken = accessToken.trim();
+        payload.oauth2RefreshToken = xRefreshToken.trim();
+      }
+      await apiFetch('/admin/marketing/accounts', {
+        method: 'POST',
         body: JSON.stringify(payload),
       });
-
-      if (res?.channels) {
-        onUpdated(res.channels);
-        setFbToken('');
-        setIgToken('');
-        setXClientSecret('');
-        setXOAuth2AccessToken('');
-        setXOAuth2RefreshToken('');
-        setTtToken('');
-        setThToken('');
-        toast.success('Đã lưu & mã hóa AES-256 cấu hình các nền tảng thành công!');
-      }
+      toast.success(`Đã thêm tài khoản "${label.trim()}" & mã hóa AES-256!`);
+      setLabel('');
+      setHandle('');
+      setExternalId('');
+      setAccessToken('');
+      setXClientId('');
+      setXClientSecret('');
+      setXRefreshToken('');
+      await onAccountsChanged();
     } catch (err: any) {
-      toast.error(err?.message || 'Không thể lưu cấu hình kênh mạng xã hội.');
+      toast.error(err?.message || 'Không thể thêm tài khoản.');
     } finally {
-      setSaving(false);
+      setAdding(false);
     }
   };
 
-  const handleTestChannel = async (platform: SocialPlatform) => {
-    setTestingPlatform(platform);
+  const handleTestAccount = async (id: string) => {
+    setTestingId(id);
     try {
-      const res = await apiFetch(`/admin/marketing/channels/${platform}/test`, {
+      const res = await apiFetch(`/admin/marketing/accounts/${id}/test`, {
         method: 'POST',
       });
-      const ok = Boolean(res?.ok);
-      const msg = res?.message || (ok ? 'Kết nối thành công!' : 'Kết nối thất bại.');
-      setTestResults((prev) => ({ ...prev, [platform]: { ok, message: msg } }));
-      if (ok) toast.success(msg);
-      else toast.error(msg);
+      if (res?.ok) toast.success(res.message || 'Kết nối thành công!');
+      else toast.error(res?.message || 'Kiểm tra kết nối thất bại.');
+      await onAccountsChanged();
     } catch (err: any) {
-      const msg = err?.message || 'Lỗi khi kiểm tra kết nối.';
-      setTestResults((prev) => ({ ...prev, [platform]: { ok: false, message: msg } }));
-      toast.error(msg);
+      toast.error(err?.message || 'Lỗi khi kiểm tra kết nối.');
     } finally {
-      setTestingPlatform(null);
+      setTestingId(null);
     }
   };
 
-  const TestConnectionBar = ({
-    platform,
-    configured,
-  }: {
-    platform: SocialPlatform;
-    configured?: boolean;
-  }) => {
-    const result = testResults[platform];
-    const isTesting = testingPlatform === platform;
-    return (
-      <div className="pt-2 border-t border-zinc-800/80 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-zinc-500">
-            {configured ? 'Đã lưu khóa — bấm để kiểm tra API thật' : 'Lưu cấu hình trước khi kiểm tra'}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleTestChannel(platform)}
-            disabled={isTesting || !configured}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-cyan-300 transition disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {isTesting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <PlugZap className="w-3.5 h-3.5" />
-            )}
-            <span>{isTesting ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</span>
-          </button>
-        </div>
-        {result && (
-          <div
-            className={`rounded-xl px-3 py-2 text-xs border flex items-start gap-2 ${
-              result.ok
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-            }`}
-          >
-            {result.ok ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            ) : (
-              <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            )}
-            <span className="break-words">{result.message}</span>
-          </div>
-        )}
-      </div>
-    );
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/admin/marketing/accounts/${deleteTarget._id}`, {
+        method: 'DELETE',
+      });
+      toast.success(`Đã xóa tài khoản "${deleteTarget.label}".`);
+      setDeleteTarget(null);
+      await onAccountsChanged();
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể xóa tài khoản.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
-  const StatusBadge = ({ ok }: { ok?: boolean }) =>
-    ok ? (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold whitespace-nowrap shrink-0">
-        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Đã kết nối
-      </span>
-    ) : (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 text-[11px] font-bold whitespace-nowrap shrink-0">
-        <XCircle className="w-3.5 h-3.5 shrink-0" /> Chưa cấu hình
-      </span>
-    );
+  const visibleAccounts =
+    filterPlatform === 'ALL'
+      ? accounts
+      : accounts.filter((a) => a.platform === filterPlatform);
+
+  const renderPlatformIcon = (p: SocialPlatform) => {
+    if (p === 'FACEBOOK') return <Share2 className="w-4 h-4 text-blue-400" />;
+    if (p === 'INSTAGRAM') return <Film className="w-4 h-4 text-pink-400" />;
+    if (p === 'THREADS') return <AtSign className="w-4 h-4 text-purple-300" />;
+    if (p === 'TIKTOK') return <Clapperboard className="w-4 h-4 text-cyan-400" />;
+    return <AtSign className="w-4 h-4 text-white" />;
+  };
 
   return (
     <div className="space-y-5">
+      {/* Security Info */}
       <div className="rounded-2xl border border-cyan-500/25 bg-cyan-950/20 p-3.5 sm:p-4 flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
         <div className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-          <p className="font-bold text-white mb-0.5">Bảo mật AES-256 cho toàn bộ Access Token</p>
+          <p className="font-bold text-white mb-0.5">Quản lý Đa Tài Khoản (Multi-Account) — Mã hóa AES-256</p>
           <p className="text-zinc-400">
-            Mọi Token bạn nhập bên dưới đều được mã hóa trên Backend và không bao giờ hiển thị lại ra trình duyệt. Để giữ nguyên Token cũ, chỉ cần để trống ô Token khi bấm Lưu.
+            Bạn có thể thêm không giới hạn số lượng Fanpage Facebook, tài khoản TikTok, X, Threads và Instagram. Riêng Facebook hỗ trợ dán 1 User Token để tự động kéo toàn bộ Fanpage + Instagram gắn kèm chỉ bằng 1 chạm.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        {/* 1. FACEBOOK PAGE */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
-                <Share2 className="w-4 h-4 text-blue-400" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">Facebook Page</h3>
-                <p className="text-xs text-zinc-400 truncate">Meta Graph API v21.0 (Video / Ảnh / Bài viết)</p>
-              </div>
+      {/* Top Row: Bulk Facebook Sync + Add Account Form */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* 1-Click Facebook Pages + IG Bulk Sync */}
+        <form
+          onSubmit={handleSyncFacebook}
+          className="xl:col-span-5 rounded-2xl border border-blue-500/30 bg-blue-950/15 p-4 sm:p-5 space-y-3.5"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4 text-blue-400" />
             </div>
-            <StatusBadge ok={channels?.facebook.isConfigured} />
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Kéo Hàng Loạt Fanpage Từ 1 Tài Khoản Facebook
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Tự lấy toàn bộ Fanpage + tài khoản Instagram Business liên kết
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Facebook Page ID</label>
-              <input
-                type="text"
-                value={fbPageId}
-                onChange={(e) => setFbPageId(e.target.value)}
-                placeholder="VD: 102938475612345"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Tên Fanpage (tùy chọn)</label>
-              <input
-                type="text"
-                value={fbPageName}
-                onChange={(e) => setFbPageName(e.target.value)}
-                placeholder="LEORANK GG"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                Page Access Token {channels?.facebook.hasToken && <span className="text-emerald-400">(Đã lưu mã hóa)</span>}
-              </label>
-              <input
-                type="password"
-                value={fbToken}
-                onChange={(e) => setFbToken(e.target.value)}
-                placeholder={channels?.facebook.hasToken ? 'Nhập token mới nếu muốn thay thế...' : 'Dán Page Access Token (quyền pages_manage_posts)'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
-              />
-            </div>
-            <TestConnectionBar platform="FACEBOOK" configured={channels?.facebook.isConfigured} />
-          </div>
-        </div>
-
-        {/* 2. INSTAGRAM REELS */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-pink-600/20 border border-pink-500/30 flex items-center justify-center shrink-0">
-                <Film className="w-4 h-4 text-pink-400" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">Instagram Reels &amp; Feed</h3>
-                <p className="text-xs text-zinc-400 truncate">Instagram Graph API (TK Business/Creator)</p>
-              </div>
-            </div>
-            <StatusBadge ok={channels?.instagram.isConfigured} />
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400 mb-1">
+              Facebook User Access Token (60 ngày)
+            </label>
+            <input
+              type="password"
+              value={fbUserToken}
+              onChange={(e) => setFbUserToken(e.target.value)}
+              placeholder="Dán User Token có quyền pages_show_list, pages_manage_posts..."
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
+            />
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Instagram Business Account ID</label>
-              <input
-                type="text"
-                value={igUserId}
-                onChange={(e) => setIgUserId(e.target.value)}
-                placeholder="VD: 17841400123456789"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-pink-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Username Instagram</label>
-              <input
-                type="text"
-                value={igUsername}
-                onChange={(e) => setIgUsername(e.target.value)}
-                placeholder="@leorankgg.vn"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-pink-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                Graph Access Token {channels?.instagram.hasToken && <span className="text-emerald-400">(Đã lưu mã hóa)</span>}
-              </label>
-              <input
-                type="password"
-                value={igToken}
-                onChange={(e) => setIgToken(e.target.value)}
-                placeholder={channels?.instagram.hasToken ? 'Nhập token mới nếu muốn thay thế...' : 'Dán Token (quyền instagram_content_publish)'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-pink-500 outline-none"
-              />
-            </div>
-            <TestConnectionBar platform="INSTAGRAM" configured={channels?.instagram.isConfigured} />
-          </div>
-        </div>
-
-        {/* 3. X (TWITTER) */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-zinc-800 border border-zinc-700 flex items-center justify-center shrink-0">
-                <AtSign className="w-4 h-4 text-white" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">X (Twitter)</h3>
-                <p className="text-xs text-zinc-400 truncate">X API v2 OAuth 2.0 (Tự động gia hạn Refresh Token)</p>
-              </div>
-            </div>
-            <StatusBadge ok={channels?.x.isConfigured} />
+          <div>
+            <label className="block text-xs font-semibold text-zinc-400 mb-1">
+              Gắn nhãn nhóm game mặc định
+            </label>
+            <select
+              value={fbSyncGroup}
+              onChange={(e) => setFbSyncGroup(e.target.value)}
+              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
+            >
+              {GROUP_TAGS.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
           </div>
 
-          <div className="space-y-3">
+          <button
+            type="submit"
+            disabled={syncingFb}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer"
+          >
+            {syncingFb ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            <span>{syncingFb ? 'Đang đồng bộ...' : 'Đồng Bộ Toàn Bộ Fanpage & Instagram'}</span>
+          </button>
+        </form>
+
+        {/* Add Any Single Account (TikTok #1, TikTok #2, X #1, X #2, Threads, FB, IG) */}
+        <form
+          onSubmit={handleAddAccount}
+          className="xl:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Thêm Tài Khoản Mạng Xã Hội Mới</span>
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {PLATFORM_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPlatform(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    platform === opt.id
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                      : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Handle X (tùy chọn)</label>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">Tên gợi nhớ *</label>
               <input
                 type="text"
-                value={xHandle}
-                onChange={(e) => setXHandle(e.target.value)}
-                placeholder="@haruki24022"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="VD: TikTok LeoRank LOL"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">Handle / @username</label>
+              <input
+                type="text"
+                value={handle}
+                onChange={(e) => setHandle(e.target.value)}
+                placeholder="VD: @leorankgg.vn"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-400 mb-1">Nhóm Game</label>
+              <select
+                value={groupTag}
+                onChange={(e) => setGroupTag(e.target.value)}
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+              >
+                {GROUP_TAGS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {platform === 'X' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
                 value={xClientId}
                 onChange={(e) => setXClientId(e.target.value)}
                 placeholder="OAuth 2.0 Client ID"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
                 value={xClientSecret}
                 onChange={(e) => setXClientSecret(e.target.value)}
-                placeholder={channels?.x.hasOAuth2 ? 'Client Secret (Đã lưu)' : 'OAuth 2.0 Client Secret'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                placeholder="OAuth 2.0 Client Secret"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
-                value={xOAuth2AccessToken}
-                onChange={(e) => setXOAuth2AccessToken(e.target.value)}
-                placeholder={channels?.x.hasOAuth2 ? 'Access Token (Đã lưu)' : 'OAuth 2.0 Access Token'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                value={accessToken}
+                onChange={(e) => setAccessToken(e.target.value)}
+                placeholder="OAuth 2.0 Access Token *"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
               <input
                 type="password"
-                value={xOAuth2RefreshToken}
-                onChange={(e) => setXOAuth2RefreshToken(e.target.value)}
-                placeholder={channels?.x.hasRefreshToken ? 'Refresh Token (Đã lưu)' : 'OAuth 2.0 Refresh Token'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                value={xRefreshToken}
+                onChange={(e) => setXRefreshToken(e.target.value)}
+                placeholder="OAuth 2.0 Refresh Token (tự gia hạn)"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
             </div>
-            <p className="text-[11px] text-zinc-500 flex items-start gap-1.5">
-              <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
-              <span>Đảm bảo OAuth 2.0 Access Token trên console.x.com đã bật quyền <strong className="text-zinc-300">tweet.write</strong> và <strong className="text-zinc-300">offline.access</strong>.</span>
-            </p>
-            <TestConnectionBar platform="X" configured={channels?.x.isConfigured} />
-          </div>
-        </div>
-
-        {/* 4. TIKTOK */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-cyan-600/20 border border-cyan-500/30 flex items-center justify-center shrink-0">
-                <Clapperboard className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">TikTok (Content Posting API v2)</h3>
-                <p className="text-xs text-zinc-400 truncate">Đẩy video .mp4 thẳng vào Inbox / Nháp trên App</p>
-              </div>
-            </div>
-            <StatusBadge ok={channels?.tiktok.isConfigured} />
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Handle TikTok</label>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 type="text"
-                value={ttHandle}
-                onChange={(e) => setTtHandle(e.target.value)}
-                placeholder="@leorankgg.vn"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                value={externalId}
+                onChange={(e) => setExternalId(e.target.value)}
+                placeholder={
+                  platform === 'FACEBOOK'
+                    ? 'Facebook Page ID *'
+                    : platform === 'INSTAGRAM'
+                    ? 'Instagram Business Account ID *'
+                    : platform === 'THREADS'
+                    ? 'Threads User ID *'
+                    : 'TikTok Open ID (tùy chọn)'
+                }
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                TikTok OAuth Access Token {channels?.tiktok.hasToken && <span className="text-emerald-400">(Đã lưu mã hóa)</span>}
-              </label>
               <input
                 type="password"
-                value={ttToken}
-                onChange={(e) => setTtToken(e.target.value)}
-                placeholder={channels?.tiktok.hasToken ? 'Nhập token mới nếu muốn thay thế...' : 'Dán Access Token (scope video.upload)'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                value={accessToken}
+                onChange={(e) => setAccessToken(e.target.value)}
+                placeholder="Access Token *"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
               />
             </div>
-            <p className="text-[11px] text-zinc-500 flex items-start gap-1.5">
-              <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
-              <span>Khi chưa qua App Audit của TikTok, API sẽ tự gửi video vào hộp thư Nháp (Draft) trên điện thoại để bạn bấm đăng 1 chạm.</span>
-            </p>
-            <TestConnectionBar platform="TIKTOK" configured={channels?.tiktok.isConfigured} />
-          </div>
-        </div>
+          )}
 
-        {/* 5. THREADS (META) */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4 lg:col-span-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
-                <AtSign className="w-4 h-4 text-purple-300" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-bold text-white truncate">Threads (Meta Threads API v1.0)</h3>
-                <p className="text-xs text-zinc-400 truncate">Tự động đăng Text, Ảnh và Video (.mp4) trực tiếp lên Threads</p>
-              </div>
-            </div>
-            <StatusBadge ok={channels?.threads?.isConfigured} />
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={adding}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              <span>Thêm Tài Khoản Vào Hệ Thống</span>
+            </button>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Threads User ID</label>
-              <input
-                type="text"
-                value={thUserId}
-                onChange={(e) => setThUserId(e.target.value)}
-                placeholder="VD: 25123456789012345"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Username Threads</label>
-              <input
-                type="text"
-                value={thUsername}
-                onChange={(e) => setThUsername(e.target.value)}
-                placeholder="@leorankgg.vn"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                Threads Access Token {channels?.threads?.hasToken && <span className="text-emerald-400">(Đã lưu mã hóa)</span>}
-              </label>
-              <input
-                type="password"
-                value={thToken}
-                onChange={(e) => setThToken(e.target.value)}
-                placeholder={channels?.threads?.hasToken ? 'Nhập token mới nếu muốn thay thế...' : 'Dán Long-Lived Token (threads_content_publish)'}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
-              />
-            </div>
-          </div>
-
-          <TestConnectionBar platform="THREADS" configured={channels?.threads?.isConfigured} />
-        </div>
+        </form>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleSaveAll}
-          disabled={saving}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          <span>Lưu Cấu Hình Kênh</span>
-        </button>
+      {/* Connected Multi-Account List */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-base font-bold text-white">
+            Danh Sách Tài Khoản &amp; Fanpage Đã Kết Nối ({accounts.length})
+          </h3>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+            <button
+              type="button"
+              onClick={() => setFilterPlatform('ALL')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
+                filterPlatform === 'ALL'
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                  : 'bg-zinc-900 text-zinc-400 border-zinc-800'
+              }`}
+            >
+              Tất cả ({accounts.length})
+            </button>
+            {PLATFORM_OPTIONS.map((opt) => {
+              const cnt = accounts.filter((a) => a.platform === opt.id).length;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setFilterPlatform(opt.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
+                    filterPlatform === opt.id
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800'
+                  }`}
+                >
+                  {opt.id} ({cnt})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {visibleAccounts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
+            <p className="text-sm font-bold text-white mb-1">Chưa có tài khoản nào được thêm</p>
+            <p className="text-xs text-zinc-500">
+              Dùng khung Đồng bộ Fanpage Facebook hoặc Form Thêm Tài Khoản phía trên để kết nối nhiều Fanpage, TikTok, X, Threads, Instagram.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {visibleAccounts.map((acc) => {
+              const pMeta = PLATFORM_OPTIONS.find((p) => p.id === acc.platform);
+              const isTesting = testingId === acc._id;
+              return (
+                <div
+                  key={acc._id}
+                  className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
+                        {renderPlatformIcon(acc.platform)}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-white truncate">{acc.label}</h4>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap ${
+                              pMeta?.badgeCls || 'bg-zinc-800 text-zinc-300 border-zinc-700'
+                            }`}
+                          >
+                            {acc.platform}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-800 text-zinc-300 whitespace-nowrap">
+                            {acc.groupTag || 'Chung'}
+                          </span>
+                          {acc.handle && (
+                            <span className="text-[11px] text-zinc-400 truncate">{acc.handle}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(acc)}
+                      aria-label="Xóa tài khoản"
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-400 shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {acc.lastTestMessage && (
+                    <div
+                      className={`rounded-xl px-2.5 py-2 text-[11px] border flex items-start gap-1.5 ${
+                        acc.lastTestOk
+                          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                          : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+                      }`}
+                    >
+                      {acc.lastTestOk ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      ) : (
+                        <XCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      )}
+                      <span className="break-words">{acc.lastTestMessage}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                    <span className="text-[11px] text-zinc-500 truncate">
+                      {acc.externalId ? `ID: ${acc.externalId}` : 'AES-256 Encrypted'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleTestAccount(acc._id)}
+                      disabled={isTesting}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-cyan-300 transition disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      {isTesting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <PlugZap className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isTesting ? 'Đang test...' : 'Kiểm tra kết nối'}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Xóa tài khoản mạng xã hội?"
+        description={`Bạn có chắc muốn gỡ "${deleteTarget?.label || ''}" (${deleteTarget?.platform || ''}) khỏi danh sách tự động đăng bài?`}
+        confirmText="Xóa tài khoản"
+        variant="danger"
+        isLoading={deleting}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   SocialPostStatus,
 } from '../../database/schemas/SocialPost';
 import { ISystemSetting } from '../../database/schemas/SystemSetting';
+import { ISocialAccount } from '../../database/schemas/SocialAccount';
 import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
@@ -71,6 +72,7 @@ export class MarketingService {
 
   constructor(
     @InjectModel('SocialPost') private readonly socialPostModel: Model<ISocialPost>,
+    @InjectModel('SocialAccount') private readonly socialAccountModel: Model<ISocialAccount>,
     @InjectModel('SystemSetting') private readonly settingModel: Model<ISystemSetting>,
   ) {
     if (process.env.CLOUDINARY_URL) {
@@ -304,6 +306,289 @@ export class MarketingService {
     };
   }
 
+  // ==================== MULTI-ACCOUNT CRUD & FACEBOOK BULK SYNC ====================
+
+  private decodeAccountCredentials(acc: ISocialAccount): Record<string, any> {
+    try {
+      const raw = decryptSecret(acc.credentialsEnc);
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+
+  private toPublicAccount(acc: any) {
+    return {
+      _id: acc._id.toString(),
+      platform: acc.platform,
+      label: acc.label,
+      handle: acc.handle || '',
+      externalId: acc.externalId || '',
+      groupTag: acc.groupTag || 'Chung',
+      isActive: acc.isActive !== false,
+      lastTestedAt: acc.lastTestedAt || null,
+      lastTestOk: acc.lastTestOk ?? null,
+      lastTestMessage: acc.lastTestMessage || '',
+      createdAt: acc.createdAt,
+    };
+  }
+
+  async listAccounts() {
+    const accounts = await this.socialAccountModel
+      .find()
+      .sort({ platform: 1, createdAt: -1 })
+      .lean();
+    return {
+      success: true,
+      accounts: accounts.map((a) => this.toPublicAccount(a)),
+    };
+  }
+
+  async createAccount(body: any) {
+    const platform = String(body?.platform || '').toUpperCase() as SocialPlatform;
+    if (!VALID_PLATFORMS.includes(platform)) {
+      throw new BadRequestException('Nền tảng không hợp lệ.');
+    }
+
+    const label = String(body?.label || '').trim();
+    if (!label) throw new BadRequestException('Vui lòng nhập tên gợi nhớ cho tài khoản / Fanpage.');
+
+    const handle = String(body?.handle || '').trim();
+    const externalId = String(body?.externalId || '').trim();
+    const groupTag = String(body?.groupTag || 'Chung').trim() || 'Chung';
+
+    const creds: Record<string, string> = {};
+    if (platform === 'FACEBOOK') {
+      if (!externalId || !String(body?.accessToken || '').trim()) {
+        throw new BadRequestException('Facebook cần Page ID và Page Access Token.');
+      }
+      creds.pageId = externalId;
+      creds.pageAccessToken = String(body.accessToken).trim();
+    } else if (platform === 'INSTAGRAM') {
+      if (!externalId || !String(body?.accessToken || '').trim()) {
+        throw new BadRequestException('Instagram cần IG Business Account ID và Access Token.');
+      }
+      creds.igUserId = externalId;
+      creds.accessToken = String(body.accessToken).trim();
+    } else if (platform === 'THREADS') {
+      if (!externalId || !String(body?.accessToken || '').trim()) {
+        throw new BadRequestException('Threads cần Threads User ID và Access Token.');
+      }
+      creds.threadsUserId = externalId;
+      creds.accessToken = String(body.accessToken).trim();
+    } else if (platform === 'X') {
+      const oauth2AccessToken = String(body?.oauth2AccessToken || body?.accessToken || '').trim();
+      if (!oauth2AccessToken) {
+        throw new BadRequestException('X (Twitter) cần OAuth 2.0 Access Token.');
+      }
+      creds.clientId = String(body?.clientId || '').trim();
+      creds.clientSecret = String(body?.clientSecret || '').trim();
+      creds.oauth2AccessToken = oauth2AccessToken;
+      creds.oauth2RefreshToken = String(body?.oauth2RefreshToken || body?.refreshToken || '').trim();
+    } else if (platform === 'TIKTOK') {
+      const accessToken = String(body?.accessToken || '').trim();
+      if (!accessToken) {
+        throw new BadRequestException('TikTok cần OAuth Access Token.');
+      }
+      creds.openId = externalId;
+      creds.accessToken = accessToken;
+    }
+
+    const created = await this.socialAccountModel.create({
+      platform,
+      label,
+      handle,
+      externalId: externalId || undefined,
+      groupTag,
+      credentialsEnc: encryptSecret(JSON.stringify(creds)),
+      isActive: true,
+    });
+
+    return {
+      success: true,
+      account: this.toPublicAccount(created),
+    };
+  }
+
+  /**
+   * 1 Facebook User Access Token -> Tự động kéo toàn bộ Fanpage + Instagram Business gắn kèm!
+   */
+  async syncFacebookPages(userAccessToken: string, groupTag = 'Chung') {
+    const token = String(userAccessToken || '').trim();
+    if (!token) {
+      throw new BadRequestException('Vui lòng nhập Facebook User Access Token.');
+    }
+
+    let pages: any[] = [];
+    try {
+      const res = await axios.get('https://graph.facebook.com/v21.0/me/accounts', {
+        params: {
+          fields: 'id,name,access_token,instagram_business_account{id,username}',
+          limit: 100,
+          access_token: token,
+        },
+        timeout: 20000,
+      });
+      pages = Array.isArray(res.data?.data) ? res.data.data : [];
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        'Không thể lấy danh sách Fanpage từ Facebook Token.';
+      throw new BadRequestException(msg);
+    }
+
+    if (pages.length === 0) {
+      throw new BadRequestException(
+        'Không tìm thấy Fanpage nào trên tài khoản Facebook này (kiểm tra quyền pages_show_list).',
+      );
+    }
+
+    let fbCount = 0;
+    let igCount = 0;
+    const cleanGroup = String(groupTag || 'Chung').trim() || 'Chung';
+
+    for (const p of pages) {
+      if (!p?.id || !p?.access_token) continue;
+      const pageCredsEnc = encryptSecret(
+        JSON.stringify({ pageId: String(p.id), pageAccessToken: String(p.access_token) }),
+      );
+      await this.socialAccountModel.findOneAndUpdate(
+        { platform: 'FACEBOOK', externalId: String(p.id) },
+        {
+          $set: {
+            platform: 'FACEBOOK',
+            label: p.name || `Fanpage ${p.id}`,
+            externalId: String(p.id),
+            groupTag: cleanGroup,
+            credentialsEnc: pageCredsEnc,
+            isActive: true,
+            lastTestedAt: new Date(),
+            lastTestOk: true,
+            lastTestMessage: `Đã đồng bộ tự động Fanpage "${p.name}".`,
+          },
+        },
+        { upsert: true, new: true },
+      );
+      fbCount++;
+
+      // Nếu Fanpage có liên kết Instagram Business Account -> tự động thêm luôn!
+      const ig = p.instagram_business_account;
+      if (ig?.id) {
+        const igCredsEnc = encryptSecret(
+          JSON.stringify({ igUserId: String(ig.id), accessToken: String(p.access_token) }),
+        );
+        const igUsername = ig.username ? `@${ig.username}` : '';
+        await this.socialAccountModel.findOneAndUpdate(
+          { platform: 'INSTAGRAM', externalId: String(ig.id) },
+          {
+            $set: {
+              platform: 'INSTAGRAM',
+              label: ig.username ? `Instagram @${ig.username}` : `Instagram (${p.name})`,
+              handle: igUsername,
+              externalId: String(ig.id),
+              groupTag: cleanGroup,
+              credentialsEnc: igCredsEnc,
+              isActive: true,
+              lastTestedAt: new Date(),
+              lastTestOk: true,
+              lastTestMessage: `Đã đồng bộ tự động qua Fanpage "${p.name}".`,
+            },
+          },
+          { upsert: true, new: true },
+        );
+        igCount++;
+      }
+    }
+
+    const listRes = await this.listAccounts();
+    return {
+      success: true,
+      syncedFacebookPages: fbCount,
+      syncedInstagramAccounts: igCount,
+      message: `Đã đồng bộ thành công ${fbCount} Fanpage Facebook${igCount > 0 ? ` và ${igCount} tài khoản Instagram` : ''}!`,
+      accounts: listRes.accounts,
+    };
+  }
+
+  async deleteAccount(id: string) {
+    const deleted = await this.socialAccountModel.findByIdAndDelete(id);
+    if (!deleted) throw new NotFoundException('Không tìm thấy tài khoản mạng xã hội.');
+    return { success: true };
+  }
+
+  private buildChannelsProxyForAccount(acc: ISocialAccount): StoredChannelSecrets {
+    const c = this.decodeAccountCredentials(acc);
+    if (acc.platform === 'FACEBOOK') {
+      return {
+        facebook: {
+          enabled: true,
+          pageId: c.pageId || acc.externalId,
+          pageName: acc.label,
+          pageAccessTokenEnc: c.pageAccessToken ? encryptSecret(c.pageAccessToken) : '',
+        },
+      };
+    }
+    if (acc.platform === 'INSTAGRAM') {
+      return {
+        instagram: {
+          enabled: true,
+          igUserId: c.igUserId || acc.externalId,
+          username: acc.handle,
+          accessTokenEnc: c.accessToken ? encryptSecret(c.accessToken) : '',
+        },
+      };
+    }
+    if (acc.platform === 'THREADS') {
+      return {
+        threads: {
+          enabled: true,
+          threadsUserId: c.threadsUserId || acc.externalId,
+          username: acc.handle,
+          accessTokenEnc: c.accessToken ? encryptSecret(c.accessToken) : '',
+        },
+      };
+    }
+    if (acc.platform === 'X') {
+      return {
+        x: {
+          enabled: true,
+          handle: acc.handle,
+          clientId: c.clientId,
+          clientSecretEnc: c.clientSecret ? encryptSecret(c.clientSecret) : '',
+          oauth2AccessTokenEnc: c.oauth2AccessToken ? encryptSecret(c.oauth2AccessToken) : '',
+          oauth2RefreshTokenEnc: c.oauth2RefreshToken ? encryptSecret(c.oauth2RefreshToken) : '',
+        },
+      };
+    }
+    return {
+      tiktok: {
+        enabled: true,
+        handle: acc.handle,
+        openId: c.openId || acc.externalId,
+        accessTokenEnc: c.accessToken ? encryptSecret(c.accessToken) : '',
+      },
+    };
+  }
+
+  async testAccountConnection(id: string) {
+    const acc = await this.socialAccountModel.findById(id);
+    if (!acc) throw new NotFoundException('Không tìm thấy tài khoản.');
+
+    const proxy = this.buildChannelsProxyForAccount(acc);
+    const result = await this.testChannelWithSecrets(acc.platform, proxy, acc);
+
+    acc.lastTestedAt = new Date();
+    acc.lastTestOk = result.ok;
+    acc.lastTestMessage = result.message;
+    await acc.save();
+
+    return {
+      ...result,
+      account: this.toPublicAccount(acc),
+    };
+  }
+
   /**
    * Kiểm tra kết nối trực tiếp tới API của từng nền tảng (không đăng bài thật).
    */
@@ -314,6 +599,14 @@ export class MarketingService {
     }
 
     const channels = await this.loadStoredChannels();
+    return this.testChannelWithSecrets(platform, channels);
+  }
+
+  private async testChannelWithSecrets(
+    platform: SocialPlatform,
+    channels: StoredChannelSecrets,
+    accountDoc?: ISocialAccount,
+  ) {
 
     try {
       if (platform === 'FACEBOOK') {
@@ -370,7 +663,7 @@ export class MarketingService {
             };
           } catch (err: any) {
             if (err?.response?.status === 401 && x.oauth2RefreshTokenEnc) {
-              const refreshed = await this.refreshXOAuth2Token(channels);
+              const refreshed = await this.refreshXOAuth2Token(channels, accountDoc);
               if (refreshed) {
                 token = refreshed;
                 const retryRes = await axios.get(meUrl, {
@@ -532,18 +825,35 @@ export class MarketingService {
     if (!title) throw new BadRequestException('Vui lòng nhập tiêu đề bài đăng.');
     if (!caption) throw new BadRequestException('Vui lòng nhập nội dung bài đăng.');
 
-    const rawPlatforms: unknown[] = Array.isArray(body?.platforms) ? body.platforms : [];
-    const platforms = Array.from(
-      new Set(
-        rawPlatforms
-          .map((p) => String(p).toUpperCase())
-          .filter((p): p is SocialPlatform =>
-            VALID_PLATFORMS.includes(p as SocialPlatform),
-          ),
-      ),
-    );
-    if (platforms.length === 0) {
-      throw new BadRequestException('Vui lòng chọn ít nhất 1 nền tảng đăng bài.');
+    const targetAccountIds: string[] = Array.isArray(body?.targetAccountIds)
+      ? Array.from(new Set(body.targetAccountIds.map((x: any) => String(x).trim()).filter(Boolean)))
+      : [];
+
+    let platforms: SocialPlatform[] = [];
+    let resolvedAccounts: ISocialAccount[] = [];
+
+    if (targetAccountIds.length > 0) {
+      resolvedAccounts = await this.socialAccountModel
+        .find({ _id: { $in: targetAccountIds }, isActive: true })
+        .exec();
+      if (resolvedAccounts.length === 0) {
+        throw new BadRequestException('Không tìm thấy tài khoản đích hợp lệ.');
+      }
+      platforms = Array.from(new Set(resolvedAccounts.map((a) => a.platform)));
+    } else {
+      const rawPlatforms: unknown[] = Array.isArray(body?.platforms) ? body.platforms : [];
+      platforms = Array.from(
+        new Set(
+          rawPlatforms
+            .map((p) => String(p).toUpperCase())
+            .filter((p): p is SocialPlatform =>
+              VALID_PLATFORMS.includes(p as SocialPlatform),
+            ),
+        ),
+      );
+      if (platforms.length === 0) {
+        throw new BadRequestException('Vui lòng chọn ít nhất 1 tài khoản hoặc nền tảng đăng bài.');
+      }
     }
 
     const mediaUrl = typeof body?.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
@@ -554,6 +864,7 @@ export class MarketingService {
         ? 'VIDEO'
         : 'TEXT';
 
+    const staggerMinutes = Math.max(0, Math.min(120, Number(body?.staggerMinutes || 0) || 0));
     const publishMode = String(body?.publishMode || 'SCHEDULE').toUpperCase();
     let status: SocialPostStatus = 'DRAFT';
     let scheduledAt: Date | null = null;
@@ -572,12 +883,47 @@ export class MarketingService {
       status = 'DRAFT';
     }
 
+    // Chống bóp tương tác (Staggered Publishing): tách thành nhiều lịch rải cách nhau N phút cho từng tài khoản!
+    if (
+      publishMode === 'SCHEDULE' &&
+      staggerMinutes > 0 &&
+      resolvedAccounts.length > 1 &&
+      scheduledAt
+    ) {
+      const createdPosts: ISocialPost[] = [];
+      for (let i = 0; i < resolvedAccounts.length; i++) {
+        const acc = resolvedAccounts[i];
+        const slotTime = new Date(scheduledAt.getTime() + i * staggerMinutes * 60 * 1000);
+        const doc = await this.socialPostModel.create({
+          title: `${title} [${acc.label}]`,
+          caption,
+          mediaUrl: mediaUrl || undefined,
+          mediaType,
+          platforms: [acc.platform],
+          targetAccountIds: [acc._id.toString()],
+          staggerMinutes,
+          status: 'SCHEDULED',
+          scheduledAt: slotTime,
+          createdBy: adminUserId ? new Types.ObjectId(adminUserId) : undefined,
+        });
+        createdPosts.push(doc);
+      }
+      return {
+        success: true,
+        staggeredCount: createdPosts.length,
+        post: createdPosts[0],
+        posts: createdPosts,
+      };
+    }
+
     const created = await this.socialPostModel.create({
       title,
       caption,
       mediaUrl: mediaUrl || undefined,
       mediaType,
       platforms,
+      targetAccountIds: resolvedAccounts.map((a) => a._id.toString()),
+      staggerMinutes,
       status,
       scheduledAt,
       createdBy: adminUserId ? new Types.ObjectId(adminUserId) : undefined,
@@ -695,46 +1041,100 @@ export class MarketingService {
   }
 
   private async executePublish(post: ISocialPost): Promise<ISocialPost> {
-    const channels = await this.loadStoredChannels();
-    const prevSuccessMap = new Map<SocialPlatform, ISocialPublishResult>();
-    for (const r of post.results || []) {
-      if (r.status === 'SUCCESS') prevSuccessMap.set(r.platform, r);
-    }
-
     const results: ISocialPublishResult[] = [];
-    for (const platform of post.platforms) {
-      // Nếu retry bài PARTIAL, không đăng lặp lại nền tảng đã thành công
-      if (prevSuccessMap.has(platform)) {
-        results.push(prevSuccessMap.get(platform)!);
-        continue;
+    const targetIds = Array.isArray(post.targetAccountIds) ? post.targetAccountIds : [];
+
+    // 1. Luồng Multi-Account mới: đăng lần lượt tới từng SocialAccount cụ thể
+    if (targetIds.length > 0) {
+      const prevSuccessByAcc = new Map<string, ISocialPublishResult>();
+      for (const r of post.results || []) {
+        if (r.status === 'SUCCESS' && r.accountId) {
+          prevSuccessByAcc.set(r.accountId, r);
+        }
       }
 
-      try {
-        let res: ISocialPublishResult;
-        if (platform === 'FACEBOOK') {
-          res = await this.publishToFacebook(post, channels);
-        } else if (platform === 'INSTAGRAM') {
-          res = await this.publishToInstagram(post, channels);
-        } else if (platform === 'X') {
-          res = await this.publishToX(post, channels);
-        } else if (platform === 'THREADS') {
-          res = await this.publishToThreads(post, channels);
-        } else {
-          res = await this.publishToTikTok(post, channels);
+      const accounts = await this.socialAccountModel
+        .find({ _id: { $in: targetIds } })
+        .exec();
+
+      for (const acc of accounts) {
+        const accId = acc._id.toString();
+        if (prevSuccessByAcc.has(accId)) {
+          results.push(prevSuccessByAcc.get(accId)!);
+          continue;
         }
-        results.push(res);
-      } catch (err: any) {
-        const msg =
-          err?.response?.data?.error?.message ||
-          err?.response?.data?.detail ||
-          err?.response?.data?.error?.error_user_msg ||
-          err?.message ||
-          'Lỗi không xác định khi gọi API nền tảng';
-        results.push({
-          platform,
-          status: 'FAILED',
-          error: String(msg).slice(0, 400),
-        });
+        const proxy = this.buildChannelsProxyForAccount(acc);
+        try {
+          let res: ISocialPublishResult;
+          if (acc.platform === 'FACEBOOK') {
+            res = await this.publishToFacebook(post, proxy);
+          } else if (acc.platform === 'INSTAGRAM') {
+            res = await this.publishToInstagram(post, proxy);
+          } else if (acc.platform === 'X') {
+            res = await this.publishToX(post, proxy, acc);
+          } else if (acc.platform === 'THREADS') {
+            res = await this.publishToThreads(post, proxy);
+          } else {
+            res = await this.publishToTikTok(post, proxy);
+          }
+          results.push({ ...res, accountId: accId, accountLabel: acc.label });
+        } catch (err: any) {
+          const msg =
+            err?.response?.data?.error?.message ||
+            err?.response?.data?.detail ||
+            err?.response?.data?.error?.error_user_msg ||
+            err?.message ||
+            'Lỗi không xác định khi gọi API nền tảng';
+          results.push({
+            platform: acc.platform,
+            accountId: accId,
+            accountLabel: acc.label,
+            status: 'FAILED',
+            error: String(msg).slice(0, 400),
+          });
+        }
+      }
+    } else {
+      // 2. Luồng tương thích ngược (legacy 1 kênh / nền tảng trong SystemSetting)
+      const channels = await this.loadStoredChannels();
+      const prevSuccessMap = new Map<SocialPlatform, ISocialPublishResult>();
+      for (const r of post.results || []) {
+        if (r.status === 'SUCCESS') prevSuccessMap.set(r.platform, r);
+      }
+
+      for (const platform of post.platforms) {
+        if (prevSuccessMap.has(platform)) {
+          results.push(prevSuccessMap.get(platform)!);
+          continue;
+        }
+
+        try {
+          let res: ISocialPublishResult;
+          if (platform === 'FACEBOOK') {
+            res = await this.publishToFacebook(post, channels);
+          } else if (platform === 'INSTAGRAM') {
+            res = await this.publishToInstagram(post, channels);
+          } else if (platform === 'X') {
+            res = await this.publishToX(post, channels);
+          } else if (platform === 'THREADS') {
+            res = await this.publishToThreads(post, channels);
+          } else {
+            res = await this.publishToTikTok(post, channels);
+          }
+          results.push(res);
+        } catch (err: any) {
+          const msg =
+            err?.response?.data?.error?.message ||
+            err?.response?.data?.detail ||
+            err?.response?.data?.error?.error_user_msg ||
+            err?.message ||
+            'Lỗi không xác định khi gọi API nền tảng';
+          results.push({
+            platform,
+            status: 'FAILED',
+            error: String(msg).slice(0, 400),
+          });
+        }
       }
     }
 
@@ -961,6 +1361,7 @@ export class MarketingService {
 
   private async refreshXOAuth2Token(
     channels: StoredChannelSecrets,
+    accountDoc?: ISocialAccount,
   ): Promise<string | null> {
     const x = channels.x;
     if (!x?.clientId || !x?.clientSecretEnc || !x?.oauth2RefreshTokenEnc) {
@@ -989,20 +1390,28 @@ export class MarketingService {
     const newRefreshToken = res.data?.refresh_token;
     if (!newAccessToken) return null;
 
-    const updated: StoredChannelSecrets = {
-      ...channels,
-      x: {
-        ...channels.x,
-        oauth2AccessTokenEnc: encryptSecret(newAccessToken),
-        ...(newRefreshToken
-          ? { oauth2RefreshTokenEnc: encryptSecret(newRefreshToken) }
-          : {}),
-      },
-    };
-    await this.settingModel.findOneAndUpdate(
-      { key: CHANNELS_SETTING_KEY },
-      { $set: { value: updated } },
-    );
+    if (accountDoc) {
+      const currentCreds = this.decodeAccountCredentials(accountDoc);
+      currentCreds.oauth2AccessToken = newAccessToken;
+      if (newRefreshToken) currentCreds.oauth2RefreshToken = newRefreshToken;
+      accountDoc.credentialsEnc = encryptSecret(JSON.stringify(currentCreds));
+      await accountDoc.save();
+    } else {
+      const updated: StoredChannelSecrets = {
+        ...channels,
+        x: {
+          ...channels.x,
+          oauth2AccessTokenEnc: encryptSecret(newAccessToken),
+          ...(newRefreshToken
+            ? { oauth2RefreshTokenEnc: encryptSecret(newRefreshToken) }
+            : {}),
+        },
+      };
+      await this.settingModel.findOneAndUpdate(
+        { key: CHANNELS_SETTING_KEY },
+        { $set: { value: updated } },
+      );
+    }
 
     return newAccessToken;
   }
@@ -1010,6 +1419,7 @@ export class MarketingService {
   private async publishToX(
     post: ISocialPost,
     channels: StoredChannelSecrets,
+    accountDoc?: ISocialAccount,
   ): Promise<ISocialPublishResult> {
     const x = channels.x;
     const tweetUrl = 'https://api.x.com/2/tweets';
@@ -1041,7 +1451,7 @@ export class MarketingService {
         };
       } catch (err: any) {
         if (err?.response?.status === 401 && x.oauth2RefreshTokenEnc) {
-          const refreshed = await this.refreshXOAuth2Token(channels);
+          const refreshed = await this.refreshXOAuth2Token(channels, accountDoc);
           if (refreshed) {
             accessToken = refreshed;
             const retryResp = await axios.post(

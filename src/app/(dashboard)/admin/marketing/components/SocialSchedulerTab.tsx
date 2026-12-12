@@ -22,15 +22,14 @@ import { apiFetch } from '@/lib/api';
 import ConfirmModal from '@/components/ui/confirm-modal';
 import {
   HASHTAG_PACKS,
-  type SocialChannelsState,
+  type SocialAccountItem,
   type SocialMediaType,
-  type SocialPlatform,
   type SocialPostItem,
 } from '../types';
 
 interface Props {
   posts: SocialPostItem[];
-  channels: SocialChannelsState | null;
+  accounts: SocialAccountItem[];
   draftFromStudio?: {
     title: string;
     caption: string;
@@ -41,14 +40,6 @@ interface Props {
   onRefresh: () => Promise<void>;
 }
 
-const ALL_PLATFORMS: { id: SocialPlatform; label: string }[] = [
-  { id: 'FACEBOOK', label: 'Facebook Page' },
-  { id: 'INSTAGRAM', label: 'Instagram Reels' },
-  { id: 'THREADS', label: 'Threads' },
-  { id: 'X', label: 'X (Twitter)' },
-  { id: 'TIKTOK', label: 'TikTok' },
-];
-
 function getDefaultScheduleValue(): string {
   const d = new Date(Date.now() + 30 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -57,7 +48,7 @@ function getDefaultScheduleValue(): string {
 
 export default function SocialSchedulerTab({
   posts,
-  channels,
+  accounts,
   draftFromStudio,
   onClearStudioDraft,
   onRefresh,
@@ -66,7 +57,8 @@ export default function SocialSchedulerTab({
   const [caption, setCaption] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<SocialMediaType>('VIDEO');
-  const [platforms, setPlatforms] = useState<SocialPlatform[]>(['FACEBOOK', 'X']);
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
+  const [staggerMinutes, setStaggerMinutes] = useState<number>(5);
   const [publishMode, setPublishMode] = useState<'SCHEDULE' | 'NOW' | 'DRAFT'>('SCHEDULE');
   const [scheduledAt, setScheduledAt] = useState(getDefaultScheduleValue);
 
@@ -86,10 +78,18 @@ export default function SocialSchedulerTab({
     onClearStudioDraft();
   }, [draftFromStudio, onClearStudioDraft]);
 
-  const togglePlatform = (p: SocialPlatform) => {
-    setPlatforms((prev) =>
-      prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p],
+  const toggleAccount = (id: string) => {
+    setSelectedAccountIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+  };
+
+  const selectAllAccounts = () => {
+    if (selectedAccountIds.length === accounts.length) {
+      setSelectedAccountIds([]);
+    } else {
+      setSelectedAccountIds(accounts.map((a) => a._id));
+    }
   };
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,8 +124,8 @@ export default function SocialSchedulerTab({
       toast.error('Vui lòng nhập đầy đủ tiêu đề và nội dung bài đăng.');
       return;
     }
-    if (platforms.length === 0) {
-      toast.error('Vui lòng chọn ít nhất 1 nền tảng đăng bài.');
+    if (selectedAccountIds.length === 0) {
+      toast.error('Vui lòng chọn ít nhất 1 tài khoản / Fanpage để đăng bài.');
       return;
     }
 
@@ -136,21 +136,24 @@ export default function SocialSchedulerTab({
         caption: caption.trim(),
         mediaUrl: mediaUrl.trim(),
         mediaType: mediaUrl.trim() ? mediaType : 'TEXT',
-        platforms,
+        targetAccountIds: selectedAccountIds,
+        staggerMinutes: publishMode === 'SCHEDULE' && selectedAccountIds.length > 1 ? staggerMinutes : 0,
         publishMode,
       };
       if (publishMode === 'SCHEDULE') {
         payload.scheduledAt = new Date(scheduledAt).toISOString();
       }
 
-      await apiFetch('/admin/marketing/posts', {
+      const res = await apiFetch('/admin/marketing/posts', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
 
       toast.success(
         publishMode === 'NOW'
-          ? 'Đã thực thi đăng bài lên các nền tảng đã chọn!'
+          ? 'Đã thực thi đăng bài lên các tài khoản đã chọn!'
+          : res?.staggeredCount > 1
+          ? `Đã tạo ${res.staggeredCount} lịch đăng rải cách nhau ${staggerMinutes} phút để chống bóp tương tác!`
           : publishMode === 'SCHEDULE'
           ? 'Đã lên lịch đăng tự động thành công!'
           : 'Đã lưu bản nháp thành công!',
@@ -200,15 +203,6 @@ export default function SocialSchedulerTab({
 
   const filteredPosts =
     statusFilter === 'ALL' ? posts : posts.filter((p) => p.status === statusFilter);
-
-  const isPlatformReady = (p: SocialPlatform) => {
-    if (!channels) return false;
-    if (p === 'FACEBOOK') return channels.facebook.isConfigured;
-    if (p === 'INSTAGRAM') return channels.instagram.isConfigured;
-    if (p === 'THREADS') return Boolean(channels.threads?.isConfigured);
-    if (p === 'X') return channels.x.isConfigured;
-    return channels.tiktok.isConfigured;
-  };
 
   const statusMeta: Record<string, { label: string; cls: string }> = {
     DRAFT: { label: 'Bản nháp', cls: 'bg-zinc-800 text-zinc-300 border-zinc-700' },
@@ -316,35 +310,58 @@ export default function SocialSchedulerTab({
           )}
         </div>
 
-        {/* Platform Selection */}
-        <div>
-          <label className="block text-xs font-semibold text-zinc-400 mb-2">Chọn nền tảng xuất bản</label>
-          <div className="grid grid-cols-2 gap-2">
-            {ALL_PLATFORMS.map((item) => {
-              const selected = platforms.includes(item.id);
-              const ready = isPlatformReady(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => togglePlatform(item.id)}
-                  className={`flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                    selected
-                      ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
-                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                  }`}
-                >
-                  <span className="truncate">{item.label}</span>
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      ready ? 'bg-emerald-400' : 'bg-zinc-600'
-                    }`}
-                    title={ready ? 'Đã kết nối API' : 'Chưa cấu hình API'}
-                  />
-                </button>
-              );
-            })}
+        {/* Multi-Account Selection */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-semibold text-zinc-400">
+              Chọn Fanpage / Tài khoản đích ({selectedAccountIds.length}/{accounts.length})
+            </label>
+            {accounts.length > 0 && (
+              <button
+                type="button"
+                onClick={selectAllAccounts}
+                className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
+              >
+                {selectedAccountIds.length === accounts.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+              </button>
+            )}
           </div>
+
+          {accounts.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-400">
+              Chưa có tài khoản nào. Hãy sang tab <strong className="text-cyan-300">Kết Nối Kênh</strong> để thêm Fanpage Facebook, TikTok, X, Threads hoặc Instagram.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+              {accounts.map((acc) => {
+                const selected = selectedAccountIds.includes(acc._id);
+                return (
+                  <button
+                    key={acc._id}
+                    type="button"
+                    onClick={() => toggleAccount(acc._id)}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                      selected
+                        ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
+                        : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">{acc.label}</p>
+                      <p className="text-[10px] text-zinc-500 truncate">
+                        {acc.platform} · {acc.groupTag || 'Chung'}
+                      </p>
+                    </div>
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        acc.lastTestOk === false ? 'bg-rose-400' : 'bg-emerald-400'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Publish Mode & Date */}
@@ -373,16 +390,36 @@ export default function SocialSchedulerTab({
           </div>
 
           {publishMode === 'SCHEDULE' && (
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">
-                Thời gian tự động đăng (GMT+7)
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full min-w-0 appearance-none rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
-              />
+            <div className="space-y-2.5">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                  Thời gian bắt đầu tự động đăng (GMT+7)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(e) => setScheduledAt(e.target.value)}
+                  className="w-full min-w-0 appearance-none rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+                />
+              </div>
+
+              {selectedAccountIds.length > 1 && (
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                    Chống bóp tương tác (rải lịch giữa {selectedAccountIds.length} tài khoản)
+                  </label>
+                  <select
+                    value={staggerMinutes}
+                    onChange={(e) => setStaggerMinutes(Number(e.target.value))}
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+                  >
+                    <option value={0}>Đăng cùng lúc (0 phút)</option>
+                    <option value={5}>Rải cách nhau 5 phút / tài khoản (Khuyên dùng)</option>
+                    <option value={10}>Rải cách nhau 10 phút / tài khoản</option>
+                    <option value={15}>Rải cách nhau 15 phút / tài khoản</option>
+                  </select>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -512,38 +549,45 @@ export default function SocialSchedulerTab({
                     {post.caption}
                   </p>
 
-                  {/* Platforms & Results */}
+                  {/* Target Accounts / Platforms & Results */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {post.platforms.map((pf) => {
-                      const res = post.results?.find((r) => r.platform === pf);
-                      return (
-                        <div
-                          key={pf}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                            res?.status === 'SUCCESS'
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                              : res?.status === 'FAILED'
-                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                              : 'bg-zinc-950 border-zinc-800 text-zinc-300'
-                          }`}
-                          title={res?.error || ''}
-                        >
-                          {res?.status === 'SUCCESS' && <CheckCircle2 className="w-3 h-3 shrink-0" />}
-                          {res?.status === 'FAILED' && <AlertTriangle className="w-3 h-3 shrink-0" />}
-                          <span>{pf}</span>
-                          {res?.postUrl && (
-                            <a
-                              href={res.postUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-cyan-400 hover:text-cyan-300"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {post.results && post.results.length > 0
+                      ? post.results.map((res, rIdx) => (
+                          <div
+                            key={`${res.platform}-${res.accountId || rIdx}`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                              res.status === 'SUCCESS'
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                            }`}
+                            title={res.error || ''}
+                          >
+                            {res.status === 'SUCCESS' ? (
+                              <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            ) : (
+                              <AlertTriangle className="w-3 h-3 shrink-0" />
+                            )}
+                            <span>{res.accountLabel ? `${res.platform} • ${res.accountLabel}` : res.platform}</span>
+                            {res.postUrl && (
+                              <a
+                                href={res.postUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-cyan-400 hover:text-cyan-300"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        ))
+                      : post.platforms.map((pf) => (
+                          <div
+                            key={pf}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-zinc-950 border-zinc-800 text-zinc-300"
+                          >
+                            <span>{pf}</span>
+                          </div>
+                        ))}
                   </div>
 
                   {post.results?.some((r) => r.status === 'FAILED' && r.error) && (

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 20:03 (GMT+7)
+Last updated: 2026-12-12 21:38 (GMT+7)
 
 Purpose:
 
@@ -1215,3 +1215,13 @@ caythuelol/
 - **20:03 (GMT+7) — Bổ Sung Nền Tảng Threads (Meta Threads API v1.0) Vào `/admin/marketing`:**
   - Mở rộng `SocialPlatform` thêm `'THREADS'` (đủ 5 nền tảng: Facebook, Instagram, Threads, X, TikTok).
   - Tích hợp thật Meta Threads API v1.0 (`POST /v1.0/{userId}/threads` hỗ trợ cả `VIDEO`, `IMAGE`, `TEXT` → poll `FINISHED` cho video → `threads_publish`) và nút **Kiểm tra kết nối** (`GET /v1.0/me`) trong `marketing.service.ts` & `SocialChannelsTab.tsx`.
+
+- **21:33 – 21:38 (GMT+7) — Nâng Cấp `/admin/marketing` Lên Kiến Trúc Multi-Account (Không Giới Hạn Fanpage/Tài Khoản) + Đồng Bộ Fanpage FB 1 Chạm + Rải Lịch Chống Spam:**
+  - **Backend (`SocialAccount.ts`, `SocialPost.ts`, `marketing.service.ts`, `marketing.controller.ts`):**
+    - Tạo collection `SocialAccount` lưu không giới hạn tài khoản/Fanpage (mã hóa AES-256 riêng từng tài khoản, phân nhóm `groupTag`, lưu lịch sử kiểm tra kết nối).
+    - Thêm API `POST /api/admin/marketing/accounts/sync-facebook`: nhận 1 Facebook User Access Token → tự động gọi `GET /me/accounts` kéo toàn bộ Fanpage + tài khoản Instagram Business gắn kèm vào DB chỉ trong 1 chạm.
+    - Mở rộng `SocialPost` hỗ trợ `targetAccountIds` & `staggerMinutes` (chống bóp tương tác: khi chọn nhiều tài khoản với `staggerMinutes > 0`, tự tách lịch rải cách nhau 5/10/15 phút giữa các Fanpage/nick).
+  - **Frontend (`SocialChannelsTab.tsx`, `SocialSchedulerTab.tsx`, `page.tsx`):**
+    - Tab Kết Nối Kênh mới: khung **Kéo Hàng Loạt Fanpage FB & Instagram**, Form thêm không giới hạn nick TikTok/X/Threads/FB/IG, danh sách thẻ tài khoản lọc theo nền tảng kèm nút **Kiểm tra kết nối** & **Xóa** riêng từng nick.
+    - Tab Lịch Đăng Bài mới: chọn trực tiếp nhiều Fanpage/tài khoản đích + nút **Chọn tất cả** + tùy chọn **Rải lịch chống bóp tương tác (0/5/10/15 phút)**.
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` (**0 lỗi**), Backend `nest build` (**0 lỗi**).
