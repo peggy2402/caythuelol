@@ -125,4 +125,10 @@ export class MarketingController {
   async publishNow(@Param('id') id: string) {
     return this.marketingService.publishPostNow(id);
   }
+
+  @Post('generate-script')
+  @ApiOperation({ summary: 'Auto-generate 5-scene 35s video script + social caption (Gemini AI or Smart Generator)' })
+  async generateScript(@Body() body: any) {
+    return this.marketingService.generateMarketingScript(body || {});
+  }
 }

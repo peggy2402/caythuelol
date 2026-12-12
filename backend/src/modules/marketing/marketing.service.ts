@@ -1670,4 +1670,537 @@ export class MarketingService {
       publishedAt: new Date(),
     };
   }
+
+  // ==================== 6. AI & SMART CONTENT GENERATOR (MULTI-GAME) ====================
+  async generateMarketingScript(input: {
+    topic?: string;
+    gameId?: string;
+    gameName?: string;
+    gameShortName?: string;
+    goal?: string;
+    tone?: string;
+  }) {
+    const rawTopic = String(input?.topic || '').trim().slice(0, 300);
+    const gameId = String(input?.gameId || 'all').trim().toLowerCase();
+    const gameName = String(input?.gameName || 'Đa tựa game Esports').trim();
+    const gameShort = String(input?.gameShortName || gameName || 'Đa tựa game').trim();
+    const isAllGames = !gameId || gameId === 'all' || gameShort.toLowerCase() === 'chung';
+    const goal = String(input?.goal || 'BRAND').trim().toUpperCase();
+    const tone = String(input?.tone || 'EPIC').trim().toUpperCase();
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (apiKey) {
+      try {
+        const aiResult = await this.generateScriptWithGemini(apiKey, {
+          topic: rawTopic,
+          gameId,
+          gameName,
+          gameShort,
+          isAllGames,
+          goal,
+          tone,
+        });
+        if (aiResult) {
+          return {
+            success: true,
+            mode: 'GEMINI_AI' as const,
+            model: 'gemini-2.5-flash',
+            ...aiResult,
+          };
+        }
+      } catch (err: any) {
+        this.logger.warn(
+          `Gemini script generation fallback to Smart Generator: ${err?.message || err}`,
+        );
+      }
+    }
+
+    const smartResult = this.generateScriptWithSmartEngine({
+      topic: rawTopic,
+      gameId,
+      gameName,
+      gameShort,
+      isAllGames,
+      goal,
+      tone,
+    });
+
+    return {
+      success: true,
+      mode: 'SMART_GENERATOR' as const,
+      ...smartResult,
+    };
+  }
+
+  private async generateScriptWithGemini(
+    apiKey: string,
+    ctx: {
+      topic: string;
+      gameId: string;
+      gameName: string;
+      gameShort: string;
+      isAllGames: boolean;
+      goal: string;
+      tone: string;
+    },
+  ) {
+    const goalMap: Record<string, string> = {
+      BRAND: 'Quảng bá thương hiệu nền tảng LEORANK GG (đa tựa game, uy tín, công nghệ)',
+      RANK_BOOST: `Dịch vụ leo rank / cày điểm cho ${ctx.isAllGames ? 'nhiều tựa game Esports' : ctx.gameName}`,
+      COACHING: `Dịch vụ Coaching 1-1 qua phòng Voice Discord tự động cho ${ctx.isAllGames ? 'các tựa game Esports' : ctx.gameName}`,
+      VIP_PROMO: 'Ưu đãi Hội Viên VIP & chương trình khuyến mãi đặc biệt',
+      RECRUIT_BOOSTER: 'Tuyển dụng Booster / Coach Top Rank thu nhập cao, giải ngân nhanh',
+      TRENDING: 'Nội dung bắt trend ngắn gọn, dễ viral trên TikTok / Reels / Shorts',
+    };
+
+    const toneMap: Record<string, string> = {
+      EPIC: 'Hào hùng, chuyên nghiệp chuẩn quảng cáo Esports quốc tế',
+      DIRECT: 'Trực diện, đánh thẳng nỗi đau và giải pháp rõ ràng',
+      URGENT: 'Khẩn trương, tạo động lực hành động ngay',
+      FRIENDLY: 'Gần gũi, đồng cảm với game thủ Việt Nam',
+    };
+
+    const targetUrl = ctx.isAllGames
+      ? 'https://www.leorankgg.vn'
+      : `https://www.leorankgg.vn/services/${encodeURIComponent(ctx.gameId)}`;
+
+    const prompt = [
+      'Bạn là Giám đốc Sáng tạo chuyên viết kịch bản video ngắn 9:16 (35 giây, 5 cảnh) và bài đăng mạng xã hội cho nền tảng LEORANK GG (https://www.leorankgg.vn).',
+      'Thông tin thương hiệu bắt buộc:',
+      '- Tên thương hiệu: LEORANK GG — Khẩu hiệu: "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG".',
+      '- Đặc điểm thật: Nền tảng đa tựa game (18+ tựa game Esports), kết nối Booster & Coach chuyên nghiệp, theo dõi tiến độ minh bạch, bảo vệ giao dịch bằng cơ chế Ký quỹ Escrow 100%, phòng Voice Discord riêng tư cho Coaching.',
+      '- TUYỆT ĐỐI KHÔNG bịa số liệu thống kê giả, KHÔNG bịa đánh giá khách hàng giả, KHÔNG dùng emoji.',
+      '',
+      `Tựa game mục tiêu: ${ctx.isAllGames ? 'Đa tựa game Esports (LMHT, VALORANT, CS2, Liên Quân, TFT, PUBG, Dota 2...)' : `${ctx.gameName} (${ctx.gameShort})`}`,
+      `Mục tiêu chiến dịch: ${goalMap[ctx.goal] || goalMap.BRAND}`,
+      `Phong cách: ${toneMap[ctx.tone] || toneMap.EPIC}`,
+      ctx.topic ? `Chủ đề / Yêu cầu cụ thể từ Admin: "${ctx.topic}"` : 'Chủ đề: Tự chọn góc tiếp cận mới mẻ, cuốn hút cho game thủ Việt Nam.',
+      `Link CTA: ${targetUrl}`,
+      '',
+      'Trả về DUY NHẤT JSON hợp lệ theo cấu trúc:',
+      '{',
+      '  "title": "Tiêu đề ngắn gọn cho bài đăng (<= 90 ký tự)",',
+      '  "caption": "Caption mạng xã hội tiếng Việt mạch lạc, có gạch đầu dòng rõ ràng, kèm link CTA và hashtag ở cuối",',
+      '  "hashtags": ["#leorankgg", "#..."],',
+      '  "scenes": [',
+      '    { "id": 1, "name": "Scene 1 — Hook mở đầu", "start": 0, "end": 5, "headline": "CHỮ IN HOA NGẮN <= 26 KÝ TỰ", "subline": "DÒNG PHỤ NGẮN <= 36 KÝ TỰ", "vo": "Lời đọc tiếng Việt tự nhiên 10-18 từ" },',
+      '    { "id": 2, "name": "Scene 2 — Bước ngoặt", "start": 5, "end": 12, "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "id": 3, "name": "Scene 3 — Điểm nổi bật", "start": 12, "end": 21, "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "id": 4, "name": "Scene 4 — Công nghệ & Escrow", "start": 21, "end": 29, "headline": "...", "subline": "...", "vo": "..." },',
+      '    { "id": 5, "name": "Scene 5 — CTA Thương hiệu", "start": 29, "end": 35, "headline": "LEORANK GG", "subline": "NÂNG TẦM ĐẲNG CẤP XẾP HẠNG", "vo": "..." }',
+      '  ]',
+      '}',
+    ].join('\n');
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await axios.post(
+      url,
+      {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.9,
+          responseMimeType: 'application/json',
+        },
+      },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 18000,
+      },
+    );
+
+    const rawText: string =
+      resp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!rawText) return null;
+
+    const cleaned = rawText
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    const parsed = JSON.parse(cleaned);
+    if (!Array.isArray(parsed?.scenes) || parsed.scenes.length < 5) {
+      return null;
+    }
+
+    const timings = [
+      { id: 1, start: 0, end: 5, fallbackName: 'Scene 1 — Hook mở đầu' },
+      { id: 2, start: 5, end: 12, fallbackName: 'Scene 2 — Bước ngoặt' },
+      { id: 3, start: 12, end: 21, fallbackName: 'Scene 3 — Điểm nổi bật' },
+      { id: 4, start: 21, end: 29, fallbackName: 'Scene 4 — Công nghệ & Escrow' },
+      { id: 5, start: 29, end: 35, fallbackName: 'Scene 5 — CTA Thương hiệu' },
+    ];
+
+    const scenes = timings.map((t, idx) => {
+      const s = parsed.scenes[idx] || {};
+      return {
+        id: t.id,
+        name: String(s.name || t.fallbackName).slice(0, 60),
+        start: t.start,
+        end: t.end,
+        headline: String(s.headline || 'LEORANK GG').toUpperCase().slice(0, 40),
+        subline: String(s.subline || 'NÂNG TẦM ĐẲNG CẤP XẾP HẠNG').toUpperCase().slice(0, 56),
+        vo: String(s.vo || '').slice(0, 220),
+      };
+    });
+
+    const hashtags = Array.isArray(parsed.hashtags)
+      ? parsed.hashtags.map((h: any) => String(h).trim()).filter(Boolean).slice(0, 8)
+      : ['#leorankgg', '#esports'];
+
+    return {
+      title: String(parsed.title || `LEORANK GG — ${ctx.gameShort}`).slice(0, 120),
+      caption: String(parsed.caption || '').trim(),
+      hashtags,
+      scenes,
+    };
+  }
+
+  private generateScriptWithSmartEngine(ctx: {
+    topic: string;
+    gameId: string;
+    gameName: string;
+    gameShort: string;
+    isAllGames: boolean;
+    goal: string;
+    tone: string;
+  }) {
+    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+    const gameLabel = ctx.isAllGames ? 'ĐA TỰA GAME' : ctx.gameShort.toUpperCase();
+    const gameDisplay = ctx.isAllGames ? 'nhiều tựa game Esports' : ctx.gameName;
+    const gameSlugTag = ctx.isAllGames
+      ? '#esports'
+      : `#${ctx.gameId.replace(/[^a-z0-9]/gi, '').toLowerCase()}`;
+    const targetUrl = ctx.isAllGames
+      ? 'https://www.leorankgg.vn'
+      : `https://www.leorankgg.vn/services/${encodeURIComponent(ctx.gameId)}`;
+
+    const topicPrefix = ctx.topic ? `${ctx.topic} — ` : '';
+
+    if (ctx.goal === 'COACHING') {
+      const s1 = pick([
+        {
+          headline: `KẸT RANK ${gameLabel}?`,
+          subline: 'CHƠI NHIỀU VẪN CHƯA LÊN TRÌNH?',
+          vo: `Bạn cày ${gameDisplay} hàng trăm trận nhưng vẫn chưa nhìn ra lỗi sai lớn nhất của mình?`,
+        },
+        {
+          headline: 'MUỐN TỰ LEO RANK?',
+          subline: `CẦN COACH ${gameLabel} KÈM 1-1`,
+          vo: `Đừng tốn thêm hàng chục giờ tự mò mẫm khi bạn có thể học trực tiếp từ cao thủ ${gameDisplay}.`,
+        },
+        {
+          headline: 'THUA LANE LIÊN TỤC?',
+          subline: 'TƯ DUY MACRO ĐANG THIẾU GÌ?',
+          vo: `Chênh lệch lớn nhất giữa bậc rank thấp và Top Rank ${gameDisplay} nằm ở quyết định trong từng phút.`,
+        },
+      ]);
+      const s2 = pick([
+        {
+          headline: `COACHING 1-1 ${gameLabel}`,
+          subline: 'HỌC TRỰC TIẾP CÙNG TOP RANK',
+          vo: `Kết nối ngay với đội ngũ Coach ${gameDisplay} đã kiểm duyệt năng lực trên LEORANK GG!`,
+        },
+        {
+          headline: 'BỨT PHÁ KỸ NĂNG',
+          subline: 'LỘ TRÌNH CÁ NHÂN HÓA 1 KÈM 1',
+          vo: `Mỗi buổi Coaching 1-1 tại LEORANK GG tập trung xử lý đúng điểm yếu trong lối chơi của riêng bạn.`,
+        },
+      ]);
+      const s3 = pick([
+        {
+          headline: 'LIVE & VOD REVIEW',
+          subline: 'CHỈNH SỬA NGAY TRONG TRẬN ĐẤU',
+          vo: `Phân tích trực tiếp tình huống xử lý, đọc bản đồ, chọn vị trí và chiến thuật chuẩn meta ${gameDisplay}.`,
+        },
+        {
+          headline: 'THỰC CHIẾN 100%',
+          subline: 'KHÔNG LÝ THUYẾT SUÔNG',
+          vo: `Từ giai đoạn đầu trận đến giao tranh quyết định, Coach theo sát và sửa lỗi ngay lập tức.`,
+        },
+      ]);
+      const s4 = pick([
+        {
+          headline: 'VOICE DISCORD TỰ ĐỘNG',
+          subline: 'CHẤM CÔNG MINH BẠCH • ESCROW',
+          vo: 'Hệ thống tự mở phòng Voice Discord riêng tư, nhắc lịch tự động và bảo vệ tiền bằng cơ chế Ký quỹ Escrow.',
+        },
+        {
+          headline: 'ĐẶT LỊCH SIÊU NHANH',
+          subline: 'BẢO VỆ GIAO DỊCH ESCROW 100%',
+          vo: 'Chọn khung giờ linh hoạt, theo dõi tiến độ minh bạch và chỉ thanh toán khi buổi học hoàn tất đúng cam kết.',
+        },
+      ]);
+      const s5 = {
+        headline: 'LEORANK GG',
+        subline: 'NÂNG TẦM ĐẲNG CẤP XẾP HẠNG',
+        vo: `Đặt lịch Coaching ${gameDisplay} ngay hôm nay tại leorankgg.vn!`,
+      };
+      const hashtags = ['#leorankgg', '#coaching', gameSlugTag, '#leorank', '#esportsvietnam'];
+      return {
+        title: `${topicPrefix}Coaching 1-1 ${ctx.gameShort} cùng Top Rank — LEORANK GG`.slice(0, 110),
+        caption: [
+          ctx.topic ? `${ctx.topic}` : `Muốn tự tay bứt phá bậc xếp hạng ${gameDisplay} bền vững?`,
+          `Đặt lịch Coaching 1-1 cùng Coach chuyên nghiệp tại LEORANK GG:`,
+          `- Kèm trực tiếp Live Gameplay hoặc phân tích VOD chuyên sâu`,
+          `- Tự động mở phòng Voice Discord riêng tư & nhắc lịch thông minh`,
+          `- Bảo vệ quyền lợi bằng cơ chế Ký quỹ Escrow 100%`,
+          '',
+          `Đặt lịch ngay: ${targetUrl}`,
+          '',
+          hashtags.join(' '),
+        ].join('\n'),
+        hashtags,
+        scenes: [
+          { id: 1, name: 'Scene 1 — Hook mở đầu', start: 0, end: 5, ...s1 },
+          { id: 2, name: 'Scene 2 — Giải pháp Coaching', start: 5, end: 12, ...s2 },
+          { id: 3, name: 'Scene 3 — Nội dung buổi học', start: 12, end: 21, ...s3 },
+          { id: 4, name: 'Scene 4 — Discord & Escrow', start: 21, end: 29, ...s4 },
+          { id: 5, name: 'Scene 5 — CTA Thương hiệu', start: 29, end: 35, ...s5 },
+        ],
+      };
+    }
+
+    if (ctx.goal === 'RECRUIT_BOOSTER') {
+      const s1 = pick([
+        {
+          headline: `TOP RANK ${gameLabel}?`,
+          subline: 'BIẾN KỸ NĂNG THÀNH THU NHẬP',
+          vo: `Bạn đang đứng Top Rank ${gameDisplay} và muốn kiếm thu nhập ổn định từ chính kỹ năng của mình?`,
+        },
+        {
+          headline: 'TUYỂN BOOSTER & COACH',
+          subline: 'HỆ SINH THÁI ĐA TỰA GAME',
+          vo: `LEORANK GG mở đợt tuyển chọn Booster và Coach chuyên nghiệp cho ${gameDisplay}!`,
+        },
+      ]);
+      const s2 = pick([
+        {
+          headline: 'ĐƠN HÀNG ĐỀU MỖI NGÀY',
+          subline: 'CHỦ ĐỘNG CHỌN KÈO PHÙ HỢP',
+          vo: 'Nhận đơn trực tiếp trên sàn công khai hoặc nhận đơn chỉ định từ khách hàng yêu thích hồ sơ của bạn.',
+        },
+        {
+          headline: 'XÂY THƯƠNG HIỆU CÁ NHÂN',
+          subline: 'HỒ SƠ BOOSTER CHUYÊN NGHIỆP',
+          vo: 'Tự thiết lập bảng giá, khung giờ làm việc và xây dựng uy tín lâu dài ngay trên nền tảng.',
+        },
+      ]);
+      const s3 = pick([
+        {
+          headline: 'KHÔNG LO BÙNG TIỀN',
+          subline: 'KHÁCH NẠP KÝ QUỸ TRƯỚC 100%',
+          vo: 'Mọi đơn hàng đều được khóa tiền Escrow sẵn trước khi bạn bắt đầu, loại bỏ hoàn toàn rủi ro quỵt công.',
+        },
+      ]);
+      const s4 = pick([
+        {
+          headline: 'RÚT TIỀN MINH BẠCH',
+          subline: 'APP DESKTOP & DASHBOARD RIÊNG',
+          vo: 'Quản lý lịch sử đơn hàng, doanh thu và rút tiền về ngân hàng nhanh chóng ngay trên Dashboard.',
+        },
+      ]);
+      const s5 = {
+        headline: 'GIA NHẬP LEORANK GG',
+        subline: 'ĐĂNG KÝ NGAY TẠI LEORANKGG.VN',
+        vo: 'Ứng tuyển trở thành Booster chính thức ngay hôm nay tại leorankgg.vn/boosters/apply!',
+      };
+      const hashtags = ['#leorankgg', '#tuyenbooster', '#tuyencoach', gameSlugTag, '#esportsvietnam'];
+      return {
+        title: `${topicPrefix}Tuyển dụng Booster & Coach ${ctx.gameShort} — LEORANK GG`.slice(0, 110),
+        caption: [
+          ctx.topic ? `${ctx.topic}` : `Cơ hội biến kỹ năng Top Rank ${gameDisplay} thành nguồn thu nhập bền vững!`,
+          `LEORANK GG tuyển dụng Booster & Coach chính thức:`,
+          `- Tự chủ thời gian, tự cấu hình bảng giá và tựa game thế mạnh`,
+          `- Cơ chế Ký quỹ Escrow khóa tiền trước — hoàn toàn không lo bùng đơn`,
+          `- Hỗ trợ đồng thời nhiều tựa game trên cùng một tài khoản`,
+          '',
+          `Đăng ký ứng tuyển ngay: https://www.leorankgg.vn/boosters/apply`,
+          '',
+          hashtags.join(' '),
+        ].join('\n'),
+        hashtags,
+        scenes: [
+          { id: 1, name: 'Scene 1 — Hook tuyển dụng', start: 0, end: 5, ...s1 },
+          { id: 2, name: 'Scene 2 — Quyền lợi sàn', start: 5, end: 12, ...s2 },
+          { id: 3, name: 'Scene 3 — Bảo chứng Escrow', start: 12, end: 21, ...s3 },
+          { id: 4, name: 'Scene 4 — Công cụ & Rút tiền', start: 21, end: 29, ...s4 },
+          { id: 5, name: 'Scene 5 — CTA Ứng tuyển', start: 29, end: 35, ...s5 },
+        ],
+      };
+    }
+
+    if (ctx.goal === 'VIP_PROMO') {
+      const s1 = pick([
+        {
+          headline: 'ĐẶC QUYỀN HỘI VIÊN VIP',
+          subline: 'LEO RANK TIẾT KIỆM HƠN MỖI NGÀY',
+          vo: ctx.topic
+            ? `${ctx.topic}. Nâng cấp trải nghiệm dịch vụ Esports cùng đặc quyền Hội Viên VIP tại LEORANK GG!`
+            : 'Bạn thường xuyên đặt dịch vụ leo rank hoặc Coaching? Đừng bỏ lỡ đặc quyền Hội Viên VIP!',
+        },
+        {
+          headline: 'ƯU ĐÃI ĐỘC QUYỀN',
+          subline: `ÁP DỤNG TOÀN SÀN ${gameLabel}`,
+          vo: 'Giảm chi phí mỗi đơn hàng và được ưu tiên ghép nối với đội ngũ Booster hàng đầu.',
+        },
+      ]);
+      const s2 = {
+        headline: 'ƯU TIÊN GHÉP BOOSTER',
+        subline: 'XỬ LÝ ĐƠN NHANH CHÓNG',
+        vo: 'Đơn hàng của Hội Viên VIP luôn được nổi bật và ưu tiên tiếp nhận bởi các Booster uy tín nhất.',
+      };
+      const s3 = {
+        headline: 'TÍCH HỢP ĐA TỰA GAME',
+        subline: 'MỘT GÓI VIP — DÙNG MỌI DỊCH VỤ',
+        vo: `Áp dụng linh hoạt cho ${gameDisplay} cùng toàn bộ hệ sinh thái tựa game trên LEORANK GG.`,
+      };
+      const s4 = {
+        headline: 'BẢO VỆ ESCROW 100%',
+        subline: 'MINH BẠCH TỪNG BƯỚC TIẾN ĐỘ',
+        vo: 'Theo dõi trạng thái đơn trực tiếp, chat riêng tư và an tâm tuyệt đối với cơ chế ký quỹ bảo vệ.',
+      };
+      const s5 = {
+        headline: 'LEORANK GG VIP',
+        subline: 'NÂNG TẦM ĐẲNG CẤP XẾP HẠNG',
+        vo: 'Khám phá ngay các gói Hội Viên VIP tại leorankgg.vn/vip!',
+      };
+      const hashtags = ['#leorankgg', '#leorankvip', gameSlugTag, '#khuyenmai', '#esports'];
+      return {
+        title: `${topicPrefix}Đặc quyền Hội Viên VIP — LEORANK GG`.slice(0, 110),
+        caption: [
+          ctx.topic ? `${ctx.topic}` : `Nâng cấp Hội Viên VIP tại LEORANK GG để tối ưu mọi đơn hàng ${gameDisplay}!`,
+          `- Chiết khấu ưu đãi trực tiếp trên từng đơn dịch vụ`,
+          `- Ưu tiên tiếp nhận bởi đội ngũ Booster & Coach chất lượng cao`,
+          `- Dùng chung trên toàn bộ hệ sinh thái đa tựa game của LEORANK GG`,
+          '',
+          `Xem chi tiết đặc quyền: https://www.leorankgg.vn/vip`,
+          '',
+          hashtags.join(' '),
+        ].join('\n'),
+        hashtags,
+        scenes: [
+          { id: 1, name: 'Scene 1 — Hook ưu đãi', start: 0, end: 5, ...s1 },
+          { id: 2, name: 'Scene 2 — Ưu tiên xử lý', start: 5, end: 12, ...s2 },
+          { id: 3, name: 'Scene 3 — Đa tựa game', start: 12, end: 21, ...s3 },
+          { id: 4, name: 'Scene 4 — Bảo vệ Escrow', start: 21, end: 29, ...s4 },
+          { id: 5, name: 'Scene 5 — CTA VIP', start: 29, end: 35, ...s5 },
+        ],
+      };
+    }
+
+    // Default: BRAND / RANK_BOOST / TRENDING (Dynamic for ANY of 18+ games)
+    const s1 = pick([
+      {
+        headline: `KẸT RANK ${gameLabel}?`,
+        subline: 'CHUỖI THUA KHIẾN BẠN NẢN LÒNG?',
+        vo: `Mắc kẹt ở bậc rank cũ trong ${gameDisplay} dù đã cố gắng suốt cả mùa giải?`,
+      },
+      {
+        headline: 'ĐỒNG ĐỘI KHÓ GÁNH?',
+        subline: `BỨT PHÁ RANK ${gameLabel} NGAY`,
+        vo: `Đừng để những trận thua đáng tiếc kéo lùi mục tiêu xếp hạng ${gameDisplay} của bạn.`,
+      },
+      {
+        headline: 'MÙA GIẢI SẮP KHÉP LẠI',
+        subline: `CHỐT MỐC RANK ${gameLabel} MƠ ƯỚC`,
+        vo: `Đã đến lúc tăng tốc và chạm tới bậc rank ${gameDisplay} mà bạn xứng đáng đạt được.`,
+      },
+    ]);
+
+    const s2 = pick([
+      {
+        headline: 'LEORANK GG',
+        subline: 'THAY ĐỔI CUỘC CHƠI NGAY HÔM NAY',
+        vo: ctx.topic
+          ? `${ctx.topic}. Chào mừng bạn đến với nền tảng dịch vụ Esports chuyên nghiệp LEORANK GG!`
+          : `Đã đến lúc thay đổi cuộc chơi. Chào mừng đến với nền tảng Esports LEORANK GG!`,
+      },
+      {
+        headline: 'KẾT NỐI TOP RANK',
+        subline: `BOOSTER & COACH ${gameLabel} CHUYÊN NGHIỆP`,
+        vo: `Tự do lựa chọn Booster và Coach ${gameDisplay} phù hợp nhất theo đúng mục tiêu của bạn.`,
+      },
+    ]);
+
+    const s3 = ctx.isAllGames
+      ? pick([
+          {
+            headline: 'HỆ SINH THÁI ĐA GAME',
+            subline: '18+ TỰA GAME ESPORTS HÀNG ĐẦU',
+            vo: 'Từ LMHT, VALORANT, CS2, Liên Quân đến PUBG, Dota 2 và hàng loạt tựa game khác — tất cả trên một nền tảng.',
+          },
+          {
+            headline: 'ĐA DẠNG DỊCH VỤ',
+            subline: 'LEO RANK • DUO • COACHING 1-1',
+            vo: 'Chọn đúng dịch vụ bạn cần: cày rank, đánh cặp Duo, phân hạng đầu mùa hay Coaching 1 kèm 1.',
+          },
+        ])
+      : pick([
+          {
+            headline: `CHUYÊN BIỆT ${gameLabel}`,
+            subline: 'LEO RANK • DUO • PHÂN HẠNG • COACHING',
+            vo: `Đầy đủ gói dịch vụ cho ${gameDisplay}: leo rank mục tiêu, đánh Duo cùng cao thủ hoặc học Coaching 1-1.`,
+          },
+          {
+            headline: 'CHỌN ĐÚNG BOOSTER',
+            subline: `HỒ SƠ ${gameLabel} RÕ RÀNG MINH BẠCH`,
+            vo: `Xem trước hồ sơ, lịch sử hoàn thành và bảng giá minh bạch của từng Booster ${gameDisplay} trước khi đặt đơn.`,
+          },
+        ]);
+
+    const s4 = pick([
+      {
+        headline: 'KÝ QUỸ ESCROW 100%',
+        subline: 'THEO DÕI TIẾN ĐỘ MINH BẠCH',
+        vo: 'Đặt dịch vụ nhanh gọn, theo dõi tiến độ từng bước trên Dashboard và bảo vệ tiền bằng cơ chế Ký quỹ Escrow.',
+      },
+      {
+        headline: 'AN TOÀN & RIÊNG TƯ',
+        subline: 'CHAT TRỰC TIẾP • BẢO VỆ GIAO DỊCH',
+        vo: 'Trao đổi trực tiếp cùng Booster trên hệ thống, cập nhật tiến độ liên tục và kiểm soát giao dịch an toàn.',
+      },
+    ]);
+
+    const s5 = {
+      headline: 'LEORANK GG',
+      subline: 'NÂNG TẦM ĐẲNG CẤP XẾP HẠNG',
+      vo: `LEORANK GG – Nâng tầm đẳng cấp xếp hạng. Truy cập ngay leorankgg.vn!`,
+    };
+
+    const hashtags = [
+      '#leorankgg',
+      gameSlugTag,
+      '#leorank',
+      '#esportsvietnam',
+      ctx.goal === 'TRENDING' ? '#gamingvn' : '#boosting',
+    ];
+
+    return {
+      title: `${topicPrefix}${ctx.isAllGames ? 'LEORANK GG — Nâng Tầm Đẳng Cấp Xếp Hạng' : `Dịch vụ ${ctx.gameShort} chuyên nghiệp — LEORANK GG`}`.slice(
+        0,
+        110,
+      ),
+      caption: [
+        ctx.topic
+          ? `${ctx.topic}`
+          : `Đang tìm kiếm giải pháp leo rank ${gameDisplay} an toàn và minh bạch?`,
+        `Trải nghiệm ngay nền tảng dịch vụ Esports LEORANK GG:`,
+        `- Tự do chọn Booster & Coach phù hợp với bảng giá công khai`,
+        `- Theo dõi tiến độ trực tiếp & trao đổi nhanh ngay trên Dashboard`,
+        `- Bảo vệ giao dịch 100% bằng cơ chế Ký quỹ Escrow`,
+        '',
+        `Khám phá ngay: ${targetUrl}`,
+        '',
+        hashtags.join(' '),
+      ].join('\n'),
+      hashtags,
+      scenes: [
+        { id: 1, name: 'Scene 1 — Hook mở đầu', start: 0, end: 5, ...s1 },
+        { id: 2, name: 'Scene 2 — Bước ngoặt', start: 5, end: 12, ...s2 },
+        { id: 3, name: 'Scene 3 — Hệ sinh thái & Dịch vụ', start: 12, end: 21, ...s3 },
+        { id: 4, name: 'Scene 4 — Công nghệ & Escrow', start: 21, end: 29, ...s4 },
+        { id: 5, name: 'Scene 5 — CTA Thương hiệu', start: 29, end: 35, ...s5 },
+      ],
+    };
+  }
 }

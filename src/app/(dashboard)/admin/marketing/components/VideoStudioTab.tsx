@@ -12,8 +12,15 @@ import {
   Image as ImageIcon,
   Loader2,
   Subtitles,
+  Wand2,
+  Copy,
+  Send,
+  RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { apiFetch } from '@/lib/api';
+import type { GameDefinition } from '@/lib/games';
+import GameGroupPicker from './GameGroupPicker';
 import {
   VIDEO_TEMPLATE_PRESETS,
   type SocialMediaType,
@@ -62,6 +69,16 @@ const PARTICLES = Array.from({ length: 85 }, (_, i) => ({
 export default function VideoStudioTab({ onSendToScheduler }: Props) {
   const [presetId, setPresetId] = useState(VIDEO_TEMPLATE_PRESETS[0].id);
   const [scenes, setScenes] = useState<VideoSceneScript[]>(VIDEO_TEMPLATE_PRESETS[0].scenes);
+  const [scriptTitle, setScriptTitle] = useState(VIDEO_TEMPLATE_PRESETS[0].defaultTitle);
+  const [scriptCaption, setScriptCaption] = useState(VIDEO_TEMPLATE_PRESETS[0].defaultCaption);
+  const [genGameValue, setGenGameValue] = useState('Chung');
+  const [genGameObj, setGenGameObj] = useState<GameDefinition | null>(null);
+  const [genGoal, setGenGoal] = useState<
+    'BRAND' | 'RANK_BOOST' | 'COACHING' | 'VIP_PROMO' | 'RECRUIT_BOOSTER' | 'TRENDING'
+  >('BRAND');
+  const [genTopic, setGenTopic] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [lastGenMode, setLastGenMode] = useState<'GEMINI_AI' | 'SMART_GENERATOR' | null>(null);
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [enableMusic, setEnableMusic] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
@@ -682,8 +699,8 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
         const preset = VIDEO_TEMPLATE_PRESETS.find((p) => p.id === presetId) || VIDEO_TEMPLATE_PRESETS[0];
         toast.success('Đã xuất video & tải lên Cloudinary! Chuyển sang Lịch đăng...');
         onSendToScheduler({
-          title: preset.defaultTitle,
-          caption: preset.defaultCaption,
+          title: scriptTitle.trim() || preset.defaultTitle,
+          caption: scriptCaption.trim() || preset.defaultCaption,
           mediaUrl: data.url,
           mediaType: 'VIDEO',
         });
@@ -710,6 +727,56 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
       rafRef.current = requestAnimationFrame(recordTick);
     };
     rafRef.current = requestAnimationFrame(recordTick);
+  };
+
+  const handleGenerateScript = async () => {
+    setGenerating(true);
+    try {
+      const res = await apiFetch('/admin/marketing/generate-script', {
+        method: 'POST',
+        body: JSON.stringify({
+          topic: genTopic.trim(),
+          gameId: genGameObj?.id || 'all',
+          gameName: genGameObj?.name || 'Đa tựa game Esports',
+          gameShortName: genGameObj?.shortName || 'Chung',
+          goal: genGoal,
+        }),
+      });
+      if (!res?.scenes || !Array.isArray(res.scenes)) {
+        throw new Error('Không nhận được dữ liệu kịch bản hợp lệ.');
+      }
+      setPresetId('custom-generated');
+      setScenes(res.scenes);
+      if (res.title) setScriptTitle(res.title);
+      if (res.caption) setScriptCaption(res.caption);
+      setLastGenMode(res.mode === 'GEMINI_AI' ? 'GEMINI_AI' : 'SMART_GENERATOR');
+
+      // Tự đồng bộ ảnh nền Scene 1 theo tựa game vừa chọn (nếu có)
+      const gameBanner = genGameObj?.bannerUrl || genGameObj?.banner;
+      if (gameBanner) {
+        loadImage('scene1', gameBanner, () => renderFrame(currentTime));
+      }
+
+      toast.success(
+        res.mode === 'GEMINI_AI'
+          ? 'Gemini AI đã tự sinh kịch bản 5 cảnh + Caption mới!'
+          : 'Smart Generator đã tạo biến thể kịch bản 5 cảnh + Caption mới!',
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể tự sinh nội dung lúc này.');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleCopyCaption = async () => {
+    if (!scriptCaption.trim()) return;
+    try {
+      await navigator.clipboard.writeText(scriptCaption);
+      toast.success('Đã sao chép Caption & Hashtag!');
+    } catch {
+      toast.error('Trình duyệt không hỗ trợ sao chép nhanh.');
+    }
   };
 
   return (
@@ -778,15 +845,159 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
         )}
       </div>
 
-      {/* RIGHT: TEMPLATE, ASSETS, AUDIO & SCENE EDITOR */}
+      {/* RIGHT: AUTO GENERATOR, TEMPLATE, ASSETS, AUDIO & SCENE EDITOR */}
       <div className="lg:col-span-7 min-w-0 space-y-4">
-        {/* Template Selector */}
+        {/* AI & Smart Content Auto-Generator (Multi-Game Dynamic) */}
+        <div className="rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 via-zinc-900/80 to-blue-950/25 p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Wand2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Tự Sinh Kịch Bản 5 Cảnh + Caption &amp; Hashtag</span>
+            </h3>
+            {lastGenMode && (
+              <span
+                className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                  lastGenMode === 'GEMINI_AI'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
+                }`}
+              >
+                {lastGenMode === 'GEMINI_AI' ? 'Gemini AI' : 'Smart Generator'}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="min-w-0 space-y-1">
+              <span className="block text-[11px] font-semibold text-zinc-400">
+                Chọn Tựa Game (Đọc động toàn bộ hệ thống)
+              </span>
+              <GameGroupPicker
+                id="studio-gen-game"
+                value={genGameValue}
+                onChange={(val, gameObj) => {
+                  setGenGameValue(val);
+                  setGenGameObj(gameObj || null);
+                }}
+                generalLabel="Đa tựa game / Thương hiệu"
+                generalValue="Chung"
+                accent="cyan"
+              />
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="studio-gen-topic" className="block text-[11px] font-semibold text-zinc-400">
+                Chủ đề / Ưu đãi cụ thể (tùy chọn)
+              </label>
+              <input
+                id="studio-gen-topic"
+                name="studioGenTopic"
+                type="text"
+                autoComplete="off"
+                value={genTopic}
+                onChange={(e) => setGenTopic(e.target.value)}
+                placeholder="VD: Khuyến mãi cuối tuần giảm 15%..."
+                className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-base sm:text-xs text-white placeholder-zinc-600 outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-semibold text-zinc-400">Mục tiêu nội dung</span>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'BRAND', label: 'Thương hiệu' },
+                  { id: 'RANK_BOOST', label: 'Leo Rank' },
+                  { id: 'COACHING', label: 'Coaching 1-1' },
+                  { id: 'VIP_PROMO', label: 'Ưu đãi VIP' },
+                  { id: 'RECRUIT_BOOSTER', label: 'Tuyển Booster' },
+                  { id: 'TRENDING', label: 'Bắt Trend' },
+                ] as const
+              ).map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setGenGoal(g.id)}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
+                    genGoal === g.id
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                      : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              onClick={handleGenerateScript}
+              disabled={generating || isExporting}
+              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-zinc-950 font-extrabold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
+            >
+              {generating ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              <span>{generating ? 'Đang viết kịch bản...' : 'Tự Sinh Kịch Bản 5 Cảnh & Caption'}</span>
+            </button>
+          </div>
+
+          {scriptCaption && (
+            <div className="rounded-xl bg-zinc-950/90 border border-zinc-800 p-2.5 sm:p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-cyan-400 truncate max-w-full">
+                  Caption đi kèm khi đăng bài
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyCaption}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-300 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Sao chép</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSendToScheduler({
+                        title: scriptTitle,
+                        caption: scriptCaption,
+                        mediaUrl: '',
+                        mediaType: 'TEXT',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 cursor-pointer"
+                  >
+                    <Send className="w-3 h-3" />
+                    <span>Sang Lịch Đăng</span>
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={3}
+                value={scriptCaption}
+                onChange={(e) => setScriptCaption(e.target.value)}
+                className="w-full min-w-0 rounded-lg bg-zinc-900/70 border border-zinc-800 px-2.5 py-2 text-base sm:text-xs text-zinc-300 outline-none focus:border-cyan-500 resize-y leading-relaxed"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Template Selector (8 Presets) */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Chọn Mẫu Kịch Bản (35 giây)</span>
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Kho Mẫu Kịch Bản Nhanh ({VIDEO_TEMPLATE_PRESETS.length} mẫu • 35 giây)</span>
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
             {VIDEO_TEMPLATE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -794,9 +1005,11 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                 onClick={() => {
                   setPresetId(preset.id);
                   setScenes(preset.scenes.map((s) => ({ ...s })));
+                  setScriptTitle(preset.defaultTitle);
+                  setScriptCaption(preset.defaultCaption);
                   toast.info(`Đã nạp mẫu: ${preset.label}`);
                 }}
-                className={`h-full flex flex-col justify-between text-left p-3 rounded-xl border transition cursor-pointer ${
+                className={`h-full flex flex-col justify-between text-left p-2.5 sm:p-3 rounded-xl border transition cursor-pointer ${
                   presetId === preset.id
                     ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
                     : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
@@ -805,7 +1018,7 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                 <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
                   {preset.gameTag}
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">{preset.label}</p>
+                <p className="text-xs font-bold text-white mt-1 leading-snug">{preset.label}</p>
               </button>
             ))}
           </div>

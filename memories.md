@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 23:25 (GMT+7)
+Last updated: 2026-12-12 23:38 (GMT+7)
 
 Purpose:
 
@@ -1238,3 +1238,9 @@ caythuelol/
 
 - **23:25 (GMT+7) — Thay Thế Toàn Bộ `<select>` Native Thô Cứng Bằng Nút Pill Dark Gaming Trên `/admin/marketing`:**
   - Chuyển bộ chọn **Phân loại kênh theo game** (`Chung`, `LMHT`, `VALORANT`, `Liên Quân`, `TFT`) trong `SocialChannelsTab.tsx` và bộ chọn **Rải lịch chống spam** (`Cùng lúc`, `Cách 5p/10p/15p`) trong `SocialSchedulerTab.tsx` từ `<select>` native sang dãy nút Pill Dark Gaming 1 chạm, đồng thời bổ sung nút chọn nhanh theo Nhóm Game (`+LMHT`, `+VALORANT`...) trong Lịch Đăng Bài.
+
+- **23:38 (GMT+7) — Bộ Chọn Đa Tựa Game Đọc Động 100% + Kho 8 Mẫu Kịch Bản & AI/Smart Generator (`/admin/marketing`):**
+  - **Đọc động toàn bộ tựa game (`GameGroupPicker.tsx`, `SocialChannelsTab.tsx`):** Bỏ hoàn toàn danh sách 4 game hardcode; tạo component `GameGroupPicker` đọc động 100% danh sách toàn bộ tựa game đang hoạt động từ `getStoredGamesCatalog()` (18+ game + đồng bộ `games-catalog-updated`), tích hợp tìm kiếm nhanh không gây iOS zoom (`text-base sm:text-xs`), hỗ trợ nhãn tùy chỉnh và đóng bằng `ESC` / click ngoài.
+  - **Backend AI & Smart Content Generator (`backend/src/modules/marketing/marketing.controller.ts`, `marketing.service.ts`):** Bổ sung endpoint `POST /admin/marketing/generate-script` (Admin RBAC) — tự gọi **Gemini 2.5 Flash** khi cấu hình `GEMINI_API_KEY` trên Render, hoặc fallback tức thì sang **Smart Generator đa tựa game** xáo trộn Hook/Nội dung/CTA/Hashtag theo đúng tựa game & mục tiêu chiến dịch (`BRAND`, `RANK_BOOST`, `COACHING`, `VIP_PROMO`, `RECRUIT_BOOSTER`, `TRENDING`), tuyệt đối không bịa số liệu giả và không dùng emoji.
+  - **Mở rộng Video Studio (`types.ts`, `VideoStudioTab.tsx`):** Nâng cấp kho mẫu nhanh từ 2 → **8 mẫu kịch bản 35s**; tích hợp khung **Tự Sinh Kịch Bản 5 Cảnh + Caption & Hashtag** dùng `GameGroupPicker` động, tự đồng bộ banner game sang Cảnh 1, cho phép sửa/sao chép Caption hoặc gửi thẳng sang Tab Lịch Đăng Bài (`onSendToScheduler`).
+  - **Kiểm thử:** Frontend `npx tsc --noEmit` đạt **0 lỗi**, Backend `npm --prefix backend run build` (`nest build`) đạt **0 lỗi**.

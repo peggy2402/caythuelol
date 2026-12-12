@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import GameGroupPicker from './GameGroupPicker';
 import type { SocialAccountItem, SocialPlatform } from '../types';
 
 interface Props {
@@ -33,8 +34,6 @@ const PLATFORM_OPTIONS: { id: SocialPlatform; label: string; badgeCls: string }[
   { id: 'X', label: 'X (Twitter)', badgeCls: 'bg-zinc-700/60 text-white border-zinc-600' },
   { id: 'TIKTOK', label: 'TikTok', badgeCls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
 ];
-
-const GROUP_TAGS = ['Chung', 'LMHT', 'VALORANT', 'Liên Quân', 'TFT'];
 
 export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props) {
   // 1. Bulk sync Facebook Pages + linked IG
@@ -228,24 +227,14 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
 
             <div>
               <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
-                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(để lọc nhanh khi lên lịch)</span>
+                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(đọc động toàn bộ game trên hệ thống)</span>
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {GROUP_TAGS.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setFbSyncGroup(g)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
-                      fbSyncGroup === g
-                        ? 'bg-blue-600/25 text-blue-300 border-blue-500/50 shadow-sm shadow-blue-500/20'
-                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
+              <GameGroupPicker
+                id="fb-bulk-group-tag"
+                value={fbSyncGroup}
+                onChange={(val) => setFbSyncGroup(val)}
+                accent="blue"
+              />
             </div>
           </div>
 
@@ -326,24 +315,14 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
 
             <div>
               <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
-                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(giúp chọn nhanh đúng kênh, tránh đăng nhầm game)</span>
+                Phân loại kênh theo game <span className="text-zinc-500 font-normal">(đọc động toàn bộ game, tránh đăng nhầm game)</span>
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {GROUP_TAGS.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setGroupTag(g)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
-                      groupTag === g
-                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-sm shadow-cyan-500/20'
-                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
-                    }`}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
+              <GameGroupPicker
+                id="social-acc-group-tag"
+                value={groupTag}
+                onChange={(val) => setGroupTag(val)}
+                accent="cyan"
+              />
             </div>
 
             {platform === 'X' ? (
