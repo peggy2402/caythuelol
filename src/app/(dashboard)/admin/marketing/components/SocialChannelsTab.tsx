@@ -187,52 +187,61 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
       </div>
 
       {/* Top Row: Bulk Facebook Sync + Add Account Form */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch min-w-0">
         {/* 1-Click Facebook Pages + IG Bulk Sync */}
         <form
           onSubmit={handleSyncFacebook}
-          className="xl:col-span-5 rounded-2xl border border-blue-500/30 bg-blue-950/15 p-4 sm:p-5 space-y-3.5"
+          autoComplete="off"
+          className="xl:col-span-5 min-w-0 h-full flex flex-col justify-between rounded-2xl border border-blue-500/30 bg-blue-950/15 p-3.5 sm:p-5 gap-4"
         >
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
-              <Layers className="w-4 h-4 text-blue-400" />
+          <div className="space-y-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4 text-blue-400" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white">
+                  Kéo Hàng Loạt Fanpage Từ 1 Tài Khoản Facebook
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Tự lấy toàn bộ Fanpage + tài khoản Instagram Business liên kết
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                Kéo Hàng Loạt Fanpage Từ 1 Tài Khoản Facebook
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Tự lấy toàn bộ Fanpage + tài khoản Instagram Business liên kết
-              </p>
+
+            <div>
+              <label htmlFor="fb-bulk-user-token" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Facebook User Access Token (60 ngày)
+              </label>
+              <input
+                id="fb-bulk-user-token"
+                name="fbBulkUserToken"
+                type="password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                value={fbUserToken}
+                onChange={(e) => setFbUserToken(e.target.value)}
+                placeholder="Dán User Token có quyền pages_show_list, pages_manage_posts..."
+                className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
+              />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-400 mb-1">
-              Facebook User Access Token (60 ngày)
-            </label>
-            <input
-              type="password"
-              value={fbUserToken}
-              onChange={(e) => setFbUserToken(e.target.value)}
-              placeholder="Dán User Token có quyền pages_show_list, pages_manage_posts..."
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-blue-500 outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-zinc-400 mb-1">
-              Gắn nhãn nhóm game mặc định
-            </label>
-            <select
-              value={fbSyncGroup}
-              onChange={(e) => setFbSyncGroup(e.target.value)}
-              className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
-            >
-              {GROUP_TAGS.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
+            <div>
+              <label htmlFor="fb-bulk-group" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Gắn nhãn nhóm game mặc định
+              </label>
+              <select
+                id="fb-bulk-group"
+                name="fbSyncGroup"
+                value={fbSyncGroup}
+                onChange={(e) => setFbSyncGroup(e.target.value)}
+                className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
+              >
+                {GROUP_TAGS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <button
@@ -248,144 +257,185 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
         {/* Add Any Single Account (TikTok #1, TikTok #2, X #1, X #2, Threads, FB, IG) */}
         <form
           onSubmit={handleAddAccount}
-          className="xl:col-span-7 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-3.5"
+          autoComplete="off"
+          className="xl:col-span-7 min-w-0 h-full flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 gap-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Thêm Tài Khoản Mạng Xã Hội Mới</span>
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
-              {PLATFORM_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setPlatform(opt.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
-                    platform === opt.id
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
-                      : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Tên gợi nhớ *</label>
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="VD: TikTok LeoRank LOL"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Handle / @username</label>
-              <input
-                type="text"
-                value={handle}
-                onChange={(e) => setHandle(e.target.value)}
-                placeholder="VD: @leorankgg.vn"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-400 mb-1">Nhóm Game</label>
-              <select
-                value={groupTag}
-                onChange={(e) => setGroupTag(e.target.value)}
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
-              >
-                {GROUP_TAGS.map((g) => (
-                  <option key={g} value={g}>{g}</option>
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <Plus className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>Thêm Tài Khoản Mạng Xã Hội Mới</span>
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {PLATFORM_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPlatform(opt.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                      platform === opt.id
+                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3">
+              <div className="min-w-0">
+                <label htmlFor="social-acc-label" className="block text-xs font-semibold text-zinc-400 mb-1">
+                  Tên gợi nhớ *
+                </label>
+                <input
+                  id="social-acc-label"
+                  name="socialAccountLabel"
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="VD: TikTok LeoRank LOL"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="social-acc-handle" className="block text-xs font-semibold text-zinc-400 mb-1">
+                  Handle / @username
+                </label>
+                <input
+                  id="social-acc-handle"
+                  name="socialAccountHandle"
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  value={handle}
+                  onChange={(e) => setHandle(e.target.value)}
+                  placeholder="VD: @leorankgg.vn"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+              </div>
+              <div className="min-w-0 sm:col-span-2 2xl:col-span-1">
+                <label htmlFor="social-acc-group" className="block text-xs font-semibold text-zinc-400 mb-1">
+                  Nhóm Game
+                </label>
+                <select
+                  id="social-acc-group"
+                  name="socialAccountGroup"
+                  value={groupTag}
+                  onChange={(e) => setGroupTag(e.target.value)}
+                  className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+                >
+                  {GROUP_TAGS.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {platform === 'X' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  id="social-x-client-id"
+                  name="socialXClientId"
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  value={xClientId}
+                  onChange={(e) => setXClientId(e.target.value)}
+                  placeholder="OAuth 2.0 Client ID"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+                <input
+                  id="social-x-client-secret"
+                  name="socialXClientSecret"
+                  type="password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  value={xClientSecret}
+                  onChange={(e) => setXClientSecret(e.target.value)}
+                  placeholder="OAuth 2.0 Client Secret"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+                <input
+                  id="social-x-access-token"
+                  name="socialXAccessToken"
+                  type="password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  value={accessToken}
+                  onChange={(e) => setAccessToken(e.target.value)}
+                  placeholder="OAuth 2.0 Access Token *"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+                <input
+                  id="social-x-refresh-token"
+                  name="socialXRefreshToken"
+                  type="password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  value={xRefreshToken}
+                  onChange={(e) => setXRefreshToken(e.target.value)}
+                  placeholder="OAuth 2.0 Refresh Token"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  id="social-external-id"
+                  name="socialExternalId"
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  value={externalId}
+                  onChange={(e) => setExternalId(e.target.value)}
+                  placeholder={
+                    platform === 'FACEBOOK'
+                      ? 'Facebook Page ID *'
+                      : platform === 'INSTAGRAM'
+                      ? 'Instagram Business Account ID *'
+                      : platform === 'THREADS'
+                      ? 'Threads User ID *'
+                      : 'TikTok Open ID (tùy chọn)'
+                  }
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+                <input
+                  id="social-access-token"
+                  name="socialAccessToken"
+                  type="password"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  value={accessToken}
+                  onChange={(e) => setAccessToken(e.target.value)}
+                  placeholder="Access Token *"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+                />
+              </div>
+            )}
           </div>
 
-          {platform === 'X' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={xClientId}
-                onChange={(e) => setXClientId(e.target.value)}
-                placeholder="OAuth 2.0 Client ID"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-              <input
-                type="password"
-                value={xClientSecret}
-                onChange={(e) => setXClientSecret(e.target.value)}
-                placeholder="OAuth 2.0 Client Secret"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-              <input
-                type="password"
-                value={accessToken}
-                onChange={(e) => setAccessToken(e.target.value)}
-                placeholder="OAuth 2.0 Access Token *"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-              <input
-                type="password"
-                value={xRefreshToken}
-                onChange={(e) => setXRefreshToken(e.target.value)}
-                placeholder="OAuth 2.0 Refresh Token (tự gia hạn)"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="text"
-                value={externalId}
-                onChange={(e) => setExternalId(e.target.value)}
-                placeholder={
-                  platform === 'FACEBOOK'
-                    ? 'Facebook Page ID *'
-                    : platform === 'INSTAGRAM'
-                    ? 'Instagram Business Account ID *'
-                    : platform === 'THREADS'
-                    ? 'Threads User ID *'
-                    : 'TikTok Open ID (tùy chọn)'
-                }
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-              <input
-                type="password"
-                value={accessToken}
-                onChange={(e) => setAccessToken(e.target.value)}
-                placeholder="Access Token *"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
-              />
-            </div>
-          )}
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={adding}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
-            >
-              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              <span>Thêm Tài Khoản Vào Hệ Thống</span>
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={adding}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+          >
+            {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            <span>Thêm Tài Khoản Vào Hệ Thống</span>
+          </button>
         </form>
       </div>
 
       {/* Connected Multi-Account List */}
-      <div className="space-y-3">
+      <div className="space-y-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm sm:text-base font-bold text-white">
             Danh Sách Tài Khoản &amp; Fanpage Đã Kết Nối ({accounts.length})
           </h3>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setFilterPlatform('ALL')}

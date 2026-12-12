@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   Clapperboard,
   CalendarClock,
@@ -17,9 +18,29 @@ import SocialChannelsTab from './components/SocialChannelsTab';
 import type { SocialAccountItem, SocialMediaType, SocialPostItem } from './types';
 
 type TabKey = 'studio' | 'scheduler' | 'channels';
+const VALID_TABS: TabKey[] = ['studio', 'scheduler', 'channels'];
+const TAB_STORAGE_KEY = 'leorank_admin_marketing_tab';
 
-export default function AdminMarketingPage() {
-  const [activeTab, setActiveTab] = useState<TabKey>('studio');
+function parseTab(val: string | null | undefined): TabKey | null {
+  if (val && VALID_TABS.includes(val as TabKey)) return val as TabKey;
+  return null;
+}
+
+function AdminMarketingContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const urlTab = parseTab(searchParams.get('tab'));
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    if (urlTab) return urlTab;
+    if (typeof window !== 'undefined') {
+      const saved = parseTab(sessionStorage.getItem(TAB_STORAGE_KEY));
+      if (saved) return saved;
+    }
+    return 'studio';
+  });
+
   const [accounts, setAccounts] = useState<SocialAccountItem[]>([]);
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +50,34 @@ export default function AdminMarketingPage() {
     mediaUrl: string;
     mediaType: SocialMediaType;
   } | null>(null);
+
+  // Đồng bộ URL -> State khi người dùng bấm Back/Forward trình duyệt
+  useEffect(() => {
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+    } else if (!urlTab && typeof window !== 'undefined') {
+      const saved = parseTab(sessionStorage.getItem(TAB_STORAGE_KEY));
+      if (saved && saved !== 'studio') {
+        setActiveTab(saved);
+        router.replace(`${pathname}?tab=${saved}`, { scroll: false });
+      }
+    }
+  }, [urlTab, activeTab, pathname, router]);
+
+  const handleSelectTab = useCallback(
+    (next: TabKey) => {
+      setActiveTab(next);
+      if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.setItem(TAB_STORAGE_KEY, next);
+        } catch {}
+      }
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('tab', next);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   const loadData = useCallback(async () => {
     try {
@@ -50,22 +99,21 @@ export default function AdminMarketingPage() {
   }, [loadData]);
 
   const connectedCount = accounts.filter((a) => a.isActive).length;
-
   const scheduledCount = posts.filter((p) => p.status === 'SCHEDULED').length;
   const publishedCount = posts.filter(
     (p) => p.status === 'PUBLISHED' || p.status === 'PARTIAL',
   ).length;
 
   return (
-    <div className="space-y-5 sm:space-y-6 pb-10">
+    <div className="space-y-4 sm:space-y-6 pb-10 min-w-0 overflow-x-clip">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 min-w-0">
+        <div className="min-w-0 flex-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold uppercase tracking-wider mb-2 whitespace-nowrap">
             <Clapperboard className="w-3.5 h-3.5 shrink-0" />
-            <span>LEORANK GG Marketing Automation</span>
+            <span>LEORANK GG Marketing</span>
           </div>
-          <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight break-words">
             Video Studio &amp; Auto-Post Đa Kênh
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
@@ -75,22 +123,22 @@ export default function AdminMarketingPage() {
 
         {/* Compact KPI Strip */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
-            <div className="text-base sm:text-lg font-black text-cyan-400 flex items-center justify-center gap-1">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 sm:px-3.5 py-2 text-center">
+            <div className="text-base sm:text-lg font-black text-cyan-400 flex items-center justify-center gap-1 whitespace-nowrap">
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               <span>{connectedCount}</span>
             </div>
             <div className="text-[10px] text-zinc-400 whitespace-nowrap">Tài khoản</div>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
-            <div className="text-base sm:text-lg font-black text-amber-400 flex items-center justify-center gap-1">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 sm:px-3.5 py-2 text-center">
+            <div className="text-base sm:text-lg font-black text-amber-400 flex items-center justify-center gap-1 whitespace-nowrap">
               <Clock className="w-3.5 h-3.5 shrink-0" />
               <span>{scheduledCount}</span>
             </div>
             <div className="text-[10px] text-zinc-400 whitespace-nowrap">Chờ đăng</div>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-center">
-            <div className="text-base sm:text-lg font-black text-emerald-400 flex items-center justify-center gap-1">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 sm:px-3.5 py-2 text-center">
+            <div className="text-base sm:text-lg font-black text-emerald-400 flex items-center justify-center gap-1 whitespace-nowrap">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{publishedCount}</span>
             </div>
@@ -99,13 +147,28 @@ export default function AdminMarketingPage() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      {/* Navigation Tabs — 3-col segmented bar on mobile (all 3 tabs visible at 360px, no hidden tab or clipped glow) */}
+      <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800/80">
         {(
           [
-            { id: 'studio', label: 'Video Studio 9:16', icon: Clapperboard },
-            { id: 'scheduler', label: `Lịch Đăng Bài (${posts.length})`, icon: CalendarClock },
-            { id: 'channels', label: `Kết Nối Kênh (${connectedCount})`, icon: Link2 },
+            {
+              id: 'studio' as const,
+              shortLabel: 'Studio',
+              fullLabel: 'Video Studio 9:16',
+              icon: Clapperboard,
+            },
+            {
+              id: 'scheduler' as const,
+              shortLabel: `Lịch (${posts.length})`,
+              fullLabel: `Lịch Đăng Bài (${posts.length})`,
+              icon: CalendarClock,
+            },
+            {
+              id: 'channels' as const,
+              shortLabel: `Kênh (${connectedCount})`,
+              fullLabel: `Kết Nối Kênh (${connectedCount})`,
+              icon: Link2,
+            },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -114,15 +177,16 @@ export default function AdminMarketingPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer whitespace-nowrap shrink-0 ${
+              onClick={() => handleSelectTab(tab.id)}
+              className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold border transition cursor-pointer whitespace-nowrap min-w-0 ${
                 active
-                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-cyan-400/50 shadow-lg shadow-cyan-500/20'
-                  : 'bg-zinc-900/80 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-cyan-400/50 shadow-md shadow-cyan-500/20'
+                  : 'bg-transparent text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{tab.label}</span>
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden truncate">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.fullLabel}</span>
             </button>
           );
         })}
@@ -138,7 +202,7 @@ export default function AdminMarketingPage() {
         <VideoStudioTab
           onSendToScheduler={(payload) => {
             setDraftFromStudio(payload);
-            setActiveTab('scheduler');
+            handleSelectTab('scheduler');
           }}
         />
       ) : activeTab === 'scheduler' ? (
@@ -156,5 +220,20 @@ export default function AdminMarketingPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function AdminMarketingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-16 flex flex-col items-center justify-center gap-3">
+          <Loader2 className="w-7 h-7 text-cyan-400 animate-spin" />
+          <p className="text-xs text-zinc-400">Đang tải Marketing Studio...</p>
+        </div>
+      }
+    >
+      <AdminMarketingContent />
+    </Suspense>
   );
 }

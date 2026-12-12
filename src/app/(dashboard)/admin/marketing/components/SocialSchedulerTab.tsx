@@ -214,11 +214,12 @@ export default function SocialSchedulerTab({
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
       {/* LEFT: COMPOSE & SCHEDULE FORM */}
       <form
         onSubmit={handleSubmit}
-        className="xl:col-span-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-5 space-y-4"
+        autoComplete="off"
+        className="xl:col-span-5 min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 space-y-4"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -228,27 +229,36 @@ export default function SocialSchedulerTab({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-400 mb-1">Tiêu đề chiến dịch</label>
+          <label htmlFor="marketing-post-title" className="block text-xs font-semibold text-zinc-400 mb-1">
+            Tiêu đề chiến dịch
+          </label>
           <input
+            id="marketing-post-title"
+            name="postTitle"
             type="text"
+            autoComplete="off"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="VD: Promo LEORANK GG 35s — Leo Rank An Toàn"
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+            className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <label className="text-xs font-semibold text-zinc-400">Nội dung Caption &amp; Hashtag</label>
-            <span className="text-[11px] text-zinc-500 whitespace-nowrap">{caption.length} ký tự</span>
+            <label htmlFor="marketing-post-caption" className="text-xs font-semibold text-zinc-400">
+              Nội dung Caption &amp; Hashtag
+            </label>
+            <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0">{caption.length} ký tự</span>
           </div>
           <textarea
+            id="marketing-post-caption"
+            name="postCaption"
             rows={5}
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="Nhập nội dung bài đăng, link https://www.leorankgg.vn và hashtag..."
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none resize-y"
+            className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none resize-y"
           />
           <div className="flex flex-wrap gap-1.5 mt-2">
             {HASHTAG_PACKS.map((pack) => (
@@ -269,11 +279,16 @@ export default function SocialSchedulerTab({
         {/* Media Upload / URL */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-zinc-400">Video (.mp4) / Hình ảnh đính kèm</label>
+            <label htmlFor="marketing-media-url" className="text-xs font-semibold text-zinc-400 min-w-0 truncate">
+              <span className="sm:hidden">Video / Ảnh đính kèm</span>
+              <span className="hidden sm:inline">Video (.mp4) / Hình ảnh đính kèm</span>
+            </label>
             <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
               <span>{uploading ? 'Đang tải...' : 'Tải file lên'}</span>
               <input
+                id="marketing-media-file"
+                name="mediaFile"
                 type="file"
                 accept="video/mp4,video/webm,image/*"
                 onChange={handleUploadFile}
@@ -283,11 +298,14 @@ export default function SocialSchedulerTab({
             </label>
           </div>
           <input
+            id="marketing-media-url"
+            name="mediaUrl"
             type="url"
+            autoComplete="off"
             value={mediaUrl}
             onChange={(e) => setMediaUrl(e.target.value)}
             placeholder="Hoặc dán URL Cloudinary (.mp4 / .jpg)..."
-            className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+            className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
           />
           {mediaUrl && (
             <div className="rounded-xl overflow-hidden border border-zinc-800 bg-black/60 p-2 flex items-center justify-between gap-2">
@@ -392,26 +410,30 @@ export default function SocialSchedulerTab({
           {publishMode === 'SCHEDULE' && (
             <div className="space-y-2.5">
               <div>
-                <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                <label htmlFor="marketing-schedule-time" className="block text-xs font-semibold text-zinc-400 mb-1">
                   Thời gian bắt đầu tự động đăng (GMT+7)
                 </label>
                 <input
+                  id="marketing-schedule-time"
+                  name="scheduledAt"
                   type="datetime-local"
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="w-full min-w-0 appearance-none rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+                  className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
                 />
               </div>
 
               {selectedAccountIds.length > 1 && (
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-400 mb-1">
+                  <label htmlFor="marketing-stagger" className="block text-xs font-semibold text-zinc-400 mb-1">
                     Chống bóp tương tác (rải lịch giữa {selectedAccountIds.length} tài khoản)
                   </label>
                   <select
+                    id="marketing-stagger"
+                    name="staggerMinutes"
                     value={staggerMinutes}
                     onChange={(e) => setStaggerMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
+                    className="w-full min-w-0 [color-scheme:dark] rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white focus:border-cyan-500 outline-none"
                   >
                     <option value={0}>Đăng cùng lúc (0 phút)</option>
                     <option value={5}>Rải cách nhau 5 phút / tài khoản (Khuyên dùng)</option>
@@ -441,9 +463,9 @@ export default function SocialSchedulerTab({
       </form>
 
       {/* RIGHT: SCHEDULED & PUBLISHED QUEUE */}
-      <div className="xl:col-span-7 space-y-4">
+      <div className="xl:col-span-7 min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {[
               { id: 'ALL', label: `Tất cả (${posts.length})` },
               { id: 'SCHEDULED', label: 'Đã hẹn lịch' },
@@ -455,7 +477,7 @@ export default function SocialSchedulerTab({
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
                   statusFilter === tab.id
                     ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                     : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
@@ -476,11 +498,11 @@ export default function SocialSchedulerTab({
         </div>
 
         {filteredPosts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 sm:p-10 text-center">
             <FileText className="w-10 h-10 text-zinc-600 mx-auto mb-2.5" />
             <p className="text-sm font-bold text-white mb-1">Chưa có bài đăng nào trong mục này</p>
             <p className="text-xs text-zinc-500">
-              Tạo video ở tab Video Studio hoặc soạn bài bên trái để lên lịch tự động đăng đa kênh.
+              Tạo video ở tab Video Studio hoặc soạn bài trong khung soạn thảo để lên lịch tự động đăng đa kênh.
             </p>
           </div>
         ) : (

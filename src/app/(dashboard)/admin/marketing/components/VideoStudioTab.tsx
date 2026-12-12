@@ -713,10 +713,10 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
       {/* LEFT: 9:16 VERTICAL PREVIEW CANVAS */}
-      <div className="lg:col-span-5 flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
-        <div className="w-full max-w-[300px] sm:max-w-[330px] aspect-[9/16] rounded-2xl overflow-hidden border border-cyan-500/35 bg-black shadow-2xl shadow-cyan-500/10">
+      <div className="lg:col-span-5 min-w-0 flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3 sm:p-4">
+        <div className="w-full max-w-[260px] sm:max-w-[290px] lg:max-w-[235px] xl:max-w-[285px] aspect-[9/16] rounded-2xl overflow-hidden border border-cyan-500/35 bg-black shadow-2xl shadow-cyan-500/10">
           <canvas ref={canvasRef} width={W} height={H} className="w-full h-full block" />
         </div>
 
@@ -779,14 +779,14 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
       </div>
 
       {/* RIGHT: TEMPLATE, ASSETS, AUDIO & SCENE EDITOR */}
-      <div className="lg:col-span-7 space-y-4">
+      <div className="lg:col-span-7 min-w-0 space-y-4">
         {/* Template Selector */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>Chọn Mẫu Kịch Bản (35 giây)</span>
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
             {VIDEO_TEMPLATE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -796,7 +796,7 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                   setScenes(preset.scenes.map((s) => ({ ...s })));
                   toast.info(`Đã nạp mẫu: ${preset.label}`);
                 }}
-                className={`text-left p-3 rounded-xl border transition cursor-pointer ${
+                className={`h-full flex flex-col justify-between text-left p-3 rounded-xl border transition cursor-pointer ${
                   presetId === preset.id
                     ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
                     : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
@@ -805,14 +805,14 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                 <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
                   {preset.gameTag}
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-white mt-0.5">{preset.label}</p>
+                <p className="text-xs sm:text-sm font-bold text-white mt-1 leading-snug">{preset.label}</p>
               </button>
             ))}
           </div>
         </div>
 
         {/* Images & Audio Controls */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <ImageIcon className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>Thay Ảnh Từng Cảnh &amp; Âm Thanh</span>
@@ -865,27 +865,30 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
             </label>
           </div>
 
-          <label className="flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/15 border border-dashed border-cyan-500/40 text-xs font-bold text-cyan-300 cursor-pointer">
+          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/15 border border-dashed border-cyan-500/40 text-xs font-bold text-cyan-300 cursor-pointer min-w-0">
             <Mic className="w-4 h-4 shrink-0" />
             <span className="truncate">
-              {voFileName ? `Giọng đọc đã nạp: ${voFileName}` : 'Nạp file giọng đọc nam trầm (.mp3 / .wav) tùy chọn'}
+              {voFileName ? `Giọng đọc: ${voFileName}` : 'Nạp giọng đọc (.mp3 / .wav)'}
             </span>
-            <input type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
+            <input id="studio-vo-upload" name="studioVoUpload" type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
           </label>
         </div>
 
-        {/* 5-Scene Script Editor */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3">
+        {/* 5-Scene Script Editor — natural flow on mobile (no touch scroll trap), clamped scroll on desktop */}
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <h3 className="text-sm font-bold text-white">Chỉnh Sửa Nội Dung 5 Cảnh</h3>
-          <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 lg:max-h-[420px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
             {scenes.map((sc, idx) => (
               <div
                 key={sc.id}
-                className="rounded-xl bg-zinc-950 border border-zinc-800 p-3 space-y-2"
+                className="rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 sm:p-3 space-y-2"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-cyan-400">
-                    {sc.name} ({sc.start}s – {sc.end}s)
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-xs font-bold text-cyan-400 min-w-0">
+                    {sc.name}{' '}
+                    <span className="whitespace-nowrap text-zinc-500 font-normal">
+                      ({sc.start}s–{sc.end}s)
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -893,14 +896,17 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                       stopPreview();
                       setCurrentTime(sc.start + 0.5);
                     }}
-                    className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap"
+                    className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Xem cảnh này
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
+                    id={`scene-headline-${sc.id}`}
+                    name={`sceneHeadline${sc.id}`}
                     type="text"
+                    autoComplete="off"
                     value={sc.headline}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -909,10 +915,13 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                       );
                     }}
                     placeholder="Tiêu đề chính"
-                    className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
+                    className="w-full min-w-0 rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-2 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
                   />
                   <input
+                    id={`scene-subline-${sc.id}`}
+                    name={`sceneSubline${sc.id}`}
                     type="text"
+                    autoComplete="off"
                     value={sc.subline}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -921,11 +930,13 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                       );
                     }}
                     placeholder="Dòng phụ"
-                    className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
+                    className="w-full min-w-0 rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-2 text-base sm:text-xs text-white outline-none focus:border-cyan-500"
                   />
                 </div>
-                <input
-                  type="text"
+                <textarea
+                  id={`scene-vo-${sc.id}`}
+                  name={`sceneVo${sc.id}`}
+                  rows={2}
                   value={sc.vo}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -934,7 +945,7 @@ export default function VideoStudioTab({ onSendToScheduler }: Props) {
                     );
                   }}
                   placeholder="Phụ đề / Voice-Over tiếng Việt"
-                  className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-1.5 text-base sm:text-xs text-zinc-300 outline-none focus:border-cyan-500"
+                  className="w-full min-w-0 rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-2 text-base sm:text-xs text-zinc-300 outline-none focus:border-cyan-500 resize-none leading-relaxed"
                 />
               </div>
             ))}

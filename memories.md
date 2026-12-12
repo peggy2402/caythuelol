@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-12 21:38 (GMT+7)
+Last updated: 2026-12-12 21:58 (GMT+7)
 
 Purpose:
 
@@ -1225,3 +1225,13 @@ caythuelol/
     - Tab Kết Nối Kênh mới: khung **Kéo Hàng Loạt Fanpage FB & Instagram**, Form thêm không giới hạn nick TikTok/X/Threads/FB/IG, danh sách thẻ tài khoản lọc theo nền tảng kèm nút **Kiểm tra kết nối** & **Xóa** riêng từng nick.
     - Tab Lịch Đăng Bài mới: chọn trực tiếp nhiều Fanpage/tài khoản đích + nút **Chọn tất cả** + tùy chọn **Rải lịch chống bóp tương tác (0/5/10/15 phút)**.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` (**0 lỗi**), Backend `nest build` (**0 lỗi**).
+
+- **21:51 – 21:58 (GMT+7) — Audit `/browser` & Sửa Triệt Để UI/UX + Giữ Trạng Thái Tab Khi Reload Cho `/admin/marketing`:**
+  - **Giữ trạng thái Tab (`page.tsx`):** Đồng bộ `activeTab` vào URL query `?tab=studio|scheduler|channels` + `sessionStorage` (bọc `<Suspense>`) để F5 reload hoặc Back/Forward luôn giữ đúng tab đang chọn.
+  - **Sửa P0/P1/P2 từ audit live (`360×800`, `390×844`, `1280×720`, `1440×900`):**
+    - Sửa tràn ngang `1280×720` ở Tab 2 (`min-w-0` trên cả 2 cột grid + `overflow-x-clip` + `flex-wrap` filter pills).
+    - Chặn lỗi Chrome Autofill nền trắng chói đè lên ô `Handle` / `Client Secret` bằng đầy đủ `id`/`name` + `autoComplete="off"` / `autoComplete="new-password"` + `data-lpignore="true"`.
+    - Chuyển thanh 3 tab trên Mobile sang lưới 3 cột gọn (`Studio`, `Lịch`, `Kênh`) để thấy đủ cả 3 tab trên `360px` không bị giấu tab 3 hay cắt glow.
+    - `VideoStudioTab.tsx`: bỏ bẫy cuộn nội bộ trên Mobile, đổi Voice-Over sang `<textarea rows={2}>`, co preview trên `1280×720`, căn đều chiều cao 2 thẻ template.
+    - `SocialSchedulerTab.tsx` & `SocialChannelsTab.tsx`: thêm `[color-scheme:dark]` hiện rõ icon lịch, sửa nhãn rớt chữ trên `360px`, `items-stretch h-full` cân bằng chiều cao 2 thẻ trên Desktop, `sm:grid-cols-2 2xl:grid-cols-3` chống bóp cột ở `1280px`, `flex-wrap` hiện đủ 5 filter nền tảng.
+  - **Kiểm thử:** `npx tsc --noEmit` đạt **0 lỗi**.
