@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 18:51 (GMT+7)
+Last updated: 2026-12-13 19:13 (GMT+7)
 
 Purpose:
 
@@ -1386,3 +1386,7 @@ caythuelol/
   - Không lưu cache khi `GOOGLE_TTS` là kết quả fallback (chỉ cache khi `provider === 'GEMINI_TTS'` hoặc người dùng chủ động chọn `google-fast`).
   - Tăng timeout Gemini TTS từ `22s` lên `45s` để tránh bị ngắt sớm với kịch bản 5 cảnh dài (~400 ký tự).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 19:13 (GMT+7) — Thêm lối tắt "Copy lời đọc" + mở VieNeu-TTS (Free TVC)
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: thêm bộ 2 nút **Copy lời đọc** (tự chuẩn hóa phát âm `Leo rank Gi Gi chấm Vi En`) và **VieNeu-TTS (TVC)** dẫn tới `https://huggingface.co/spaces/Tung3726/vieneu-tts` ngay dưới khung Nạp giọng đọc.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

@@ -14,6 +14,7 @@ import {
   Subtitles,
   Wand2,
   Copy,
+  ExternalLink,
   Send,
   RefreshCw,
   Bot,
@@ -1289,6 +1290,44 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
             </span>
             <input id="studio-vo-upload" name="studioVoUpload" type="file" accept="audio/*" onChange={handleVoUpload} className="hidden" />
           </label>
+
+          {/* Shortcut: Copy lời đọc 5 cảnh -> tạo giọng TVC miễn phí trên VieNeu-TTS -> Nạp lại */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                const text = scenes
+                  .map((s) => s.vo.trim())
+                  .filter(Boolean)
+                  .join('. ')
+                  .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank Gi Gi chấm Vi En')
+                  .replace(/\bleorank\s*gg\b/gi, 'Leo rank Gi Gi');
+                if (!text) {
+                  toast.error('Chưa có lời đọc để sao chép.');
+                  return;
+                }
+                try {
+                  await navigator.clipboard.writeText(text);
+                  toast.success('Đã copy lời đọc 5 cảnh (chuẩn phát âm tiếng Việt)! Dán vào VieNeu-TTS nhé.');
+                } catch {
+                  toast.error('Không thể truy cập clipboard trình duyệt.');
+                }
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-zinc-300 hover:text-white transition cursor-pointer whitespace-nowrap"
+            >
+              <Copy className="w-3 h-3 text-cyan-400 shrink-0" />
+              <span>Copy lời đọc</span>
+            </button>
+            <a
+              href="https://huggingface.co/spaces/Tung3726/vieneu-tts"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-[11px] font-bold text-amber-300 hover:text-amber-200 transition whitespace-nowrap"
+            >
+              <ExternalLink className="w-3 h-3 shrink-0" />
+              <span>VieNeu-TTS (TVC)</span>
+            </a>
+          </div>
         </div>
       </div>
 
