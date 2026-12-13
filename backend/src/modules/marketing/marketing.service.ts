@@ -10,7 +10,6 @@ import { Model, Types } from 'mongoose';
 import { v2 as cloudinary } from 'cloudinary';
 import axios from 'axios';
 import * as crypto from 'crypto';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 import {
   ISocialPost,
@@ -2195,22 +2194,68 @@ export class MarketingService {
     };
   }
 
-  // ==================== 7. FREE AI VOICE-OVER (MICROSOFT EDGE NEURAL TTS) ====================
+  // ==================== 7. FREE AI VOICE-OVER (GEMINI 2.5 FLASH TTS + GOOGLE TTS FALLBACK) ====================
+  private wrapPcmAsWav(pcmBuffer: Buffer, sampleRate = 24000, channels = 1, bitsPerSample = 16): Buffer {
+    const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+    const blockAlign = (channels * bitsPerSample) / 8;
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0);
+    header.writeUInt32LE(36 + pcmBuffer.length, 4);
+    header.write('WAVE', 8);
+    header.write('fmt ', 12);
+    header.writeUInt32LE(16, 16); // PCM chunk size
+    header.writeUInt16LE(1, 20); // PCM format
+    header.writeUInt16LE(channels, 22);
+    header.writeUInt32LE(sampleRate, 24);
+    header.writeUInt32LE(byteRate, 28);
+    header.writeUInt16LE(blockAlign, 32);
+    header.writeUInt16LE(bitsPerSample, 34);
+    header.write('data', 36);
+    header.writeUInt32LE(pcmBuffer.length, 40);
+    return Buffer.concat([header, pcmBuffer]);
+  }
+
+  private splitTextForGoogleTts(text: string, maxLen = 170): string[] {
+    const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const chunks: string[] = [];
+    let current = '';
+    for (const s of sentences) {
+      if ((current + ' ' + s).trim().length <= maxLen) {
+        current = (current ? `${current} ${s}` : s).trim();
+      } else {
+        if (current) chunks.push(current);
+        if (s.length <= maxLen) {
+          current = s;
+        } else {
+          // Cắt theo từ nếu 1 câu dài hơn maxLen
+          let part = '';
+          for (const word of s.split(/\s+/)) {
+            if ((part + ' ' + word).trim().length <= maxLen) {
+              part = (part ? `${part} ${word}` : word).trim();
+            } else {
+              if (part) chunks.push(part);
+              part = word;
+            }
+          }
+          current = part;
+        }
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
   async generateVoiceOver(input: {
     text?: string;
     scenes?: { vo?: string }[];
     voice?: string;
     rate?: string;
   }) {
-    const allowedVoices = ['vi-VN-NamMinhNeural', 'vi-VN-HoaiMyNeural'];
-    const voice = allowedVoices.includes(String(input?.voice || ''))
-      ? String(input.voice)
-      : 'vi-VN-NamMinhNeural';
-
-    const allowedRates = ['-10%', '+0%', '+10%', '+20%'];
-    const rate = allowedRates.includes(String(input?.rate || ''))
-      ? String(input.rate)
-      : '+0%';
+    const isFemale =
+      String(input?.voice || '').toLowerCase().includes('hoaimy') ||
+      String(input?.voice || '').toLowerCase() === 'kore';
+    const geminiVoice = isFemale ? 'Kore' : 'Charon';
+    const rate = String(input?.rate || '+0%');
 
     let fullText = String(input?.text || '').trim();
     if (!fullText && Array.isArray(input?.scenes)) {
@@ -2227,47 +2272,94 @@ export class MarketingService {
       fullText = fullText.slice(0, 2000);
     }
 
-    try {
-      const tts = new MsEdgeTTS();
-      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      const { audioStream } = tts.toStream(fullText, { rate });
-
-      const chunks: Buffer[] = [];
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          reject(new Error('Hết thời gian chờ tạo giọng đọc AI.'));
-        }, 20000);
-
-        audioStream.on('data', (chunk: Buffer) => {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-        });
-        audioStream.on('end', () => {
-          clearTimeout(timer);
-          resolve();
-        });
-        audioStream.on('error', (err: any) => {
-          clearTimeout(timer);
-          reject(err);
-        });
-      });
-
-      const audioBuffer = Buffer.concat(chunks);
-      if (audioBuffer.length === 0) {
-        throw new Error('Không nhận được dữ liệu âm thanh từ Edge Neural TTS.');
+    // 1. Ưu tiên Gemini 2.5 Flash TTS (giọng AI quảng cáo cực tự nhiên, miễn phí Free Tier)
+    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (geminiKey) {
+      try {
+        const speedHint =
+          rate === '+10%' || rate === '+20%'
+            ? 'Đọc với nhịp hơi nhanh, năng lượng cao chuẩn quảng cáo Esports tiếng Việt: '
+            : 'Đọc truyền cảm, rõ ràng, chuyên nghiệp chuẩn quảng cáo Esports tiếng Việt: ';
+        const resp = await axios.post(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent',
+          {
+            contents: [{ parts: [{ text: `${speedHint}\n${fullText}` }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: geminiVoice },
+                },
+              },
+            },
+          },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': geminiKey,
+            },
+            timeout: 30000,
+          },
+        );
+        const inlineData = resp.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (inlineData?.data) {
+          const pcm = Buffer.from(inlineData.data, 'base64');
+          const wav = this.wrapPcmAsWav(pcm, 24000, 1, 16);
+          return {
+            success: true,
+            provider: 'GEMINI_TTS',
+            voice: geminiVoice,
+            rate,
+            charCount: fullText.length,
+            mimeType: 'audio/wav',
+            audioBase64: wav.toString('base64'),
+          };
+        }
+      } catch (err: any) {
+        this.logger.warn(
+          `[Marketing TTS] Gemini TTS fallback to Google TTS: ${err?.response?.status || ''} ${err?.message || err}`,
+        );
       }
+    }
 
+    // 2. Fallback tự động: Google Translate TTS (miễn phí 100%, không cần API key)
+    try {
+      const chunks = this.splitTextForGoogleTts(fullText, 170);
+      const mp3Buffers: Buffer[] = [];
+      for (const chunk of chunks) {
+        const res = await axios.get('https://translate.google.com/translate_tts', {
+          params: {
+            ie: 'UTF-8',
+            q: chunk,
+            tl: 'vi',
+            client: 'tw-ob',
+          },
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+          },
+          responseType: 'arraybuffer',
+          timeout: 12000,
+        });
+        mp3Buffers.push(Buffer.from(res.data));
+      }
+      const combined = Buffer.concat(mp3Buffers);
+      if (combined.length === 0) {
+        throw new Error('Không nhận được dữ liệu âm thanh.');
+      }
       return {
         success: true,
-        voice,
+        provider: 'GOOGLE_TTS',
+        voice: 'vi-Google',
         rate,
         charCount: fullText.length,
         mimeType: 'audio/mpeg',
-        audioBase64: audioBuffer.toString('base64'),
+        audioBase64: combined.toString('base64'),
       };
     } catch (err: any) {
-      this.logger.error(`[Marketing TTS] Failed to synthesize voice-over: ${err?.message || err}`);
+      this.logger.error(`[Marketing TTS] Both Gemini TTS and Google TTS failed: ${err?.message || err}`);
       throw new BadRequestException(
-        err?.message || 'Không thể tạo giọng đọc AI lúc này. Vui lòng thử lại.',
+        'Không thể tạo giọng đọc AI lúc này. Vui lòng thử lại sau ít giây.',
       );
     }
   }
