@@ -16,6 +16,7 @@ import {
   Film,
   Image as ImageIcon,
   FileText,
+  ArrowUpDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -68,6 +69,7 @@ export default function SocialSchedulerTab({
   const [deleteTarget, setDeleteTarget] = useState<SocialPostItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   useEffect(() => {
     if (!draftFromStudio) return;
@@ -201,8 +203,18 @@ export default function SocialSchedulerTab({
     }
   };
 
-  const filteredPosts =
-    statusFilter === 'ALL' ? posts : posts.filter((p) => p.status === statusFilter);
+  const getPostTimestamp = (p: SocialPostItem) => {
+    const raw = p.scheduledAt || p.publishedAt || p.createdAt;
+    const ms = raw ? new Date(raw).getTime() : 0;
+    return Number.isFinite(ms) ? ms : 0;
+  };
+
+  const filteredPosts = (
+    statusFilter === 'ALL' ? [...posts] : posts.filter((p) => p.status === statusFilter)
+  ).sort((a, b) => {
+    const diff = getPostTimestamp(a) - getPostTimestamp(b);
+    return sortOrder === 'asc' ? diff : -diff;
+  });
 
   const statusMeta: Record<string, { label: string; cls: string }> = {
     DRAFT: { label: 'Bản nháp', cls: 'bg-zinc-800 text-zinc-300 border-zinc-700' },
@@ -514,15 +526,26 @@ export default function SocialSchedulerTab({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onRefresh()}
-            aria-label="Làm mới danh sách bài đăng"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Làm mới</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+              aria-label="Đổi thứ tự sắp xếp theo thời gian"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span>{sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onRefresh()}
+              aria-label="Làm mới danh sách bài đăng"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-zinc-300 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Làm mới</span>
+            </button>
+          </div>
         </div>
 
         {filteredPosts.length === 0 ? (

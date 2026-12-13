@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 21:45 (GMT+7)
+Last updated: 2026-12-13 22:09 (GMT+7)
 
 Purpose:
 
@@ -1411,4 +1411,8 @@ caythuelol/
 
 ### 2026-12-13 21:45 (GMT+7) — Sửa phát âm `Leo` (bị đọc thành "li ô") sang chữ thường `leo` tiếng Việt
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: đổi `Leo rank di di` → `leo rank di di` và thêm rule `\bleorank\b` → `leo rank` để TTS đọc đúng động từ tiếng Việt "leo".
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 22:09 (GMT+7) — Sắp xếp danh sách lịch đăng bài tăng dần theo giờ/ngày (`?tab=scheduler`)
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: mặc định sắp xếp **tăng dần** theo mốc thời gian (`scheduledAt || publishedAt || createdAt`, VD: `22:30 13/12/2026` → `22:35 13/12/2026` → `00:15 14/12/2026`), kèm nút đổi nhanh **Tăng dần / Giảm dần** cạnh nút **Làm mới**.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
