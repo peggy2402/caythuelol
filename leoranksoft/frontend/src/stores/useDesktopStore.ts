@@ -189,16 +189,18 @@ export const useDesktopStore = create<DesktopStore>((set, get) => ({
           const authState = await desktopApi.logout();
           set({ authState, orders: [], registeredDevices: [], googleSigningIn: false });
         } catch {
-          set({
-            authState: {
-              authenticated: false,
-              user: null,
-              deviceId: get().authState?.deviceId ?? '',
-              rememberMe: false,
-            },
+          set((state) => ({
+            authState: state.authState
+              ? {
+                  ...state.authState,
+                  authenticated: false,
+                  user: null,
+                  expiresAt: null,
+                }
+              : null,
             orders: [],
             registeredDevices: [],
-          });
+          }));
         }
         get().pushToast(
           'error',
