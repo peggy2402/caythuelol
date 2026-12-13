@@ -2272,6 +2272,11 @@ export class MarketingService {
       fullText = fullText.slice(0, 2000);
     }
 
+    // Chuẩn hóa cách phát âm thương hiệu tiếng Việt (giữ nguyên phụ đề hiển thị trên video)
+    const spokenText = fullText
+      .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank Gi Gi chấm Vi En')
+      .replace(/\bleorank\s*gg\b/gi, 'Leo rank Gi Gi');
+
     // 1. Ưu tiên Gemini 2.5 Flash TTS (giọng AI quảng cáo cực tự nhiên, miễn phí Free Tier)
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (geminiKey) {
@@ -2283,7 +2288,7 @@ export class MarketingService {
         const resp = await axios.post(
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent',
           {
-            contents: [{ parts: [{ text: `${speedHint}\n${fullText}` }] }],
+            contents: [{ parts: [{ text: `${speedHint}\n${spokenText}` }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
@@ -2324,7 +2329,7 @@ export class MarketingService {
 
     // 2. Fallback tự động: Google Translate TTS (miễn phí 100%, không cần API key)
     try {
-      const chunks = this.splitTextForGoogleTts(fullText, 170);
+      const chunks = this.splitTextForGoogleTts(spokenText, 170);
       const mp3Buffers: Buffer[] = [];
       for (const chunk of chunks) {
         const res = await axios.get('https://translate.google.com/translate_tts', {
