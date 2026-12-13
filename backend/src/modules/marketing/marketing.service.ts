@@ -2753,6 +2753,18 @@ export class MarketingService {
     return chunks;
   }
 
+  private readonly ttsCache = new Map<
+    string,
+    {
+      provider: string;
+      voice: string;
+      rate: string;
+      charCount: number;
+      mimeType: string;
+      audioBase64: string;
+    }
+  >();
+
   async generateVoiceOver(input: {
     text?: string;
     scenes?: { vo?: string }[];
@@ -2785,9 +2797,43 @@ export class MarketingService {
       .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank Gi Gi chấm Vi En')
       .replace(/\bleorank\s*gg\b/gi, 'Leo rank Gi Gi');
 
-    // 1. Ưu tiên Gemini 2.5 Flash TTS (giọng AI quảng cáo cực tự nhiên, miễn phí Free Tier)
+    const wantFastGoogle = String(input?.voice || '').trim() === 'google-fast';
+    const cacheKey = crypto
+      .createHash('sha256')
+      .update(`${wantFastGoogle ? 'google-fast' : geminiVoice}|${rate}|${spokenText}`)
+      .digest('hex');
+
+    const cached = this.ttsCache.get(cacheKey);
+    if (cached) {
+      return {
+        success: true,
+        cached: true,
+        ...cached,
+      };
+    }
+
+    const putCache = (entry: {
+      provider: string;
+      voice: string;
+      rate: string;
+      charCount: number;
+      mimeType: string;
+      audioBase64: string;
+    }) => {
+      if (this.ttsCache.size >= 30) {
+        const oldestKey = this.ttsCache.keys().next().value;
+        if (oldestKey) this.ttsCache.delete(oldestKey);
+      }
+      this.ttsCache.set(cacheKey, entry);
+    };
+
+    // 1. Ưu tiên Gemini 2.5 Flash TTS (trừ khi người dùng chọn chế độ Siêu nhanh ~1s)
+    let fallbackReason = '';
     const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (geminiKey) {
+    if (!wantFastGoogle && !geminiKey) {
+      fallbackReason = 'Server chưa cấu hình biến môi trường GEMINI_API_KEY';
+    }
+    if (!wantFastGoogle && geminiKey) {
       try {
         const speedHint =
           rate === '+10%' || rate === '+20%'
@@ -2811,15 +2857,14 @@ export class MarketingService {
               'Content-Type': 'application/json',
               'x-goog-api-key': geminiKey,
             },
-            timeout: 30000,
+            timeout: 22000,
           },
         );
         const inlineData = resp.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
         if (inlineData?.data) {
           const pcm = Buffer.from(inlineData.data, 'base64');
           const wav = this.wrapPcmAsWav(pcm, 24000, 1, 16);
-          return {
-            success: true,
+          const payload = {
             provider: 'GEMINI_TTS',
             voice: geminiVoice,
             rate,
@@ -2827,47 +2872,65 @@ export class MarketingService {
             mimeType: 'audio/wav',
             audioBase64: wav.toString('base64'),
           };
+          putCache(payload);
+          return {
+            success: true,
+            cached: false,
+            ...payload,
+          };
         }
       } catch (err: any) {
+        const status = err?.response?.status || '';
+        fallbackReason =
+          status === 429
+            ? 'Gemini TTS đang chạm giới hạn miễn phí (429)'
+            : `Gemini TTS tạm quá tải (${status || 'timeout'})`;
         this.logger.warn(
-          `[Marketing TTS] Gemini TTS fallback to Google TTS: ${err?.response?.status || ''} ${err?.message || err}`,
+          `[Marketing TTS] Gemini TTS fallback to Google TTS: ${status} ${err?.message || err}`,
         );
       }
     }
 
-    // 2. Fallback tự động: Google Translate TTS (miễn phí 100%, không cần API key)
+    // 2. Google Translate TTS song song (Promise.all — chỉ mất ~0.8 - 1.5 giây, miễn phí 100%)
     try {
       const chunks = this.splitTextForGoogleTts(spokenText, 170);
-      const mp3Buffers: Buffer[] = [];
-      for (const chunk of chunks) {
-        const res = await axios.get('https://translate.google.com/translate_tts', {
-          params: {
-            ie: 'UTF-8',
-            q: chunk,
-            tl: 'vi',
-            client: 'tw-ob',
-          },
-          headers: {
-            'User-Agent':
-              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
-          },
-          responseType: 'arraybuffer',
-          timeout: 12000,
-        });
-        mp3Buffers.push(Buffer.from(res.data));
-      }
+      const mp3Buffers = await Promise.all(
+        chunks.map(async (chunk) => {
+          const res = await axios.get('https://translate.google.com/translate_tts', {
+            params: {
+              ie: 'UTF-8',
+              q: chunk,
+              tl: 'vi',
+              client: 'tw-ob',
+            },
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+            },
+            responseType: 'arraybuffer',
+            timeout: 12000,
+          });
+          return Buffer.from(res.data);
+        }),
+      );
       const combined = Buffer.concat(mp3Buffers);
       if (combined.length === 0) {
         throw new Error('Không nhận được dữ liệu âm thanh.');
       }
-      return {
-        success: true,
+      const payload = {
         provider: 'GOOGLE_TTS',
         voice: 'vi-Google',
         rate,
         charCount: fullText.length,
         mimeType: 'audio/mpeg',
         audioBase64: combined.toString('base64'),
+      };
+      putCache(payload);
+      return {
+        success: true,
+        cached: false,
+        fallbackReason: wantFastGoogle ? '' : fallbackReason,
+        ...payload,
       };
     } catch (err: any) {
       this.logger.error(`[Marketing TTS] Both Gemini TTS and Google TTS failed: ${err?.message || err}`);

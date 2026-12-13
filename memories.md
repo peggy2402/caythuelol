@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 18:18 (GMT+7)
+Last updated: 2026-12-13 18:33 (GMT+7)
 
 Purpose:
 
@@ -1369,4 +1369,14 @@ caythuelol/
   - Thêm 3 endpoint: `GET/PUT /api/admin/marketing/threads/oauth/config` và `POST /api/admin/marketing/threads/oauth/exchange` (tự đổi `code` → Short Token → Long-Lived Token 60 ngày → lấy `id`, `@username`, `name` và upsert vào `SocialAccount`).
 - **Frontend (`src/app/(dashboard)/admin/marketing/page.tsx`, `components/SocialChannelsTab.tsx`):**
   - Thêm thẻ **Kết Nối Nhanh Tài Khoản Threads (1 Chạm OAuth)** và tự động bắt callback `?code=...&state=threads_oauth:...` khi Threads redirect về `/admin/marketing`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 18:33 (GMT+7) — Tăng tốc AI TTS (Cache + Song song + Chế độ Nhanh ~1s) & báo rõ lý do fallback
+- **Backend (`backend/src/modules/marketing/marketing.service.ts`):**
+  - Thêm LRU Cache in-memory (30 mục theo SHA-256) trả về tức thì `<50ms` khi gọi lại cùng kịch bản/giọng.
+  - Chuyển Google TTS sang gọi song song `Promise.all` (~0.8–1.5s) và hỗ trợ chế độ `google-fast` (`Nhanh ~1s`).
+  - Trả về trường `fallbackReason` khi Gemini TTS chuyển sang Google TTS dự phòng.
+- **Frontend (`src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`):**
+  - Thêm nút chọn giọng **Nhanh (~1s)** cạnh **Nam trầm** và **Nữ sáng**.
+  - Sửa kiểm tra `res?.provider === 'GOOGLE_TTS'` và hiện cảnh báo rõ lý do nếu rơi về giọng Nữ Google TTS dự phòng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).

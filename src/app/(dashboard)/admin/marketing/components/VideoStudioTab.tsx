@@ -94,9 +94,9 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const [isExporting, setIsExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
   const [voFileName, setVoFileName] = useState('');
-  const [ttsVoice, setTtsVoice] = useState<'vi-VN-NamMinhNeural' | 'vi-VN-HoaiMyNeural'>(
-    'vi-VN-NamMinhNeural',
-  );
+  const [ttsVoice, setTtsVoice] = useState<
+    'vi-VN-NamMinhNeural' | 'vi-VN-HoaiMyNeural' | 'google-fast'
+  >('vi-VN-NamMinhNeural');
   const [ttsRate, setTtsRate] = useState<'+0%' | '+10%'>('+0%');
   const [generatingTts, setGeneratingTts] = useState(false);
 
@@ -768,18 +768,28 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       customVoBufferRef.current = buf;
       setCurrentTime(0);
       renderFrame(0);
-      const label = ttsVoice === 'vi-VN-NamMinhNeural' ? 'Nam trầm (Gemini)' : 'Nữ sáng (Gemini)';
-      const isFallback = res?.engine === 'google-tts';
+      const isGoogle = res?.provider === 'GOOGLE_TTS';
+      const isFastMode = ttsVoice === 'google-fast';
+      const label = isFastMode
+        ? 'Siêu nhanh (Google)'
+        : ttsVoice === 'vi-VN-NamMinhNeural'
+          ? 'Nam trầm (Gemini)'
+          : 'Nữ sáng (Gemini)';
+      const cachedTag = res?.cached ? ' • Cache' : '';
       setVoFileName(
-        isFallback
+        isGoogle && !isFastMode
           ? `AI Voice • Google TTS dự phòng (${buf.duration.toFixed(1)}s).mp3`
-          : `AI Voice • ${label} (${buf.duration.toFixed(1)}s).wav`,
+          : `AI Voice • ${label} (${buf.duration.toFixed(1)}s)${cachedTag}.${isGoogle ? 'mp3' : 'wav'}`,
       );
-      toast.success(
-        isFallback
-          ? `Đã tạo giọng đọc dự phòng Google TTS (${buf.duration.toFixed(1)}s) — Gemini TTS đang chạm giới hạn tạm thời.`
-          : `Đã tạo & nạp giọng đọc ${label} (${buf.duration.toFixed(1)}s)! Bấm Xem trước để nghe ngay.`,
-      );
+      if (isGoogle && !isFastMode) {
+        toast.warning(
+          `Đã dùng giọng Nữ dự phòng Google TTS (${buf.duration.toFixed(1)}s) — ${res?.fallbackReason || 'Gemini TTS tạm quá tải'}.`,
+        );
+      } else {
+        toast.success(
+          `Đã tạo giọng đọc ${label} (${buf.duration.toFixed(1)}s)${cachedTag}! Bấm Xem trước để nghe ngay.`,
+        );
+      }
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tạo giọng đọc AI lúc này.');
     } finally {
@@ -1235,7 +1245,18 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
                   }`}
                 >
-                  Nữ Hoài Mỹ
+                  Nữ sáng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTtsVoice('google-fast')}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    ttsVoice === 'google-fast'
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  Nhanh (~1s)
                 </button>
               </div>
               <button
