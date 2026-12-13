@@ -637,12 +637,12 @@ export class MarketingService {
     const expiresInSec = Number(tokenData.expires_in || 86400);
     const tokenExpiresAt = Date.now() + expiresInSec * 1000;
 
-    // Fetch TikTok display_name & @username (fallback to display_name only if user.info.profile not granted)
+    // Fetch TikTok display_name & @username (also parse profile_web_link as fallback)
     let displayName = '';
     let username = '';
     try {
       const userResp = await axios.get(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username,profile_web_link',
         {
           headers: { Authorization: `Bearer ${accessToken}` },
           timeout: 15000,
@@ -650,7 +650,12 @@ export class MarketingService {
       );
       const u = userResp.data?.data?.user;
       if (u?.display_name) displayName = String(u.display_name).trim();
-      if (u?.username) username = String(u.username).trim();
+      if (u?.username) {
+        username = String(u.username).trim();
+      } else if (u?.profile_web_link) {
+        const m = String(u.profile_web_link).match(/@([a-zA-Z0-9._-]+)/);
+        if (m?.[1]) username = m[1];
+      }
     } catch {
       try {
         const basicResp = await axios.get(
@@ -973,7 +978,7 @@ export class MarketingService {
       let user: any = null;
       try {
         const res = await axios.get(
-          'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+          'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username,profile_web_link',
           {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 15000,
@@ -990,7 +995,12 @@ export class MarketingService {
         );
         user = res.data?.data?.user;
       }
-      const uname = user?.username ? `@${String(user.username).replace(/^@/, '')}` : '';
+      let rawUname = user?.username ? String(user.username).trim() : '';
+      if (!rawUname && user?.profile_web_link) {
+        const m = String(user.profile_web_link).match(/@([a-zA-Z0-9._-]+)/);
+        if (m?.[1]) rawUname = m[1];
+      }
+      const uname = rawUname ? `@${rawUname.replace(/^@/, '')}` : '';
       const nick = String(user?.display_name || '').trim() || uname || tt.handle || 'TikTok Creator';
       if (accountDoc) {
         if (user?.display_name && accountDoc.label.startsWith('TikTok ')) {

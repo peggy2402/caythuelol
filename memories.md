@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 16:08 (GMT+7)
+Last updated: 2026-12-13 16:19 (GMT+7)
 
 Purpose:
 
@@ -1345,3 +1345,7 @@ caythuelol/
 - Cập nhật `SocialChannelsTab.tsx` yêu cầu thêm scope `user.info.profile` khi kết nối TikTok OAuth.
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` tự lấy và lưu `@username` (`handle`) kèm fallback an toàn về `user.info.basic` nếu token cũ chưa có `user.info.profile`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 16:19 (GMT+7) — Parse `@username` từ `profile_web_link` của TikTok
+- Cập nhật `backend/src/modules/marketing/marketing.service.ts` đọc thêm trường `profile_web_link` từ `user.info.profile` và tách `@username` khi `username` không trả về trực tiếp.
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
