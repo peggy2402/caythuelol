@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 10:08 (GMT+7)
+Last updated: 2026-12-13 10:21 (GMT+7)
 
 Purpose:
 
@@ -1305,3 +1305,6 @@ caythuelol/
     - Endpoint mới `POST /api/auth/token/refresh` và `POST /api/auth/token/logout`; `POST /api/auth/login` & Google PKCE exchange cấp Access Token 60 phút + Refresh Token khi gửi `clientType: 'desktop' | 'mobile'` (giữ nguyên cookie Web).
   - **Mobile (`leorankmobile`):** Lưu `refreshToken` trong `expo-secure-store`, gửi `clientType: 'mobile'`, thêm single-flight `runSingleFlightRefresh()` trong `ApiClient` tự xoay vòng token & thử lại 1 lần khi gặp `401` (nếu refresh thất bại mới tự `logout()`), đồng thời gọi `/auth/token/logout` khi đăng xuất.
   - **Desktop (`leoranksoft` Rust):** Lưu `refresh_token` trong OS Keychain (`SessionManager`), thêm `refresh_token()` + `logout_native()` trong `LeoRankApiClient`, tự động refresh & retry khi `list_orders` / `list_devices` gặp `401`, và gọi `logout_native()` khi đăng xuất.
+
+- **10:21 (GMT+7) — Phát hành LeoRank Desktop `v0.1.10` (`desktop-v0.1.10`):**
+  - Nâng phiên bản `0.1.9` → `0.1.10` đồng bộ tại `leoranksoft/apps/desktop/src-tauri/tauri.conf.json`, `leoranksoft/Cargo.toml`, `leoranksoft/frontend/package.json` và đẩy tag `desktop-v0.1.10` kích hoạt GitHub Actions build bản mới (domain `leorankgg.vn`, gọi thẳng `api.leorankgg.vn`, tự đăng xuất 401 & Refresh Token xoay vòng).
