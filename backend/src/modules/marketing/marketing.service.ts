@@ -2119,7 +2119,7 @@ export class MarketingService {
     };
   }
 
-  // ==================== 4. TIKTOK CONTENT POSTING API v2 (Inbox Draft Pull) ====================
+  // ==================== 4. TIKTOK CONTENT POSTING API v2 (Inbox Draft FILE_UPLOAD) ====================
   private async publishToTikTok(
     post: ISocialPost,
     channels: StoredChannelSecrets,
@@ -2141,12 +2141,34 @@ export class MarketingService {
     }
 
     const token = decryptSecret(tt.accessTokenEnc);
-    const resp = await axios.post(
+
+    // Bước 1: Tải file .mp4 từ Cloudinary về buffer (tránh lỗi PULL_FROM_URL URL ownership của TikTok)
+    const videoRes = await axios.get<ArrayBuffer>(post.mediaUrl, {
+      responseType: 'arraybuffer',
+      timeout: 60000,
+      maxContentLength: 85 * 1024 * 1024,
+    });
+    const videoBuf = Buffer.from(videoRes.data);
+    const videoSize = videoBuf.length;
+    if (!videoSize) {
+      throw new Error('Không tải được dữ liệu video từ Cloudinary.');
+    }
+
+    // TikTok FILE_UPLOAD: file <= 64MB gửi 1 chunk duy nhất; > 64MB chia chunk 10MB
+    const MAX_SINGLE_CHUNK = 64 * 1024 * 1024;
+    const chunkSize = videoSize <= MAX_SINGLE_CHUNK ? videoSize : 10 * 1024 * 1024;
+    const totalChunkCount =
+      videoSize <= MAX_SINGLE_CHUNK ? 1 : Math.floor(videoSize / chunkSize);
+
+    // Bước 2: Khởi tạo phiên FILE_UPLOAD tới Inbox Drafts
+    const initResp = await axios.post(
       'https://open.tiktokapis.com/v2/post/publish/inbox/video/init/',
       {
         source_info: {
-          source: 'PULL_FROM_URL',
-          video_url: post.mediaUrl,
+          source: 'FILE_UPLOAD',
+          video_size: videoSize,
+          chunk_size: chunkSize,
+          total_chunk_count: totalChunkCount,
         },
       },
       {
@@ -2158,7 +2180,31 @@ export class MarketingService {
       },
     );
 
-    const publishId = resp.data?.data?.publish_id;
+    const publishId = initResp.data?.data?.publish_id;
+    const uploadUrl = initResp.data?.data?.upload_url;
+    if (!uploadUrl) {
+      throw new Error(
+        initResp.data?.error?.message || 'TikTok không trả về upload_url cho FILE_UPLOAD.',
+      );
+    }
+
+    // Bước 3: PUT từng chunk nhị phân trực tiếp lên máy chủ TikTok
+    for (let i = 0; i < totalChunkCount; i += 1) {
+      const start = i * chunkSize;
+      const endExclusive = i === totalChunkCount - 1 ? videoSize : start + chunkSize;
+      const chunk = videoBuf.subarray(start, endExclusive);
+      await axios.put(uploadUrl, chunk, {
+        headers: {
+          'Content-Type': 'video/mp4',
+          'Content-Length': chunk.length,
+          'Content-Range': `bytes ${start}-${endExclusive - 1}/${videoSize}`,
+        },
+        maxBodyLength: Infinity,
+        maxContentLength: Infinity,
+        timeout: 90000,
+      });
+    }
+
     return {
       platform: 'TIKTOK',
       status: 'SUCCESS',

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 22:13 (GMT+7)
+Last updated: 2026-12-13 22:22 (GMT+7)
 
 Purpose:
 
@@ -1420,3 +1420,7 @@ caythuelol/
 ### 2026-12-13 22:13 (GMT+7) — Hiển thị `Tên • Username | HH:mm DD/MM/YYYY` trên từng thẻ lịch đăng bài
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: ghép thông tin tài khoản đích (`label • handle`) cùng mốc giờ đăng ngay trên header thẻ bài viết.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 22:22 (GMT+7) — Chuyển TikTok Publish sang `FILE_UPLOAD` (fix lỗi URL ownership verification)
+- Cập nhật `publishToTikTok()` trong `backend/src/modules/marketing/marketing.service.ts`: tải buffer `.mp4` từ Cloudinary rồi đẩy trực tiếp bằng `source: 'FILE_UPLOAD'` (`PUT` binary + `Content-Range`) thay vì `PULL_FROM_URL` (vốn bị TikTok từ chối vì `res.cloudinary.com` không phải domain đã xác minh).
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
