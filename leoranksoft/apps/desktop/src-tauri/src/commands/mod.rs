@@ -170,14 +170,36 @@ pub async fn get_auth_state(state: State<'_, AppState>) -> Result<PublicAuthStat
     })
 }
 
+async fn try_refresh_access_token(state: &AppState) -> Option<String> {
+    let rt = state.session.get_refresh_token().ok().flatten()?;
+    match state.api.refresh_token(&rt).await {
+        Ok(resp) => {
+            if state
+                .session
+                .update_tokens(&resp.token, &resp.refresh_token, 24 * 60)
+                .is_ok()
+            {
+                return Some(resp.token);
+            }
+            None
+        }
+        Err(err) => {
+            warn!(error = %err, "Desktop refresh token failed; clearing local session");
+            let _ = state.session.logout();
+            None
+        }
+    }
+}
+
 async fn persist_authenticated_session(
     state: &AppState,
     token: String,
+    refresh_token: Option<String>,
     user: UserProfile,
     remember_me: bool,
     method_label: &str,
 ) -> Result<PublicAuthState, PublicErrorDto> {
-    let ttl_hours = if remember_me { 24 * 30 } else { 24 };
+    let ttl_hours = if remember_me { 24 * 60 } else { 24 * 7 };
     state
         .session
         .save_session(&token, user.clone(), ttl_hours)
@@ -190,6 +212,9 @@ async fn persist_authenticated_session(
                 None,
             )
         })?;
+    if let Some(rt) = refresh_token {
+        let _ = state.session.save_refresh_token(&rt);
+    }
 
     info!(username = %user.username, method = %method_label, "Desktop login succeeded");
     state
@@ -243,10 +268,18 @@ pub async fn login(
         ));
     }
 
+    let device_uuid = state
+        .session
+        .get_or_create_device_info()
+        .ok()
+        .map(|d| d.device_id.to_string());
+
     let req = LoginRequest {
         identifier: identifier.to_string(),
         password: input.password,
         remember_me: input.remember_me,
+        client_type: Some("desktop".to_string()),
+        device_uuid,
     };
 
     let response = state
@@ -276,7 +309,15 @@ pub async fn login(
     };
 
     let user: UserProfile = user_dto.into();
-    persist_authenticated_session(&state, token, user, input.remember_me, "password").await
+    persist_authenticated_session(
+        &state,
+        token,
+        response.refresh_token,
+        user,
+        input.remember_me,
+        "password",
+    )
+    .await
 }
 
 #[tauri::command]
@@ -289,12 +330,20 @@ pub async fn start_google_login(
     let code_verifier = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let code_challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(code_verifier.as_bytes()));
 
+    let device_uuid = state
+        .session
+        .get_or_create_device_info()
+        .ok()
+        .map(|d| d.device_id.to_string());
+
     let start_resp = state
         .api
         .start_google_auth(&DesktopGoogleAuthStartRequest {
             state: oauth_state.clone(),
             code_challenge,
             remember_me: input.remember_me,
+            client_type: Some("desktop".to_string()),
+            device_uuid,
         })
         .await
         .map_err(|e| e.to_public_error())?;
@@ -403,6 +452,7 @@ pub async fn poll_google_login(
             let auth_state = persist_authenticated_session(
                 &state,
                 token,
+                resp.refresh_token,
                 user_dto.into(),
                 pending.remember_me,
                 "google-oauth",
@@ -485,6 +535,7 @@ pub async fn complete_google_login(
     let auth_state = persist_authenticated_session(
         &state,
         token,
+        resp.refresh_token,
         user_dto.into(),
         pending.remember_me,
         "google-oauth",
@@ -533,11 +584,25 @@ pub async fn list_devices(
         )
     })?;
 
-    state
-        .api
-        .list_devices(&token)
-        .await
-        .map_err(|e| e.to_public_error())
+    match state.api.list_devices(&token).await {
+        Ok(devices) => Ok(devices),
+        Err(leorank_api_client::ApiClientError::Unauthorized { .. }) => {
+            if let Some(next_token) = try_refresh_access_token(&state).await {
+                return state
+                    .api
+                    .list_devices(&next_token)
+                    .await
+                    .map_err(|e| e.to_public_error());
+            }
+            Err(PublicErrorDto::new(
+                "UNAUTHORIZED",
+                "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+                false,
+                None,
+            ))
+        }
+        Err(e) => Err(e.to_public_error()),
+    }
 }
 
 #[tauri::command]
@@ -596,15 +661,32 @@ pub async fn list_orders(
         )
     })?;
 
-    state
-        .api
-        .list_desktop_orders(&token)
-        .await
-        .map_err(|e| e.to_public_error())
+    match state.api.list_desktop_orders(&token).await {
+        Ok(orders) => Ok(orders),
+        Err(leorank_api_client::ApiClientError::Unauthorized { .. }) => {
+            if let Some(next_token) = try_refresh_access_token(&state).await {
+                return state
+                    .api
+                    .list_desktop_orders(&next_token)
+                    .await
+                    .map_err(|e| e.to_public_error());
+            }
+            Err(PublicErrorDto::new(
+                "UNAUTHORIZED",
+                "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+                false,
+                None,
+            ))
+        }
+        Err(e) => Err(e.to_public_error()),
+    }
 }
 
 #[tauri::command]
 pub async fn logout(state: State<'_, AppState>) -> Result<PublicAuthState, PublicErrorDto> {
+    if let Ok(Some(rt)) = state.session.get_refresh_token() {
+        let _ = state.api.logout_native(&rt).await;
+    }
     state.session.logout().map_err(|_| {
         PublicErrorDto::new(
             "LOGOUT_ERROR",

@@ -32,6 +32,7 @@ import OperatingExpense from './schemas/OperatingExpense';
 import SocialPost from './schemas/SocialPost';
 import SocialAccount from './schemas/SocialAccount';
 import AiModel from './schemas/AiModel';
+import RefreshSession from './schemas/RefreshSession';
 
 const models = [
   { name: 'User', schema: User.schema },
@@ -65,6 +66,7 @@ const models = [
   { name: 'SocialPost', schema: SocialPost.schema },
   { name: 'SocialAccount', schema: SocialAccount.schema },
   { name: 'AiModel', schema: AiModel.schema },
+  { name: 'RefreshSession', schema: RefreshSession.schema },
 ];
 
 @Global()

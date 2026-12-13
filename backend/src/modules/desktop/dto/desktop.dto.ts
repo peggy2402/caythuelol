@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -64,6 +65,17 @@ export class StartDesktopGoogleAuthDto {
   @IsOptional()
   @IsBoolean()
   rememberMe?: boolean;
+
+  @ApiProperty({ required: false, enum: ['desktop', 'mobile'], default: 'desktop' })
+  @IsOptional()
+  @IsIn(['desktop', 'mobile'])
+  clientType?: 'desktop' | 'mobile';
+
+  @ApiProperty({ required: false, description: 'UUID thiết bị Desktop' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  deviceUuid?: string;
 }
 
 export class ExchangeDesktopGoogleAuthDto {

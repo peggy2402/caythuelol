@@ -13,6 +13,7 @@ export interface MobileUser {
 
 export interface LoginResult {
   token: string;
+  refreshToken: string | null;
   user: MobileUser;
 }
 
@@ -25,5 +26,6 @@ export interface GoogleAuthExchangeResult {
   status: 'PENDING' | 'COMPLETED' | 'FAILED';
   message: string | null;
   token: string | null;
+  refreshToken: string | null;
   user: MobileUser | null;
 }

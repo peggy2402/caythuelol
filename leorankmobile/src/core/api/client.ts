@@ -51,6 +51,8 @@ export class ApiClient {
   private readonly fetchImpl: typeof fetch;
   private readonly attachAuth: (ctx: ApiRequestContext) => Promise<ApiRequestContext>;
   private onUnauthorized: UnauthorizedHandler | null = null;
+  private tokenRefresher: (() => Promise<string | null>) | null = null;
+  private inflightRefresh: Promise<string | null> | null = null;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
@@ -63,7 +65,25 @@ export class ApiClient {
     this.onUnauthorized = handler;
   }
 
-  async request<T = unknown>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  setTokenRefresher(refresher: (() => Promise<string | null>) | null): void {
+    this.tokenRefresher = refresher;
+  }
+
+  private async runSingleFlightRefresh(): Promise<string | null> {
+    if (!this.tokenRefresher) return null;
+    if (!this.inflightRefresh) {
+      this.inflightRefresh = this.tokenRefresher().finally(() => {
+        this.inflightRefresh = null;
+      });
+    }
+    return this.inflightRefresh;
+  }
+
+  async request<T = unknown>(
+    path: string,
+    options: ApiRequestOptions = {},
+    _retriedAfterRefresh = false
+  ): Promise<T> {
     const method = options.method ?? 'GET';
     const auth = options.auth ?? true;
     const timeoutMs = options.timeoutMs ?? this.timeoutMs;
@@ -119,15 +139,21 @@ export class ApiClient {
 
       if (!response.ok) {
         const appError = normalizeHttpError(payload, response.status);
-        if (appError.isAuthError && auth && this.onUnauthorized) {
-          logger.warn(
-            'API',
-            'Received 401 on authenticated request; invoking unauthorized handler',
-            {
-              path,
+        if (appError.isAuthError && auth) {
+          if (!_retriedAfterRefresh && this.tokenRefresher) {
+            const nextToken = await this.runSingleFlightRefresh();
+            if (nextToken) {
+              return this.request<T>(path, options, true);
             }
-          );
-          void this.onUnauthorized();
+          }
+          if (this.onUnauthorized) {
+            logger.warn(
+              'API',
+              'Received 401 on authenticated request; invoking unauthorized handler',
+              { path }
+            );
+            void this.onUnauthorized();
+          }
         }
         throw appError;
       }

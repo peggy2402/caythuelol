@@ -20,6 +20,7 @@ import {
   RegisterDesktopDeviceDto,
   StartDesktopGoogleAuthDto,
 } from './dto/desktop.dto';
+import { SessionService } from '../session/session.service';
 
 export interface DesktopReleaseAsset {
   name: string;
@@ -54,6 +55,7 @@ export class DesktopService {
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('User') private userModel: Model<IUser>,
     private readonly jwtService: JwtService,
+    private readonly sessionService: SessionService,
   ) {}
 
   private timingSafeEqualStr(a: string, b: string): boolean {
@@ -83,6 +85,8 @@ export class DesktopService {
           exchangeCodeHash: null,
           userId: null,
           rememberMe: dto.rememberMe !== false,
+          clientType: dto.clientType === 'mobile' ? 'MOBILE' : 'DESKTOP',
+          deviceUuid: (dto.deviceUuid || '').trim(),
           errorReason: null,
           expiresAt,
         },
@@ -218,25 +222,20 @@ export class DesktopService {
       throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
     }
 
-    const token = this.jwtService.sign(
-      {
-        userId: user._id,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-        isEmailVerified: Boolean(user.isEmailVerified),
-        staff_permissions: user.staff_permissions || [],
-      },
-      {
-        expiresIn: consumed.rememberMe ? '30d' : '1d',
-      },
-    );
+    const pair = await this.sessionService.issueTokenPair(user, {
+      clientType: (consumed.clientType as 'DESKTOP' | 'MOBILE') || 'DESKTOP',
+      rememberMe: consumed.rememberMe,
+      deviceUuid: consumed.deviceUuid || undefined,
+    });
 
     this.logger.log(`[Desktop] Google PKCE login completed for user ${user.username}`);
 
     return {
       status: 'COMPLETED' as const,
-      token,
+      token: pair.token,
+      refreshToken: pair.refreshToken,
+      expiresIn: pair.expiresIn,
+      refreshExpiresAt: pair.refreshExpiresAt,
       user: {
         _id: String(user._id),
         username: user.username,
@@ -319,6 +318,9 @@ export class DesktopService {
     if (!updated) {
       throw new NotFoundException('Không tìm thấy thiết bị cần thu hồi.');
     }
+
+    // Thu hồi luôn chuỗi Refresh Token của thiết bị để không thể tự gia hạn phiên
+    await this.sessionService.revokeByDevice(userId, updated.deviceUuid);
 
     this.logger.log(`[Desktop] Revoked device ${deviceIdOrUuid} for user ${userId}`);
     return {

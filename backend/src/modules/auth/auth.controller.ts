@@ -13,9 +13,11 @@ import { Response, Request } from 'express';
 
 import { AuthService } from './auth.service';
 import { DesktopService } from '../desktop/desktop.service';
+import { SessionService } from '../session/session.service';
 import { RegisterDto } from './dto/register.dto';
 import {
   LoginDto,
+  RefreshTokenDto,
   VerifyOtpDto,
   ForgotPasswordDto,
   ResetPasswordDto,
@@ -31,6 +33,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private desktopService: DesktopService,
+    private sessionService: SessionService,
   ) {}
 
   @Public()
@@ -56,7 +59,11 @@ export class AuthController {
   @Public()
   @Post('login')
   @ApiOperation({ summary: 'Login with username/email and password' })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const result = await this.authService.login(dto);
 
     if ((result as any).requireVerification) {
@@ -73,6 +80,18 @@ export class AuthController {
       return result;
     }
 
+    // Ứng dụng native (Desktop / Mobile): cấp Access Token ngắn hạn + Refresh Token xoay vòng, không dùng cookie
+    if (dto.clientType && (result as any).user) {
+      const pair = await this.sessionService.issueTokenPair((result as any).user, {
+        clientType: dto.clientType === 'mobile' ? 'MOBILE' : 'DESKTOP',
+        rememberMe: dto.rememberMe !== false,
+        deviceUuid: dto.deviceUuid,
+        userAgent: String(req.headers['user-agent'] || ''),
+        ip: String(req.ip || ''),
+      });
+      return { ...result, ...pair };
+    }
+
     const cookieMaxAge = dto.rememberMe === false 
       ? 24 * 60 * 60 * 1000 // 1 ngày nếu không chọn Ghi nhớ đăng nhập
       : 30 * 24 * 60 * 60 * 1000; // 30 ngày nếu chọn Ghi nhớ đăng nhập
@@ -85,6 +104,23 @@ export class AuthController {
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     });
     return result;
+  }
+
+  @Public()
+  @Post('token/refresh')
+  @ApiOperation({ summary: 'Đổi Refresh Token lấy cặp token mới (xoay vòng, dùng 1 lần) cho Desktop/Mobile' })
+  async refreshToken(@Body() dto: RefreshTokenDto, @Req() req: Request) {
+    return this.sessionService.refresh(dto.refreshToken, {
+      userAgent: String(req.headers['user-agent'] || ''),
+      ip: String(req.ip || ''),
+    });
+  }
+
+  @Public()
+  @Post('token/logout')
+  @ApiOperation({ summary: 'Đăng xuất native: thu hồi toàn bộ chuỗi Refresh Token của thiết bị' })
+  async nativeLogout(@Body() dto: RefreshTokenDto) {
+    return this.sessionService.logout(dto.refreshToken);
   }
 
   @Public()

@@ -17,7 +17,7 @@ export const authService = {
     const res = asRecord(
       await apiClient.post(
         '/auth/login',
-        { identifier: identifier.trim(), password, rememberMe },
+        { identifier: identifier.trim(), password, rememberMe, clientType: 'mobile' },
         { auth: false }
       )
     );
@@ -41,6 +41,7 @@ export const authService = {
 
     return {
       token,
+      refreshToken: asOptionalString(res.refreshToken),
       user: mapMobileUser(res.user),
     };
   },
@@ -53,7 +54,7 @@ export const authService = {
     const res = asRecord(
       await apiClient.post(
         '/desktop/auth/google/start',
-        { state, codeChallenge, rememberMe },
+        { state, codeChallenge, rememberMe, clientType: 'mobile' },
         { auth: false }
       )
     );
@@ -81,6 +82,7 @@ export const authService = {
       status,
       message: asOptionalString(res.message),
       token: asOptionalString(res.token),
+      refreshToken: asOptionalString(res.refreshToken),
       user: res.user ? mapMobileUser(res.user) : null,
     };
   },

@@ -14,7 +14,8 @@ use crate::dto::{
     ApiErrorBody, DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
     DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
     DesktopGoogleAuthStartResponse, DesktopOrderDto, LoginRequest, LoginResponse,
-    NetworkTraceEntry, SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
+    NetworkTraceEntry, RefreshTokenRequest, RefreshTokenResponse,
+    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
     SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
 };
 use crate::error::ApiClientError;
@@ -120,6 +121,27 @@ impl LeoRankApiClient {
         // Never retry login automatically to avoid duplicate lockout attempts.
         self.send_json(Method::POST, "/auth/login", None, Some(req), false)
             .await
+    }
+
+    pub async fn refresh_token(
+        &self,
+        refresh_token: &str,
+    ) -> Result<RefreshTokenResponse, ApiClientError> {
+        let req = RefreshTokenRequest {
+            refresh_token: refresh_token.to_string(),
+        };
+        self.send_json(Method::POST, "/auth/token/refresh", None, Some(&req), false)
+            .await
+    }
+
+    pub async fn logout_native(&self, refresh_token: &str) -> Result<(), ApiClientError> {
+        let req = RefreshTokenRequest {
+            refresh_token: refresh_token.to_string(),
+        };
+        let _: serde_json::Value = self
+            .send_json(Method::POST, "/auth/token/logout", None, Some(&req), false)
+            .await?;
+        Ok(())
     }
 
     pub async fn start_google_auth(

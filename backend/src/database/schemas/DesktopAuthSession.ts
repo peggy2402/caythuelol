@@ -9,6 +9,8 @@ export interface IDesktopAuthSession extends Document {
   exchangeCodeHash?: string | null;
   userId?: mongoose.Types.ObjectId | null;
   rememberMe: boolean;
+  clientType?: 'DESKTOP' | 'MOBILE';
+  deviceUuid?: string;
   errorReason?: string | null;
   expiresAt: Date;
   createdAt: Date;
@@ -47,6 +49,15 @@ const DesktopAuthSessionSchema = new Schema<IDesktopAuthSession>(
     rememberMe: {
       type: Boolean,
       default: true,
+    },
+    clientType: {
+      type: String,
+      enum: ['DESKTOP', 'MOBILE'],
+      default: 'DESKTOP',
+    },
+    deviceUuid: {
+      type: String,
+      default: '',
     },
     errorReason: {
       type: String,

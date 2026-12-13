@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsOptional, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsString, IsOptional, IsBoolean, IsIn, MaxLength, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LoginDto {
@@ -16,6 +16,28 @@ export class LoginDto {
   @IsOptional()
   @IsBoolean()
   rememberMe?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ['desktop', 'mobile'],
+    description: 'Ứng dụng native gửi kèm để nhận Access Token ngắn hạn + Refresh Token xoay vòng',
+  })
+  @IsOptional()
+  @IsIn(['desktop', 'mobile'])
+  clientType?: 'desktop' | 'mobile';
+
+  @ApiPropertyOptional({ description: 'UUID thiết bị (Desktop) để thu hồi phiên theo thiết bị' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  deviceUuid?: string;
+}
+
+export class RefreshTokenDto {
+  @ApiProperty({ description: 'Refresh token nhận được lúc đăng nhập / lần refresh trước' })
+  @IsString()
+  @MinLength(20)
+  @MaxLength(300)
+  refreshToken: string;
 }
 
 export class VerifyOtpDto {

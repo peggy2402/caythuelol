@@ -9,6 +9,10 @@ pub struct LoginRequest {
     pub identifier: String,
     pub password: String,
     pub remember_me: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_uuid: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -50,6 +54,8 @@ pub struct LoginResponse {
     pub success: bool,
     pub message: Option<String>,
     pub token: Option<String>,
+    #[serde(default)]
+    pub refresh_token: Option<String>,
     pub user: Option<LoginUserDto>,
     #[serde(default)]
     pub require_verification: bool,
@@ -61,6 +67,10 @@ pub struct DesktopGoogleAuthStartRequest {
     pub state: String,
     pub code_challenge: String,
     pub remember_me: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub client_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_uuid: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -85,7 +95,24 @@ pub struct DesktopGoogleAuthExchangeResponse {
     pub status: String,
     pub message: Option<String>,
     pub token: Option<String>,
+    #[serde(default)]
+    pub refresh_token: Option<String>,
     pub user: Option<LoginUserDto>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefreshTokenRequest {
+    pub refresh_token: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefreshTokenResponse {
+    pub token: String,
+    pub refresh_token: String,
+    #[serde(default)]
+    pub expires_in: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

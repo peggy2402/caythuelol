@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::store::{SecretStore, SecretStoreError};
 
 const KEY_ACCESS_TOKEN: &str = "access_token";
+const KEY_REFRESH_TOKEN: &str = "refresh_token";
 const KEY_SESSION_META: &str = "session_meta";
 const KEY_DEVICE_UUID: &str = "device_uuid";
 
@@ -150,6 +151,43 @@ impl SessionManager {
         Ok(meta)
     }
 
+    pub fn save_refresh_token(&self, refresh_token: &str) -> Result<(), AuthError> {
+        self.store.set(KEY_REFRESH_TOKEN, refresh_token)?;
+        Ok(())
+    }
+
+    pub fn get_refresh_token(&self) -> Result<Option<String>, AuthError> {
+        Ok(self.store.get(KEY_REFRESH_TOKEN)?)
+    }
+
+    pub fn update_tokens(
+        &self,
+        token: &str,
+        refresh_token: &str,
+        ttl_hours: i64,
+    ) -> Result<(), AuthError> {
+        let Some(mut meta) = self.get_metadata()? else {
+            return Err(AuthError::Unauthenticated);
+        };
+        let now = Utc::now();
+        meta.issued_at = now;
+        meta.expires_at = now + Duration::hours(ttl_hours.max(1));
+
+        let serialized =
+            serde_json::to_string(&meta).map_err(|e| AuthError::CorruptedSession(e.to_string()))?;
+        self.store.set(KEY_ACCESS_TOKEN, token)?;
+        self.store.set(KEY_REFRESH_TOKEN, refresh_token)?;
+        self.store.set(KEY_SESSION_META, &serialized)?;
+
+        if let Ok(mut guard) = self.cached_session.write() {
+            *guard = Some(CachedSession {
+                token: token.to_string(),
+                meta,
+            });
+        }
+        Ok(())
+    }
+
     fn load_session(&self) -> Result<Option<CachedSession>, AuthError> {
         if let Ok(guard) = self.cached_session.read() {
             if let Some(cached) = guard.as_ref() {
@@ -220,6 +258,7 @@ impl SessionManager {
             *guard = None;
         }
         self.store.delete(KEY_ACCESS_TOKEN)?;
+        self.store.delete(KEY_REFRESH_TOKEN)?;
         self.store.delete(KEY_SESSION_META)?;
         info!("Cleared local desktop authentication credentials");
         Ok(())

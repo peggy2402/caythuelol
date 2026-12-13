@@ -116,9 +116,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   loginWithPassword: async (identifier, password, rememberMe) => {
     set({ signingIn: true, error: null });
     try {
-      const { token, user } = await authService.loginWithPassword(identifier, password, rememberMe);
+      const { token, refreshToken, user } = await authService.loginWithPassword(
+        identifier,
+        password,
+        rememberMe
+      );
       await Promise.all([
         secureStorage.saveToken(token),
+        ...(refreshToken ? [secureStorage.saveRefreshToken(refreshToken)] : []),
         secureStorage.saveUserJson(JSON.stringify(user)),
       ]);
       set({
@@ -168,6 +173,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         if (res.status === 'COMPLETED' && res.token && res.user) {
           await Promise.all([
             secureStorage.saveToken(res.token),
+            ...(res.refreshToken ? [secureStorage.saveRefreshToken(res.refreshToken)] : []),
             secureStorage.saveUserJson(JSON.stringify(res.user)),
           ]);
           set({
@@ -214,6 +220,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   logout: async () => {
     disconnectLeoRankSocket();
+    const refreshToken = await secureStorage.getRefreshToken();
+    if (refreshToken) {
+      void apiClient
+        .post('/auth/token/logout', { refreshToken }, { auth: false })
+        .catch(() => {});
+    }
     await secureStorage.clearSession();
     notifySessionReset();
     set({
@@ -226,7 +238,27 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 }));
 
-// Bind centralized 401 handler so expired JWTs always trigger clean session reset.
+// Bind centralized 401 handler + single-flight Refresh Token rotation.
+apiClient.setTokenRefresher(async () => {
+  const refreshToken = await secureStorage.getRefreshToken();
+  if (!refreshToken) return null;
+  try {
+    const res = await apiClient.post<{ token?: string; refreshToken?: string }>(
+      '/auth/token/refresh',
+      { refreshToken },
+      { auth: false }
+    );
+    if (!res?.token || !res?.refreshToken) return null;
+    await Promise.all([
+      secureStorage.saveToken(res.token),
+      secureStorage.saveRefreshToken(res.refreshToken),
+    ]);
+    return res.token;
+  } catch {
+    return null;
+  }
+});
+
 apiClient.setUnauthorizedHandler(() => {
   if (useAuthStore.getState().authenticated) {
     void useAuthStore.getState().logout();

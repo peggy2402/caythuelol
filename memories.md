@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 02:54 (GMT+7)
+Last updated: 2026-12-13 10:08 (GMT+7)
 
 Purpose:
 
@@ -1298,3 +1298,10 @@ caythuelol/
 - **02:54 (GMT+7) — Sửa Auto-Logout 401 & API URL `leoranksoft` + Fix Socket URL & Thêm cURL Debug Logger `leorankmobile`:**
   - **`leoranksoft` (`crates/core/src/config.rs`, `frontend/src/stores/useDesktopStore.ts`):** Đổi `DEFAULT_API_BASE_URL` sang `https://api.leorankgg.vn` (gọi thẳng Backend thay vì qua Vercel); bổ sung tự động `logout()` + xóa phiên + thông báo khi `refreshOrders` / `refreshDevices` nhận `401 UNAUTHORIZED`.
   - **`leorankmobile` (`src/core/config/env.ts`, `src/core/api/client.ts`):** Tách `DEFAULT_SOCKET_URL = 'https://api.leorankgg.vn'` (sửa lỗi `websocket error` do gọi WebSocket vào Vercel); thêm `__DEV__` HTTP & cURL Debug Logger in trực tiếp cURL (che Bearer), status code, latency `ms` và response preview ra Metro terminal giống Flutter Dio.
+
+- **10:08 (GMT+7) — Hoàn Thiện Cơ Chế Refresh Token Xoay Vòng (Rotation + Reuse Detection) Cho Backend, Desktop (`leoranksoft`) & Mobile (`leorankmobile`):**
+  - **Backend (`RefreshSession.ts`, `SessionService`, `AuthController`, `DesktopService`):**
+    - Schema `RefreshSession` lưu SHA-256 `tokenHash`, `familyId`, hạn trượt (`60d` rememberMe / `7d`), hạn tuyệt đối (`180d`), tự hủy token cũ khi xoay vòng (`usedAt`), phát hiện tái sử dụng ngoài khoảng ân hạn 10s (`REUSE_DETECTED` → thu hồi toàn bộ family), và thu hồi theo `deviceUuid` khi thu hồi thiết bị Desktop.
+    - Endpoint mới `POST /api/auth/token/refresh` và `POST /api/auth/token/logout`; `POST /api/auth/login` & Google PKCE exchange cấp Access Token 60 phút + Refresh Token khi gửi `clientType: 'desktop' | 'mobile'` (giữ nguyên cookie Web).
+  - **Mobile (`leorankmobile`):** Lưu `refreshToken` trong `expo-secure-store`, gửi `clientType: 'mobile'`, thêm single-flight `runSingleFlightRefresh()` trong `ApiClient` tự xoay vòng token & thử lại 1 lần khi gặp `401` (nếu refresh thất bại mới tự `logout()`), đồng thời gọi `/auth/token/logout` khi đăng xuất.
+  - **Desktop (`leoranksoft` Rust):** Lưu `refresh_token` trong OS Keychain (`SessionManager`), thêm `refresh_token()` + `logout_native()` trong `LeoRankApiClient`, tự động refresh & retry khi `list_orders` / `list_devices` gặp `401`, và gọi `logout_native()` khi đăng xuất.

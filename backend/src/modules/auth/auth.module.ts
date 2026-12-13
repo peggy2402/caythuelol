@@ -3,9 +3,10 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { DiscordAuthController } from './discord-auth.controller';
 import { DesktopModule } from '../desktop/desktop.module';
+import { SessionModule } from '../session/session.module';
 
 @Module({
-  imports: [DesktopModule],
+  imports: [DesktopModule, SessionModule],
   controllers: [AuthController, DiscordAuthController],
   providers: [AuthService],
   exports: [AuthService],
