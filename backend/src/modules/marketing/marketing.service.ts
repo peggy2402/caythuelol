@@ -2801,7 +2801,9 @@ export class MarketingService {
       .replace(/(^|[^\p{L}\p{N}])ĐTCL(?=$|[^\p{L}\p{N}])/giu, '$1Đấu trường chân lý')
       .replace(/\bLMHT\b/gi, 'Liên minh huyền thoại')
       .replace(/\besports?\b/gi, 'y bót')
-      .replace(/\bescrow\b/gi, 'ét râu');
+      .replace(/\bescrow\b/gi, 'ét râu')
+      .replace(/\b1\s*-\s*1\b/g, 'một một')
+      .replace(/\bduo\b/gi, 'đu ồ');
 
     const wantFastGoogle = String(input?.voice || '').trim() === 'google-fast';
     const cacheKey = crypto
