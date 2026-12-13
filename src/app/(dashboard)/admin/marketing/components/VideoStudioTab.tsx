@@ -87,6 +87,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const [lastGenBadge, setLastGenBadge] = useState<{ label: string; isAi: boolean } | null>(null);
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [enableMusic, setEnableMusic] = useState(true);
+  const [musicVolume, setMusicVolume] = useState(100);
+  const [voVolume, setVoVolume] = useState(130);
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -102,6 +104,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
   const audioCtxRef = useRef<AudioContext | null>(null);
   const audioNodesRef = useRef<AudioNode[]>([]);
+  const musicGainRef = useRef<GainNode | null>(null);
+  const voGainRef = useRef<GainNode | null>(null);
   const customVoBufferRef = useRef<AudioBuffer | null>(null);
   const rafRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
@@ -536,6 +540,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       } catch {}
     });
     audioNodesRef.current = [];
+    musicGainRef.current = null;
+    voGainRef.current = null;
     if (audioCtxRef.current) {
       try {
         audioCtxRef.current.close();
@@ -552,6 +558,12 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
     audioNodesRef.current.push(master);
 
     if (enableMusic) {
+      const musicGain = actx.createGain();
+      musicGain.gain.value = musicVolume / 100;
+      musicGain.connect(master);
+      musicGainRef.current = musicGain;
+      audioNodesRef.current.push(musicGain);
+
       const bassNotes = [55, 55, 65.41, 49.0];
       for (let s = 0; s < DURATION; s += 0.5) {
         if (s < offset) continue;
@@ -568,7 +580,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
         osc.connect(filter);
         filter.connect(g);
-        g.connect(master);
+        g.connect(musicGain);
         osc.start(t);
         osc.stop(t + 0.48);
         audioNodesRef.current.push(osc);
@@ -584,7 +596,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
         sg.gain.setValueAtTime(0.6, t);
         sg.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
         sub.connect(sg);
-        sg.connect(master);
+        sg.connect(musicGain);
         sub.start(t);
         sub.stop(t + 0.9);
         audioNodesRef.current.push(sub);
@@ -592,9 +604,15 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
     }
 
     if (customVoBufferRef.current) {
+      const voGain = actx.createGain();
+      voGain.gain.value = voVolume / 100;
+      voGain.connect(master);
+      voGainRef.current = voGain;
+      audioNodesRef.current.push(voGain);
+
       const src = actx.createBufferSource();
       src.buffer = customVoBufferRef.current;
-      src.connect(master);
+      src.connect(voGain);
       src.start(now, Math.min(offset, customVoBufferRef.current.duration));
       audioNodesRef.current.push(src);
     }
@@ -1046,6 +1064,83 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                 {enableMusic ? 'BẬT' : 'TẮT'}
               </span>
             </button>
+          </div>
+
+          {/* Audio Volume Mixers (Bass / Background & Voice-Over) */}
+          <div className="rounded-xl bg-zinc-950/90 border border-zinc-800 p-2.5 space-y-2.5">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-zinc-400 font-semibold">
+                  <Volume2 className="w-3 h-3 text-cyan-400" /> Âm lượng Bass / Nền
+                </span>
+                <span className="font-mono font-bold text-cyan-300 tabular-nums">{musicVolume}%</span>
+              </div>
+              <div className="relative h-4 flex items-center">
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-500 to-cyan-400"
+                    style={{ width: `${(musicVolume / 200) * 100}%` }}
+                  />
+                </div>
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-cyan-400 pointer-events-none"
+                  style={{ left: `${(musicVolume / 200) * 100}%` }}
+                />
+                <input
+                  id="studio-music-volume"
+                  name="studioMusicVolume"
+                  aria-label="Âm lượng Bass và nhạc nền"
+                  type="range"
+                  min={0}
+                  max={200}
+                  step={5}
+                  value={musicVolume}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setMusicVolume(next);
+                    if (musicGainRef.current) musicGainRef.current.gain.value = next / 100;
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-zinc-400 font-semibold">
+                  <Mic className="w-3 h-3 text-violet-400" /> Âm lượng Giọng đọc
+                </span>
+                <span className="font-mono font-bold text-violet-300 tabular-nums">{voVolume}%</span>
+              </div>
+              <div className="relative h-4 flex items-center">
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-violet-500 to-cyan-400"
+                    style={{ width: `${(voVolume / 250) * 100}%` }}
+                  />
+                </div>
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-violet-400 pointer-events-none"
+                  style={{ left: `${(voVolume / 250) * 100}%` }}
+                />
+                <input
+                  id="studio-vo-volume"
+                  name="studioVoVolume"
+                  aria-label="Âm lượng giọng đọc"
+                  type="range"
+                  min={0}
+                  max={250}
+                  step={5}
+                  value={voVolume}
+                  onChange={(e) => {
+                    const next = Number(e.target.value);
+                    setVoVolume(next);
+                    if (voGainRef.current) voGainRef.current.gain.value = next / 100;
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Free AI Voice-Over Generator (Microsoft Edge Neural TTS) */}
