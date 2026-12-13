@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 19:32 (GMT+7)
+Last updated: 2026-12-13 19:40 (GMT+7)
 
 Purpose:
 
@@ -1397,4 +1397,8 @@ caythuelol/
 
 ### 2026-12-13 19:32 (GMT+7) — Bổ sung `1-1` → `một một` và `duo` → `đu ồ` vào từ điển TTS
 - Cập nhật đồng bộ trong `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 19:40 (GMT+7) — Thêm 4 phong cách Bass/Nền + Nạp file nhạc nền `.mp3/.wav` cho Video Studio
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: bổ sung 4 beat tổng hợp Web Audio API không bản quyền (**Esports**, **Cyber**, **Phonk**, **TVC**) cùng nút **+ Nạp nhạc .mp3** (tự loop 35s và điều chỉnh bằng thanh âm lượng Bass / Nền).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

@@ -89,6 +89,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [enableMusic, setEnableMusic] = useState(true);
   const [musicVolume, setMusicVolume] = useState(100);
+  const [musicPreset, setMusicPreset] = useState<
+    'esports' | 'cyberpunk' | 'phonk' | 'cinematic' | 'custom'
+  >('esports');
+  const [musicFileName, setMusicFileName] = useState('');
   const [voVolume, setVoVolume] = useState(130);
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -108,6 +112,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const musicGainRef = useRef<GainNode | null>(null);
   const voGainRef = useRef<GainNode | null>(null);
   const customVoBufferRef = useRef<AudioBuffer | null>(null);
+  const customMusicBufferRef = useRef<AudioBuffer | null>(null);
   const rafRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
   const timelineTrackRef = useRef<HTMLDivElement | null>(null);
@@ -620,43 +625,163 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       musicGainRef.current = musicGain;
       audioNodesRef.current.push(musicGain);
 
-      const bassNotes = [55, 55, 65.41, 49.0];
-      for (let s = 0; s < DURATION; s += 0.5) {
-        if (s < offset) continue;
-        const t = now + (s - offset);
-        const osc = actx.createOscillator();
-        const g = actx.createGain();
-        const filter = actx.createBiquadFilter();
-        osc.type = 'sawtooth';
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(s >= 5 ? 360 : 180, t);
-        osc.frequency.setValueAtTime(bassNotes[Math.floor(s / 4) % bassNotes.length], t);
-        g.gain.setValueAtTime(0.001, t);
-        g.gain.linearRampToValueAtTime(0.16, t + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-        osc.connect(filter);
-        filter.connect(g);
-        g.connect(musicGain);
-        osc.start(t);
-        osc.stop(t + 0.48);
-        audioNodesRef.current.push(osc);
+      if (musicPreset === 'custom' && customMusicBufferRef.current) {
+        const bgSrc = actx.createBufferSource();
+        bgSrc.buffer = customMusicBufferRef.current;
+        bgSrc.loop = true;
+        bgSrc.connect(musicGain);
+        const startPos = offset % customMusicBufferRef.current.duration;
+        bgSrc.start(now, startPos, Math.max(0.1, DURATION - offset));
+        audioNodesRef.current.push(bgSrc);
+      } else if (musicPreset === 'cyberpunk') {
+        const arp = [110, 130.81, 164.81, 196.0, 220.0, 196.0, 164.81, 130.81];
+        for (let s = 0; s < DURATION; s += 0.25) {
+          if (s < offset) continue;
+          const t = now + (s - offset);
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          const filter = actx.createBiquadFilter();
+          osc.type = 'triangle';
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1400, t);
+          osc.frequency.setValueAtTime(arp[Math.floor(s * 4) % arp.length], t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.13, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(musicGain);
+          osc.start(t);
+          osc.stop(t + 0.24);
+          audioNodesRef.current.push(osc);
+        }
+        const subNotes = [55, 43.65, 49, 41.2];
+        for (let s = 0; s < DURATION; s += 2) {
+          if (s < offset) continue;
+          const t = now + (s - offset);
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(subNotes[Math.floor(s / 2) % subNotes.length], t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.24, t + 0.15);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 1.9);
+          osc.connect(g);
+          g.connect(musicGain);
+          osc.start(t);
+          osc.stop(t + 1.95);
+          audioNodesRef.current.push(osc);
+        }
+      } else if (musicPreset === 'phonk') {
+        const step = 60 / 136;
+        const bassSeq = [49, 49, 55, 65.41, 49, 49, 61.74, 55];
+        for (let i = 0; i * step < DURATION; i += 1) {
+          const s = i * step;
+          if (s < offset) continue;
+          const t = now + (s - offset);
+          const kick = actx.createOscillator();
+          const kg = actx.createGain();
+          kick.type = 'sine';
+          kick.frequency.setValueAtTime(135, t);
+          kick.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+          kg.gain.setValueAtTime(0.38, t);
+          kg.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          kick.connect(kg);
+          kg.connect(musicGain);
+          kick.start(t);
+          kick.stop(t + 0.3);
+          audioNodesRef.current.push(kick);
+
+          const bass = actx.createOscillator();
+          const bg = actx.createGain();
+          const flt = actx.createBiquadFilter();
+          bass.type = 'sawtooth';
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(480, t);
+          bass.frequency.setValueAtTime(bassSeq[i % bassSeq.length], t);
+          bg.gain.setValueAtTime(0.001, t);
+          bg.gain.linearRampToValueAtTime(0.14, t + 0.02);
+          bg.gain.exponentialRampToValueAtTime(0.001, t + step * 0.85);
+          bass.connect(flt);
+          flt.connect(bg);
+          bg.connect(musicGain);
+          bass.start(t);
+          bass.stop(t + step * 0.9);
+          audioNodesRef.current.push(bass);
+        }
+      } else if (musicPreset === 'cinematic') {
+        const chords = [
+          [110, 164.81, 220],
+          [87.31, 130.81, 174.61],
+          [98.0, 146.83, 196.0],
+          [82.41, 123.47, 164.81],
+        ];
+        for (let s = 0; s < DURATION; s += 4) {
+          if (s + 4 < offset) continue;
+          const t = now + Math.max(0, s - offset);
+          const dur = Math.min(4, DURATION - s);
+          const chord = chords[Math.floor(s / 4) % chords.length];
+          chord.forEach((freq) => {
+            const osc = actx.createOscillator();
+            const g = actx.createGain();
+            const flt = actx.createBiquadFilter();
+            osc.type = 'sawtooth';
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(520, t);
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.06, t + 0.8);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(flt);
+            flt.connect(g);
+            g.connect(musicGain);
+            osc.start(t);
+            osc.stop(t + dur + 0.05);
+            audioNodesRef.current.push(osc);
+          });
+        }
+      } else {
+        const bassNotes = [55, 55, 65.41, 49.0];
+        for (let s = 0; s < DURATION; s += 0.5) {
+          if (s < offset) continue;
+          const t = now + (s - offset);
+          const osc = actx.createOscillator();
+          const g = actx.createGain();
+          const filter = actx.createBiquadFilter();
+          osc.type = 'sawtooth';
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(s >= 5 ? 360 : 180, t);
+          osc.frequency.setValueAtTime(bassNotes[Math.floor(s / 4) % bassNotes.length], t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(musicGain);
+          osc.start(t);
+          osc.stop(t + 0.48);
+          audioNodesRef.current.push(osc);
+        }
       }
-      [5, 12, 21, 29].forEach((mark) => {
-        if (mark < offset) return;
-        const t = now + (mark - offset);
-        const sub = actx.createOscillator();
-        const sg = actx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(140, t);
-        sub.frequency.exponentialRampToValueAtTime(36, t + 0.65);
-        sg.gain.setValueAtTime(0.6, t);
-        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
-        sub.connect(sg);
-        sg.connect(musicGain);
-        sub.start(t);
-        sub.stop(t + 0.9);
-        audioNodesRef.current.push(sub);
-      });
+
+      if (musicPreset !== 'custom') {
+        [5, 12, 21, 29].forEach((mark) => {
+          if (mark < offset) return;
+          const t = now + (mark - offset);
+          const sub = actx.createOscillator();
+          const sg = actx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(140, t);
+          sub.frequency.exponentialRampToValueAtTime(36, t + 0.65);
+          sg.gain.setValueAtTime(0.55, t);
+          sg.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+          sub.connect(sg);
+          sg.connect(musicGain);
+          sub.start(t);
+          sub.stop(t + 0.9);
+          audioNodesRef.current.push(sub);
+        });
+      }
     }
 
     if (customVoBufferRef.current) {
@@ -720,6 +845,24 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       renderFrame(currentTime);
       toast.success('Đã cập nhật hình ảnh cho cảnh!');
     });
+  };
+
+  const handleMusicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const tmp = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const buf = await tmp.decodeAudioData(await file.arrayBuffer());
+      await tmp.close();
+      stopPreview();
+      customMusicBufferRef.current = buf;
+      setMusicFileName(file.name);
+      setMusicPreset('custom');
+      setEnableMusic(true);
+      toast.success(`Đã nạp nhạc nền: ${file.name}`);
+    } catch {
+      toast.error('Không đọc được file nhạc nền. Chọn file .mp3 hoặc .wav hợp lệ.');
+    }
   };
 
   const handleVoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1147,6 +1290,54 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
 
           {/* Audio Volume Mixers (Bass / Background & Voice-Over) */}
           <div className="rounded-xl bg-zinc-950/90 border border-zinc-800 p-2.5 space-y-2.5">
+            {/* Background Beat / Music Style Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-1 text-[10px]">
+                <span className="text-zinc-400 font-semibold">Phong cách Bass / Nền</span>
+                <label
+                  htmlFor="studio-music-upload"
+                  className="text-cyan-400 hover:text-cyan-300 font-bold cursor-pointer truncate max-w-[130px]"
+                  title="Tải file nhạc nền .mp3 / .wav riêng"
+                >
+                  {musicPreset === 'custom' && musicFileName ? musicFileName : '+ Nạp nhạc .mp3'}
+                  <input
+                    id="studio-music-upload"
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleMusicUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {(
+                  [
+                    { id: 'esports', label: 'Esports' },
+                    { id: 'cyberpunk', label: 'Cyber' },
+                    { id: 'phonk', label: 'Phonk' },
+                    { id: 'cinematic', label: 'TVC' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      stopPreview();
+                      setMusicPreset(item.id);
+                      setEnableMusic(true);
+                    }}
+                    className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                      musicPreset === item.id
+                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                        : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="inline-flex items-center gap-1.5 text-zinc-400 font-semibold">
