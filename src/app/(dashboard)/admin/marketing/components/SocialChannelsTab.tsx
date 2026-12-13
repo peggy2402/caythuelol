@@ -115,7 +115,7 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
     const url =
       `https://www.tiktok.com/v2/auth/authorize/` +
       `?client_key=${encodeURIComponent(ttClientKey.trim())}` +
-      `&scope=${encodeURIComponent('user.info.basic,video.upload')}` +
+      `&scope=${encodeURIComponent('user.info.basic,user.info.profile,video.upload')}` +
       `&response_type=code` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&state=${encodeURIComponent(state)}`;

@@ -637,11 +637,12 @@ export class MarketingService {
     const expiresInSec = Number(tokenData.expires_in || 86400);
     const tokenExpiresAt = Date.now() + expiresInSec * 1000;
 
-    // Fetch TikTok display_name using user.info.basic scope
+    // Fetch TikTok display_name & @username (fallback to display_name only if user.info.profile not granted)
     let displayName = '';
+    let username = '';
     try {
       const userResp = await axios.get(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
         {
           headers: { Authorization: `Bearer ${accessToken}` },
           timeout: 15000,
@@ -649,12 +650,25 @@ export class MarketingService {
       );
       const u = userResp.data?.data?.user;
       if (u?.display_name) displayName = String(u.display_name).trim();
+      if (u?.username) username = String(u.username).trim();
     } catch {
-      // Fallback gracefully if profile fetch fails
+      try {
+        const basicResp = await axios.get(
+          'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            timeout: 15000,
+          },
+        );
+        const u = basicResp.data?.data?.user;
+        if (u?.display_name) displayName = String(u.display_name).trim();
+      } catch {
+        // Fallback gracefully
+      }
     }
 
-    const handle = '';
-    const label = displayName || `TikTok ${openId.slice(0, 8)}`;
+    const handle = username ? `@${username.replace(/^@/, '')}` : '';
+    const label = displayName || (handle ? `TikTok ${handle}` : `TikTok ${openId.slice(0, 8)}`);
 
     const encCreds = encryptSecret(
       JSON.stringify({
@@ -950,28 +964,46 @@ export class MarketingService {
         };
       }
 
-      // TIKTOK — verify via user.info.basic (works for both Sandbox video.upload and Direct Post)
+      // TIKTOK — try user.info.profile (for @username) then fallback to user.info.basic
       const tt = channels.tiktok;
       if (!tt?.accessTokenEnc) {
         return { ok: false, message: 'Chưa lưu TikTok OAuth Access Token.' };
       }
       const token = decryptSecret(tt.accessTokenEnc);
-      const res = await axios.get(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
-        {
-          headers: { Authorization: `Bearer ${token}` },
-          timeout: 15000,
-        },
-      );
-      const user = res.data?.data?.user;
-      const nick = String(user?.display_name || '').trim() || tt.handle || 'TikTok Creator';
-      if (accountDoc && user?.display_name && accountDoc.label.startsWith('TikTok ')) {
-        accountDoc.label = String(user.display_name).trim();
+      let user: any = null;
+      try {
+        const res = await axios.get(
+          'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 15000,
+          },
+        );
+        user = res.data?.data?.user;
+      } catch {
+        const res = await axios.get(
+          'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 15000,
+          },
+        );
+        user = res.data?.data?.user;
+      }
+      const uname = user?.username ? `@${String(user.username).replace(/^@/, '')}` : '';
+      const nick = String(user?.display_name || '').trim() || uname || tt.handle || 'TikTok Creator';
+      if (accountDoc) {
+        if (user?.display_name && accountDoc.label.startsWith('TikTok ')) {
+          accountDoc.label = String(user.display_name).trim();
+        }
+        if (uname) {
+          accountDoc.handle = uname;
+        }
       }
       return {
         ok: true,
-        accountName: nick,
-        message: `Kết nối TikTok thành công (${nick}) — sẵn sàng đẩy video lên Inbox/Drafts.`,
+        accountName: uname ? `${nick} (${uname})` : nick,
+        message: `Kết nối TikTok thành công (${uname ? `${nick} • ${uname}` : nick}) — sẵn sàng đẩy video lên Inbox/Drafts.`,
       };
     } catch (err: any) {
       const apiMsg =

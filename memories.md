@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 15:59 (GMT+7)
+Last updated: 2026-12-13 16:08 (GMT+7)
 
 Purpose:
 
@@ -1340,3 +1340,8 @@ caythuelol/
   - Đổi `testChannelWithSecrets` (TikTok) từ `/v2/post/publish/creator_info/query/` (yêu cầu quyền `video.publish`) sang `GET /v2/user/info/?fields=open_id,display_name` (chỉ cần quyền `user.info.basic` có sẵn ở Sandbox), đồng thời tự cập nhật tên hiển thị thật của nick TikTok.
   - Sửa `exchangeTikTokOAuthCode` chỉ yêu cầu `fields=open_id,display_name` (bỏ `username` vốn đòi hỏi `user.info.profile`).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 16:08 (GMT+7) — Bổ sung `@username` cho tài khoản TikTok OAuth
+- Cập nhật `SocialChannelsTab.tsx` yêu cầu thêm scope `user.info.profile` khi kết nối TikTok OAuth.
+- Cập nhật `backend/src/modules/marketing/marketing.service.ts` tự lấy và lưu `@username` (`handle`) kèm fallback an toàn về `user.info.basic` nếu token cũ chưa có `user.info.profile`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
