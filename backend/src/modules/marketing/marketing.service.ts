@@ -2857,7 +2857,7 @@ export class MarketingService {
               'Content-Type': 'application/json',
               'x-goog-api-key': geminiKey,
             },
-            timeout: 22000,
+            timeout: 45000,
           },
         );
         const inlineData = resp.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
@@ -2925,7 +2925,10 @@ export class MarketingService {
         mimeType: 'audio/mpeg',
         audioBase64: combined.toString('base64'),
       };
-      putCache(payload);
+      // Chỉ cache khi người dùng chủ động chọn google-fast; KHÔNG cache fallback đè lên key giọng Nam/Nữ Gemini!
+      if (wantFastGoogle) {
+        putCache(payload);
+      }
       return {
         success: true,
         cached: false,

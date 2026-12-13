@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 18:33 (GMT+7)
+Last updated: 2026-12-13 18:51 (GMT+7)
 
 Purpose:
 
@@ -1380,3 +1380,9 @@ caythuelol/
   - Thêm nút chọn giọng **Nhanh (~1s)** cạnh **Nam trầm** và **Nữ sáng**.
   - Sửa kiểm tra `res?.provider === 'GOOGLE_TTS'` và hiện cảnh báo rõ lý do nếu rơi về giọng Nữ Google TTS dự phòng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 18:51 (GMT+7) — Sửa lỗi cache đè giọng Google TTS dự phòng lên key giọng Nam/Nữ Gemini
+- Sửa `backend/src/modules/marketing/marketing.service.ts`:
+  - Không lưu cache khi `GOOGLE_TTS` là kết quả fallback (chỉ cache khi `provider === 'GEMINI_TTS'` hoặc người dùng chủ động chọn `google-fast`).
+  - Tăng timeout Gemini TTS từ `22s` lên `45s` để tránh bị ngắt sớm với kịch bản 5 cảnh dài (~400 ký tự).
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
