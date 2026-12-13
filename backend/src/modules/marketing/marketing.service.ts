@@ -1494,10 +1494,90 @@ export class MarketingService {
     return { success: true, post };
   }
 
+  private extractMarketingCloudinaryAsset(
+    url?: string,
+  ): { publicId: string; resourceType: 'video' | 'image' } | null {
+    const raw = String(url || '').trim();
+    if (!raw || !raw.includes('res.cloudinary.com')) return null;
+    const match = raw.match(
+      /\/(video|image)\/upload\/(?:v\d+\/)?(leorank\/marketing\/[^?#]+?)(?:\.[a-zA-Z0-9]+)?(?:[?#]|$)/,
+    );
+    if (!match?.[1] || !match?.[2]) return null;
+    return {
+      resourceType: match[1] as 'video' | 'image',
+      publicId: match[2],
+    };
+  }
+
+  private async cleanupCloudinaryMediaIfUnused(
+    mediaUrl?: string,
+    excludePostId?: string,
+  ): Promise<boolean> {
+    const asset = this.extractMarketingCloudinaryAsset(mediaUrl);
+    if (!asset) return false;
+
+    const refQuery: Record<string, any> = { mediaUrl };
+    if (excludePostId) {
+      refQuery._id = { $ne: excludePostId };
+    }
+    const stillUsed = await this.socialPostModel.exists(refQuery);
+    if (stillUsed) return false;
+
+    try {
+      await cloudinary.uploader.destroy(asset.publicId, {
+        resource_type: asset.resourceType,
+        invalidate: true,
+      });
+      this.logger.log(
+        `[Marketing Cleanup] Deleted Cloudinary ${asset.resourceType}: ${asset.publicId}`,
+      );
+      return true;
+    } catch (err: any) {
+      this.logger.warn(
+        `[Marketing Cleanup] Failed to delete Cloudinary ${asset.publicId}: ${err?.message || err}`,
+      );
+      return false;
+    }
+  }
+
   async deletePost(id: string) {
     const deleted = await this.socialPostModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy bài đăng.');
+    if (deleted.mediaUrl) {
+      await this.cleanupCloudinaryMediaIfUnused(deleted.mediaUrl, id);
+    }
     return { success: true };
+  }
+
+  /**
+   * Cron chạy mỗi 30 phút: tự động dọn dẹp video/ảnh trên Cloudinary
+   * cho các bài viết đã PUBLISHED thành công quá 30 phút (đủ thời gian cho TikTok/IG/Threads kéo xong file).
+   */
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async cleanupPublishedMedia() {
+    const cutoff = new Date(Date.now() - 30 * 60 * 1000);
+    const posts = await this.socialPostModel
+      .find({
+        status: 'PUBLISHED',
+        publishedAt: { $lte: cutoff },
+        mediaUrl: { $regex: 'res\\.cloudinary\\.com/.*/leorank/marketing/' },
+      })
+      .select('_id mediaUrl')
+      .limit(20)
+      .lean();
+
+    for (const post of posts) {
+      const cleaned = await this.cleanupCloudinaryMediaIfUnused(
+        post.mediaUrl,
+        post._id.toString(),
+      );
+      if (cleaned) {
+        await this.socialPostModel.updateOne(
+          { _id: post._id },
+          { $set: { mediaUrl: '' } },
+        );
+      }
+    }
   }
 
   /**

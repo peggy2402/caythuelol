@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 19:40 (GMT+7)
+Last updated: 2026-12-13 20:22 (GMT+7)
 
 Purpose:
 
@@ -1402,3 +1402,9 @@ caythuelol/
 ### 2026-12-13 19:40 (GMT+7) — Thêm 4 phong cách Bass/Nền + Nạp file nhạc nền `.mp3/.wav` cho Video Studio
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: bổ sung 4 beat tổng hợp Web Audio API không bản quyền (**Esports**, **Cyber**, **Phonk**, **TVC**) cùng nút **+ Nạp nhạc .mp3** (tự loop 35s và điều chỉnh bằng thanh âm lượng Bass / Nền).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 20:22 (GMT+7) — Tự động dọn dẹp video/ảnh Cloudinary sau khi đăng bài thành công
+- Cập nhật `backend/src/modules/marketing/marketing.service.ts`:
+  - Thêm `cleanupPublishedMedia()` (`@Cron(CronExpression.EVERY_30_MINUTES)`): tự động xóa video/ảnh trong thư mục `leorank/marketing/` trên Cloudinary cho các bài `PUBLISHED` đã qua 30 phút (đủ thời gian an toàn cho TikTok/IG/Threads kéo xong file), chỉ xóa nếu không có bài nào khác dùng chung URL.
+  - Cập nhật `deletePost()` tự động dọn luôn file media trên Cloudinary khi Admin xóa bài đăng.
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
