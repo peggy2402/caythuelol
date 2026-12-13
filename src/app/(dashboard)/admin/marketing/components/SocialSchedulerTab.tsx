@@ -271,6 +271,7 @@ export default function SocialSchedulerTab({
         setTitle('');
         setCaption('');
         setMediaUrl('');
+        setSelectedAccountIds([]);
         await onRefresh();
         return;
       }
@@ -303,6 +304,7 @@ export default function SocialSchedulerTab({
       setTitle('');
       setCaption('');
       setMediaUrl('');
+      setSelectedAccountIds([]);
       await onRefresh();
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tạo bài đăng.');
@@ -711,9 +713,9 @@ export default function SocialSchedulerTab({
           {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           <span>
             {publishMode === 'NOW'
-              ? 'Đăng Bài Ngay Bây Giờ'
+              ? `Đăng Bài Ngay${selectedAccountIds.length > 0 ? ` (${selectedAccountIds.length} kênh)` : ''}`
               : publishMode === 'SCHEDULE'
-              ? 'Lên Lịch Tự Động Đăng'
+              ? `Lên Lịch Tự Động${selectedAccountIds.length > 0 ? ` (${selectedAccountIds.length} kênh)` : ''}`
               : 'Lưu Bản Nháp'}
           </span>
         </button>
