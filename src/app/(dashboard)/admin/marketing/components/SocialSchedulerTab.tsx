@@ -22,6 +22,11 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  Type,
+  Images,
+  Video,
+  Clapperboard,
+  Link2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -32,8 +37,24 @@ import {
   type SocialAccountItem,
   type SocialMediaType,
   type SocialPlatform,
+  type SocialPostFormat,
   type SocialPostItem,
 } from '../types';
+
+const POST_FORMAT_OPTIONS: {
+  id: SocialPostFormat;
+  label: string;
+  hint: string;
+  supported: SocialPlatform[];
+}[] = [
+  { id: 'TEXT', label: 'Text', hint: 'FB • Threads • X', supported: ['FACEBOOK', 'THREADS', 'X'] },
+  { id: 'IMAGE', label: 'Ảnh đơn', hint: 'FB • IG • Threads • X', supported: ['FACEBOOK', 'INSTAGRAM', 'THREADS', 'X'] },
+  { id: 'CAROUSEL', label: 'Album / Carousel', hint: 'FB • IG • Threads (2–10 ảnh)', supported: ['FACEBOOK', 'INSTAGRAM', 'THREADS'] },
+  { id: 'VIDEO', label: 'Video', hint: 'FB • TikTok • Threads • IG', supported: ['FACEBOOK', 'TIKTOK', 'THREADS', 'INSTAGRAM', 'X'] },
+  { id: 'REEL', label: 'Reel / Short', hint: 'TikTok • IG Reels • FB', supported: ['TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'THREADS'] },
+  { id: 'STORY', label: 'Story (24h)', hint: 'FB Page • IG Story', supported: ['FACEBOOK', 'INSTAGRAM'] },
+  { id: 'LINK', label: 'Chia sẻ Link', hint: 'FB • Threads • X', supported: ['FACEBOOK', 'THREADS', 'X'] },
+];
 
 interface Props {
   posts: SocialPostItem[];
@@ -63,7 +84,10 @@ export default function SocialSchedulerTab({
 }: Props) {
   const [title, setTitle] = useState('');
   const [caption, setCaption] = useState('');
+  const [postFormat, setPostFormat] = useState<SocialPostFormat>('VIDEO');
   const [mediaUrl, setMediaUrl] = useState('');
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [linkUrl, setLinkUrl] = useState('');
   const [mediaType, setMediaType] = useState<SocialMediaType>('VIDEO');
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [staggerMinutes, setStaggerMinutes] = useState<number>(5);
@@ -131,23 +155,41 @@ export default function SocialSchedulerTab({
   };
 
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const res = await fetch('/api/admin/marketing/upload', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || 'Upload thất bại');
-      setMediaUrl(data.url);
-      setMediaType(data.mediaType || (file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE'));
-      toast.success('Đã tải tệp media lên Cloudinary thành công!');
+      const uploadedUrls: string[] = [];
+      let detectedType: SocialMediaType = mediaType;
+
+      for (const file of files.slice(0, 10)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/admin/marketing/upload', {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.message || 'Upload thất bại');
+        if (data?.url) {
+          uploadedUrls.push(data.url);
+          detectedType = data.mediaType || (file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
+        }
+      }
+
+      if (postFormat === 'CAROUSEL') {
+        setMediaUrls((prev) => [...prev, ...uploadedUrls].slice(0, 10));
+        setMediaUrl((prev) => prev || uploadedUrls[0] || '');
+        setMediaType('IMAGE');
+        toast.success(`Đã tải ${uploadedUrls.length} ảnh vào Album / Carousel!`);
+      } else if (uploadedUrls[0]) {
+        setMediaUrl(uploadedUrls[0]);
+        setMediaUrls([uploadedUrls[0]]);
+        setMediaType(detectedType);
+        toast.success('Đã tải tệp media lên Cloudinary thành công!');
+      }
     } catch (err: any) {
       toast.error(err?.message || 'Lỗi tải tệp lên Cloudinary.');
     } finally {
@@ -216,7 +258,10 @@ export default function SocialSchedulerTab({
                 title: targetAccs.length > 1 ? `${baseTitle} [${acc.label}]` : baseTitle,
                 caption: baseCaption,
                 mediaUrl: baseMediaUrl,
+                mediaUrls: postFormat === 'CAROUSEL' ? mediaUrls : baseMediaUrl ? [baseMediaUrl] : [],
                 mediaType: baseMediaType,
+                postFormat,
+                linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
                 targetAccountIds: [acc._id],
                 staggerMinutes: 0,
                 publishMode: 'NOW',
@@ -271,6 +316,8 @@ export default function SocialSchedulerTab({
         setTitle('');
         setCaption('');
         setMediaUrl('');
+        setMediaUrls([]);
+        setLinkUrl('');
         setSelectedAccountIds([]);
         await onRefresh();
         return;
@@ -280,7 +327,10 @@ export default function SocialSchedulerTab({
         title: title.trim(),
         caption: caption.trim(),
         mediaUrl: mediaUrl.trim(),
-        mediaType: mediaUrl.trim() ? mediaType : 'TEXT',
+        mediaUrls: postFormat === 'CAROUSEL' ? mediaUrls : mediaUrl.trim() ? [mediaUrl.trim()] : [],
+        mediaType: mediaUrl.trim() || mediaUrls.length > 0 ? mediaType : 'TEXT',
+        postFormat,
+        linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
         targetAccountIds: selectedAccountIds,
         staggerMinutes: publishMode === 'SCHEDULE' && selectedAccountIds.length > 1 ? staggerMinutes : 0,
         publishMode,
@@ -304,6 +354,8 @@ export default function SocialSchedulerTab({
       setTitle('');
       setCaption('');
       setMediaUrl('');
+      setMediaUrls([]);
+      setLinkUrl('');
       setSelectedAccountIds([]);
       await onRefresh();
     } catch (err: any) {
@@ -448,27 +500,135 @@ export default function SocialSchedulerTab({
           </div>
         </div>
 
-        {/* Media Upload / URL */}
+        {/* Post Format Selector (Text, Image, Carousel, Video, Reel, Story, Link) */}
+        <div className="space-y-2 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-zinc-400">Chọn định dạng bài đăng</span>
+            <span className="text-[10px] font-semibold text-cyan-400 truncate">
+              {POST_FORMAT_OPTIONS.find((f) => f.id === postFormat)?.hint}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {POST_FORMAT_OPTIONS.map((fmt) => {
+              const active = postFormat === fmt.id;
+              const IconComp =
+                fmt.id === 'TEXT'
+                  ? Type
+                  : fmt.id === 'IMAGE'
+                  ? ImageIcon
+                  : fmt.id === 'CAROUSEL'
+                  ? Images
+                  : fmt.id === 'VIDEO'
+                  ? Video
+                  : fmt.id === 'REEL'
+                  ? Clapperboard
+                  : fmt.id === 'STORY'
+                  ? Clock
+                  : Link2;
+              return (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  onClick={() => {
+                    setPostFormat(fmt.id);
+                    if (fmt.id === 'VIDEO' || fmt.id === 'REEL') setMediaType('VIDEO');
+                    else if (fmt.id === 'IMAGE' || fmt.id === 'CAROUSEL' || fmt.id === 'STORY')
+                      setMediaType('IMAGE');
+                    else setMediaType('TEXT');
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition cursor-pointer min-w-0 ${
+                    active
+                      ? 'bg-blue-500/15 border-blue-500 text-white shadow-sm shadow-blue-500/20'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <IconComp
+                      className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-blue-400' : 'text-zinc-500'}`}
+                    />
+                    <span className="text-xs font-bold truncate">{fmt.label}</span>
+                  </span>
+                  {active && <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Link URL Input (only for LINK format) */}
+        {postFormat === 'LINK' && (
+          <div>
+            <label htmlFor="marketing-link-url" className="block text-xs font-semibold text-zinc-400 mb-1.5">
+              Đường dẫn liên kết (URL chia sẻ)
+            </label>
+            <input
+              id="marketing-link-url"
+              type="url"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://www.leorankgg.vn/services/valorant"
+              className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+            />
+          </div>
+        )}
+
+        {/* Media Upload / URL (hidden for pure TEXT / LINK) */}
+        {postFormat !== 'TEXT' && postFormat !== 'LINK' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="marketing-media-url" className="text-xs font-semibold text-zinc-400 min-w-0 truncate">
-              <span className="sm:hidden">Video / Ảnh đính kèm</span>
-              <span className="hidden sm:inline">Video (.mp4) / Hình ảnh đính kèm</span>
+              {postFormat === 'CAROUSEL'
+                ? `Album / Carousel (${mediaUrls.length}/10 ảnh)`
+                : postFormat === 'IMAGE' || postFormat === 'STORY'
+                ? 'Hình ảnh đính kèm (.jpg / .png)'
+                : 'Video (.mp4) đính kèm'}
             </label>
             <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              <span>{uploading ? 'Đang tải...' : 'Tải file lên'}</span>
+              <span>
+                {uploading
+                  ? 'Đang tải...'
+                  : postFormat === 'CAROUSEL'
+                  ? 'Thêm nhiều ảnh'
+                  : 'Tải file lên'}
+              </span>
               <input
                 id="marketing-media-file"
                 name="mediaFile"
                 type="file"
-                accept="video/mp4,video/webm,image/*"
+                multiple={postFormat === 'CAROUSEL'}
+                accept={
+                  postFormat === 'CAROUSEL' || postFormat === 'IMAGE'
+                    ? 'image/*'
+                    : 'video/mp4,video/webm,image/*'
+                }
                 onChange={handleUploadFile}
                 disabled={uploading}
                 className="hidden"
               />
             </label>
           </div>
+          {postFormat === 'CAROUSEL' && mediaUrls.length > 0 && (
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+              {mediaUrls.map((u, idx) => (
+                <div
+                  key={`${u}-${idx}`}
+                  className="relative aspect-square rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    aria-label="Xóa ảnh khỏi album"
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-rose-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <input
             id="marketing-media-url"
             name="mediaUrl"
@@ -479,7 +639,7 @@ export default function SocialSchedulerTab({
             placeholder="Hoặc dán URL Cloudinary (.mp4 / .jpg)..."
             className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
           />
-          {mediaUrl && (
+          {mediaUrl && postFormat !== 'CAROUSEL' && (
             <div className="rounded-xl overflow-hidden border border-zinc-800 bg-black/60 p-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {mediaType === 'VIDEO' ? (
@@ -499,6 +659,7 @@ export default function SocialSchedulerTab({
             </div>
           )}
         </div>
+        )}
 
         {/* Multi-Account Selection with Platform Filter */}
         <div className="space-y-2.5 min-w-0">

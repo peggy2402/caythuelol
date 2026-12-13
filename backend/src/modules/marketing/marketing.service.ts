@@ -1366,10 +1366,37 @@ export class MarketingService {
     }
 
     const mediaUrl = typeof body?.mediaUrl === 'string' ? body.mediaUrl.trim() : '';
+    const mediaUrls: string[] = Array.isArray(body?.mediaUrls)
+      ? body.mediaUrls.map((u: any) => String(u || '').trim()).filter(Boolean).slice(0, 10)
+      : mediaUrl
+      ? [mediaUrl]
+      : [];
+    const primaryMediaUrl = mediaUrl || mediaUrls[0] || '';
+    const rawFormat = String(body?.postFormat || '').toUpperCase();
+    const validFormats = ['TEXT', 'IMAGE', 'CAROUSEL', 'VIDEO', 'REEL', 'STORY', 'LINK'];
+    const postFormat = validFormats.includes(rawFormat)
+      ? (rawFormat as any)
+      : mediaUrls.length > 1
+      ? 'CAROUSEL'
+      : primaryMediaUrl
+      ? 'VIDEO'
+      : 'TEXT';
+    const linkUrl = typeof body?.linkUrl === 'string' ? body.linkUrl.trim() : '';
+
     const mediaType: SocialMediaType =
-      body?.mediaType === 'VIDEO' || body?.mediaType === 'IMAGE'
+      postFormat === 'VIDEO' || postFormat === 'REEL'
+        ? 'VIDEO'
+        : postFormat === 'IMAGE' || postFormat === 'CAROUSEL'
+        ? 'IMAGE'
+        : postFormat === 'STORY'
+        ? body?.mediaType === 'VIDEO'
+          ? 'VIDEO'
+          : 'IMAGE'
+        : postFormat === 'TEXT' || postFormat === 'LINK'
+        ? 'TEXT'
+        : body?.mediaType === 'VIDEO' || body?.mediaType === 'IMAGE'
         ? body.mediaType
-        : mediaUrl
+        : primaryMediaUrl
         ? 'VIDEO'
         : 'TEXT';
 
@@ -1406,8 +1433,11 @@ export class MarketingService {
         const doc = await this.socialPostModel.create({
           title: `${title} [${acc.label}]`,
           caption,
-          mediaUrl: mediaUrl || undefined,
+          mediaUrl: primaryMediaUrl || undefined,
+          mediaUrls,
           mediaType,
+          postFormat,
+          linkUrl: linkUrl || undefined,
           platforms: [acc.platform],
           targetAccountIds: [acc._id.toString()],
           staggerMinutes,
@@ -1428,8 +1458,11 @@ export class MarketingService {
     const created = await this.socialPostModel.create({
       title,
       caption,
-      mediaUrl: mediaUrl || undefined,
+      mediaUrl: primaryMediaUrl || undefined,
+      mediaUrls,
       mediaType,
+      postFormat,
+      linkUrl: linkUrl || undefined,
       platforms,
       targetAccountIds: resolvedAccounts.map((a) => a._id.toString()),
       staggerMinutes,
@@ -1790,6 +1823,91 @@ export class MarketingService {
 
     const token = decryptSecret(fb.pageAccessTokenEnc);
     const pageId = fb.pageId;
+    const format = post.postFormat || post.mediaType;
+    const allMedia =
+      Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0
+        ? post.mediaUrls
+        : post.mediaUrl
+        ? [post.mediaUrl]
+        : [];
+
+    // 1a. Facebook Multi-Photo Carousel / Album (2-10 ảnh)
+    if (format === 'CAROUSEL' && allMedia.length >= 2) {
+      const photoIds: string[] = [];
+      for (const imgUrl of allMedia.slice(0, 10)) {
+        const up = await axios.post(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/photos`,
+          { url: imgUrl, published: false, access_token: token },
+          { timeout: 30000 },
+        );
+        if (up.data?.id) photoIds.push(String(up.data.id));
+      }
+      if (photoIds.length === 0) {
+        throw new Error('Không tải được ảnh lên Facebook Album.');
+      }
+      const feedRes = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`,
+        {
+          message: post.caption,
+          attached_media: photoIds.map((pid) => ({ media_fbid: pid })),
+          access_token: token,
+        },
+        { timeout: 30000 },
+      );
+      const id = feedRes.data?.id;
+      return {
+        platform: 'FACEBOOK',
+        status: 'SUCCESS',
+        postId: id,
+        postUrl: id ? `https://www.facebook.com/${id}` : undefined,
+        publishedAt: new Date(),
+      };
+    }
+
+    // 1b. Facebook Page Photo Story (Tin 24h)
+    if (format === 'STORY' && post.mediaType === 'IMAGE' && allMedia[0]) {
+      const up = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/photos`,
+        { url: allMedia[0], published: false, access_token: token },
+        { timeout: 30000 },
+      );
+      const photoId = up.data?.id;
+      if (!photoId) throw new Error('Không thể tạo ảnh cho Facebook Story.');
+      const storyRes = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/photo_stories`,
+        { photo_id: photoId, access_token: token },
+        { timeout: 30000 },
+      );
+      const id = storyRes.data?.post_id || storyRes.data?.id || photoId;
+      return {
+        platform: 'FACEBOOK',
+        status: 'SUCCESS',
+        postId: id,
+        postUrl: `https://www.facebook.com/${pageId}`,
+        publishedAt: new Date(),
+      };
+    }
+
+    // 1c. Facebook Link Post (Chia sẻ liên kết có thẻ preview)
+    if (format === 'LINK' && post.linkUrl) {
+      const resp = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/feed`,
+        {
+          message: post.caption,
+          link: post.linkUrl,
+          access_token: token,
+        },
+        { timeout: 20000 },
+      );
+      const id = resp.data?.id;
+      return {
+        platform: 'FACEBOOK',
+        status: 'SUCCESS',
+        postId: id,
+        postUrl: id ? `https://www.facebook.com/${id}` : undefined,
+        publishedAt: new Date(),
+      };
+    }
 
     if (post.mediaType === 'VIDEO' && post.mediaUrl) {
       const resp = await axios.post(

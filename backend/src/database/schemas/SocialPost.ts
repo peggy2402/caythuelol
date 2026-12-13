@@ -2,6 +2,14 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
+export type SocialPostFormat =
+  | 'TEXT'
+  | 'IMAGE'
+  | 'CAROUSEL'
+  | 'VIDEO'
+  | 'REEL'
+  | 'STORY'
+  | 'LINK';
 export type SocialPostStatus =
   | 'DRAFT'
   | 'SCHEDULED'
@@ -25,7 +33,10 @@ export interface ISocialPost extends Document {
   title: string;
   caption: string;
   mediaUrl?: string;
+  mediaUrls?: string[];
   mediaType: SocialMediaType;
+  postFormat?: SocialPostFormat;
+  linkUrl?: string;
   platforms: SocialPlatform[];
   targetAccountIds?: string[];
   staggerMinutes?: number;
@@ -65,11 +76,18 @@ const SocialPostSchema = new Schema<ISocialPost>(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     caption: { type: String, required: true, trim: true, maxlength: 5000 },
     mediaUrl: { type: String, trim: true },
+    mediaUrls: { type: [String], default: [] },
     mediaType: {
       type: String,
       enum: ['VIDEO', 'IMAGE', 'TEXT'],
       default: 'VIDEO',
     },
+    postFormat: {
+      type: String,
+      enum: ['TEXT', 'IMAGE', 'CAROUSEL', 'VIDEO', 'REEL', 'STORY', 'LINK'],
+      default: 'VIDEO',
+    },
+    linkUrl: { type: String, trim: true },
     platforms: {
       type: [String],
       enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],

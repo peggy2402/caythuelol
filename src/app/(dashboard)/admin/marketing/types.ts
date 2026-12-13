@@ -133,6 +133,14 @@ export const SYSTEM_PROMPT_PRESETS: { id: string; label: string; prompt: string 
   },
 ];
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
+export type SocialPostFormat =
+  | 'TEXT'
+  | 'IMAGE'
+  | 'CAROUSEL'
+  | 'VIDEO'
+  | 'REEL'
+  | 'STORY'
+  | 'LINK';
 export type SocialPostStatus =
   | 'DRAFT'
   | 'SCHEDULED'
@@ -171,7 +179,10 @@ export interface SocialPostItem {
   title: string;
   caption: string;
   mediaUrl?: string;
+  mediaUrls?: string[];
   mediaType: SocialMediaType;
+  postFormat?: SocialPostFormat;
+  linkUrl?: string;
   platforms: SocialPlatform[];
   targetAccountIds?: string[];
   staggerMinutes?: number;
