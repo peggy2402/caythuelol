@@ -934,7 +934,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                     />
                   ))}
                   <div
-                    className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 transition-[width] duration-75"
+                    className="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
