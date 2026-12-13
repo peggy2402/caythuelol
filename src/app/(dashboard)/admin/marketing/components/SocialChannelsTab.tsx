@@ -138,6 +138,8 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
   const [showGuide, setShowGuide] = useState(false);
   const [filterPlatform, setFilterPlatform] = useState<string>('ALL');
   const [testingId, setTestingId] = useState<string | null>(null);
+  const [testingAll, setTestingAll] = useState(false);
+  const [testAllProgress, setTestAllProgress] = useState<{ done: number; total: number } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SocialAccountItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -245,6 +247,40 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
     filterPlatform === 'ALL'
       ? accounts
       : accounts.filter((a) => a.platform === filterPlatform);
+
+  const handleTestAllVisible = async () => {
+    if (visibleAccounts.length === 0 || testingAll) return;
+    setTestingAll(true);
+    setTestAllProgress({ done: 0, total: visibleAccounts.length });
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      for (let i = 0; i < visibleAccounts.length; i += 1) {
+        const acc = visibleAccounts[i];
+        setTestingId(acc._id);
+        try {
+          const res = await apiFetch(`/admin/marketing/accounts/${acc._id}/test`, {
+            method: 'POST',
+          });
+          if (res?.ok) okCount += 1;
+          else failCount += 1;
+        } catch {
+          failCount += 1;
+        }
+        setTestAllProgress({ done: i + 1, total: visibleAccounts.length });
+      }
+      await onAccountsChanged();
+      if (failCount === 0) {
+        toast.success(`Tất cả ${okCount}/${visibleAccounts.length} kênh đều kết nối tốt!`);
+      } else {
+        toast.warning(`Hoàn tất: ${okCount} kênh OK, ${failCount} kênh gặp lỗi.`);
+      }
+    } finally {
+      setTestingId(null);
+      setTestingAll(false);
+      setTestAllProgress(null);
+    }
+  };
 
   const renderPlatformIcon = (p: SocialPlatform) => (
     <SocialPlatformIcon platform={p} className="w-5 h-5" />
@@ -759,9 +795,30 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
       {/* Connected Multi-Account List */}
       <div className="space-y-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-white">
-            Danh Sách Tài Khoản &amp; Fanpage Đã Kết Nối ({accounts.length})
-          </h3>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-sm sm:text-base font-bold text-white">
+              Danh Sách Tài Khoản &amp; Fanpage Đã Kết Nối ({accounts.length})
+            </h3>
+            {visibleAccounts.length > 0 && (
+              <button
+                type="button"
+                onClick={handleTestAllVisible}
+                disabled={testingAll}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {testingAll ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <PlugZap className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {testingAll && testAllProgress
+                    ? `Đang kiểm tra ${testAllProgress.done}/${testAllProgress.total}...`
+                    : `Kiểm tra tất cả (${visibleAccounts.length})`}
+                </span>
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
