@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 12:04 (GMT+7)
+Last updated: 2026-12-13 14:30 (GMT+7)
 
 Purpose:
 
@@ -1312,3 +1312,17 @@ caythuelol/
 - **12:04 (GMT+7) — Tích Hợp Giọng Đọc AI Tiếng Việt Miễn Phí (Microsoft Edge Neural TTS) Vào Video Studio:**
   - **Backend (`backend/package.json`, `marketing.controller.ts`, `marketing.service.ts`):** Cài `msedge-tts`, bổ sung endpoint `POST /api/admin/marketing/tts` (Admin RBAC) xuất MP3 `24kHz 96kbps` với 2 giọng tiếng Việt (`vi-VN-NamMinhNeural` Nam trầm & `vi-VN-HoaiMyNeural` Nữ) và tốc độ đọc (`1.0x`/`1.1x`), không cần API key.
   - **Frontend (`VideoStudioTab.tsx`):** Thêm bộ chọn giọng `Nam trầm / Nữ Hoài Mỹ` + tốc độ `1.0x / 1.1x` và nút **`Tự tạo giọng đọc AI (.mp3)`** tự động ghép lời đọc 5 cảnh, giải mã vào `AudioBuffer` và nạp thẳng vào bộ xem trước & xuất `.MP4`.
+
+---
+
+### 2026-12-13 14:07 (GMT+7) — Brand SVG Icons cho 5 nền tảng mạng xã hội (`/admin/marketing?tab=channels`)
+- Tạo component dùng chung `src/app/(dashboard)/admin/marketing/components/SocialPlatformIcon.tsx` với bộ vector SVG chuẩn thương hiệu cho **Facebook**, **Instagram**, **Threads**, **X**, và **TikTok**.
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialChannelsTab.tsx`: thay thế icon mặc định (`Share2`, `Film`, `AtSign`, `Clapperboard`) bằng `SocialPlatformIcon` trong cả thẻ tài khoản và thanh lọc nền tảng.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 14:25 (GMT+7) — Sửa lỗi Google Search Console Review Snippets (`<parent_node>`)
+- Gỡ `aggregateRating` khỏi khối JSON-LD `"@type": "Service"` trong `src/app/layout.tsx` (vì Google Rich Results không hỗ trợ `aggregateRating` trên loại `Service`, gây lỗi nghiêm trọng trên toàn bộ các URL của `leorankgg.vn`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 14:30 (GMT+7) — Thêm file xác minh domain TikTok Developers
+- Thêm `public/tiktokjxxa6mukgGJBU05ry4MpiMMcHJdp5krE.txt` và `public/terms/tiktokjxxa6mukgGJBU05ry4MpiMMcHJdp5krE.txt` để xác minh URL prefix `https://www.leorankgg.vn/` và `https://www.leorankgg.vn/terms/` trên TikTok for Developers.

@@ -173,13 +173,6 @@ export default function RootLayout({
                     "priceCurrency": "VND",
                     "lowPrice": "10000",
                     "highPrice": "5000000"
-                  },
-                  "aggregateRating": {
-                    "@type": "AggregateRating",
-                    "ratingValue": "4.9",
-                    "reviewCount": "25000",
-                    "bestRating": "5",
-                    "worstRating": "1"
                   }
                 },
                 {

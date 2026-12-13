@@ -10,10 +10,6 @@ import {
   PlugZap,
   Trash2,
   RefreshCw,
-  Share2,
-  Film,
-  AtSign,
-  Clapperboard,
   Layers,
   BookOpen,
   ChevronDown,
@@ -23,6 +19,7 @@ import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import ConfirmModal from '@/components/ui/confirm-modal';
 import GameGroupPicker from './GameGroupPicker';
+import SocialPlatformIcon from './SocialPlatformIcon';
 import type { SocialAccountItem, SocialPlatform } from '../types';
 
 interface Props {
@@ -168,13 +165,9 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
       ? accounts
       : accounts.filter((a) => a.platform === filterPlatform);
 
-  const renderPlatformIcon = (p: SocialPlatform) => {
-    if (p === 'FACEBOOK') return <Share2 className="w-4 h-4 text-blue-400" />;
-    if (p === 'INSTAGRAM') return <Film className="w-4 h-4 text-pink-400" />;
-    if (p === 'THREADS') return <AtSign className="w-4 h-4 text-purple-300" />;
-    if (p === 'TIKTOK') return <Clapperboard className="w-4 h-4 text-cyan-400" />;
-    return <AtSign className="w-4 h-4 text-white" />;
-  };
+  const renderPlatformIcon = (p: SocialPlatform) => (
+    <SocialPlatformIcon platform={p} className="w-5 h-5" />
+  );
 
   return (
     <div className="space-y-5">
@@ -596,13 +589,14 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
                   key={opt.id}
                   type="button"
                   onClick={() => setFilterPlatform(opt.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
                     filterPlatform === opt.id
                       ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800'
                   }`}
                 >
-                  {opt.id} ({cnt})
+                  <SocialPlatformIcon platform={opt.id} className="w-3.5 h-3.5" />
+                  <span>{opt.id} ({cnt})</span>
                 </button>
               );
             })}
