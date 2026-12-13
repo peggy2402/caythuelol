@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 23:20 (GMT+7)
+Last updated: 2026-12-13 23:59 (GMT+7)
 
 Purpose:
 
@@ -1431,3 +1431,9 @@ caythuelol/
   - Thêm thanh lọc nền tảng (`Tất cả`, `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) kèm `SocialPlatformIcon` trong mục *Chọn Fanpage / Tài khoản đích*, nút *Chọn tất cả (nhóm đang lọc)* + *Bỏ hết*, và hiển thị `@handle` trên từng thẻ kênh.
   - Thêm nút **Xóa tất cả (N)** kèm `ConfirmModal` xác nhận trên thanh công cụ danh sách bài đăng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 23:59 (GMT+7) — Floating Progress Drawer (0–100%) & Phím tắt `Cmd/Ctrl + Click` chọn nhanh nền tảng
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:
+  - Thêm khối nổi góc dưới phải (React Portal) theo dõi tiến độ đăng từng kênh `0% → 100%` khi đăng ngay đa kênh, có nút Mở rộng/Thu gọn xem trạng thái từng kênh (đang chờ, đang đăng, thành công kèm link, hoặc lỗi) và nút Đóng khi xong.
+  - Thêm phím tắt `⌘ (Cmd) / Ctrl + Click` vào pill nền tảng (`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) để chọn/bỏ chọn nhanh toàn bộ kênh của nền tảng đó.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

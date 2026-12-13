@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarClock,
   Send,
@@ -9,6 +10,7 @@ import {
   Trash2,
   RefreshCw,
   CheckCircle2,
+  XCircle,
   AlertTriangle,
   Clock,
   ExternalLink,
@@ -17,6 +19,9 @@ import {
   Image as ImageIcon,
   FileText,
   ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -75,6 +80,22 @@ export default function SocialSchedulerTab({
   const [accountPlatformFilter, setAccountPlatformFilter] = useState<'ALL' | SocialPlatform>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [publishJob, setPublishJob] = useState<{
+    title: string;
+    total: number;
+    done: number;
+    running: boolean;
+    expanded: boolean;
+    items: {
+      accountId: string;
+      label: string;
+      handle?: string;
+      platform: SocialPlatform;
+      status: 'PENDING' | 'PUBLISHING' | 'SUCCESS' | 'FAILED';
+      postUrl?: string;
+      error?: string;
+    }[];
+  } | null>(null);
 
   useEffect(() => {
     if (!draftFromStudio) return;
@@ -148,6 +169,112 @@ export default function SocialSchedulerTab({
 
     setSubmitting(true);
     try {
+      if (publishMode === 'NOW') {
+        const targetAccs = selectedAccountIds
+          .map((id) => accounts.find((a) => a._id === id))
+          .filter((a): a is SocialAccountItem => Boolean(a));
+
+        setPublishJob({
+          title: title.trim(),
+          total: targetAccs.length,
+          done: 0,
+          running: true,
+          expanded: true,
+          items: targetAccs.map((a) => ({
+            accountId: a._id,
+            label: a.label,
+            handle: a.handle,
+            platform: a.platform,
+            status: 'PENDING',
+          })),
+        });
+
+        let okCount = 0;
+        let failCount = 0;
+        const baseTitle = title.trim();
+        const baseCaption = caption.trim();
+        const baseMediaUrl = mediaUrl.trim();
+        const baseMediaType = baseMediaUrl ? mediaType : 'TEXT';
+
+        for (let i = 0; i < targetAccs.length; i += 1) {
+          const acc = targetAccs[i];
+          setPublishJob((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  items: prev.items.map((it) =>
+                    it.accountId === acc._id ? { ...it, status: 'PUBLISHING' } : it,
+                  ),
+                }
+              : prev,
+          );
+
+          try {
+            const res = await apiFetch('/admin/marketing/posts', {
+              method: 'POST',
+              body: JSON.stringify({
+                title: targetAccs.length > 1 ? `${baseTitle} [${acc.label}]` : baseTitle,
+                caption: baseCaption,
+                mediaUrl: baseMediaUrl,
+                mediaType: baseMediaType,
+                targetAccountIds: [acc._id],
+                staggerMinutes: 0,
+                publishMode: 'NOW',
+              }),
+            });
+            const r = res?.post?.results?.[0];
+            const isOk = r ? r.status === 'SUCCESS' : res?.post?.status === 'PUBLISHED';
+            if (isOk) okCount += 1;
+            else failCount += 1;
+            setPublishJob((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    done: i + 1,
+                    items: prev.items.map((it) =>
+                      it.accountId === acc._id
+                        ? {
+                            ...it,
+                            status: isOk ? 'SUCCESS' : 'FAILED',
+                            postUrl: r?.postUrl,
+                            error: r?.error,
+                          }
+                        : it,
+                    ),
+                  }
+                : prev,
+            );
+          } catch (err: any) {
+            failCount += 1;
+            setPublishJob((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    done: i + 1,
+                    items: prev.items.map((it) =>
+                      it.accountId === acc._id
+                        ? { ...it, status: 'FAILED', error: err?.message || 'Lỗi kết nối API' }
+                        : it,
+                    ),
+                  }
+                : prev,
+            );
+          }
+        }
+
+        setPublishJob((prev) => (prev ? { ...prev, running: false } : prev));
+        if (failCount === 0) {
+          toast.success(`Đã đăng thành công ${okCount}/${targetAccs.length} kênh!`);
+        } else {
+          toast.warning(`Hoàn tất: ${okCount} kênh thành công, ${failCount} kênh lỗi.`);
+        }
+        setTitle('');
+        setCaption('');
+        setMediaUrl('');
+        await onRefresh();
+        return;
+      }
+
       const payload: Record<string, any> = {
         title: title.trim(),
         caption: caption.trim(),
@@ -167,9 +294,7 @@ export default function SocialSchedulerTab({
       });
 
       toast.success(
-        publishMode === 'NOW'
-          ? 'Đã thực thi đăng bài lên các tài khoản đã chọn!'
-          : res?.staggeredCount > 1
+        res?.staggeredCount > 1
           ? `Đã tạo ${res.staggeredCount} lịch đăng rải cách nhau ${staggerMinutes} phút để chống bóp tương tác!`
           : publishMode === 'SCHEDULE'
           ? 'Đã lên lịch đăng tự động thành công!'
@@ -418,17 +543,33 @@ export default function SocialSchedulerTab({
               </button>
               {(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TIKTOK', 'X'] as SocialPlatform[]).map(
                 (plat) => {
-                  const cnt = accounts.filter((a) => a.platform === plat).length;
+                  const platAccs = accounts.filter((a) => a.platform === plat);
+                  const cnt = platAccs.length;
                   if (cnt === 0) return null;
                   const active = accountPlatformFilter === plat;
+                  const allPlatSelected = platAccs.every((a) => selectedAccountIds.includes(a._id));
                   return (
                     <button
                       key={plat}
                       type="button"
-                      onClick={() => setAccountPlatformFilter(plat)}
+                      title="Click để lọc • Giữ Cmd (⌘) hoặc Ctrl + Click để chọn/bỏ chọn nhanh toàn bộ nền tảng này"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey) {
+                          const platIds = platAccs.map((a) => a._id);
+                          setSelectedAccountIds((prev) =>
+                            allPlatSelected
+                              ? prev.filter((id) => !platIds.includes(id))
+                              : Array.from(new Set([...prev, ...platIds])),
+                          );
+                          return;
+                        }
+                        setAccountPlatformFilter(plat);
+                      }}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
                         active
                           ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                          : allPlatSelected
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                           : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
                       }`}
                     >
@@ -441,6 +582,12 @@ export default function SocialSchedulerTab({
                 },
               )}
             </div>
+          )}
+          {accounts.length > 0 && (
+            <p className="hidden sm:block text-[10px] text-zinc-500">
+              Mẹo: Giữ <kbd className="px-1 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">⌘</kbd> /{' '}
+              <kbd className="px-1 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">Ctrl</kbd> + Click vào tên nền tảng để chọn hoặc bỏ chọn nhanh toàn bộ kênh của nền tảng đó.
+            </p>
           )}
 
           {accounts.length === 0 ? (
@@ -809,6 +956,132 @@ export default function SocialSchedulerTab({
         variant="danger"
         isLoading={bulkDeleting}
       />
+
+      {/* Floating Bottom-Right Live Publish Progress Drawer */}
+      {publishJob &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed bottom-4 right-4 z-[90] w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-zinc-700/80 bg-zinc-950/95 backdrop-blur-xl shadow-2xl shadow-black/70 overflow-hidden">
+            {/* Header */}
+            <div className="px-3.5 py-2.5 bg-zinc-900/90 border-b border-zinc-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                {publishJob.running ? (
+                  <Loader2 className="w-4 h-4 text-cyan-400 animate-spin shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-white truncate">
+                    {publishJob.running
+                      ? `Đang đăng đa kênh (${publishJob.done}/${publishJob.total})`
+                      : `Hoàn tất đăng bài (${publishJob.done}/${publishJob.total})`}
+                  </p>
+                  <p className="text-[10px] text-zinc-400 truncate">{publishJob.title}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="text-[11px] font-mono font-bold text-cyan-300 tabular-nums mr-1">
+                  {Math.round((publishJob.done / Math.max(1, publishJob.total)) * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPublishJob((prev) => (prev ? { ...prev, expanded: !prev.expanded } : prev))
+                  }
+                  aria-label="Mở rộng hoặc thu gọn tiến trình"
+                  className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  {publishJob.expanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronUp className="w-4 h-4" />
+                  )}
+                </button>
+                {!publishJob.running && (
+                  <button
+                    type="button"
+                    onClick={() => setPublishJob(null)}
+                    aria-label="Đóng tiến trình"
+                    className="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="h-1.5 w-full bg-zinc-900">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  publishJob.running
+                    ? 'bg-gradient-to-r from-blue-500 via-cyan-400 to-teal-400'
+                    : 'bg-emerald-500'
+                }`}
+                style={{
+                  width: `${Math.round((publishJob.done / Math.max(1, publishJob.total)) * 100)}%`,
+                }}
+              />
+            </div>
+
+            {/* Expandable Channel Status List */}
+            {publishJob.expanded && (
+              <div className="max-h-60 overflow-y-auto overscroll-contain divide-y divide-zinc-800/70">
+                {publishJob.items.map((item) => (
+                  <div
+                    key={item.accountId}
+                    className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <SocialPlatformIcon platform={item.platform} className="w-3.5 h-3.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-zinc-200 truncate">
+                          {item.label}
+                          {item.handle ? (
+                            <span className="font-normal text-zinc-400"> • {item.handle}</span>
+                          ) : null}
+                        </p>
+                        {item.error && (
+                          <p className="text-[10px] text-rose-400 truncate" title={item.error}>
+                            {item.error}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {item.status === 'PENDING' && (
+                        <span className="text-[10px] text-zinc-500 font-semibold">Đang chờ</span>
+                      )}
+                      {item.status === 'PUBLISHING' && (
+                        <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
+                      )}
+                      {item.status === 'SUCCESS' && (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          {item.postUrl && (
+                            <a
+                              href={item.postUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-cyan-400 hover:text-cyan-300"
+                              aria-label="Mở bài đã đăng"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </>
+                      )}
+                      {item.status === 'FAILED' && (
+                        <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
