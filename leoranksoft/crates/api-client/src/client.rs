@@ -14,9 +14,9 @@ use crate::dto::{
     ApiErrorBody, DesktopDeviceDto, DesktopDeviceRegisterRequest, DesktopGoogleAuthExchangeRequest,
     DesktopGoogleAuthExchangeResponse, DesktopGoogleAuthStartRequest,
     DesktopGoogleAuthStartResponse, DesktopOrderDto, LoginRequest, LoginResponse,
-    NetworkTraceEntry, RefreshTokenRequest, RefreshTokenResponse,
-    SpectatorSessionConsumeRequest, SpectatorSessionConsumeResponse,
-    SpectatorSessionCreateRequest, SpectatorSessionCreateResponse, SpectatorSessionStatusRequest,
+    NetworkTraceEntry, RefreshTokenRequest, RefreshTokenResponse, SpectatorSessionConsumeRequest,
+    SpectatorSessionConsumeResponse, SpectatorSessionCreateRequest, SpectatorSessionCreateResponse,
+    SpectatorSessionStatusRequest,
 };
 use crate::error::ApiClientError;
 

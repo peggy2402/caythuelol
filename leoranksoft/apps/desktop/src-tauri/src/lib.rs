@@ -48,10 +48,7 @@ fn handle_deep_link_urls(app: &tauri::AppHandle, urls: Vec<url::Url>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     init_tracing(false);
-    info!(
-        version = env!("CARGO_PKG_VERSION"),
-        "Starting LeoRank GG"
-    );
+    info!(version = env!("CARGO_PKG_VERSION"), "Starting LeoRank GG");
 
     let app_state = match AppState::initialize() {
         Ok(s) => s,
