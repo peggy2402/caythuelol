@@ -10,6 +10,7 @@ import { Model, Types } from 'mongoose';
 import { v2 as cloudinary } from 'cloudinary';
 import axios from 'axios';
 import * as crypto from 'crypto';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 import {
   ISocialPost,
@@ -2192,5 +2193,82 @@ export class MarketingService {
         { id: 5, name: 'Scene 5 — CTA Thương hiệu', start: 29, end: 35, ...s5 },
       ],
     };
+  }
+
+  // ==================== 7. FREE AI VOICE-OVER (MICROSOFT EDGE NEURAL TTS) ====================
+  async generateVoiceOver(input: {
+    text?: string;
+    scenes?: { vo?: string }[];
+    voice?: string;
+    rate?: string;
+  }) {
+    const allowedVoices = ['vi-VN-NamMinhNeural', 'vi-VN-HoaiMyNeural'];
+    const voice = allowedVoices.includes(String(input?.voice || ''))
+      ? String(input.voice)
+      : 'vi-VN-NamMinhNeural';
+
+    const allowedRates = ['-10%', '+0%', '+10%', '+20%'];
+    const rate = allowedRates.includes(String(input?.rate || ''))
+      ? String(input.rate)
+      : '+0%';
+
+    let fullText = String(input?.text || '').trim();
+    if (!fullText && Array.isArray(input?.scenes)) {
+      fullText = input.scenes
+        .map((s) => String(s?.vo || '').trim())
+        .filter(Boolean)
+        .join('. ');
+    }
+    fullText = fullText.replace(/\s+/g, ' ').trim();
+    if (!fullText) {
+      throw new BadRequestException('Vui lòng nhập lời đọc (Voice-Over) trước khi tạo âm thanh.');
+    }
+    if (fullText.length > 2000) {
+      fullText = fullText.slice(0, 2000);
+    }
+
+    try {
+      const tts = new MsEdgeTTS();
+      await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+      const { audioStream } = tts.toStream(fullText, { rate });
+
+      const chunks: Buffer[] = [];
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error('Hết thời gian chờ tạo giọng đọc AI.'));
+        }, 20000);
+
+        audioStream.on('data', (chunk: Buffer) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+        audioStream.on('end', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+        audioStream.on('error', (err: any) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+
+      const audioBuffer = Buffer.concat(chunks);
+      if (audioBuffer.length === 0) {
+        throw new Error('Không nhận được dữ liệu âm thanh từ Edge Neural TTS.');
+      }
+
+      return {
+        success: true,
+        voice,
+        rate,
+        charCount: fullText.length,
+        mimeType: 'audio/mpeg',
+        audioBase64: audioBuffer.toString('base64'),
+      };
+    } catch (err: any) {
+      this.logger.error(`[Marketing TTS] Failed to synthesize voice-over: ${err?.message || err}`);
+      throw new BadRequestException(
+        err?.message || 'Không thể tạo giọng đọc AI lúc này. Vui lòng thử lại.',
+      );
+    }
   }
 }

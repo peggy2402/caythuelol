@@ -92,6 +92,11 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
   const [isExporting, setIsExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState('');
   const [voFileName, setVoFileName] = useState('');
+  const [ttsVoice, setTtsVoice] = useState<'vi-VN-NamMinhNeural' | 'vi-VN-HoaiMyNeural'>(
+    'vi-VN-NamMinhNeural',
+  );
+  const [ttsRate, setTtsRate] = useState<'+0%' | '+10%'>('+0%');
+  const [generatingTts, setGeneratingTts] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
@@ -658,6 +663,44 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
     }
   };
 
+  const handleGenerateAiVoice = async () => {
+    const hasVo = scenes.some((s) => s.vo.trim().length > 0);
+    if (!hasVo) {
+      toast.error('Vui lòng nhập lời đọc (Voice-Over) ở ít nhất 1 cảnh trước.');
+      return;
+    }
+    setGeneratingTts(true);
+    try {
+      const res = await apiFetch('/admin/marketing/tts', {
+        method: 'POST',
+        body: JSON.stringify({
+          scenes: scenes.map((s) => ({ vo: s.vo })),
+          voice: ttsVoice,
+          rate: ttsRate,
+        }),
+      });
+      if (!res?.audioBase64) {
+        throw new Error('Không nhận được dữ liệu âm thanh.');
+      }
+      const binaryStr = atob(res.audioBase64);
+      const bytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i += 1) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      const tmp = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const buf = await tmp.decodeAudioData(bytes.buffer.slice(0));
+      await tmp.close();
+      customVoBufferRef.current = buf;
+      const label = ttsVoice === 'vi-VN-NamMinhNeural' ? 'Nam Minh' : 'Hoài Mỹ';
+      setVoFileName(`AI Voice • ${label} (${buf.duration.toFixed(1)}s).mp3`);
+      toast.success(`Đã tạo & nạp giọng đọc AI ${label} (${buf.duration.toFixed(1)}s)!`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể tạo giọng đọc AI lúc này.');
+    } finally {
+      setGeneratingTts(false);
+    }
+  };
+
   const handleExportVideo = async (uploadToScheduler: boolean) => {
     const canvas = canvasRef.current;
     if (!canvas || isExporting) return;
@@ -1002,6 +1045,53 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
               <span className={`text-[10px] font-black shrink-0 ${enableMusic ? 'text-cyan-300' : 'text-zinc-500'}`}>
                 {enableMusic ? 'BẬT' : 'TẮT'}
               </span>
+            </button>
+          </div>
+
+          {/* Free AI Voice-Over Generator (Microsoft Edge Neural TTS) */}
+          <div className="rounded-xl bg-zinc-950/90 border border-zinc-800 p-2 space-y-2">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setTtsVoice('vi-VN-NamMinhNeural')}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    ttsVoice === 'vi-VN-NamMinhNeural'
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  Nam trầm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTtsVoice('vi-VN-HoaiMyNeural')}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    ttsVoice === 'vi-VN-HoaiMyNeural'
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  Nữ Hoài Mỹ
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTtsRate((r) => (r === '+0%' ? '+10%' : '+0%'))}
+                className="px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                title="Đổi tốc độ đọc"
+              >
+                {ttsRate === '+0%' ? '1.0x' : '1.1x'}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleGenerateAiVoice}
+              disabled={generatingTts || isExporting}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-extrabold text-[11px] transition cursor-pointer disabled:opacity-50"
+            >
+              {generatingTts ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
+              <span>{generatingTts ? 'Đang tạo giọng đọc AI...' : 'Tự tạo giọng đọc AI (.mp3)'}</span>
             </button>
           </div>
 

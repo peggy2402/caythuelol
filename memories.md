@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 10:21 (GMT+7)
+Last updated: 2026-12-13 12:04 (GMT+7)
 
 Purpose:
 
@@ -1308,3 +1308,7 @@ caythuelol/
 
 - **10:21 (GMT+7) — Phát hành LeoRank Desktop `v0.1.10` (`desktop-v0.1.10`):**
   - Nâng phiên bản `0.1.9` → `0.1.10` đồng bộ tại `leoranksoft/apps/desktop/src-tauri/tauri.conf.json`, `leoranksoft/Cargo.toml`, `leoranksoft/frontend/package.json` và đẩy tag `desktop-v0.1.10` kích hoạt GitHub Actions build bản mới (domain `leorankgg.vn`, gọi thẳng `api.leorankgg.vn`, tự đăng xuất 401 & Refresh Token xoay vòng).
+
+- **12:04 (GMT+7) — Tích Hợp Giọng Đọc AI Tiếng Việt Miễn Phí (Microsoft Edge Neural TTS) Vào Video Studio:**
+  - **Backend (`backend/package.json`, `marketing.controller.ts`, `marketing.service.ts`):** Cài `msedge-tts`, bổ sung endpoint `POST /api/admin/marketing/tts` (Admin RBAC) xuất MP3 `24kHz 96kbps` với 2 giọng tiếng Việt (`vi-VN-NamMinhNeural` Nam trầm & `vi-VN-HoaiMyNeural` Nữ) và tốc độ đọc (`1.0x`/`1.1x`), không cần API key.
+  - **Frontend (`VideoStudioTab.tsx`):** Thêm bộ chọn giọng `Nam trầm / Nữ Hoài Mỹ` + tốc độ `1.0x / 1.1x` và nút **`Tự tạo giọng đọc AI (.mp3)`** tự động ghép lời đọc 5 cảnh, giải mã vào `AudioBuffer` và nạp thẳng vào bộ xem trước & xuất `.MP4`.

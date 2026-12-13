@@ -131,4 +131,10 @@ export class MarketingController {
   async generateScript(@Body() body: any) {
     return this.marketingService.generateMarketingScript(body || {});
   }
+
+  @Post('tts')
+  @ApiOperation({ summary: 'Generate Vietnamese AI Voice-Over (.mp3) using Microsoft Edge Neural TTS (Free)' })
+  async generateVoiceOver(@Body() body: any) {
+    return this.marketingService.generateVoiceOver(body || {});
+  }
 }
