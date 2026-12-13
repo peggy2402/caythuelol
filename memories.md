@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-14 00:29 (GMT+7)
+Last updated: 2026-12-14 00:59 (GMT+7)
 
 Purpose:
 
@@ -1447,3 +1447,9 @@ caythuelol/
 - **Backend (`backend/src/modules/marketing/marketing.service.ts`):** Nâng cấp `createPost()` và `publishToFacebook()` hỗ trợ đăng **Album/Carousel nhiều ảnh** (`attached_media`), **Story 24h** (`/photo_stories`), và **Link Post** (`/feed` kèm `link`).
 - **Frontend (`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`):** Thêm bảng **Chọn định dạng bài đăng** 7 định dạng (Text, Ảnh đơn, Album/Carousel, Video, Reel/Short, Story 24h, Chia sẻ Link) kèm gợi ý nền tảng hỗ trợ, trình tải nhiều ảnh (2–10 ảnh) có thumbnail preview cho Carousel và ô nhập URL cho Link Post.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-14 00:59 (GMT+7) — Hoãn upload Cloudinary tới lúc bấm Đăng / Lên lịch (chống file rác)
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:
+  - Khi bấm **Tải file lên** / **Thêm nhiều ảnh**, file chỉ lưu tạm ở RAM trình duyệt (`pendingFiles` + `URL.createObjectURL`) — **không** đẩy lên Cloudinary ngay.
+  - Chỉ tự động upload lên Cloudinary đúng lúc người dùng bấm **Đăng Bài Ngay / Lên Lịch Tự Động / Lưu Bản Nháp**.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

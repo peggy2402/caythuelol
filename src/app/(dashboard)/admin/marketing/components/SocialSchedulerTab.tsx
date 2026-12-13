@@ -87,6 +87,7 @@ export default function SocialSchedulerTab({
   const [postFormat, setPostFormat] = useState<SocialPostFormat>('VIDEO');
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<{ file: File; previewUrl: string }[]>([]);
   const [linkUrl, setLinkUrl] = useState('');
   const [mediaType, setMediaType] = useState<SocialMediaType>('VIDEO');
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
@@ -154,18 +155,52 @@ export default function SocialSchedulerTab({
     }
   };
 
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Chọn file local: chỉ giữ tạm ở trình duyệt (KHÔNG upload lên Cloudinary ngay để tránh rác server)
+  const handleUploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+
+    if (postFormat === 'CAROUSEL') {
+      const nextEntries = files.slice(0, 10).map((file) => ({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      }));
+      setPendingFiles((prev) => [...prev, ...nextEntries].slice(0, 10));
+      setMediaType('IMAGE');
+      toast.success(`Đã chọn ${nextEntries.length} ảnh (chỉ đẩy lên Cloudinary khi bạn bấm Đăng / Lên lịch).`);
+    } else {
+      const file = files[0];
+      // Giải phóng preview cũ nếu có
+      pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      const previewUrl = URL.createObjectURL(file);
+      setPendingFiles([{ file, previewUrl }]);
+      setMediaUrl('');
+      setMediaUrls([]);
+      setMediaType(file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
+      toast.success(`Đã chọn tệp "${file.name}" (chỉ tải lên Cloudinary khi bấm Đăng / Lên lịch).`);
+    }
+    e.target.value = '';
+  };
+
+  const uploadPendingFilesToCloudinary = async (): Promise<{
+    urls: string[];
+    detectedType: SocialMediaType;
+  }> => {
+    if (pendingFiles.length === 0) {
+      return {
+        urls: postFormat === 'CAROUSEL' ? mediaUrls : mediaUrl.trim() ? [mediaUrl.trim()] : [],
+        detectedType: mediaType,
+      };
+    }
     setUploading(true);
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       const uploadedUrls: string[] = [];
       let detectedType: SocialMediaType = mediaType;
 
-      for (const file of files.slice(0, 10)) {
+      for (const item of pendingFiles) {
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', item.file);
         const res = await fetch('/api/admin/marketing/upload', {
           method: 'POST',
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -175,26 +210,16 @@ export default function SocialSchedulerTab({
         if (!res.ok) throw new Error(data?.message || 'Upload thất bại');
         if (data?.url) {
           uploadedUrls.push(data.url);
-          detectedType = data.mediaType || (file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
+          detectedType = data.mediaType || (item.file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
         }
       }
-
-      if (postFormat === 'CAROUSEL') {
-        setMediaUrls((prev) => [...prev, ...uploadedUrls].slice(0, 10));
-        setMediaUrl((prev) => prev || uploadedUrls[0] || '');
-        setMediaType('IMAGE');
-        toast.success(`Đã tải ${uploadedUrls.length} ảnh vào Album / Carousel!`);
-      } else if (uploadedUrls[0]) {
-        setMediaUrl(uploadedUrls[0]);
-        setMediaUrls([uploadedUrls[0]]);
-        setMediaType(detectedType);
-        toast.success('Đã tải tệp media lên Cloudinary thành công!');
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Lỗi tải tệp lên Cloudinary.');
+      const merged =
+        postFormat === 'CAROUSEL'
+          ? [...mediaUrls, ...uploadedUrls].slice(0, 10)
+          : uploadedUrls;
+      return { urls: merged, detectedType };
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
   };
 
@@ -211,6 +236,13 @@ export default function SocialSchedulerTab({
 
     setSubmitting(true);
     try {
+      // Chỉ upload các file local lên Cloudinary đúng thời điểm bấm Đăng / Lên lịch
+      const uploaded = await uploadPendingFilesToCloudinary();
+      const resolvedUrls = uploaded.urls;
+      const resolvedPrimaryUrl = resolvedUrls[0] || mediaUrl.trim();
+      const resolvedMediaType: SocialMediaType =
+        resolvedUrls.length > 0 || resolvedPrimaryUrl ? uploaded.detectedType : 'TEXT';
+
       if (publishMode === 'NOW') {
         const targetAccs = selectedAccountIds
           .map((id) => accounts.find((a) => a._id === id))
@@ -235,8 +267,8 @@ export default function SocialSchedulerTab({
         let failCount = 0;
         const baseTitle = title.trim();
         const baseCaption = caption.trim();
-        const baseMediaUrl = mediaUrl.trim();
-        const baseMediaType = baseMediaUrl ? mediaType : 'TEXT';
+        const baseMediaUrl = resolvedPrimaryUrl;
+        const baseMediaType = resolvedMediaType;
 
         for (let i = 0; i < targetAccs.length; i += 1) {
           const acc = targetAccs[i];
@@ -258,7 +290,7 @@ export default function SocialSchedulerTab({
                 title: targetAccs.length > 1 ? `${baseTitle} [${acc.label}]` : baseTitle,
                 caption: baseCaption,
                 mediaUrl: baseMediaUrl,
-                mediaUrls: postFormat === 'CAROUSEL' ? mediaUrls : baseMediaUrl ? [baseMediaUrl] : [],
+                mediaUrls: postFormat === 'CAROUSEL' ? resolvedUrls : baseMediaUrl ? [baseMediaUrl] : [],
                 mediaType: baseMediaType,
                 postFormat,
                 linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
@@ -317,6 +349,8 @@ export default function SocialSchedulerTab({
         setCaption('');
         setMediaUrl('');
         setMediaUrls([]);
+        pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+        setPendingFiles([]);
         setLinkUrl('');
         setSelectedAccountIds([]);
         await onRefresh();
@@ -326,9 +360,9 @@ export default function SocialSchedulerTab({
       const payload: Record<string, any> = {
         title: title.trim(),
         caption: caption.trim(),
-        mediaUrl: mediaUrl.trim(),
-        mediaUrls: postFormat === 'CAROUSEL' ? mediaUrls : mediaUrl.trim() ? [mediaUrl.trim()] : [],
-        mediaType: mediaUrl.trim() || mediaUrls.length > 0 ? mediaType : 'TEXT',
+        mediaUrl: resolvedPrimaryUrl,
+        mediaUrls: postFormat === 'CAROUSEL' ? resolvedUrls : resolvedPrimaryUrl ? [resolvedPrimaryUrl] : [],
+        mediaType: resolvedMediaType,
         postFormat,
         linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
         targetAccountIds: selectedAccountIds,
@@ -355,6 +389,8 @@ export default function SocialSchedulerTab({
       setCaption('');
       setMediaUrl('');
       setMediaUrls([]);
+      pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      setPendingFiles([]);
       setLinkUrl('');
       setSelectedAccountIds([]);
       await onRefresh();
@@ -578,7 +614,7 @@ export default function SocialSchedulerTab({
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="marketing-media-url" className="text-xs font-semibold text-zinc-400 min-w-0 truncate">
               {postFormat === 'CAROUSEL'
-                ? `Album / Carousel (${mediaUrls.length}/10 ảnh)`
+                ? `Album / Carousel (${mediaUrls.length + pendingFiles.length}/10 ảnh)`
                 : postFormat === 'IMAGE' || postFormat === 'STORY'
                 ? 'Hình ảnh đính kèm (.jpg / .png)'
                 : 'Video (.mp4) đính kèm'}
@@ -608,11 +644,11 @@ export default function SocialSchedulerTab({
               />
             </label>
           </div>
-          {postFormat === 'CAROUSEL' && mediaUrls.length > 0 && (
+          {postFormat === 'CAROUSEL' && (mediaUrls.length > 0 || pendingFiles.length > 0) && (
             <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
               {mediaUrls.map((u, idx) => (
                 <div
-                  key={`${u}-${idx}`}
+                  key={`url-${u}-${idx}`}
                   className="relative aspect-square rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -627,6 +663,53 @@ export default function SocialSchedulerTab({
                   </button>
                 </div>
               ))}
+              {pendingFiles.map((item, idx) => (
+                <div
+                  key={`pending-${item.previewUrl}`}
+                  className="relative aspect-square rounded-lg overflow-hidden border border-cyan-500/40 bg-zinc-950"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                  <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/75 text-[9px] font-bold text-cyan-300">
+                    Chờ đăng
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      URL.revokeObjectURL(item.previewUrl);
+                      setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+                    }}
+                    aria-label="Xóa ảnh chờ tải"
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-rose-400 hover:text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {postFormat !== 'CAROUSEL' && pendingFiles[0] && (
+            <div className="rounded-xl overflow-hidden border border-cyan-500/40 bg-cyan-950/20 p-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {mediaType === 'VIDEO' ? (
+                  <Film className="w-4 h-4 text-cyan-400 shrink-0" />
+                ) : (
+                  <ImageIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                )}
+                <span className="text-xs text-cyan-200 truncate">
+                  {pendingFiles[0].file.name} <span className="text-zinc-400">(chưa tải lên server)</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+                  setPendingFiles([]);
+                }}
+                className="text-xs font-bold text-rose-400 hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Gỡ tệp
+              </button>
             </div>
           )}
           <input
