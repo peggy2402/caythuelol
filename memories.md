@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 16:19 (GMT+7)
+Last updated: 2026-12-13 16:52 (GMT+7)
 
 Purpose:
 
@@ -1348,4 +1348,8 @@ caythuelol/
 
 ### 2026-12-13 16:19 (GMT+7) — Parse `@username` từ `profile_web_link` của TikTok
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` đọc thêm trường `profile_web_link` từ `user.info.profile` và tách `@username` khi `username` không trả về trực tiếp.
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 16:52 (GMT+7) — Tự động gia hạn Threads Long-Lived Token (+60 ngày)
+- Thêm `ensureFreshThreadsAccountToken()` trong `backend/src/modules/marketing/marketing.service.ts`: tự gọi `GET https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token` định kỳ mỗi 7 ngày (sau mốc 24h đầu theo chuẩn Meta) trước khi test kết nối hoặc đăng bài.
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).

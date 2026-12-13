@@ -755,6 +755,50 @@ export class MarketingService {
     }
   }
 
+  /**
+   * Tự động gia hạn Threads Long-Lived Token (+60 ngày) định kỳ mỗi 7 ngày.
+   * Meta yêu cầu token đã tạo >= 24h và chưa hết hạn mới refresh được.
+   */
+  private async ensureFreshThreadsAccountToken(acc: ISocialAccount): Promise<void> {
+    if (acc.platform !== 'THREADS') return;
+    const c = this.decodeAccountCredentials(acc);
+    if (!c.accessToken) return;
+
+    const now = Date.now();
+    const lastRefreshedAt = Number(c.lastRefreshedAt || 0);
+    const createdMs = acc.createdAt ? new Date(acc.createdAt).getTime() : 0;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const oneDayMs = 24 * 60 * 60 * 1000;
+
+    // Tránh gọi refresh trong 24h đầu sau khi tạo (Meta quy định >= 24h) hoặc nếu vừa refresh < 7 ngày
+    if (lastRefreshedAt > 0 && now - lastRefreshedAt < sevenDaysMs) return;
+    if (lastRefreshedAt === 0 && createdMs > 0 && now - createdMs < oneDayMs) return;
+
+    try {
+      const resp = await axios.get('https://graph.threads.net/refresh_access_token', {
+        params: {
+          grant_type: 'th_refresh_token',
+          access_token: c.accessToken,
+        },
+        timeout: 15000,
+      });
+      if (resp.data?.access_token) {
+        const nextExpiresAt = now + Number(resp.data.expires_in || 5184000) * 1000;
+        acc.credentialsEnc = encryptSecret(
+          JSON.stringify({
+            ...c,
+            accessToken: String(resp.data.access_token),
+            tokenExpiresAt: nextExpiresAt,
+            lastRefreshedAt: now,
+          }),
+        );
+        await acc.save();
+      }
+    } catch {
+      // Non-fatal: continue with existing token
+    }
+  }
+
   async deleteAccount(id: string) {
     const deleted = await this.socialAccountModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy tài khoản mạng xã hội.');
@@ -820,6 +864,7 @@ export class MarketingService {
     if (!acc) throw new NotFoundException('Không tìm thấy tài khoản.');
 
     await this.ensureFreshTikTokAccountToken(acc);
+    await this.ensureFreshThreadsAccountToken(acc);
     const proxy = this.buildChannelsProxyForAccount(acc);
     const result = await this.testChannelWithSecrets(acc.platform, proxy, acc);
 
