@@ -89,6 +89,24 @@ export class MarketingController {
     return this.marketingService.exchangeTikTokOAuthCode(body);
   }
 
+  @Get('threads/oauth/config')
+  @ApiOperation({ summary: 'Get Threads OAuth App config (masked)' })
+  async getThreadsOAuthConfig() {
+    return this.marketingService.getThreadsOAuthConfig();
+  }
+
+  @Put('threads/oauth/config')
+  @ApiOperation({ summary: 'Save Threads OAuth App ID & App Secret (AES-256 encrypted)' })
+  async saveThreadsOAuthConfig(@Body() body: any) {
+    return this.marketingService.saveThreadsOAuthConfig(body);
+  }
+
+  @Post('threads/oauth/exchange')
+  @ApiOperation({ summary: 'Exchange Threads OAuth code for 60-day long-lived token & save account' })
+  async exchangeThreadsOAuthCode(@Body() body: any) {
+    return this.marketingService.exchangeThreadsOAuthCode(body);
+  }
+
   @Post('accounts/:id/test')
   @ApiOperation({ summary: 'Test live API connectivity for a specific social account' })
   async testAccount(@Param('id') id: string) {

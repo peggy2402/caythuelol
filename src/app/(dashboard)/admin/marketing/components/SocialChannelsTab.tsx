@@ -51,24 +51,97 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
   const [savingTtConfig, setSavingTtConfig] = useState(false);
   const [editingTtConfig, setEditingTtConfig] = useState(false);
 
+  // 1c. Threads 1-Click OAuth Connect
+  const [thAppId, setThAppId] = useState('');
+  const [thAppSecret, setThAppSecret] = useState('');
+  const [thConfigured, setThConfigured] = useState(false);
+  const [thHasSecret, setThHasSecret] = useState(false);
+  const [thRedirectUri, setThRedirectUri] = useState('https://www.leorankgg.vn/admin/marketing');
+  const [thGroupTag, setThGroupTag] = useState('Chung');
+  const [savingThConfig, setSavingThConfig] = useState(false);
+  const [editingThConfig, setEditingThConfig] = useState(false);
+
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const res = await apiFetch('/admin/marketing/tiktok/oauth/config');
-        if (!active || !res) return;
-        setTtConfigured(Boolean(res.configured));
-        setTtHasSecret(Boolean(res.hasSecret));
-        if (res.clientKey) setTtClientKey(res.clientKey);
-        if (res.redirectUri) setTtRedirectUri(res.redirectUri);
+        const [ttRes, thRes] = await Promise.all([
+          apiFetch('/admin/marketing/tiktok/oauth/config').catch(() => null),
+          apiFetch('/admin/marketing/threads/oauth/config').catch(() => null),
+        ]);
+        if (!active) return;
+        if (ttRes) {
+          setTtConfigured(Boolean(ttRes.configured));
+          setTtHasSecret(Boolean(ttRes.hasSecret));
+          if (ttRes.clientKey) setTtClientKey(ttRes.clientKey);
+          if (ttRes.redirectUri) setTtRedirectUri(ttRes.redirectUri);
+        }
+        if (thRes) {
+          setThConfigured(Boolean(thRes.configured));
+          setThHasSecret(Boolean(thRes.hasSecret));
+          if (thRes.appId) setThAppId(thRes.appId);
+          if (thRes.redirectUri) setThRedirectUri(thRes.redirectUri);
+        }
       } catch {
-        // Ignore if not configured yet
+        // Ignore
       }
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  const handleSaveThreadsConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!thAppId.trim()) {
+      toast.error('Vui lòng nhập Threads App ID.');
+      return;
+    }
+    if (!thAppSecret.trim() && !thHasSecret) {
+      toast.error('Vui lòng nhập Threads App Secret.');
+      return;
+    }
+    setSavingThConfig(true);
+    try {
+      const res = await apiFetch('/admin/marketing/threads/oauth/config', {
+        method: 'PUT',
+        body: JSON.stringify({
+          appId: thAppId.trim(),
+          appSecret: thAppSecret.trim() || undefined,
+          redirectUri: thRedirectUri.trim() || undefined,
+        }),
+      });
+      setThConfigured(Boolean(res?.configured));
+      setThHasSecret(Boolean(res?.hasSecret));
+      setThAppSecret('');
+      setEditingThConfig(false);
+      toast.success(res?.message || 'Đã lưu cấu hình Threads OAuth!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể lưu cấu hình Threads OAuth.');
+    } finally {
+      setSavingThConfig(false);
+    }
+  };
+
+  const handleConnectThreadsOAuth = () => {
+    if (!thConfigured || !thAppId.trim()) {
+      toast.error('Vui lòng lưu Threads App ID & App Secret trước.');
+      return;
+    }
+    const redirectUri =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/admin/marketing`
+        : thRedirectUri;
+    const state = `threads_oauth:${encodeURIComponent(thGroupTag || 'Chung')}`;
+    const url =
+      `https://threads.net/oauth/authorize` +
+      `?client_id=${encodeURIComponent(thAppId.trim())}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&scope=${encodeURIComponent('threads_basic,threads_content_publish')}` +
+      `&response_type=code` +
+      `&state=${encodeURIComponent(state)}`;
+    window.location.href = url;
+  };
 
   const handleSaveTikTokConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -788,6 +861,117 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
           >
             <SocialPlatformIcon platform="TIKTOK" className="w-4 h-4 !text-white" />
             <span>Kết Nối Tài Khoản TikTok (1 Chạm)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 1-Click Threads OAuth Connect (Auto 60-day Long-Lived + Auto-Refresh) */}
+      <div className="rounded-2xl border border-purple-500/30 bg-purple-950/15 p-3.5 sm:p-5 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-zinc-950 border border-purple-500/30 flex items-center justify-center shrink-0">
+              <SocialPlatformIcon platform="THREADS" className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Kết Nối Nhanh Tài Khoản Threads (1 Chạm OAuth)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Tự đổi sang Long-Lived Token 60 ngày + tự lấy Threads User ID &amp; @username + tự động gia hạn mỗi 7 ngày
+              </p>
+            </div>
+          </div>
+
+          {thConfigured && !editingThConfig && (
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Đã lưu Threads App ({thAppId.slice(0, 6)}•••)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingThConfig(true)}
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-300 cursor-pointer whitespace-nowrap"
+              >
+                Đổi Key
+              </button>
+            </div>
+          )}
+        </div>
+
+        {(!thConfigured || editingThConfig) && (
+          <form
+            onSubmit={handleSaveThreadsConfig}
+            autoComplete="off"
+            className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end rounded-xl bg-zinc-950/80 border border-zinc-800 p-3.5"
+          >
+            <div className="md:col-span-4 min-w-0">
+              <label htmlFor="th-oauth-app-id" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Threads App ID *
+              </label>
+              <input
+                id="th-oauth-app-id"
+                type="text"
+                value={thAppId}
+                onChange={(e) => setThAppId(e.target.value)}
+                placeholder="VD: 2909116912797756"
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-5 min-w-0">
+              <label htmlFor="th-oauth-app-secret" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Threads App Secret {thHasSecret ? '(để trống nếu giữ nguyên)' : '*'}
+              </label>
+              <input
+                id="th-oauth-app-secret"
+                type="password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                value={thAppSecret}
+                onChange={(e) => setThAppSecret(e.target.value)}
+                placeholder={thHasSecret ? '•••••••••••• (đã mã hóa AES-256)' : 'Bấm Show cạnh Threads app secret trên Meta'}
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-purple-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-3 flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={savingThConfig}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                {savingThConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>Lưu App Key</span>
+              </button>
+              {editingThConfig && (
+                <button
+                  type="button"
+                  onClick={() => setEditingThConfig(false)}
+                  className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
+              Phân loại nhóm game cho tài khoản Threads sắp kết nối
+            </span>
+            <GameGroupPicker value={thGroupTag} onChange={setThGroupTag} />
+          </div>
+          <button
+            type="button"
+            onClick={handleConnectThreadsOAuth}
+            disabled={!thConfigured}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 hover:from-purple-500 hover:to-fuchsia-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <SocialPlatformIcon platform="THREADS" className="w-4 h-4 !text-white" />
+            <span>Kết Nối Tài Khoản Threads (1 Chạm)</span>
           </button>
         </div>
       </div>

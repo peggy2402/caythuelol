@@ -102,41 +102,55 @@ function AdminMarketingContent() {
     loadData();
   }, [loadData]);
 
-  // Tự động đổi mã OAuth TikTok khi trình duyệt redirect về /admin/marketing?code=...&state=tiktok_oauth:...
+  // Tự động đổi mã OAuth TikTok / Threads khi trình duyệt redirect về /admin/marketing?code=...&state=...
   useEffect(() => {
     const code = searchParams.get('code');
     const state = searchParams.get('state') || '';
     const oauthError = searchParams.get('error');
-    if (oauthError && state.startsWith('tiktok_oauth')) {
-      toast.error(`TikTok từ chối cấp quyền: ${searchParams.get('error_description') || oauthError}`);
+    const isTikTok = state.startsWith('tiktok_oauth');
+    const isThreads = state.startsWith('threads_oauth');
+    if (!isTikTok && !isThreads) return;
+
+    if (oauthError) {
+      toast.error(
+        `${isThreads ? 'Threads' : 'TikTok'} từ chối cấp quyền: ${searchParams.get('error_description') || oauthError}`,
+      );
       setActiveTab('channels');
       router.replace(`${pathname}?tab=channels`, { scroll: false });
       return;
     }
-    if (!code || !state.startsWith('tiktok_oauth')) return;
-    if (tiktokExchangedRef.current === code) return;
-    tiktokExchangedRef.current = code;
+    if (!code) return;
+    if (tiktokExchangedRef.current === `${state}:${code}`) return;
+    tiktokExchangedRef.current = `${state}:${code}`;
 
     setActiveTab('channels');
-    const groupTag = decodeURIComponent(state.replace(/^tiktok_oauth:?/, '') || 'Chung');
+    const groupTag = decodeURIComponent(
+      state.replace(/^(tiktok_oauth|threads_oauth):?/, '') || 'Chung',
+    );
     const redirectUri =
       typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : undefined;
+    const endpoint = isThreads
+      ? '/admin/marketing/threads/oauth/exchange'
+      : '/admin/marketing/tiktok/oauth/exchange';
+    const platformName = isThreads ? 'Threads' : 'TikTok';
 
     (async () => {
-      const toastId = toast.loading('Đang kết nối tài khoản TikTok tự động...');
+      const toastId = toast.loading(`Đang kết nối tài khoản ${platformName} tự động...`);
       try {
-        const res = await apiFetch('/admin/marketing/tiktok/oauth/exchange', {
+        const res = await apiFetch(endpoint, {
           method: 'POST',
           body: JSON.stringify({ code, groupTag, redirectUri }),
         });
-        toast.success(res?.message || 'Đã kết nối tài khoản TikTok thành công!', { id: toastId });
+        toast.success(res?.message || `Đã kết nối tài khoản ${platformName} thành công!`, {
+          id: toastId,
+        });
         if (Array.isArray(res?.accounts)) {
           setAccounts(res.accounts);
         } else {
           await loadData();
         }
       } catch (err: any) {
-        toast.error(err?.message || 'Không thể đổi mã OAuth TikTok.', { id: toastId });
+        toast.error(err?.message || `Không thể đổi mã OAuth ${platformName}.`, { id: toastId });
       } finally {
         router.replace(`${pathname}?tab=channels`, { scroll: false });
       }

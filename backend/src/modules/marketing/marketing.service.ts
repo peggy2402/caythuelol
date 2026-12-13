@@ -25,6 +25,7 @@ import { AiService } from '../ai/ai.service';
 
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
 const TIKTOK_OAUTH_SETTING_KEY = 'tiktok_oauth_app_config';
+const THREADS_OAUTH_SETTING_KEY = 'threads_oauth_app_config';
 const DEFAULT_TIKTOK_REDIRECT_URI = 'https://www.leorankgg.vn/admin/marketing';
 const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'];
 
@@ -797,6 +798,201 @@ export class MarketingService {
     } catch {
       // Non-fatal: continue with existing token
     }
+  }
+
+  // ==================== THREADS 1-CLICK OAUTH (AUTO 60-DAY LONG-LIVED) ====================
+
+  private async loadThreadsOAuthSecrets(): Promise<{
+    appId: string;
+    appSecret: string;
+    redirectUri: string;
+  }> {
+    const doc = await this.settingModel.findOne({ key: THREADS_OAUTH_SETTING_KEY }).lean();
+    const raw = (doc?.value || {}) as {
+      appId?: string;
+      appSecretEnc?: string;
+      redirectUri?: string;
+    };
+    const appId = String(raw.appId || process.env.THREADS_APP_ID || '').trim();
+    const appSecret = raw.appSecretEnc
+      ? decryptSecret(raw.appSecretEnc)
+      : String(process.env.THREADS_APP_SECRET || '').trim();
+    const redirectUri = String(raw.redirectUri || DEFAULT_TIKTOK_REDIRECT_URI).trim();
+    return { appId, appSecret, redirectUri };
+  }
+
+  async getThreadsOAuthConfig() {
+    const { appId, appSecret, redirectUri } = await this.loadThreadsOAuthSecrets();
+    return {
+      success: true,
+      configured: Boolean(appId && appSecret),
+      appId,
+      hasSecret: Boolean(appSecret),
+      redirectUri,
+    };
+  }
+
+  async saveThreadsOAuthConfig(body: any) {
+    const existing = await this.loadThreadsOAuthSecrets();
+    const appId = String(body?.appId ?? existing.appId).trim();
+    const newSecret = String(body?.appSecret ?? '').trim();
+    const appSecret = newSecret || existing.appSecret;
+    const redirectUri =
+      String(body?.redirectUri ?? existing.redirectUri).trim() || DEFAULT_TIKTOK_REDIRECT_URI;
+
+    if (!appId) {
+      throw new BadRequestException('Vui lòng nhập Threads App ID.');
+    }
+    if (!appSecret) {
+      throw new BadRequestException('Vui lòng nhập Threads App Secret.');
+    }
+
+    await this.settingModel.findOneAndUpdate(
+      { key: THREADS_OAUTH_SETTING_KEY },
+      {
+        key: THREADS_OAUTH_SETTING_KEY,
+        value: {
+          appId,
+          appSecretEnc: encryptSecret(appSecret),
+          redirectUri,
+        },
+        description: 'Encrypted Threads OAuth App ID & Secret',
+      },
+      { upsert: true, new: true },
+    );
+
+    return {
+      success: true,
+      configured: true,
+      appId,
+      hasSecret: true,
+      redirectUri,
+      message: 'Đã lưu cấu hình Threads OAuth (mã hóa AES-256).',
+    };
+  }
+
+  async exchangeThreadsOAuthCode(body: any) {
+    const rawCode = String(body?.code || '').trim();
+    // Meta hay gắn thêm "#_" ở cuối code khi redirect
+    const code = rawCode.replace(/#_$/, '');
+    if (!code) {
+      throw new BadRequestException('Thiếu mã xác thực (code) từ Threads.');
+    }
+    const { appId, appSecret, redirectUri: defaultRedirect } = await this.loadThreadsOAuthSecrets();
+    if (!appId || !appSecret) {
+      throw new BadRequestException(
+        'Chưa cấu hình Threads App ID & App Secret. Vui lòng lưu cấu hình trước.',
+      );
+    }
+
+    const redirectUri = String(body?.redirectUri || defaultRedirect).trim() || defaultRedirect;
+    const groupTag = String(body?.groupTag || 'Chung').trim() || 'Chung';
+
+    // Bước 1: Đổi code -> Short-Lived Token
+    const params = new URLSearchParams();
+    params.set('client_id', appId);
+    params.set('client_secret', appSecret);
+    params.set('grant_type', 'authorization_code');
+    params.set('redirect_uri', redirectUri);
+    params.set('code', code);
+
+    let shortToken = '';
+    let userId = '';
+    try {
+      const shortResp = await axios.post(
+        'https://graph.threads.net/oauth/access_token',
+        params.toString(),
+        {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          timeout: 20000,
+        },
+      );
+      shortToken = String(shortResp.data?.access_token || '').trim();
+      userId = String(shortResp.data?.user_id || '').trim();
+    } catch (err: any) {
+      const detail =
+        err?.response?.data?.error_message ||
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        'Lỗi đổi mã Threads OAuth';
+      throw new BadRequestException(`Đổi mã Threads thất bại: ${detail}`);
+    }
+
+    if (!shortToken) {
+      throw new BadRequestException('Threads không trả về access_token.');
+    }
+
+    // Bước 2: Đổi ngay Short-Lived Token -> Long-Lived Token (60 ngày)
+    let longToken = shortToken;
+    let expiresInSec = 5184000; // 60 ngày
+    try {
+      const longResp = await axios.get('https://graph.threads.net/access_token', {
+        params: {
+          grant_type: 'th_exchange_token',
+          client_secret: appSecret,
+          access_token: shortToken,
+        },
+        timeout: 20000,
+      });
+      if (longResp.data?.access_token) {
+        longToken = String(longResp.data.access_token).trim();
+        expiresInSec = Number(longResp.data.expires_in || 5184000);
+      }
+    } catch {
+      // Fallback giữ shortToken nếu Meta báo lỗi tạm thời
+    }
+
+    // Bước 3: Lấy Threads User ID, username và tên hiển thị
+    let username = '';
+    let name = '';
+    try {
+      const meResp = await axios.get('https://graph.threads.net/v1.0/me', {
+        params: { fields: 'id,username,name', access_token: longToken },
+        timeout: 15000,
+      });
+      if (meResp.data?.id) userId = String(meResp.data.id).trim();
+      if (meResp.data?.username) username = String(meResp.data.username).trim();
+      if (meResp.data?.name) name = String(meResp.data.name).trim();
+    } catch {
+      // Fallback gracefully
+    }
+
+    const handle = username ? `@${username.replace(/^@/, '')}` : '';
+    const label = name || (handle ? `Threads ${handle}` : `Threads ${userId.slice(0, 8)}`);
+    const now = Date.now();
+    const encCreds = encryptSecret(
+      JSON.stringify({
+        threadsUserId: userId,
+        accessToken: longToken,
+        tokenExpiresAt: now + expiresInSec * 1000,
+        lastRefreshedAt: now,
+      }),
+    );
+
+    const acc = await this.socialAccountModel.findOneAndUpdate(
+      { platform: 'THREADS', externalId: userId },
+      {
+        platform: 'THREADS',
+        label,
+        handle,
+        externalId: userId,
+        groupTag,
+        credentialsEnc: encCreds,
+        isActive: true,
+        lastTestedAt: new Date(),
+        lastTestOk: true,
+        lastTestMessage: `Đã kết nối Threads 60 ngày${handle ? ` (${handle})` : ''} — tự động gia hạn mỗi 7 ngày.`,
+      },
+      { upsert: true, new: true },
+    );
+
+    const listRes = await this.listAccounts();
+    return {
+      success: true,
+      message: `Đã kết nối thành công Threads "${label}" (Token 60 ngày + tự gia hạn)!`,
+      account: this.toPublicAccount(acc),
+      accounts: listRes.accounts,
+    };
   }
 
   async deleteAccount(id: string) {

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 17:11 (GMT+7)
+Last updated: 2026-12-13 18:18 (GMT+7)
 
 Purpose:
 
@@ -1363,3 +1363,10 @@ caythuelol/
 ### 2026-12-13 17:11 (GMT+7) — Thêm nút "Kiểm tra tất cả" trong danh sách kênh kết nối
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialChannelsTab.tsx`: thêm nút **Kiểm tra tất cả** chạy tuần tự từng kênh đang hiển thị (theo bộ lọc nền tảng), hiển thị tiến độ `done/total` và tổng kết số kênh OK / lỗi.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 18:18 (GMT+7) — Kết nối Threads 1 chạm (OAuth tự đổi Token 60 ngày + Tự động gia hạn)
+- **Backend (`backend/src/modules/marketing/marketing.controller.ts`, `marketing.service.ts`):**
+  - Thêm 3 endpoint: `GET/PUT /api/admin/marketing/threads/oauth/config` và `POST /api/admin/marketing/threads/oauth/exchange` (tự đổi `code` → Short Token → Long-Lived Token 60 ngày → lấy `id`, `@username`, `name` và upsert vào `SocialAccount`).
+- **Frontend (`src/app/(dashboard)/admin/marketing/page.tsx`, `components/SocialChannelsTab.tsx`):**
+  - Thêm thẻ **Kết Nối Nhanh Tài Khoản Threads (1 Chạm OAuth)** và tự động bắt callback `?code=...&state=threads_oauth:...` khi Threads redirect về `/admin/marketing`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
