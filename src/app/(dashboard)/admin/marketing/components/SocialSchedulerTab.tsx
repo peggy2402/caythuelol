@@ -560,6 +560,28 @@ export default function SocialSchedulerTab({
           <div className="space-y-3">
             {filteredPosts.map((post) => {
               const badge = statusMeta[post.status] || statusMeta.DRAFT;
+              const matchedAccounts = (post.targetAccountIds || [])
+                .map((id) => accounts.find((a) => a._id === id))
+                .filter((a): a is SocialAccountItem => Boolean(a));
+              const primaryAcc = matchedAccounts[0];
+              const accountSummary = primaryAcc
+                ? [
+                    primaryAcc.label,
+                    primaryAcc.handle ? primaryAcc.handle : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' • ') +
+                  (matchedAccounts.length > 1 ? ` (+${matchedAccounts.length - 1})` : '')
+                : '';
+              const timeStr = post.scheduledAt
+                ? new Date(post.scheduledAt).toLocaleString('vi-VN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })
+                : '';
               return (
                 <div
                   key={post._id}
@@ -573,16 +595,18 @@ export default function SocialSchedulerTab({
                         >
                           {badge.label}
                         </span>
-                        {post.scheduledAt && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 whitespace-nowrap shrink-0">
-                            <Clock className="w-3 h-3 text-cyan-400" />
-                            {new Date(post.scheduledAt).toLocaleString('vi-VN', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: 'numeric',
-                            })}
+                        {(accountSummary || timeStr) && (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 min-w-0 flex-wrap">
+                            <Clock className="w-3 h-3 text-cyan-400 shrink-0" />
+                            {accountSummary && (
+                              <span className="font-semibold text-zinc-200 truncate max-w-[240px]">
+                                {accountSummary}
+                              </span>
+                            )}
+                            {accountSummary && timeStr && (
+                              <span className="text-zinc-600">|</span>
+                            )}
+                            {timeStr && <span className="whitespace-nowrap">{timeStr}</span>}
                           </span>
                         )}
                       </div>

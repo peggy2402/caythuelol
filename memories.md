@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 22:09 (GMT+7)
+Last updated: 2026-12-13 22:13 (GMT+7)
 
 Purpose:
 
@@ -1415,4 +1415,8 @@ caythuelol/
 
 ### 2026-12-13 22:09 (GMT+7) — Sắp xếp danh sách lịch đăng bài tăng dần theo giờ/ngày (`?tab=scheduler`)
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: mặc định sắp xếp **tăng dần** theo mốc thời gian (`scheduledAt || publishedAt || createdAt`, VD: `22:30 13/12/2026` → `22:35 13/12/2026` → `00:15 14/12/2026`), kèm nút đổi nhanh **Tăng dần / Giảm dần** cạnh nút **Làm mới**.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 22:13 (GMT+7) — Hiển thị `Tên • Username | HH:mm DD/MM/YYYY` trên từng thẻ lịch đăng bài
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: ghép thông tin tài khoản đích (`label • handle`) cùng mốc giờ đăng ngay trên header thẻ bài viết.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
