@@ -2874,8 +2874,9 @@ export class MarketingService {
 
     // Chuẩn hóa cách phát âm thương hiệu & thuật ngữ Esports tiếng Việt (giữ nguyên phụ đề hiển thị trên video)
     const spokenText = fullText
-      .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank di di chấm Vi En')
-      .replace(/\bleorank\s*gg\b/gi, 'Leo rank di di')
+      .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'leo rank di di chấm vi en')
+      .replace(/\bleorank\s*gg\b/gi, 'leo rank di di')
+      .replace(/\bleorank\b/gi, 'leo rank')
       .replace(/\bboosters?\b/gi, 'bút tơ')
       .replace(/\bvalorant\b/gi, 'va lo ran')
       .replace(/(^|[^\p{L}\p{N}])ĐTCL(?=$|[^\p{L}\p{N}])/giu, '$1Đấu trường chân lý')
