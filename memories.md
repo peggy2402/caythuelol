@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 19:13 (GMT+7)
+Last updated: 2026-12-13 19:26 (GMT+7)
 
 Purpose:
 
@@ -1389,4 +1389,8 @@ caythuelol/
 
 ### 2026-12-13 19:13 (GMT+7) — Thêm lối tắt "Copy lời đọc" + mở VieNeu-TTS (Free TVC)
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: thêm bộ 2 nút **Copy lời đọc** (tự chuẩn hóa phát âm `Leo rank Gi Gi chấm Vi En`) và **VieNeu-TTS (TVC)** dẫn tới `https://huggingface.co/spaces/Tung3726/vieneu-tts` ngay dưới khung Nạp giọng đọc.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-13 19:26 (GMT+7) — Cập nhật từ điển phát âm tiếng Việt cho TTS & Copy lời đọc
+- Đồng bộ chuẩn hóa phát âm trong `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: `leorankgg.vn` → `Leo rank di di chấm Vi En`, `Booster` → `bút tơ`, `VALORANT` → `va lo ran`, `ĐTCL` → `Đấu trường chân lý`, `LMHT` → `Liên minh huyền thoại`, `Esports` → `y bót`, `Escrow` → `ét râu`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

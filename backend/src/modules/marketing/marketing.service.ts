@@ -2792,10 +2792,16 @@ export class MarketingService {
       fullText = fullText.slice(0, 2000);
     }
 
-    // Chuẩn hóa cách phát âm thương hiệu tiếng Việt (giữ nguyên phụ đề hiển thị trên video)
+    // Chuẩn hóa cách phát âm thương hiệu & thuật ngữ Esports tiếng Việt (giữ nguyên phụ đề hiển thị trên video)
     const spokenText = fullText
-      .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank Gi Gi chấm Vi En')
-      .replace(/\bleorank\s*gg\b/gi, 'Leo rank Gi Gi');
+      .replace(/(?:https?:\/\/)?(?:www\.)?leorankgg\.vn/gi, 'Leo rank di di chấm Vi En')
+      .replace(/\bleorank\s*gg\b/gi, 'Leo rank di di')
+      .replace(/\bboosters?\b/gi, 'bút tơ')
+      .replace(/\bvalorant\b/gi, 'va lo ran')
+      .replace(/(^|[^\p{L}\p{N}])ĐTCL(?=$|[^\p{L}\p{N}])/giu, '$1Đấu trường chân lý')
+      .replace(/\bLMHT\b/gi, 'Liên minh huyền thoại')
+      .replace(/\besports?\b/gi, 'y bót')
+      .replace(/\bescrow\b/gi, 'ét râu');
 
     const wantFastGoogle = String(input?.voice || '').trim() === 'google-fast';
     const cacheKey = crypto
