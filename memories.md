@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 16:52 (GMT+7)
+Last updated: 2026-12-13 17:07 (GMT+7)
 
 Purpose:
 
@@ -1353,3 +1353,9 @@ caythuelol/
 ### 2026-12-13 16:52 (GMT+7) — Tự động gia hạn Threads Long-Lived Token (+60 ngày)
 - Thêm `ensureFreshThreadsAccountToken()` trong `backend/src/modules/marketing/marketing.service.ts`: tự gọi `GET https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token` định kỳ mỗi 7 ngày (sau mốc 24h đầu theo chuẩn Meta) trước khi test kết nối hoặc đăng bài.
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 17:07 (GMT+7) — Sửa lỗi tràn ngang tiêu đề Video 9:16 & tự reset giọng AI mới
+- Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`:
+  - Thêm helper `drawFittedText()` có vùng an toàn `W - 128` (`952px`, lề 64px hai bên), tự động co cỡ chữ + xuống 2 dòng cân đối cho toàn bộ `headline` và `subline` của cả 5 cảnh — loại bỏ hoàn toàn lỗi cắt/tràn chữ ngang.
+  - Gọi `stopPreview()` + reset `currentTime = 0` ngay khi tạo xong giọng đọc AI mới trong `handleGenerateAiVoice()`, đồng thời hiển thị rõ trạng thái engine (`Gemini` vs `Google TTS dự phòng`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

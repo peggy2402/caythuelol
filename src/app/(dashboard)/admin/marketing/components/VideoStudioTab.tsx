@@ -272,6 +272,71 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       const s4 = scenes[3];
       const s5 = scenes[4];
 
+      const drawFittedText = (
+        text: string,
+        x: number,
+        y: number,
+        maxWidth: number,
+        weight: number,
+        baseSize: number,
+        minSize: number,
+        maxLines = 2,
+      ) => {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const family = '-apple-system, BlinkMacSystemFont, sans-serif';
+        let size = baseSize;
+        ctx.font = `${weight} ${size}px ${family}`;
+
+        // 1. Try single line with gentle shrink down to ~72% of baseSize
+        const singleLineFloor = Math.max(minSize, Math.round(baseSize * 0.72));
+        while (ctx.measureText(clean).width > maxWidth && size > singleLineFloor) {
+          size -= 2;
+          ctx.font = `${weight} ${size}px ${family}`;
+        }
+        if (ctx.measureText(clean).width <= maxWidth || maxLines <= 1) {
+          ctx.fillText(clean, x, y, maxWidth);
+          return;
+        }
+
+        // 2. Wrap into balanced lines (up to maxLines)
+        const words = clean.split(/\s+/);
+        let lines: string[] = [];
+        const wrapAtSize = (sz: number): string[] => {
+          ctx.font = `${weight} ${sz}px ${family}`;
+          const out: string[] = [];
+          let cur = '';
+          for (const w of words) {
+            const test = cur ? `${cur} ${w}` : w;
+            if (ctx.measureText(test).width > maxWidth && cur) {
+              out.push(cur);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          }
+          if (cur) out.push(cur);
+          return out;
+        };
+
+        lines = wrapAtSize(size);
+        while (lines.length > maxLines && size > minSize) {
+          size -= 2;
+          lines = wrapAtSize(size);
+        }
+        if (lines.length > maxLines) {
+          lines = [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')];
+        }
+
+        const lineH = Math.round(size * 1.18);
+        const startY = y - ((lines.length - 1) * lineH) / 2;
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, x, startY + idx * lineH, maxWidth);
+        });
+      };
+
+      const TEXT_MAX_W = W - 128; // 952px safe zone (64px margin each side)
+
       if (t < 5) {
         const p = t / 5;
         drawCover(imgs.scene1, lerp(1.04, 1.2, easeInOutCubic(p)), 0, lerp(10, -25, p), 0.9);
@@ -287,12 +352,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
         ctx.save();
         ctx.globalAlpha = a;
         ctx.textAlign = 'center';
-        ctx.font = '800 32px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(s1.subline, W / 2, 310 + (1 - a) * 28);
-        ctx.font = '900 72px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawFittedText(s1.subline, W / 2, 300 + (1 - a) * 28, TEXT_MAX_W, 800, 32, 22, 2);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(s1.headline, W / 2, 400 + (1 - a) * 28);
+        drawFittedText(s1.headline, W / 2, 405 + (1 - a) * 28, TEXT_MAX_W, 900, 68, 42, 2);
         ctx.restore();
 
         drawTopBrandBar(0.8);
@@ -335,12 +398,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
           ctx.shadowBlur = 0;
         }
         ctx.textAlign = 'center';
-        ctx.font = '900 82px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(s2.headline, W / 2, H * 0.44 + 175);
-        ctx.font = '700 32px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawFittedText(s2.headline, W / 2, H * 0.44 + 170, TEXT_MAX_W, 900, 74, 42, 2);
         ctx.fillStyle = '#67e8f9';
-        ctx.fillText(s2.subline, W / 2, H * 0.44 + 230);
+        drawFittedText(s2.subline, W / 2, H * 0.44 + 255, TEXT_MAX_W, 700, 32, 22, 2);
         ctx.restore();
 
         drawTopBrandBar(0.95);
@@ -361,12 +422,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
         ctx.save();
         ctx.globalAlpha = a;
         ctx.textAlign = 'center';
-        ctx.font = '900 58px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(s3.headline, W / 2, 360);
-        ctx.font = '700 30px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawFittedText(s3.headline, W / 2, 355, TEXT_MAX_W, 900, 58, 38, 2);
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(s3.subline, W / 2, 415);
+        drawFittedText(s3.subline, W / 2, 435, TEXT_MAX_W, 700, 30, 22, 2);
         ctx.restore();
 
         drawTopBrandBar(0.95);
@@ -384,12 +443,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
 
         ctx.save();
         ctx.textAlign = 'center';
-        ctx.font = '800 28px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(s4.subline, W / 2, 230);
-        ctx.font = '900 58px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawFittedText(s4.subline, W / 2, 220, TEXT_MAX_W, 800, 28, 20, 2);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(s4.headline, W / 2, 305);
+        drawFittedText(s4.headline, W / 2, 305, TEXT_MAX_W, 900, 56, 36, 2);
         ctx.restore();
 
         const frameW = 960;
@@ -469,12 +526,10 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
           ctx.shadowBlur = 0;
         }
         ctx.textAlign = 'center';
-        ctx.font = '900 100px -apple-system, BlinkMacSystemFont, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(s5.headline, W / 2, H * 0.36 + 235);
-        ctx.font = '800 42px -apple-system, BlinkMacSystemFont, sans-serif';
+        drawFittedText(s5.headline, W / 2, H * 0.36 + 225, TEXT_MAX_W, 900, 88, 46, 2);
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText(s5.subline, W / 2, H * 0.36 + 310);
+        drawFittedText(s5.subline, W / 2, H * 0.36 + 315, TEXT_MAX_W, 800, 38, 24, 2);
 
         const pillW = 720;
         const pillH = 92;
@@ -708,10 +763,23 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
       const tmp = new (window.AudioContext || (window as any).webkitAudioContext)();
       const buf = await tmp.decodeAudioData(bytes.buffer.slice(0));
       await tmp.close();
+      // Dừng bản phát cũ ngay lập tức để lần bấm Xem trước tiếp theo dùng đúng giọng mới 100%
+      stopPreview();
       customVoBufferRef.current = buf;
-      const label = ttsVoice === 'vi-VN-NamMinhNeural' ? 'Nam Minh' : 'Hoài Mỹ';
-      setVoFileName(`AI Voice • ${label} (${buf.duration.toFixed(1)}s).mp3`);
-      toast.success(`Đã tạo & nạp giọng đọc AI ${label} (${buf.duration.toFixed(1)}s)!`);
+      setCurrentTime(0);
+      renderFrame(0);
+      const label = ttsVoice === 'vi-VN-NamMinhNeural' ? 'Nam trầm (Gemini)' : 'Nữ sáng (Gemini)';
+      const isFallback = res?.engine === 'google-tts';
+      setVoFileName(
+        isFallback
+          ? `AI Voice • Google TTS dự phòng (${buf.duration.toFixed(1)}s).mp3`
+          : `AI Voice • ${label} (${buf.duration.toFixed(1)}s).wav`,
+      );
+      toast.success(
+        isFallback
+          ? `Đã tạo giọng đọc dự phòng Google TTS (${buf.duration.toFixed(1)}s) — Gemini TTS đang chạm giới hạn tạm thời.`
+          : `Đã tạo & nạp giọng đọc ${label} (${buf.duration.toFixed(1)}s)! Bấm Xem trước để nghe ngay.`,
+      );
     } catch (err: any) {
       toast.error(err?.message || 'Không thể tạo giọng đọc AI lúc này.');
     } finally {
