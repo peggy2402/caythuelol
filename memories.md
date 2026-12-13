@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-13 22:22 (GMT+7)
+Last updated: 2026-12-13 23:20 (GMT+7)
 
 Purpose:
 
@@ -1424,3 +1424,10 @@ caythuelol/
 ### 2026-12-13 22:22 (GMT+7) — Chuyển TikTok Publish sang `FILE_UPLOAD` (fix lỗi URL ownership verification)
 - Cập nhật `publishToTikTok()` trong `backend/src/modules/marketing/marketing.service.ts`: tải buffer `.mp4` từ Cloudinary rồi đẩy trực tiếp bằng `source: 'FILE_UPLOAD'` (`PUT` binary + `Content-Range`) thay vì `PULL_FROM_URL` (vốn bị TikTok từ chối vì `res.cloudinary.com` không phải domain đã xác minh).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-13 23:20 (GMT+7) — Nâng cấp `/admin/marketing?tab=scheduler`: Xóa tất cả + Lọc nền tảng khi chọn kênh đích
+- **Backend (`marketing.controller.ts`, `marketing.service.ts`):** Thêm `POST /api/admin/marketing/posts/bulk-delete` xóa hàng loạt bài đăng theo danh sách ID và tự động dọn media Cloudinary không còn sử dụng.
+- **Frontend (`SocialSchedulerTab.tsx`):**
+  - Thêm thanh lọc nền tảng (`Tất cả`, `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) kèm `SocialPlatformIcon` trong mục *Chọn Fanpage / Tài khoản đích*, nút *Chọn tất cả (nhóm đang lọc)* + *Bỏ hết*, và hiển thị `@handle` trên từng thẻ kênh.
+  - Thêm nút **Xóa tất cả (N)** kèm `ConfirmModal` xác nhận trên thanh công cụ danh sách bài đăng.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).

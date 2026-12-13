@@ -21,10 +21,12 @@ import {
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import SocialPlatformIcon from './SocialPlatformIcon';
 import {
   HASHTAG_PACKS,
   type SocialAccountItem,
   type SocialMediaType,
+  type SocialPlatform,
   type SocialPostItem,
 } from '../types';
 
@@ -68,6 +70,9 @@ export default function SocialSchedulerTab({
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SocialPostItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [accountPlatformFilter, setAccountPlatformFilter] = useState<'ALL' | SocialPlatform>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
@@ -86,11 +91,21 @@ export default function SocialSchedulerTab({
     );
   };
 
+  const visibleTargetAccounts =
+    accountPlatformFilter === 'ALL'
+      ? accounts
+      : accounts.filter((a) => a.platform === accountPlatformFilter);
+
+  const allVisibleSelected =
+    visibleTargetAccounts.length > 0 &&
+    visibleTargetAccounts.every((a) => selectedAccountIds.includes(a._id));
+
   const selectAllAccounts = () => {
-    if (selectedAccountIds.length === accounts.length) {
-      setSelectedAccountIds([]);
+    const visibleIds = visibleTargetAccounts.map((a) => a._id);
+    if (allVisibleSelected) {
+      setSelectedAccountIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
     } else {
-      setSelectedAccountIds(accounts.map((a) => a._id));
+      setSelectedAccountIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
     }
   };
 
@@ -200,6 +215,24 @@ export default function SocialSchedulerTab({
       toast.error(err?.message || 'Không thể xóa bài đăng.');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (filteredPosts.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const res = await apiFetch('/admin/marketing/posts/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ ids: filteredPosts.map((p) => p._id) }),
+      });
+      toast.success(res?.message || `Đã xóa ${filteredPosts.length} bài đăng khỏi danh sách.`);
+      setConfirmBulkDelete(false);
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể xóa hàng loạt bài đăng.');
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -340,64 +373,103 @@ export default function SocialSchedulerTab({
           )}
         </div>
 
-        {/* Multi-Account Selection */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+        {/* Multi-Account Selection with Platform Filter */}
+        <div className="space-y-2.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-zinc-400">
               Chọn Fanpage / Tài khoản đích ({selectedAccountIds.length}/{accounts.length})
             </span>
-            {accounts.length > 0 && (
+            {visibleTargetAccounts.length > 0 && (
               <div className="flex items-center gap-2">
-                {Array.from(new Set(accounts.map((a) => a.groupTag || 'Chung'))).length > 1 &&
-                  Array.from(new Set(accounts.map((a) => a.groupTag || 'Chung'))).map((grp) => (
-                    <button
-                      key={grp}
-                      type="button"
-                      onClick={() =>
-                        setSelectedAccountIds(
-                          accounts.filter((a) => (a.groupTag || 'Chung') === grp).map((a) => a._id),
-                        )
-                      }
-                      className="text-[11px] font-semibold text-zinc-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
-                    >
-                      +{grp}
-                    </button>
-                  ))}
+                {selectedAccountIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAccountIds([])}
+                    className="text-[11px] font-semibold text-zinc-400 hover:text-rose-300 cursor-pointer whitespace-nowrap"
+                  >
+                    Bỏ hết
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={selectAllAccounts}
                   className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap"
                 >
-                  {selectedAccountIds.length === accounts.length ? 'Bỏ chọn' : 'Chọn tất cả'}
+                  {allVisibleSelected
+                    ? `Bỏ chọn (${visibleTargetAccounts.length})`
+                    : `Chọn tất cả (${visibleTargetAccounts.length})`}
                 </button>
               </div>
             )}
           </div>
+
+          {accounts.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
+              <button
+                type="button"
+                onClick={() => setAccountPlatformFilter('ALL')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                  accountPlatformFilter === 'ALL'
+                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                }`}
+              >
+                Tất cả ({accounts.length})
+              </button>
+              {(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TIKTOK', 'X'] as SocialPlatform[]).map(
+                (plat) => {
+                  const cnt = accounts.filter((a) => a.platform === plat).length;
+                  if (cnt === 0) return null;
+                  const active = accountPlatformFilter === plat;
+                  return (
+                    <button
+                      key={plat}
+                      type="button"
+                      onClick={() => setAccountPlatformFilter(plat)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                        active
+                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                          : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white'
+                      }`}
+                    >
+                      <SocialPlatformIcon platform={plat} className="w-3 h-3" />
+                      <span>
+                        {plat} ({cnt})
+                      </span>
+                    </button>
+                  );
+                },
+              )}
+            </div>
+          )}
 
           {accounts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 p-3 text-xs text-zinc-400">
               Chưa có tài khoản nào. Hãy sang tab <strong className="text-cyan-300">Kết Nối Kênh</strong> để thêm Fanpage Facebook, TikTok, X, Threads hoặc Instagram.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
-              {accounts.map((acc) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto overscroll-contain pr-1">
+              {visibleTargetAccounts.map((acc) => {
                 const selected = selectedAccountIds.includes(acc._id);
                 return (
                   <button
                     key={acc._id}
                     type="button"
                     onClick={() => toggleAccount(acc._id)}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                    className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition cursor-pointer min-w-0 ${
                       selected
                         ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
                         : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold truncate">{acc.label}</p>
-                      <p className="text-[10px] text-zinc-500 truncate">
-                        {acc.platform} · {acc.groupTag || 'Chung'}
-                      </p>
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <SocialPlatformIcon platform={acc.platform} className="w-3.5 h-3.5" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold truncate">{acc.label}</p>
+                        <p className="text-[10px] text-zinc-500 truncate">
+                          {acc.handle ? acc.handle : acc.groupTag || 'Chung'}
+                        </p>
+                      </div>
                     </div>
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 ${
@@ -534,8 +606,19 @@ export default function SocialSchedulerTab({
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-bold text-cyan-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}</span>
+              <span className="hidden sm:inline">{sortOrder === 'asc' ? 'Tăng dần' : 'Giảm dần'}</span>
             </button>
+            {filteredPosts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmBulkDelete(true)}
+                aria-label="Xóa tất cả bài đăng đang hiển thị"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-400 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Xóa tất cả ({filteredPosts.length})</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onRefresh()}
@@ -710,10 +793,21 @@ export default function SocialSchedulerTab({
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         title="Xóa bài đăng khỏi lịch?"
-        description={`Bạn có chắc muốn xóa bài "${deleteTarget?.title || ''}"? Hành động này không thể hoàn tác.`}
+        description={`Bạn có chắc muốn xóa bài "${deleteTarget?.title || ''}"? Thao tác này xóa bản ghi trong lịch LeoRank (không xóa bài đã đăng trên mạng xã hội) và tự dọn file trên Cloudinary nếu không còn dùng.`}
         confirmText="Xóa bài đăng"
         variant="danger"
         isLoading={deleting}
+      />
+
+      <ConfirmModal
+        isOpen={confirmBulkDelete}
+        onClose={() => setConfirmBulkDelete(false)}
+        onConfirm={handleConfirmBulkDelete}
+        title={`Xóa tất cả ${filteredPosts.length} bài đăng?`}
+        description="Thao tác này sẽ xóa toàn bộ các bài đang hiển thị theo bộ lọc hiện tại khỏi lịch LeoRank và tự dọn video/ảnh tương ứng trên Cloudinary (các bài đã đăng lên mạng xã hội vẫn giữ nguyên)."
+        confirmText={`Xóa ${filteredPosts.length} bài`}
+        variant="danger"
+        isLoading={bulkDeleting}
       />
     </div>
   );

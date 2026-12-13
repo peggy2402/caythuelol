@@ -1549,6 +1549,36 @@ export class MarketingService {
     return { success: true };
   }
 
+  async bulkDeletePosts(ids: string[]) {
+    const cleanIds = Array.isArray(ids)
+      ? Array.from(new Set(ids.map((x) => String(x || '').trim()).filter(Boolean)))
+      : [];
+    if (cleanIds.length === 0) {
+      throw new BadRequestException('Không có bài đăng nào để xóa.');
+    }
+
+    const targets = await this.socialPostModel
+      .find({ _id: { $in: cleanIds } })
+      .select('_id mediaUrl')
+      .lean();
+
+    const uniqueMediaUrls = Array.from(
+      new Set(targets.map((t) => String(t.mediaUrl || '').trim()).filter(Boolean)),
+    );
+
+    const delRes = await this.socialPostModel.deleteMany({ _id: { $in: cleanIds } });
+
+    for (const url of uniqueMediaUrls) {
+      await this.cleanupCloudinaryMediaIfUnused(url);
+    }
+
+    return {
+      success: true,
+      deletedCount: delRes.deletedCount || 0,
+      message: `Đã xóa ${delRes.deletedCount || 0} bài đăng khỏi danh sách.`,
+    };
+  }
+
   /**
    * Cron chạy mỗi 30 phút: tự động dọn dẹp video/ảnh trên Cloudinary
    * cho các bài viết đã PUBLISHED thành công quá 30 phút (đủ thời gian cho TikTok/IG/Threads kéo xong file).

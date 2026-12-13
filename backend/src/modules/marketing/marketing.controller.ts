@@ -156,6 +156,12 @@ export class MarketingController {
     return this.marketingService.deletePost(id);
   }
 
+  @Post('posts/bulk-delete')
+  @ApiOperation({ summary: 'Bulk delete social posts and clean up unused Cloudinary media' })
+  async bulkDeletePosts(@Body() body: { ids?: string[] }) {
+    return this.marketingService.bulkDeletePosts(body?.ids || []);
+  }
+
   @Post('posts/:id/publish')
   @ApiOperation({ summary: 'Publish or retry failed platforms immediately' })
   async publishNow(@Param('id') id: string) {
