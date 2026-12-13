@@ -637,12 +637,11 @@ export class MarketingService {
     const expiresInSec = Number(tokenData.expires_in || 86400);
     const tokenExpiresAt = Date.now() + expiresInSec * 1000;
 
-    // Fetch TikTok profile name & username
+    // Fetch TikTok display_name using user.info.basic scope
     let displayName = '';
-    let username = '';
     try {
       const userResp = await axios.get(
-        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
         {
           headers: { Authorization: `Bearer ${accessToken}` },
           timeout: 15000,
@@ -650,13 +649,12 @@ export class MarketingService {
       );
       const u = userResp.data?.data?.user;
       if (u?.display_name) displayName = String(u.display_name).trim();
-      if (u?.username) username = String(u.username).trim();
     } catch {
-      // Optional scope user.info.profile may not be enabled; fallback gracefully
+      // Fallback gracefully if profile fetch fails
     }
 
-    const handle = username ? `@${username.replace(/^@/, '')}` : '';
-    const label = displayName || (username ? `TikTok @${username}` : `TikTok ${openId.slice(0, 8)}`);
+    const handle = '';
+    const label = displayName || `TikTok ${openId.slice(0, 8)}`;
 
     const encCreds = encryptSecret(
       JSON.stringify({
@@ -952,28 +950,28 @@ export class MarketingService {
         };
       }
 
-      // TIKTOK
+      // TIKTOK — verify via user.info.basic (works for both Sandbox video.upload and Direct Post)
       const tt = channels.tiktok;
       if (!tt?.accessTokenEnc) {
         return { ok: false, message: 'Chưa lưu TikTok OAuth Access Token.' };
       }
       const token = decryptSecret(tt.accessTokenEnc);
-      const res = await axios.post(
-        'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
-        {},
+      const res = await axios.get(
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name',
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
+          headers: { Authorization: `Bearer ${token}` },
           timeout: 15000,
         },
       );
-      const nick = res.data?.data?.creator_nickname || res.data?.data?.creator_username || 'TikTok Creator';
+      const user = res.data?.data?.user;
+      const nick = String(user?.display_name || '').trim() || tt.handle || 'TikTok Creator';
+      if (accountDoc && user?.display_name && accountDoc.label.startsWith('TikTok ')) {
+        accountDoc.label = String(user.display_name).trim();
+      }
       return {
         ok: true,
         accountName: nick,
-        message: `Kết nối TikTok Content Posting API thành công (${nick}).`,
+        message: `Kết nối TikTok thành công (${nick}) — sẵn sàng đẩy video lên Inbox/Drafts.`,
       };
     } catch (err: any) {
       const apiMsg =
