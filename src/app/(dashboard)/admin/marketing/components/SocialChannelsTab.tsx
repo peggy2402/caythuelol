@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -40,6 +40,87 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
   const [fbUserToken, setFbUserToken] = useState('');
   const [fbSyncGroup, setFbSyncGroup] = useState('Chung');
   const [syncingFb, setSyncingFb] = useState(false);
+
+  // 1b. TikTok 1-Click OAuth Connect
+  const [ttClientKey, setTtClientKey] = useState('');
+  const [ttClientSecret, setTtClientSecret] = useState('');
+  const [ttConfigured, setTtConfigured] = useState(false);
+  const [ttHasSecret, setTtHasSecret] = useState(false);
+  const [ttRedirectUri, setTtRedirectUri] = useState('https://www.leorankgg.vn/admin/marketing');
+  const [ttGroupTag, setTtGroupTag] = useState('Chung');
+  const [savingTtConfig, setSavingTtConfig] = useState(false);
+  const [editingTtConfig, setEditingTtConfig] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiFetch('/admin/marketing/tiktok/oauth/config');
+        if (!active || !res) return;
+        setTtConfigured(Boolean(res.configured));
+        setTtHasSecret(Boolean(res.hasSecret));
+        if (res.clientKey) setTtClientKey(res.clientKey);
+        if (res.redirectUri) setTtRedirectUri(res.redirectUri);
+      } catch {
+        // Ignore if not configured yet
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveTikTokConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ttClientKey.trim()) {
+      toast.error('Vui lòng nhập TikTok Client Key.');
+      return;
+    }
+    if (!ttClientSecret.trim() && !ttHasSecret) {
+      toast.error('Vui lòng nhập TikTok Client Secret.');
+      return;
+    }
+    setSavingTtConfig(true);
+    try {
+      const res = await apiFetch('/admin/marketing/tiktok/oauth/config', {
+        method: 'PUT',
+        body: JSON.stringify({
+          clientKey: ttClientKey.trim(),
+          clientSecret: ttClientSecret.trim() || undefined,
+          redirectUri: ttRedirectUri.trim() || undefined,
+        }),
+      });
+      setTtConfigured(Boolean(res?.configured));
+      setTtHasSecret(Boolean(res?.hasSecret));
+      setTtClientSecret('');
+      setEditingTtConfig(false);
+      toast.success(res?.message || 'Đã lưu cấu hình TikTok OAuth!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể lưu cấu hình TikTok OAuth.');
+    } finally {
+      setSavingTtConfig(false);
+    }
+  };
+
+  const handleConnectTikTokOAuth = () => {
+    if (!ttConfigured || !ttClientKey.trim()) {
+      toast.error('Vui lòng lưu TikTok Client Key & Client Secret trước.');
+      return;
+    }
+    const redirectUri =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/admin/marketing`
+        : ttRedirectUri;
+    const state = `tiktok_oauth:${encodeURIComponent(ttGroupTag || 'Chung')}`;
+    const url =
+      `https://www.tiktok.com/v2/auth/authorize/` +
+      `?client_key=${encodeURIComponent(ttClientKey.trim())}` +
+      `&scope=${encodeURIComponent('user.info.basic,video.upload')}` +
+      `&response_type=code` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&state=${encodeURIComponent(state)}`;
+    window.location.href = url;
+  };
 
   // 2. Add single account form
   const [platform, setPlatform] = useState<SocialPlatform>('X');
@@ -562,6 +643,117 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
             <span>Thêm Tài Khoản Vào Hệ Thống</span>
           </button>
         </form>
+      </div>
+
+      {/* 1-Click TikTok OAuth Connect (Multi-Account + Auto-Refresh Token) */}
+      <div className="rounded-2xl border border-cyan-500/30 bg-cyan-950/15 p-3.5 sm:p-5 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-zinc-950 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <SocialPlatformIcon platform="TIKTOK" className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Kết Nối Nhanh Tài Khoản TikTok (1 Chạm OAuth)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Tự lấy Open ID + Access Token + Refresh Token (365 ngày) cho từng nick trong Sandbox Target Users — không cần chạy lệnh thủ công
+              </p>
+            </div>
+          </div>
+
+          {ttConfigured && !editingTtConfig && (
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Đã lưu App Key ({ttClientKey.slice(0, 6)}•••)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingTtConfig(true)}
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-300 cursor-pointer whitespace-nowrap"
+              >
+                Đổi Key
+              </button>
+            </div>
+          )}
+        </div>
+
+        {(!ttConfigured || editingTtConfig) && (
+          <form
+            onSubmit={handleSaveTikTokConfig}
+            autoComplete="off"
+            className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end rounded-xl bg-zinc-950/80 border border-zinc-800 p-3.5"
+          >
+            <div className="md:col-span-4 min-w-0">
+              <label htmlFor="tt-oauth-client-key" className="block text-xs font-semibold text-zinc-400 mb-1">
+                TikTok Client Key *
+              </label>
+              <input
+                id="tt-oauth-client-key"
+                type="text"
+                value={ttClientKey}
+                onChange={(e) => setTtClientKey(e.target.value)}
+                placeholder="VD: sbaw6klwhy962de4tm"
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-5 min-w-0">
+              <label htmlFor="tt-oauth-client-secret" className="block text-xs font-semibold text-zinc-400 mb-1">
+                TikTok Client Secret {ttHasSecret ? '(để trống nếu giữ nguyên)' : '*'}
+              </label>
+              <input
+                id="tt-oauth-client-secret"
+                type="password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                value={ttClientSecret}
+                onChange={(e) => setTtClientSecret(e.target.value)}
+                placeholder={ttHasSecret ? '•••••••••••• (đã mã hóa AES-256)' : 'Dán Client Secret từ TikTok Developers'}
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-cyan-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-3 flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={savingTtConfig}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                {savingTtConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>Lưu App Key</span>
+              </button>
+              {editingTtConfig && (
+                <button
+                  type="button"
+                  onClick={() => setEditingTtConfig(false)}
+                  className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
+              Phân loại nhóm game cho tài khoản TikTok sắp kết nối
+            </span>
+            <GameGroupPicker value={ttGroupTag} onChange={setTtGroupTag} />
+          </div>
+          <button
+            type="button"
+            onClick={handleConnectTikTokOAuth}
+            disabled={!ttConfigured}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <SocialPlatformIcon platform="TIKTOK" className="w-4 h-4 !text-white" />
+            <span>Kết Nối Tài Khoản TikTok (1 Chạm)</span>
+          </button>
+        </div>
       </div>
 
       {/* Connected Multi-Account List */}

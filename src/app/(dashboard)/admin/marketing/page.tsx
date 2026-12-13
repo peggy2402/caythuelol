@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   Clapperboard,
   CalendarClock,
@@ -46,6 +47,7 @@ function AdminMarketingContent() {
   const [accounts, setAccounts] = useState<SocialAccountItem[]>([]);
   const [posts, setPosts] = useState<SocialPostItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const tiktokExchangedRef = useRef<string | null>(null);
   const [draftFromStudio, setDraftFromStudio] = useState<{
     title: string;
     caption: string;
@@ -99,6 +101,47 @@ function AdminMarketingContent() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Tự động đổi mã OAuth TikTok khi trình duyệt redirect về /admin/marketing?code=...&state=tiktok_oauth:...
+  useEffect(() => {
+    const code = searchParams.get('code');
+    const state = searchParams.get('state') || '';
+    const oauthError = searchParams.get('error');
+    if (oauthError && state.startsWith('tiktok_oauth')) {
+      toast.error(`TikTok từ chối cấp quyền: ${searchParams.get('error_description') || oauthError}`);
+      setActiveTab('channels');
+      router.replace(`${pathname}?tab=channels`, { scroll: false });
+      return;
+    }
+    if (!code || !state.startsWith('tiktok_oauth')) return;
+    if (tiktokExchangedRef.current === code) return;
+    tiktokExchangedRef.current = code;
+
+    setActiveTab('channels');
+    const groupTag = decodeURIComponent(state.replace(/^tiktok_oauth:?/, '') || 'Chung');
+    const redirectUri =
+      typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : undefined;
+
+    (async () => {
+      const toastId = toast.loading('Đang kết nối tài khoản TikTok tự động...');
+      try {
+        const res = await apiFetch('/admin/marketing/tiktok/oauth/exchange', {
+          method: 'POST',
+          body: JSON.stringify({ code, groupTag, redirectUri }),
+        });
+        toast.success(res?.message || 'Đã kết nối tài khoản TikTok thành công!', { id: toastId });
+        if (Array.isArray(res?.accounts)) {
+          setAccounts(res.accounts);
+        } else {
+          await loadData();
+        }
+      } catch (err: any) {
+        toast.error(err?.message || 'Không thể đổi mã OAuth TikTok.', { id: toastId });
+      } finally {
+        router.replace(`${pathname}?tab=channels`, { scroll: false });
+      }
+    })();
+  }, [searchParams, pathname, router, loadData]);
 
   const connectedCount = accounts.filter((a) => a.isActive).length;
   const scheduledCount = posts.filter((p) => p.status === 'SCHEDULED').length;

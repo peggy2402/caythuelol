@@ -24,6 +24,8 @@ import { encryptSecret, decryptSecret } from '../../common/utils/crypto.util';
 import { AiService } from '../ai/ai.service';
 
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
+const TIKTOK_OAUTH_SETTING_KEY = 'tiktok_oauth_app_config';
+const DEFAULT_TIKTOK_REDIRECT_URI = 'https://www.leorankgg.vn/admin/marketing';
 const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'];
 
 interface StoredChannelSecrets {
@@ -513,6 +515,229 @@ export class MarketingService {
     };
   }
 
+  // ==================== TIKTOK 1-CLICK OAUTH & AUTO-REFRESH ====================
+
+  private async loadTikTokOAuthSecrets(): Promise<{
+    clientKey: string;
+    clientSecret: string;
+    redirectUri: string;
+  }> {
+    const doc = await this.settingModel.findOne({ key: TIKTOK_OAUTH_SETTING_KEY }).lean();
+    const raw = (doc?.value || {}) as {
+      clientKey?: string;
+      clientSecretEnc?: string;
+      redirectUri?: string;
+    };
+    const clientKey = String(raw.clientKey || process.env.TIKTOK_CLIENT_KEY || '').trim();
+    const clientSecret = raw.clientSecretEnc
+      ? decryptSecret(raw.clientSecretEnc)
+      : String(process.env.TIKTOK_CLIENT_SECRET || '').trim();
+    const redirectUri = String(raw.redirectUri || DEFAULT_TIKTOK_REDIRECT_URI).trim();
+    return { clientKey, clientSecret, redirectUri };
+  }
+
+  async getTikTokOAuthConfig() {
+    const { clientKey, clientSecret, redirectUri } = await this.loadTikTokOAuthSecrets();
+    return {
+      success: true,
+      configured: Boolean(clientKey && clientSecret),
+      clientKey,
+      hasSecret: Boolean(clientSecret),
+      redirectUri,
+    };
+  }
+
+  async saveTikTokOAuthConfig(body: any) {
+    const existing = await this.loadTikTokOAuthSecrets();
+    const clientKey = String(body?.clientKey ?? existing.clientKey).trim();
+    const newSecret = String(body?.clientSecret ?? '').trim();
+    const clientSecret = newSecret || existing.clientSecret;
+    const redirectUri =
+      String(body?.redirectUri ?? existing.redirectUri).trim() || DEFAULT_TIKTOK_REDIRECT_URI;
+
+    if (!clientKey) {
+      throw new BadRequestException('Vui lòng nhập TikTok Client Key.');
+    }
+    if (!clientSecret) {
+      throw new BadRequestException('Vui lòng nhập TikTok Client Secret.');
+    }
+
+    await this.settingModel.findOneAndUpdate(
+      { key: TIKTOK_OAUTH_SETTING_KEY },
+      {
+        key: TIKTOK_OAUTH_SETTING_KEY,
+        value: {
+          clientKey,
+          clientSecretEnc: encryptSecret(clientSecret),
+          redirectUri,
+        },
+        description: 'Encrypted TikTok OAuth Client Key & Secret',
+      },
+      { upsert: true, new: true },
+    );
+
+    return {
+      success: true,
+      configured: true,
+      clientKey,
+      hasSecret: true,
+      redirectUri,
+      message: 'Đã lưu cấu hình TikTok OAuth (mã hóa AES-256).',
+    };
+  }
+
+  async exchangeTikTokOAuthCode(body: any) {
+    const code = String(body?.code || '').trim();
+    if (!code) {
+      throw new BadRequestException('Thiếu mã xác thực (code) từ TikTok.');
+    }
+    const { clientKey, clientSecret, redirectUri: defaultRedirect } =
+      await this.loadTikTokOAuthSecrets();
+    if (!clientKey || !clientSecret) {
+      throw new BadRequestException(
+        'Chưa cấu hình TikTok Client Key & Client Secret. Vui lòng lưu cấu hình trước.',
+      );
+    }
+
+    const redirectUri = String(body?.redirectUri || defaultRedirect).trim() || defaultRedirect;
+    const groupTag = String(body?.groupTag || 'Chung').trim() || 'Chung';
+
+    const params = new URLSearchParams();
+    params.set('client_key', clientKey);
+    params.set('client_secret', clientSecret);
+    params.set('code', code);
+    params.set('grant_type', 'authorization_code');
+    params.set('redirect_uri', redirectUri);
+
+    let tokenData: any;
+    try {
+      const resp = await axios.post('https://open.tiktokapis.com/v2/oauth/token/', params.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 20000,
+      });
+      tokenData = resp.data;
+    } catch (err: any) {
+      const detail =
+        err?.response?.data?.error_description ||
+        err?.response?.data?.error ||
+        err?.message ||
+        'Lỗi kết nối TikTok OAuth';
+      throw new BadRequestException(`Đổi mã TikTok thất bại: ${detail}`);
+    }
+
+    if (tokenData?.error || !tokenData?.access_token) {
+      throw new BadRequestException(
+        `TikTok từ chối cấp token: ${tokenData?.error_description || tokenData?.error || 'Không có access_token'}`,
+      );
+    }
+
+    const accessToken = String(tokenData.access_token);
+    const refreshToken = String(tokenData.refresh_token || '');
+    const openId = String(tokenData.open_id || '').trim();
+    const expiresInSec = Number(tokenData.expires_in || 86400);
+    const tokenExpiresAt = Date.now() + expiresInSec * 1000;
+
+    // Fetch TikTok profile name & username
+    let displayName = '';
+    let username = '';
+    try {
+      const userResp = await axios.get(
+        'https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: 15000,
+        },
+      );
+      const u = userResp.data?.data?.user;
+      if (u?.display_name) displayName = String(u.display_name).trim();
+      if (u?.username) username = String(u.username).trim();
+    } catch {
+      // Optional scope user.info.profile may not be enabled; fallback gracefully
+    }
+
+    const handle = username ? `@${username.replace(/^@/, '')}` : '';
+    const label = displayName || (username ? `TikTok @${username}` : `TikTok ${openId.slice(0, 8)}`);
+
+    const encCreds = encryptSecret(
+      JSON.stringify({
+        openId,
+        accessToken,
+        refreshToken,
+        tokenExpiresAt,
+        clientKey,
+        clientSecret,
+      }),
+    );
+
+    const acc = await this.socialAccountModel.findOneAndUpdate(
+      { platform: 'TIKTOK', externalId: openId },
+      {
+        platform: 'TIKTOK',
+        label,
+        handle,
+        externalId: openId,
+        groupTag,
+        credentialsEnc: encCreds,
+        isActive: true,
+        lastTestedAt: new Date(),
+        lastTestOk: true,
+        lastTestMessage: `Đã kết nối OAuth TikTok${handle ? ` (${handle})` : ''} — tự động gia hạn token.`,
+      },
+      { upsert: true, new: true },
+    );
+
+    const listRes = await this.listAccounts();
+    return {
+      success: true,
+      message: `Đã kết nối thành công tài khoản TikTok "${label}"!`,
+      account: this.toPublicAccount(acc),
+      accounts: listRes.accounts,
+    };
+  }
+
+  private async ensureFreshTikTokAccountToken(acc: ISocialAccount): Promise<void> {
+    if (acc.platform !== 'TIKTOK') return;
+    const c = this.decodeAccountCredentials(acc);
+    if (!c.refreshToken) return;
+    const expiresAt = Number(c.tokenExpiresAt || 0);
+    // Refresh if expired or within 15 minutes of expiring
+    if (expiresAt > 0 && Date.now() < expiresAt - 15 * 60 * 1000) return;
+
+    const oauthCfg = await this.loadTikTokOAuthSecrets();
+    const clientKey = c.clientKey || oauthCfg.clientKey;
+    const clientSecret = c.clientSecret || oauthCfg.clientSecret;
+    if (!clientKey || !clientSecret) return;
+
+    try {
+      const params = new URLSearchParams();
+      params.set('client_key', clientKey);
+      params.set('client_secret', clientSecret);
+      params.set('grant_type', 'refresh_token');
+      params.set('refresh_token', c.refreshToken);
+
+      const resp = await axios.post('https://open.tiktokapis.com/v2/oauth/token/', params.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 15000,
+      });
+      if (resp.data?.access_token) {
+        const nextExpiresAt = Date.now() + Number(resp.data.expires_in || 86400) * 1000;
+        acc.credentialsEnc = encryptSecret(
+          JSON.stringify({
+            ...c,
+            accessToken: String(resp.data.access_token),
+            refreshToken: String(resp.data.refresh_token || c.refreshToken),
+            tokenExpiresAt: nextExpiresAt,
+            clientKey,
+            clientSecret,
+          }),
+        );
+        await acc.save();
+      }
+    } catch {
+      // Non-fatal: continue with existing token and let API surface exact error if expired
+    }
+  }
+
   async deleteAccount(id: string) {
     const deleted = await this.socialAccountModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy tài khoản mạng xã hội.');
@@ -577,6 +802,7 @@ export class MarketingService {
     const acc = await this.socialAccountModel.findById(id);
     if (!acc) throw new NotFoundException('Không tìm thấy tài khoản.');
 
+    await this.ensureFreshTikTokAccountToken(acc);
     const proxy = this.buildChannelsProxyForAccount(acc);
     const result = await this.testChannelWithSecrets(acc.platform, proxy, acc);
 
@@ -1065,6 +1291,7 @@ export class MarketingService {
           results.push(prevSuccessByAcc.get(accId)!);
           continue;
         }
+        await this.ensureFreshTikTokAccountToken(acc);
         const proxy = this.buildChannelsProxyForAccount(acc);
         try {
           let res: ISocialPublishResult;

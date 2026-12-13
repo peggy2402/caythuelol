@@ -71,6 +71,24 @@ export class MarketingController {
     return this.marketingService.syncFacebookPages(body?.userAccessToken, body?.groupTag);
   }
 
+  @Get('tiktok/oauth/config')
+  @ApiOperation({ summary: 'Get TikTok OAuth App config (masked)' })
+  async getTikTokOAuthConfig() {
+    return this.marketingService.getTikTokOAuthConfig();
+  }
+
+  @Put('tiktok/oauth/config')
+  @ApiOperation({ summary: 'Save TikTok OAuth Client Key & Client Secret (AES-256 encrypted)' })
+  async saveTikTokOAuthConfig(@Body() body: any) {
+    return this.marketingService.saveTikTokOAuthConfig(body);
+  }
+
+  @Post('tiktok/oauth/exchange')
+  @ApiOperation({ summary: 'Exchange TikTok OAuth code for open_id, access_token & refresh_token and save account' })
+  async exchangeTikTokOAuthCode(@Body() body: any) {
+    return this.marketingService.exchangeTikTokOAuthCode(body);
+  }
+
   @Post('accounts/:id/test')
   @ApiOperation({ summary: 'Test live API connectivity for a specific social account' })
   async testAccount(@Param('id') id: string) {
