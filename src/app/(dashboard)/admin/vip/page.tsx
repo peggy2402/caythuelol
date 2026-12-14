@@ -536,47 +536,81 @@ export default function AdminVipManagementPage() {
                 return (
                   <div
                     key={member.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-[#0c0e14] border border-zinc-800/80 hover:border-amber-500/40 transition-all shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    className="p-4 sm:p-5 rounded-2xl bg-[#0c0e14] border border-zinc-800/80 hover:border-amber-500/40 transition-all shadow-md space-y-3.5"
                   >
-                    {/* User Info */}
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800 relative shrink-0">
-                        {member.avatar ? (
-                          <Image src={member.avatar} alt={member.username} fill unoptimized className="object-cover" />
-                        ) : (
-                          <User className="w-6 h-6 m-3 text-zinc-500" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-extrabold text-white text-base">{member.username}</h3>
-                          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[10px] font-mono font-black text-amber-300">
-                            VIP -{member.discountPercent}%
-                          </span>
+                    {/* Top Row: User Info + Action Buttons */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <div className="w-11 h-11 rounded-full overflow-hidden bg-zinc-900 border-2 border-amber-500/30 relative shrink-0">
+                          {member.avatar ? (
+                            <Image src={member.avatar} alt={member.username} fill unoptimized className="object-cover" />
+                          ) : (
+                            <User className="w-5 h-5 m-2.5 text-zinc-500" />
+                          )}
                         </div>
-                        <p className="text-xs text-zinc-400 font-mono">{member.email}</p>
-                        {member.note && (
-                          <p className="text-[11px] text-zinc-500 italic mt-0.5">{member.note}</p>
-                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <h3 className="font-extrabold text-white text-sm sm:text-base truncate">
+                              {member.username}
+                            </h3>
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-mono font-black text-amber-300 whitespace-nowrap shrink-0">
+                              VIP -{member.discountPercent}%
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-400 font-mono truncate">{member.email}</p>
+                          {member.note && (
+                            <p className="text-[11px] text-zinc-500 italic mt-0.5 truncate">{member.note}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions: Gia Hạn & Thu Hồi */}
+                      <div className="flex items-center gap-2 shrink-0 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleExtendVip(member.id, 30)}
+                          className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-cyan-300 hover:bg-cyan-500/10 hover:border-cyan-500/50 transition whitespace-nowrap shrink-0 cursor-pointer"
+                          title="Gia hạn thêm 30 ngày"
+                        >
+                          +30 Ngày
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleExtendVip(member.id, 90)}
+                          className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/50 transition whitespace-nowrap shrink-0 cursor-pointer"
+                          title="Gia hạn thêm 90 ngày"
+                        >
+                          +90 Ngày
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRevokeVip(member.id)}
+                          className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition shrink-0 cursor-pointer"
+                          title="Thu hồi quyền VIP"
+                        >
+                          <Trash2 size={15} />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Validity & Time Status */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
-                      <div className="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
-                        <span className="text-[10px] text-zinc-500 block">Gói Sở Hữu</span>
-                        <span className="font-bold text-white truncate block">{member.packageType}</span>
+                    {/* Bottom Row: Clean 3-Column Validity Strip (Zero Truncation) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono pt-3 border-t border-zinc-800/70">
+                      <div className="px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800/80 min-w-0">
+                        <span className="text-[10px] text-zinc-500 block mb-0.5">Gói Sở Hữu</span>
+                        <span className="font-bold text-white block truncate">{member.packageType}</span>
                       </div>
 
-                      <div className="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
-                        <span className="text-[10px] text-zinc-500 block">Ngày Hết Hạn</span>
+                      <div className="px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800/80 min-w-0">
+                        <span className="text-[10px] text-zinc-500 block mb-0.5">Ngày Hết Hạn</span>
                         <span className="font-bold text-white block">
                           {end.getFullYear() > 2090 ? 'Vĩnh viễn' : format(end, 'dd/MM/yyyy')}
                         </span>
                       </div>
 
-                      <div className="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800 col-span-2 sm:col-span-1">
-                        <span className="text-[10px] text-zinc-500 block">Thời Gian Còn Lại</span>
+                      <div className="px-3 py-2 rounded-xl bg-zinc-900/80 border border-zinc-800/80 min-w-0">
+                        <span className="text-[10px] text-zinc-500 block mb-0.5">Thời Gian Còn Lại</span>
                         {isExpired ? (
                           <span className="font-bold text-rose-400 block">Đã hết hạn</span>
                         ) : isExpiringSoon ? (
@@ -589,33 +623,6 @@ export default function AdminVipManagementPage() {
                           </span>
                         )}
                       </div>
-                    </div>
-
-                    {/* Actions: Gia Hạn & Thu Hồi */}
-                    <div className="flex items-center gap-2 justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-zinc-800">
-                      <button
-                        onClick={() => handleExtendVip(member.id, 30)}
-                        className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-cyan-300 hover:bg-cyan-500/10 hover:border-cyan-500/50 transition"
-                        title="Gia hạn thêm 30 ngày"
-                      >
-                        +30 Ngày
-                      </button>
-
-                      <button
-                        onClick={() => handleExtendVip(member.id, 90)}
-                        className="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-emerald-300 hover:bg-emerald-500/10 hover:border-emerald-500/50 transition hidden sm:inline-block"
-                        title="Gia hạn thêm 90 ngày"
-                      >
-                        +90 Ngày
-                      </button>
-
-                      <button
-                        onClick={() => handleRevokeVip(member.id)}
-                        className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 transition"
-                        title="Thu hồi quyền VIP"
-                      >
-                        <Trash2 size={15} />
-                      </button>
                     </div>
                   </div>
                 );

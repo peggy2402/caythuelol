@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 00:08 (GMT+7)
+Last updated: 2026-12-15 00:20 (GMT+7)
 
 Purpose:
 
@@ -1541,3 +1541,7 @@ caythuelol/
   - Đổi nội dung `"Giảm 10% - 15% trọn đời"` thành `"Giảm 10% - 15% trong suốt thời hạn VIP"` đúng nghiệp vụ gói thuê bao.
   - Hiển thị KPI **Doanh Thu Gói VIP** thật trên `/admin/vip`, sửa lỗi xuống dòng giá tiền và full-width dropdown bộ lọc trên Mobile 360px.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-15 00:20 (GMT+7) — Nâng cấp UI thẻ hội viên VIP trên `/admin/vip`
+- Thiết kế lại thẻ hội viên trong `src/app/(dashboard)/admin/vip/page.tsx` sang bố cục 2 tầng gọn gàng (hàng trên: avatar tròn, username, badge `VIP -10%` 1 dòng `whitespace-nowrap`, nút `+30 Ngày` / `+90 Ngày` 1 dòng; hàng dưới: lưới 3 cột đầy đủ tên gói không bị cắt cụt).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
