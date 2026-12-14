@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-14 15:10 (GMT+7)
+Last updated: 2026-12-14 15:26 (GMT+7)
 
 Purpose:
 
@@ -1461,4 +1461,13 @@ caythuelol/
 - **`src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`:**
   - Thay danh sách 5 cảnh cuộn lồng nhau (`lg:max-h-[420px] lg:overflow-y-auto`) bằng **Tab Switcher 5 Cảnh (`Cảnh 1` – `Cảnh 5`)** bấm phát nhảy preview tới đúng cảnh và mở form sửa gọn gàng (loại bỏ hoàn toàn nested scrollbar và giảm ~1,200px cuộn trên mobile).
   - Gom **Kho Mẫu Kịch Bản Nhanh (8 mẫu)** thành thanh trượt ngang (`flex overflow-x-auto no-scrollbar`) trên cả mobile và desktop.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-14 15:26 (GMT+7) — Tối ưu On-Page SEO theo Audit SEOquake (Title, Meta Description, Canonical, Heading)
+- **`src/app/layout.tsx`:**
+  - Rút gọn `title.default` xuống 54 ký tự (`LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín`) và `description` xuống 132 ký tự để hiển thị trọn vẹn trên Google Search không bị cắt cụt.
+  - Gỡ bỏ thẻ `<link rel="canonical">` hardcode trong `<head>` của RootLayout (nhường cho Next.js `metadata.alternates.canonical` tự sinh đúng theo từng trang con, tránh lỗi trùng lặp canonical).
+- **`src/components/home/CustomerReviews.tsx`, `src/components/home/EsportsFooter.tsx`, `src/components/BlogDetailClient.tsx`:**
+  - Sửa lỗi nhảy cấp Heading (`H2 → H4` thành `H2 → H3`) để cấu trúc tiêu đề chuẩn SEO.
+  - Bổ sung `alt` còn thiếu cho ảnh avatar trong `BlogDetailClient.tsx`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

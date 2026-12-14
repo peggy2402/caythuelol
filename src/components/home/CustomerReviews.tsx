@@ -209,9 +209,9 @@ export default function CustomerReviews() {
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400 uppercase tracking-wider bg-cyan-950/60 px-2.5 py-1 rounded-full border border-cyan-800/40">
                   <ShieldCheck className="w-3.5 h-3.5" /> 100% Verified
                 </div>
-                <h4 className="text-lg sm:text-xl font-black text-white leading-snug">
+                <h3 className="text-lg sm:text-xl font-black text-white leading-snug">
                   Đảm bảo mức Rank hoặc Hoàn tiền 100%
-                </h4>
+                </h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Bảo hiểm rủi ro tài khoản lên tới 100 triệu VNĐ với hệ thống kiểm soát chống vi phạm.
                 </p>

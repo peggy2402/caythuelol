@@ -144,7 +144,7 @@ export default function EsportsFooter() {
 
           {/* Services Col */}
           <div>
-            <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Dịch Vụ Nổi Bật</h4>
+            <h3 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Dịch Vụ Nổi Bật</h3>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li><Link href="/services/lol/rank-boost" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Cày Rank / Elo LMHT</Link></li>
               <li><Link href="/services/valorant" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Valorant Radiant Boost</Link></li>
@@ -156,7 +156,7 @@ export default function EsportsFooter() {
 
           {/* Customer Support Col */}
           <div>
-            <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Hỗ Trợ Khách Hàng</h4>
+            <h3 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Hỗ Trợ Khách Hàng</h3>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li><Link href="/download" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Tải LeoRank App</Link></li>
               <li><Link href="/help" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Trung tâm trợ giúp</Link></li>
@@ -178,7 +178,7 @@ export default function EsportsFooter() {
 
           {/* Contact Col */}
           <div id="contact-info" className="scroll-mt-24">
-            <h4 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Thông Tin Liên Hệ</h4>
+            <h3 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Thông Tin Liên Hệ</h3>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Headphones size={13} /></div>

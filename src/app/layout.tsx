@@ -28,10 +28,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.leorankgg.vn"),
   title: {
-    default: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
-    template: "%s | LEORANK",
+    default: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
+    template: "%s | LEORANK GG",
   },
-  description: "Hệ thống cày thuê game uy tín số 1 Việt Nam. Chuyên cày thuê liên quân giá rẻ, cày thuê liên minh LMHT, Valorant, Tốc Chiến, ĐTCL. Cam kết an toàn 100%, bảo mật IP VPN, giữ tiền bảo chứng qua Escrow.",
+  description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%, hoàn tiền minh bạch.",
   keywords: [
     "leorank",
     "leo rank",
@@ -59,8 +59,8 @@ export const metadata: Metadata = {
     canonical: "https://www.leorankgg.vn",
   },
   openGraph: {
-    title: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
-    description: "Hệ thống cày thuê game uy tín số 1 Việt Nam. Chuyên cày thuê liên quân giá rẻ, cày thuê liên minh LMHT, Valorant, Tốc Chiến. An toàn 100% với cơ chế Escrow bảo vệ người dùng.",
+    title: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
+    description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%, hoàn tiền minh bạch.",
     url: "https://www.leorankgg.vn",
     siteName: "LEORANK",
     images: [
@@ -78,8 +78,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "LEORANK - Cày Thuê Game & Cày Thuê Liên Quân Giá Rẻ, LMHT, Valorant Uy Tín #1",
-    description: "Hệ thống cày thuê game uy tín số 1 Việt Nam. Chuyên cày thuê liên quân giá rẻ, cày thuê liên minh LMHT, Valorant. 100% Escrow Hold bảo vệ quyền lợi.",
+    title: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
+    description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%.",
     images: ["https://www.leorankgg.vn/og-image.png?v=2"],
     creator: "@leorank",
   },
@@ -107,7 +107,6 @@ export default function RootLayout({
   return (
     <html lang="vi" className="overflow-x-clip" suppressHydrationWarning>
       <head>
-        <link rel="canonical" href="https://www.leorankgg.vn" />
         <link rel="image_src" href="https://www.leorankgg.vn/og-image.png?v=2" />
         {/* Google Tag Manager (GTM) */}
         <Script

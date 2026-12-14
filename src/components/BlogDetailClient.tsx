@@ -215,7 +215,7 @@ export default function BlogDetailClient({ initialPost, initialComments, initial
                 handlePostComment(commentText);
             }} className="mb-8 flex gap-3 sm:gap-4 w-full max-w-full min-w-0">
               <div className="w-10 h-10 rounded-full bg-zinc-800 overflow-hidden shrink-0">
-                {currentUser.profile?.avatar ? <img src={currentUser.profile.avatar} className="w-full h-full object-cover" /> : <User className="w-full h-full p-2 text-zinc-500" />}
+                {currentUser.profile?.avatar ? <img src={currentUser.profile.avatar} alt={currentUser.username || 'Avatar'} className="w-full h-full object-cover" /> : <User className="w-full h-full p-2 text-zinc-500" />}
               </div>
               <div className="flex-1 min-w-0">
                 <textarea value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="Viết bình luận của bạn..." className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none min-h-[80px]" />
