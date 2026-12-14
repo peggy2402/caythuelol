@@ -27,6 +27,8 @@ import {
   Video,
   Clapperboard,
   Link2,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -105,6 +107,7 @@ export default function SocialSchedulerTab({
   const [accountPlatformFilter, setAccountPlatformFilter] = useState<'ALL' | SocialPlatform>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [publishJob, setPublishJob] = useState<{
     title: string;
     total: number;
@@ -1003,6 +1006,34 @@ export default function SocialSchedulerTab({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <div className="hidden lg:inline-flex items-center rounded-xl bg-zinc-900 border border-zinc-800 p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Xem dạng lưới"
+                title="Xem dạng lưới (2 cột)"
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-cyan-500/20 text-cyan-300'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="Xem dạng danh sách"
+                title="Xem dạng danh sách (List)"
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-cyan-500/20 text-cyan-300'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
@@ -1044,7 +1075,13 @@ export default function SocialSchedulerTab({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          <div
+            className={
+              viewMode === 'list'
+                ? 'grid grid-cols-1 gap-2.5'
+                : 'grid grid-cols-1 lg:grid-cols-2 gap-3.5'
+            }
+          >
             {filteredPosts.map((post) => {
               const badge = statusMeta[post.status] || statusMeta.DRAFT;
               const matchedAccounts = (post.targetAccountIds || [])
@@ -1151,7 +1188,8 @@ export default function SocialSchedulerTab({
                             ) : (
                               <AlertTriangle className="w-3 h-3 shrink-0" />
                             )}
-                            <span>{res.accountLabel ? `${res.platform} • ${res.accountLabel}` : res.platform}</span>
+                            <SocialPlatformIcon platform={res.platform} className="w-3.5 h-3.5" />
+                            <span>{res.accountLabel || res.platform}</span>
                             {res.postUrl && (
                               <a
                                 href={res.postUrl}
@@ -1167,9 +1205,10 @@ export default function SocialSchedulerTab({
                       : post.platforms.map((pf) => (
                           <div
                             key={pf}
+                            title={pf}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-zinc-950 border-zinc-800 text-zinc-300"
                           >
-                            <span>{pf}</span>
+                            <SocialPlatformIcon platform={pf} className="w-3.5 h-3.5" />
                           </div>
                         ))}
                   </div>
