@@ -1,9 +1,25 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Shield, Crosshair, Layers, Gamepad2 } from 'lucide-react';
 import GameLogo from '@/components/GameLogo';
+
+const TAG_VI_MAP: Record<string, string> = {
+  Fighter: 'Đấu Sĩ',
+  Tank: 'Đỡ Đòn',
+  Mage: 'Pháp Sư',
+  Assassin: 'Sát Thủ',
+  Marksman: 'Xạ Thủ',
+  Support: 'Hỗ Trợ',
+};
+
+interface DDragonChampInfo {
+  name: string;
+  title: string;
+  tags: string[];
+  blurb: string;
+}
 
 interface BoosterGameEntry {
   gameCode: string;
@@ -174,42 +190,60 @@ export default function BoosterSpecialtyCard({
   }, [boosterGames]);
 
   const [selectedCode, setSelectedCode] = useState<string>(uniqueGames[0].code);
+  const [selectedChamp, setSelectedChamp] = useState<string>(championPool[0] || '');
+  const [champMetaMap, setChampMetaMap] = useState<Record<string, DDragonChampInfo>>({});
+
+  useEffect(() => {
+    if (!championPool || championPool.length === 0) return;
+    let cancelled = false;
+    fetch(`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/data/vi_VN/champion.json`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.data) return;
+        const map: Record<string, DDragonChampInfo> = {};
+        for (const [id, item] of Object.entries<any>(json.data)) {
+          map[id] = {
+            name: item.name || id,
+            title: item.title || '',
+            tags: Array.isArray(item.tags) ? item.tags : [],
+            blurb: item.blurb || '',
+          };
+        }
+        setChampMetaMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [championPool, ddragonVersion]);
 
   const activeEntry =
     uniqueGames.find((g) => g.code === selectedCode) || uniqueGames[0];
   const config = getGameSpecialtyConfig(activeEntry.code, activeEntry.roles);
-
-  const renderIcon = () => {
-    switch (config.iconType) {
-      case 'fps':
-        return <Crosshair size={16} className={`${config.accentText} shrink-0`} />;
-      case 'chess':
-        return <Layers size={16} className={`${config.accentText} shrink-0`} />;
-      case 'generic':
-        return <Gamepad2 size={16} className={`${config.accentText} shrink-0`} />;
-      default:
-        return <Shield size={16} className={`${config.accentText} shrink-0`} />;
-    }
-  };
-
   const showLolChampionPool = activeEntry.code === 'LOL' && championPool.length > 0;
+  const activeChampId = selectedChamp && championPool.includes(selectedChamp)
+    ? selectedChamp
+    : championPool[0] || '';
+  const activeChampMeta = activeChampId ? champMetaMap[activeChampId] : undefined;
 
   return (
-    <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md space-y-3.5">
+    <section className="bg-[#11131A] border border-[#232734] rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2 min-w-0">
-          {renderIcon()}
-          <span className="truncate">{showLolChampionPool ? `Tướng tủ & Vị trí (${championPool.length})` : config.title}</span>
-        </h3>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-1.5 h-5 bg-cyan-400 rounded-full shrink-0" />
+          <h2 className="text-base sm:text-lg font-bold text-white uppercase tracking-wide truncate">
+            {showLolChampionPool ? `Tướng tủ & Vị trí (${championPool.length})` : config.title}
+          </h2>
+        </div>
         <span
-          className={`text-[10px] font-semibold border px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${config.accentBadge}`}
+          className={`text-xs font-semibold border px-3 py-1 rounded-lg whitespace-nowrap shrink-0 ${config.accentBadge}`}
         >
           {config.badge}
         </span>
       </div>
 
-      {/* Multi-game Switcher Pills (Hiển thị khi Booster nhận cày từ 2 tựa game trở lên) */}
+      {/* Multi-game Switcher Pills */}
       {uniqueGames.length > 1 && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {uniqueGames.map((g) => {
@@ -223,7 +257,7 @@ export default function BoosterSpecialtyCard({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
                     ? gConf.tabActive
-                    : 'bg-zinc-950/60 border-white/5 text-zinc-400 hover:text-white hover:border-white/15'
+                    : 'bg-[#090A0F]/60 border-white/5 text-zinc-400 hover:text-white hover:border-white/15'
                 }`}
               >
                 <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
@@ -234,42 +268,96 @@ export default function BoosterSpecialtyCard({
         </div>
       )}
 
-      {/* Bể Tướng tủ LMHT nếu Booster có cấu hình & đang xem tab LMHT */}
-      {showLolChampionPool && (
-        <div className="flex flex-wrap items-center gap-3 pt-0.5 pb-1">
-          {championPool.slice(0, 10).map((champ: string) => (
-            <div key={champ} className="group flex flex-col items-center cursor-default">
-              <div className="relative w-11 h-11 rounded-xl overflow-hidden border border-zinc-700/80 group-hover:border-blue-400 group-hover:ring-2 group-hover:ring-blue-500/40 transition-all duration-200 bg-zinc-800/90 shadow-md">
-                <Image
-                  src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
-                  alt={champ}
-                  fill
-                  sizes="44px"
-                  className="object-cover"
-                />
+      {/* Body: 2-column Tactical Layout when Champion Pool exists */}
+      {showLolChampionPool ? (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          {/* Left: Clickable Champion Cards */}
+          <div className="md:col-span-7 flex flex-wrap gap-2.5">
+            {championPool.slice(0, 10).map((champ: string) => {
+              const isSelected = champ === activeChampId;
+              const displayName = champMetaMap[champ]?.name || champ;
+              return (
+                <button
+                  key={champ}
+                  type="button"
+                  onClick={() => setSelectedChamp(champ)}
+                  className={`flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer w-[84px] sm:w-[92px] ${
+                    isSelected
+                      ? 'bg-[#090A0F] border-blue-500 ring-1 ring-blue-500/40 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
+                      : 'bg-[#090A0F]/60 border-[#232734] hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-zinc-900">
+                    <Image
+                      src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
+                      alt={displayName}
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <span
+                    className={`text-xs font-bold truncate max-w-full mt-2 transition-colors ${
+                      isSelected ? 'text-blue-400' : 'text-zinc-300'
+                    }`}
+                  >
+                    {displayName}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right: Selected Champion Info + Description + Role Pills */}
+          <div className="md:col-span-5 space-y-3.5 min-w-0">
+            {activeChampId && (
+              <div className="rounded-xl bg-[#090A0F] border border-[#232734] p-3.5 text-xs sm:text-sm leading-relaxed">
+                <span className="font-bold text-blue-400">
+                  {activeChampMeta?.name || activeChampId}:
+                </span>{' '}
+                <span className="text-zinc-200 font-medium">
+                  {activeChampMeta?.tags?.length
+                    ? activeChampMeta.tags.map((t) => TAG_VI_MAP[t] || t).join(' / ')
+                    : 'Tướng sở trường'}
+                </span>
+                {activeChampMeta?.title && (
+                  <span className="text-zinc-400"> — {activeChampMeta.title}.</span>
+                )}
+                {activeChampMeta?.blurb && (
+                  <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2">{activeChampMeta.blurb}</p>
+                )}
               </div>
-              <span className="text-[10.5px] font-semibold text-zinc-300 group-hover:text-blue-400 truncate max-w-[60px] text-center mt-1 transition-colors">
-                {champ}
-              </span>
+            )}
+
+            <p className="text-xs text-zinc-400 leading-relaxed">{config.description}</p>
+
+            <div className="flex flex-wrap gap-2">
+              {config.roles.map((role) => (
+                <div
+                  key={role}
+                  className="py-1.5 px-3 rounded-lg bg-[#090A0F] border border-[#232734] text-xs font-bold text-zinc-200 whitespace-nowrap"
+                >
+                  {role}
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">{config.description}</p>
+          <div className="flex flex-wrap gap-2">
+            {config.roles.map((role) => (
+              <div
+                key={role}
+                className="py-1.5 px-3 rounded-lg bg-[#090A0F] border border-[#232734] text-xs font-bold text-zinc-200 whitespace-nowrap"
+              >
+                {role}
+              </div>
+            ))}
+          </div>
         </div>
       )}
-
-      {/* Mô tả theo đúng tựa game */}
-      <p className="text-xs text-zinc-400 leading-relaxed">{config.description}</p>
-
-      {/* Danh sách Vai trò / Vị trí / Phong cách tương ứng tựa game */}
-      <div className="flex flex-wrap gap-1.5">
-        {config.roles.map((role) => (
-          <div
-            key={role}
-            className="py-1.5 px-2.5 rounded-lg bg-zinc-950/70 border border-white/5 text-[11px] font-bold text-zinc-200 whitespace-nowrap"
-          >
-            {role}
-          </div>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }

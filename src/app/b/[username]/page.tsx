@@ -398,12 +398,12 @@ export default async function ShortProfilePage({ params }: Props) {
     ];
   })();
 
-  const isReady = boosterData?.isReady ?? true;
+  const isReady = boosterData?.isReady ?? user?.booster_info?.isReady ?? true;
   const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
   const cleanSchedule =
     scheduleText && scheduleText !== 'Chưa cập nhật' && scheduleText !== 'N/A'
       ? scheduleText.replace(/\s*->\s*/g, ' – ')
-      : 'Full-time 24/7';
+      : '';
 
   return (
     <div
@@ -469,17 +469,23 @@ export default async function ShortProfilePage({ params }: Props) {
                   backgroundSize: '12px 12px',
                 }}
               >
-                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/50 text-zinc-300 border border-white/10">
-                  VERIFIED PRO // 24/7
+                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/50 text-zinc-300 border border-white/10 uppercase">
+                  VERIFIED • {boosterData?.tierName || 'PRO'}
                 </span>
               </div>
 
               <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-                {/* Avatar + Verified Badges */}
+                {/* Circular Avatar + Verified Badge */}
                 <div className="relative -mt-12 mb-4 flex items-end justify-between gap-2">
                   <div className="relative shrink-0">
-                    <div className="w-24 h-24 rounded-2xl p-1 bg-gradient-to-br from-[#CCFF00] via-emerald-400 to-blue-500 shadow-lg">
-                      <div className="relative w-full h-full rounded-xl overflow-hidden bg-[#090A0F]">
+                    <div
+                      className={`w-24 h-24 rounded-full p-[3px] shadow-lg ${
+                        isReady
+                          ? 'bg-gradient-to-br from-[#CCFF00] via-emerald-400 to-blue-500'
+                          : 'bg-zinc-700'
+                      }`}
+                    >
+                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#090A0F]">
                         <BoosterAvatar
                           src={boosterData?.profile?.avatar || '/default-avatar.png'}
                           alt={boosterName}
@@ -487,11 +493,11 @@ export default async function ShortProfilePage({ params }: Props) {
                       </div>
                     </div>
                     <span
-                      className={`absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold tracking-wider border-2 border-[#11131A] ${
+                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
                         isReady ? 'bg-emerald-500 text-[#090A0F]' : 'bg-zinc-700 text-zinc-200'
                       }`}
                     >
-                      {isReady ? 'ONLINE' : 'BUSY'}
+                      {isReady ? 'ONLINE' : 'TẠM NGHỈ'}
                     </span>
                   </div>
 
@@ -500,14 +506,10 @@ export default async function ShortProfilePage({ params }: Props) {
                       <CheckCircle2 size={13} className="shrink-0" />
                       Đã xác thực
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 font-mono truncate max-w-[165px]">
-                      <Clock size={12} className="text-[#CCFF00] shrink-0" />
-                      <span className="truncate">{cleanSchedule}</span>
-                    </span>
                   </div>
                 </div>
 
-                {/* Name & Handle */}
+                {/* Name, Handle & Full Schedule (No Truncation) */}
                 <div className="mb-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-black text-white tracking-tight leading-tight break-words">
@@ -515,8 +517,9 @@ export default async function ShortProfilePage({ params }: Props) {
                     </h1>
                     <UserBadge role="BOOSTER" size="lg" />
                   </div>
-                  <p className="font-mono text-xs sm:text-sm text-zinc-400 mt-1 break-words">
+                  <p className="font-mono text-xs sm:text-sm text-zinc-400 mt-1 break-words leading-relaxed">
                     @{boosterUsername}
+                    {cleanSchedule ? ` • ${cleanSchedule}` : ''}
                   </p>
                 </div>
 
@@ -556,7 +559,6 @@ export default async function ShortProfilePage({ params }: Props) {
                 <span className="font-mono text-xs uppercase tracking-wider text-zinc-400 font-bold">
                   Tiêu chuẩn vận hành
                 </span>
-                <span className="w-2 h-2 rounded-full bg-[#CCFF00]" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
                 <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090A0F]/60 border border-[#232734]/80">

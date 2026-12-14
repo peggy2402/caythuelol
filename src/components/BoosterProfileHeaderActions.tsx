@@ -104,79 +104,61 @@ export default function BoosterProfileHeaderActions({
   const displayPeak = highestRank && highestRank !== 'N/A' ? highestRank : 'Thách Đấu';
 
   const actionButtons = (
-    <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
+    <div className="space-y-2.5 w-full">
       <button
         type="button"
         onClick={handleOpenHireModal}
-        className="flex-1 lg:flex-none h-11 flex items-center justify-center gap-2 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl transition-all duration-200 shadow-[0_8px_24px_rgba(37,99,235,0.35)] hover:shadow-[0_10px_28px_rgba(59,130,246,0.5)] active:scale-[0.98] text-sm cursor-pointer whitespace-nowrap"
+        className="w-full py-3.5 px-5 bg-[#CCFF00] hover:bg-[#d8ff33] active:scale-[0.99] text-[#090A0F] font-extrabold text-sm sm:text-base tracking-wide rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_25px_rgba(204,255,0,0.22)] cursor-pointer whitespace-nowrap"
       >
-        <span>Thuê ngay</span>
-        <ArrowRight size={15} className="shrink-0" />
+        <span>THUÊ NGAY</span>
+        <ArrowRight size={17} className="shrink-0 stroke-[2.5]" />
       </button>
 
       <ShareProfileButton
         username={boosterUsername}
         displayName={boosterName}
-        className="h-11 flex items-center justify-center gap-2 px-4 sm:px-5 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 hover:text-white font-semibold rounded-xl border border-white/10 hover:border-white/20 transition-all duration-200 active:scale-[0.98] text-sm cursor-pointer whitespace-nowrap shrink-0"
+        className="w-full py-3 px-4 bg-[#181B24] hover:bg-[#232734] text-zinc-200 hover:text-white font-semibold text-sm rounded-xl border border-[#232734] flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
       />
     </div>
   );
 
   const statStrip = (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 md:gap-0 md:divide-x md:divide-white/[0.07] bg-zinc-950/65 border border-white/[0.06] rounded-2xl p-3 md:py-3.5 md:px-2 w-full">
+    <div className="grid grid-cols-2 gap-2.5 w-full">
       {/* 1. Đánh giá */}
-      <div className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-          <Star size={16} className="fill-amber-400/90 text-amber-400" />
+      <div className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0">
+        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
+          <span>ĐÁNH GIÁ</span>
+          <Star size={14} className="text-amber-400 fill-amber-400 shrink-0" />
         </div>
-        <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 truncate">
-            Đánh giá
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-sm sm:text-base font-black text-white font-mono whitespace-nowrap">
-              {displayRating}
-            </span>
-            <span className="text-[11px] text-zinc-500 font-medium whitespace-nowrap">
-              ({reviewsCount})
-            </span>
-          </div>
+        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+          <span>{displayRating}</span>
+          <span className="text-xs font-normal text-zinc-500">({reviewsCount})</span>
         </div>
       </div>
 
-      {/* 2. Đơn hoàn thành */}
-      <div className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-          <CheckCircle2 size={16} />
+      {/* 2. Hoàn thành */}
+      <div className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0">
+        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
+          <span>HOÀN THÀNH</span>
+          <CheckCircle2 size={14} className="text-blue-400 shrink-0" />
         </div>
-        <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 truncate">
-            Hoàn thành
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-sm sm:text-base font-black text-white font-mono whitespace-nowrap">
-              {completedOrders}
-            </span>
-            <span className="text-[11px] text-zinc-500 font-medium whitespace-nowrap">đơn</span>
-          </div>
+        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+          <span>{completedOrders}</span>
+          <span className="text-xs font-normal text-zinc-500">đơn</span>
         </div>
       </div>
 
       {/* 3. Peak Rank */}
       <div
-        className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0"
+        className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0"
         title={`Rank cao nhất: ${displayPeak}`}
       >
-        <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-          <Trophy size={16} />
+        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
+          <span>PEAK RANK</span>
+          <Trophy size={14} className="text-purple-400 shrink-0" />
         </div>
-        <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 truncate">
-            Peak Rank
-          </div>
-          <div className="text-sm sm:text-base font-black text-purple-300 truncate">
-            {displayPeak}
-          </div>
+        <div className="text-sm sm:text-base font-bold text-purple-400 truncate">
+          {displayPeak}
         </div>
       </div>
 
@@ -184,30 +166,23 @@ export default function BoosterProfileHeaderActions({
       <button
         type="button"
         onClick={handleToggleBookmark}
-        className="flex items-center gap-2.5 md:justify-center md:px-4 min-w-0 text-left group cursor-pointer"
+        className="bg-[#090A0F]/80 hover:bg-[#181B24]/90 border border-[#232734] hover:border-rose-500/40 p-3 rounded-xl min-w-0 text-left transition-colors group cursor-pointer"
         title={isBookmarked ? 'Bỏ yêu thích' : 'Thả tim yêu thích'}
       >
-        <div
-          className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-            isBookmarked
-              ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-              : 'bg-rose-500/10 border-rose-500/20 text-rose-400 group-hover:bg-rose-500/15'
-          }`}
-        >
-          <Heart size={16} className={isBookmarked ? 'fill-rose-500 text-rose-500' : ''} />
+        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
+          <span>YÊU THÍCH</span>
+          <Heart
+            size={14}
+            className={`shrink-0 transition-colors ${
+              isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-rose-400 group-hover:text-rose-300'
+            }`}
+          />
         </div>
-        <div className="min-w-0">
-          <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500 truncate">
-            Yêu thích
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-sm sm:text-base font-black text-white font-mono whitespace-nowrap">
-              {likesCount}
-            </span>
-            <span className="text-[11px] text-rose-400/90 font-medium truncate">
-              {isBookmarked ? 'Đã lưu' : 'lượt'}
-            </span>
-          </div>
+        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+          <span>{likesCount}</span>
+          <span className="text-xs font-normal text-zinc-500 truncate">
+            {isBookmarked ? 'đã lưu' : 'lượt'}
+          </span>
         </div>
       </button>
     </div>

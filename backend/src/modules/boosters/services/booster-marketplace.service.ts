@@ -999,6 +999,7 @@ export class BoosterMarketplaceService {
         return 5.0;
       })(),
       bio: user.booster_info?.bio || (profile as any)?.bio || '',
+      isReady: user.booster_info?.isReady ?? true,
       likes_count: likesCount || 0,
       favoritesCount: likesCount || 0,
     };
