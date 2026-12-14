@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 00:58 (GMT+7)
+Last updated: 2026-12-15 01:05 (GMT+7)
 
 Purpose:
 
@@ -1557,4 +1557,9 @@ caythuelol/
   - `src/app/(dashboard)/admin/events/page.tsx`: Sửa bug hiển thị số `0` thừa cạnh badge `ĐANG CHẠY` (`Boolean(evt.maxSlots && ...)`).
   - `src/app/(dashboard)/admin/audit-logs/page.tsx`: Cho cột `Chi tiết` xuống dòng (`max-w-[320px] break-words`) và gọn padding để cột `IP` không bị đẩy ra khỏi màn hình 1280px.
   - `src/app/(dashboard)/admin/games/page.tsx`: Khóa `shrink-0` & `whitespace-nowrap` cho 3 chip thống kê và nút `Đang Hiển Thị`, hết chồng chéo với tên game dài.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 01:05 (GMT+7) — Hoàn thiện Breadcrumb động & Polish bảng `/admin/*`
+- **`src/app/(dashboard)/layout.tsx`:** Bổ sung đầy đủ Breadcrumb cho `/admin/games`, `/admin/events`, `/admin/staffs`, `/admin/deposits`, `/admin/vip`.
+- **`src/app/(dashboard)/admin/users/page.tsx`, `admin/staffs/page.tsx`, `admin/traffic/page.tsx`:** Tinh chỉnh padding bảng (`px-3.5`) để cột `Hành động` hiển thị trọn vẹn ở 1280px; khóa `whitespace-nowrap shrink-0` cho các badge vai trò, trạng thái, số tiền và nút CTA header.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

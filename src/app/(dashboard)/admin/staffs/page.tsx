@@ -412,24 +412,24 @@ export default function AdminStaffsPage() {
                   <div key={staff._id} className="p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-bold text-white flex items-center gap-1.5 text-sm">
+                        <div className="font-bold text-white flex items-center flex-wrap gap-1.5 text-sm">
                           <span>{staff.username}</span>
                           {isAdmin && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20">
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 whitespace-nowrap shrink-0">
                               ROOT ADMIN
                             </span>
                           )}
                         </div>
                         <div className="text-xs text-zinc-400 font-mono mt-0.5">{staff.email}</div>
                       </div>
-                      <div>
+                      <div className="shrink-0">
                         {isAdmin ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-                            <Shield className="w-3 h-3" /> Quản Trị Viên
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 whitespace-nowrap">
+                            <Shield className="w-3 h-3 shrink-0" /> Quản Trị Viên
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            <UserCheck className="w-3 h-3" /> Nhân Viên Vận Hành
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 whitespace-nowrap">
+                            <UserCheck className="w-3 h-3 shrink-0" /> Nhân Viên Vận Hành
                           </span>
                         )}
                       </div>
@@ -505,10 +505,10 @@ export default function AdminStaffsPage() {
                       <tr key={staff._id} className="hover:bg-zinc-800/30 transition-colors">
                         <td className="px-6 py-4">
                           <div>
-                            <div className="font-bold text-white flex items-center gap-2">
+                            <div className="font-bold text-white flex items-center gap-2 whitespace-nowrap">
                               {staff.username}
                               {isAdmin && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 whitespace-nowrap shrink-0">
                                   ROOT ADMIN
                                 </span>
                               )}
@@ -516,14 +516,14 @@ export default function AdminStaffsPage() {
                             <div className="text-xs text-zinc-400 font-mono">{staff.email}</div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 whitespace-nowrap">
                           {isAdmin ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
-                              <Shield className="w-3.5 h-3.5" /> Quản Trị Viên
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 whitespace-nowrap">
+                              <Shield className="w-3.5 h-3.5 shrink-0" /> Quản Trị Viên
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                              <UserCheck className="w-3.5 h-3.5" /> Nhân Viên Vận Hành
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 whitespace-nowrap">
+                              <UserCheck className="w-3.5 h-3.5 shrink-0" /> Nhân Viên Vận Hành
                             </span>
                           )}
                         </td>
@@ -565,9 +565,9 @@ export default function AdminStaffsPage() {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => handleOpenEdit(staff)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-blue-600/20 text-zinc-300 hover:text-blue-400 border border-zinc-700 text-xs font-semibold transition-colors"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-blue-600/20 text-zinc-300 hover:text-blue-400 border border-zinc-700 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                               >
-                                <Edit size={13} /> Phân quyền
+                                <Edit size={13} className="shrink-0" /> Phân quyền
                               </button>
                               <button
                                 onClick={() => setRevokingStaff(staff)}

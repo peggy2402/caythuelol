@@ -377,20 +377,20 @@ export default function AdminUsersPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-zinc-950 text-zinc-400 uppercase text-xs">
               <tr>
-                <th className="px-6 py-4">Khách hàng</th>
-                <th className="px-6 py-4">Trạng thái</th>
-                <th className="px-6 py-4">Ví tiền</th>
-                <th className="px-6 py-4">Thống kê đơn</th>
-                <th className="px-6 py-4">Tổng chi tiêu</th>
-                <th className="px-6 py-4">Ngày tham gia</th>
-                <th className="px-6 py-4 text-right">Hành động</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Khách hàng</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Trạng thái</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Ví tiền</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Thống kê đơn</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Tổng chi tiêu</th>
+                <th className="px-3.5 py-3.5 whitespace-nowrap">Ngày tham gia</th>
+                <th className="px-3.5 py-3.5 text-right whitespace-nowrap">Hành động</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
               {loading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={7} className="px-6 py-4">
+                    <td colSpan={7} className="px-3.5 py-3.5">
                       <div className="h-4 bg-zinc-800 rounded w-full"></div>
                     </td>
                   </tr>
@@ -404,57 +404,58 @@ export default function AdminUsersPage() {
               ) : (
                 users.map((user) => (
                   <tr key={user._id} className="hover:bg-zinc-800/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-zinc-800 overflow-hidden relative shrink-0">
+                    <td className="px-3.5 py-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-full bg-zinc-800 overflow-hidden relative shrink-0">
                           {user.profile?.avatar ? (
                             <Image src={user.profile.avatar} alt={user.username} fill className="object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-zinc-500">
-                              <Users size={20} />
+                              <Users size={18} />
                             </div>
                           )}
                         </div>
-                        <div>
-                          <div className="font-bold text-white flex items-center gap-1.5">
-                            <span>{user.username}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-white flex items-center gap-1.5 truncate max-w-[170px]">
+                            <span className="truncate">{user.username}</span>
                           </div>
-                          <div className="text-xs text-zinc-500 flex items-center gap-1">
-                            <Mail size={10} /> {user.email}
+                          <div className="text-xs text-zinc-500 flex items-center gap-1 truncate max-w-[180px]">
+                            <Mail size={10} className="shrink-0" />
+                            <span className="truncate">{user.email}</span>
                           </div>
                         </div>
                       </div>
                     </td>
 
                     {/* Cột Trạng thái Ban */}
-                    <td className="px-6 py-4">
+                    <td className="px-3.5 py-3.5 whitespace-nowrap">
                       {user.isBanned ? (
                         <div className="inline-flex flex-col gap-0.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                            <Ban size={11} />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">
+                            <Ban size={11} className="shrink-0" />
                             <span>{user.banned_until ? 'Khóa có thời hạn' : 'Khóa vĩnh viễn'}</span>
                           </span>
                           {user.banned_until && (
-                            <span className="text-[10px] text-zinc-400 font-mono">
+                            <span className="text-[10px] text-zinc-400 font-mono whitespace-nowrap">
                               Hết hạn: {format(new Date(user.banned_until), 'HH:mm dd/MM/yy')}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <CheckCircle size={11} />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                          <CheckCircle size={11} className="shrink-0" />
                           <span>Hoạt động</span>
                         </span>
                       )}
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-1 font-mono text-emerald-400 font-bold">
-                        <Wallet size={14} />
-                        {(user.wallet_balance || 0).toLocaleString()} đ
+                    <td className="px-3.5 py-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-1 font-mono text-emerald-400 font-bold text-xs sm:text-sm whitespace-nowrap">
+                        <Wallet size={13} className="shrink-0" />
+                        <span>{(user.wallet_balance || 0).toLocaleString()} đ</span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-3.5 py-3.5 whitespace-nowrap">
                       <div className="text-xs text-zinc-300">
                         <span className="text-white font-bold">{user.stats?.completedOrders || 0}</span> / {user.stats?.totalOrders || 0} đơn
                       </div>

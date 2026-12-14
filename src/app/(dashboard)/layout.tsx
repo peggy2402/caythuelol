@@ -424,6 +424,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/admin/disputes', label: 'Quản lý Tranh chấp' },
     { href: '/admin/cron', label: 'System Cron' },
     { href: '/admin/traffic', label: 'Lưu Lượng & SEO Traffic' },
+    { href: '/admin/games', label: 'Cấu hình Tựa Game' },
+    { href: '/admin/events', label: 'Sự Kiện & Ngân Sách' },
+    { href: '/admin/staffs', label: 'Quản lý Nhân viên' },
+    { href: '/admin/deposits', label: 'Quản lý Tiền cọc & Nạp' },
+    { href: '/admin/vip', label: 'Hội Viên VIP' },
   ];
 
   // Tìm item khớp với URL hiện tại (ưu tiên khớp chính xác hoặc khớp phần đầu)
