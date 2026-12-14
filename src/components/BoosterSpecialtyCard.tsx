@@ -271,44 +271,47 @@ export default function BoosterSpecialtyCard({
       {/* Body: 2-column Tactical Layout when Champion Pool exists */}
       {showLolChampionPool ? (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-          {/* Left: Clickable Champion Cards */}
-          <div className="md:col-span-7 flex flex-wrap gap-2.5">
-            {championPool.slice(0, 10).map((champ: string) => {
-              const isSelected = champ === activeChampId;
-              const displayName = champMetaMap[champ]?.name || champ;
-              return (
-                <button
-                  key={champ}
-                  type="button"
-                  onClick={() => setSelectedChamp(champ)}
-                  className={`flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer w-[84px] sm:w-[92px] ${
-                    isSelected
-                      ? 'bg-[#090A0F] border-blue-500 ring-1 ring-blue-500/40 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
-                      : 'bg-[#090A0F]/60 border-[#232734] hover:border-zinc-600'
-                  }`}
-                >
-                  <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-zinc-900">
-                    <Image
-                      src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
-                      alt={displayName}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <span
-                    className={`text-xs font-bold truncate max-w-full mt-2 transition-colors ${
-                      isSelected ? 'text-blue-400' : 'text-zinc-300'
+          {/* Left: Clickable Champion Cards + Note below */}
+          <div className="md:col-span-7 space-y-3 min-w-0">
+            <div className="flex flex-wrap gap-2.5">
+              {championPool.slice(0, 10).map((champ: string) => {
+                const isSelected = champ === activeChampId;
+                const displayName = champMetaMap[champ]?.name || champ;
+                return (
+                  <button
+                    key={champ}
+                    type="button"
+                    onClick={() => setSelectedChamp(champ)}
+                    className={`flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer w-[84px] sm:w-[92px] ${
+                      isSelected
+                        ? 'bg-[#090A0F] border-blue-500 ring-1 ring-blue-500/40 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
+                        : 'bg-[#090A0F]/60 border-[#232734] hover:border-zinc-600'
                     }`}
                   >
-                    {displayName}
-                  </span>
-                </button>
-              );
-            })}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-zinc-900">
+                      <Image
+                        src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
+                        alt={displayName}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <span
+                      className={`text-xs font-bold truncate max-w-full mt-2 transition-colors ${
+                        isSelected ? 'text-blue-400' : 'text-zinc-300'
+                      }`}
+                    >
+                      {displayName}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">{config.description}</p>
           </div>
 
-          {/* Right: Selected Champion Info + Description + Role Pills */}
+          {/* Right: Selected Champion Info + Role Pills */}
           <div className="md:col-span-5 space-y-3.5 min-w-0">
             {activeChampId && (
               <div className="rounded-xl bg-[#090A0F] border border-[#232734] p-3.5 text-xs sm:text-sm leading-relaxed">
@@ -328,8 +331,6 @@ export default function BoosterSpecialtyCard({
                 )}
               </div>
             )}
-
-            <p className="text-xs text-zinc-400 leading-relaxed">{config.description}</p>
 
             <div className="flex flex-wrap gap-2">
               {config.roles.map((role) => (

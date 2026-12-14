@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-14 22:08 (GMT+7)
+Last updated: 2026-12-14 22:15 (GMT+7)
 
 Purpose:
 
@@ -1494,3 +1494,7 @@ caythuelol/
 - **`src/components/BoosterSpecialtyCard.tsx`:** Thiết kế lại theo mẫu Ảnh 7 (2 cột: danh sách thẻ tướng có thể click chọn bên trái + hộp thông tin ngắn gọn lấy từ Riot DDragon `vi_VN/champion.json` và danh sách vị trí bên phải).
 - **`src/app/not-found.tsx`:** Tạo mới trang 404 Dark Gaming Cyberpunk chuẩn LEORANK GG thay cho trang 404 mặc định của Next.js/Vercel.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-14 22:15 (GMT+7) — Cân đối bố cục `BoosterSpecialtyCard`
+- Di chuyển dòng mô tả lane xuống dưới 4 ô tướng tủ ở cột trái trong `src/components/BoosterSpecialtyCard.tsx` để 2 cột cân đối chiều cao.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
