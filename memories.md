@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-14 22:17 (GMT+7)
+Last updated: 2026-12-14 22:25 (GMT+7)
 
 Purpose:
 
@@ -957,7 +957,6 @@ caythuelol/
   - **Aggregation Fix:** Sửa cú pháp MongoDB Aggregation (từ `$avg: '$rating'` thành `$avg: '$rating.stars'`) để tính chính xác số sao trung bình.
   - **Data Sync:** Thêm bước `BoosterProfile.findOneAndUpdate` để đảm bảo dữ liệu Đánh giá và Số đơn hoàn thành luôn đồng nhất giữa `User` và bảng `BoosterProfile` public.
 
-
 33. 2026-11-11 — Architectural Evolution: Backend & Frontend Decoupling (NestJS Migration)
 
 - **Architectural Decision:**
@@ -995,7 +994,6 @@ caythuelol/
   - Tạo `src/lib/api.ts` (API Client Wrapper) hỗ trợ cả SSR (Server Components) và CSR.
   - Loại trừ thư mục `backend` khỏi `tsconfig.json` gốc để Next.js không typecheck nhầm file NestJS decorators.
   - Xác nhận build Frontend `npm run build` thành công 100% với 137 static/dynamic pages.
-
 
 34. 2026-12-09 → 2026-12-10 — Multi-Game Leveling & Coaching 1-1, Backend Modularization, Admin Dispute Audit, Discord Bot Automation & Vercel Optimization
 
@@ -1073,7 +1071,6 @@ caythuelol/
   - **LeoRank GG v0.1.9 (Đổi tên + Fix popup mật khẩu macOS Keychain + Fix `install.sh`):** Đổi tên toàn bộ ứng dụng từ `LeoRank Desktop` sang **`LeoRank GG`** (title, productName, badge sidebar `GG`, i18n VI/EN, GitHub Release workflow, trang `/download`); thay thế lưu trữ macOS Keychain (`keyring`) trên macOS/Linux bằng local encrypted vault (`session_vault.enc`, quyền `0600`, mã hóa SHA-256 CTR + MAC) trong `leoranksoft/crates/auth/src/store.rs` để loại bỏ hoàn toàn hộp thoại bắt nhập mật khẩu chuỗi khóa mỗi lần mở app; sửa lỗi `printf: --: invalid option` trong `src/app/install.sh/route.ts` (dùng `printf --`), tự nhận diện `LeoRank GG.app` trong DMG và tự dọn `LeoRank Desktop.app` cũ; push tag `desktop-v0.1.9`.
   - **Ghi chú lộ trình hạ tầng tương lai:** Khi có kinh phí (~100k–150k/tháng), dự kiến migrate toàn bộ Frontend Next.js + Backend NestJS + Socket.io + Cron lên **VPS + Coolify (`coolify.io`) + Cloudflare Free** để không bị giới hạn tài nguyên Vercel/Render Free.
 
-
 35. 2026-12-11 — Hệ Thống Sự Kiện (Sổ Cái Kế Toán Kép, Bật/Tắt Phát Động 2 Kênh) & Chuẩn Hóa Mobile UI iOS/Android
 
 - **08:15 – 09:05 (GMT+7) — Luồng Tham Gia Sự Kiện (`listEventJoined`), Ngân Sách Tùy Chỉnh, Popup Thông Báo & Redesign Modal Admin (`563cddd` → `c06cf78`):**
@@ -1118,7 +1115,7 @@ caythuelol/
     - Bổ sung đầy đủ các liên kết khám phá chung (**`Dịch vụ`**, **`Booster`**, **`Tin tức`**) vào Mobile Drawer cho cả tài khoản đã đăng nhập (trước đây bị thiếu hẳn nhóm này) và trỏ nút **`Thuê Ngay`** về `/services`.
     - Sửa lỗi huy hiệu VIP bị cắt mép phải cạnh username trong Mobile Drawer (`min-w-0 flex-1`, `truncate`, `shrink-0`).
   - **Trang Chủ (`src/components/home/EsportsGamesGrid.tsx`):**
-    - Rút gọn mục *"Chọn Tựa Game Của Bạn"* còn **6 tựa game nổi bật** theo lưới `grid-cols-2 lg:grid-cols-3` (Mobile chỉ còn 3 hàng gọn nhẹ thay vì sổ 8–18 thẻ dọc gây lag), bỏ `backdrop-blur-md` trên section & bỏ `motion.div` từng card.
+    - Rút gọn mục _"Chọn Tựa Game Của Bạn"_ còn **6 tựa game nổi bật** theo lưới `grid-cols-2 lg:grid-cols-3` (Mobile chỉ còn 3 hàng gọn nhẹ thay vì sổ 8–18 thẻ dọc gây lag), bỏ `backdrop-blur-md` trên section & bỏ `motion.div` từng card.
     - Thay nút mở rộng 18 game tại chỗ bằng CTA chính **`Xem tất cả 18 tựa game & Dịch vụ →`** dẫn thẳng sang `/services`.
   - **Hiệu Năng 60fps & UI `/services` (`src/components/services/GameCard.tsx`, `src/app/services/page.tsx`, `src/components/services/ServicesHero.tsx`):**
     - Chuyển ảnh nền thẻ game từ raw `<img>` sang Next.js `<Image fill sizes="..." quality={75} />` để tự động nén WebP/AVIF theo kích thước màn hình, bổ sung `[content-visibility:auto]` và bỏ toàn bộ `backdrop-blur-md` trên badge (loại bỏ hàng chục lớp compositing GPU khi cuộn).
@@ -1201,7 +1198,7 @@ caythuelol/
     - Xây dựng `MarketingService` & `MarketingController` (RBAC `@Roles(UserRole.ADMIN)`): mã hóa AES-256 toàn bộ token mạng xã hội trong `SystemSetting` (không bao giờ trả raw token về client), upload video/ảnh tới 80MB lên Cloudinary (`leorank/marketing`), tích hợp API thật cho **Facebook Page (Graph API v21.0)**, **Instagram Reels (Container + Poll + Publish)**, **X / Twitter (OAuth 1.0a + X API v2)**, và **TikTok Content Posting API v2 (Inbox Draft `PULL_FROM_URL`)**.
     - Gắn Cron tự động chạy mỗi phút (`@Cron(CronExpression.EVERY_MINUTE)`) với khóa atomic chống double-post để tự động đăng các bài `SCHEDULED` đến giờ.
   - **Frontend (`src/app/(dashboard)/admin/marketing/`, `Sidebar.tsx`, `layout.tsx`, `Navbar.tsx`):**
-    - Thêm mục **`Video Studio & Auto-Post`** vào nhóm *Marketing & Sự Kiện* trên Sidebar & Mobile Drawer Admin.
+    - Thêm mục **`Video Studio & Auto-Post`** vào nhóm _Marketing & Sự Kiện_ trên Sidebar & Mobile Drawer Admin.
     - Dựng 3 tab đầy đủ: (1) **Video Studio 9:16 (`1080×1920`, 35s)** chạy Canvas + Web Audio API ngay trên trình duyệt Admin, hỗ trợ đổi template kịch bản, thay ảnh 5 cảnh, nạp giọng đọc MP3/WAV, tải `.mp4` hoặc **Xuất .MP4 & Chuyển thẳng sang Lịch đăng** qua Cloudinary; (2) **Lịch Đăng Bài** kèm gói Hashtag SEO, bộ lọc trạng thái, thử lại kênh lỗi & Custom Confirm Modal; (3) **Kết Nối Kênh** cho Facebook, Instagram, X, TikTok.
   - **Kiểm thử:** Frontend `npx tsc --noEmit` **0 lỗi**, Backend `nest build` **0 lỗi**.
 
@@ -1254,6 +1251,7 @@ caythuelol/
   - **Kiểm thử:** `nest build` 0 lỗi; chạy thử 5 kịch bản guard (Dev→DB prod: CHẶN, Dev→staging: OK, Prod→staging: CHẶN, Prod→prod: OK, không APP_ENV: bỏ qua + không sandbox email) đều đúng.
 
 ### 2026-12-13
+
 - **00:12 (GMT+7) — Module Quản Lý AI Model, Kiểm Tra Ping, System Prompt & Đọc Dữ Liệu Thật (`/admin/marketing?tab=ai`):**
   - **Backend AI Module (`AiModel.ts`, `backend/src/modules/ai/ai.service.ts`, `ai.controller.ts`, `ai.module.ts`, `database.module.ts`):**
     - Schema `AiModel` hỗ trợ đa nhà cung cấp (`GEMINI`, `GROQ`, `OPENAI`, `OPENAI_COMPATIBLE`), mã hóa AES-256 cho API Key riêng (bỏ trống tự dùng `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY` từ môi trường), tự động seed 2 model miễn phí mặc định (`Gemini 2.5 Flash` + `GPT-OSS 20B (Groq)`).
@@ -1271,7 +1269,7 @@ caythuelol/
   - **Lọc bỏ model tính phí & rút gọn lỗi Ping (`ai.service.ts`, `ai.controller.ts`, `AiConfigTab.tsx`):**
     - `GET /admin/ai/providers/:provider/models?freeOnly=true` (mặc định bật): tự động lọc chỉ giữ model `:free` / `pricing=0` trên OpenRouter, chỉ giữ dòng `flash`/`gemma` miễn phí trên Gemini, lọc bỏ audio/guard trên Groq và cảnh báo rõ OpenAI yêu cầu Billing.
     - Viết lại `describeError()` tóm gọn lỗi nhà cung cấp thành 1 câu tiếng Việt ngắn gọn (`Model yêu cầu gói trả phí`, `Chạm giới hạn miễn phí (429) — thử lại sau ...`), không đổ raw quota dump dài lên UI; clamp `line-clamp-2` trên thẻ model.
-  - **Nâng cấp System Prompt sáng tạo nội dung (`ai.service.ts`, `types.ts`, `AiConfigTab.tsx`):** Tối ưu `DEFAULT_SYSTEM_PROMPT` chuyên sâu biên kịch Video ngắn 9:16 (Hook 0–5s, nhịp nhanh Esports, chống văn mẫu AI) + bổ sung **4 mẫu System Prompt 1 chạm** (*Kịch bản Video 9:16 Viral*, *Bài đăng FB/Threads Chuyển đổi*, *Tuyển dụng Booster & Coach*, *Khuyến mãi & Hội Viên VIP*).
+  - **Nâng cấp System Prompt sáng tạo nội dung (`ai.service.ts`, `types.ts`, `AiConfigTab.tsx`):** Tối ưu `DEFAULT_SYSTEM_PROMPT` chuyên sâu biên kịch Video ngắn 9:16 (Hook 0–5s, nhịp nhanh Esports, chống văn mẫu AI) + bổ sung **4 mẫu System Prompt 1 chạm** (_Kịch bản Video 9:16 Viral_, _Bài đăng FB/Threads Chuyển đổi_, _Tuyển dụng Booster & Coach_, _Khuyến mãi & Hội Viên VIP_).
   - **Fix toàn bộ lỗi P0/P1/P2 từ Browser Audit (`360×800`, `390×844`, `1280×720`, `1440×900`):**
     - `AiConfigTab.tsx`: Sửa P0 modal Thêm/Sửa sang bố cục `flex flex-col max-h-[min(720px,calc(100dvh-2rem))]` với Header cố định, Body cuộn độc lập, Footer dính đáy + lề `p-3 sm:p-4` trên Mobile; gom nút Sửa+Xóa chống rớt lẻ trên `360px`; căn giữa 3 thẻ KPI; căn thẳng hàng 3 ô tham số `items-end`.
     - `VideoStudioTab.tsx` & `GameGroupPicker.tsx`: Giữ nút `Xem cảnh này` luôn nằm 1 hàng bên phải; thêm gợi ý cuộn 5 cảnh trên Desktop; ẩn badge `18 game` khi hẹp (`hidden 2xl:inline-block`) tránh cắt chữ tên game.
@@ -1316,18 +1314,22 @@ caythuelol/
 ---
 
 ### 2026-12-13 14:07 (GMT+7) — Brand SVG Icons cho 5 nền tảng mạng xã hội (`/admin/marketing?tab=channels`)
+
 - Tạo component dùng chung `src/app/(dashboard)/admin/marketing/components/SocialPlatformIcon.tsx` với bộ vector SVG chuẩn thương hiệu cho **Facebook**, **Instagram**, **Threads**, **X**, và **TikTok**.
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialChannelsTab.tsx`: thay thế icon mặc định (`Share2`, `Film`, `AtSign`, `Clapperboard`) bằng `SocialPlatformIcon` trong cả thẻ tài khoản và thanh lọc nền tảng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 14:25 (GMT+7) — Sửa lỗi Google Search Console Review Snippets (`<parent_node>`)
+
 - Gỡ `aggregateRating` khỏi khối JSON-LD `"@type": "Service"` trong `src/app/layout.tsx` (vì Google Rich Results không hỗ trợ `aggregateRating` trên loại `Service`, gây lỗi nghiêm trọng trên toàn bộ các URL của `leorankgg.vn`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 14:30 (GMT+7) — Thêm file xác minh domain TikTok Developers
+
 - Thêm `public/tiktokjxxa6mukgGJBU05ry4MpiMMcHJdp5krE.txt` và `public/terms/tiktokjxxa6mukgGJBU05ry4MpiMMcHJdp5krE.txt` để xác minh URL prefix `https://www.leorankgg.vn/` và `https://www.leorankgg.vn/terms/` trên TikTok for Developers.
 
 ### 2026-12-13 15:48 (GMT+7) — Kết nối TikTok 1 chạm (OAuth + Tự động gia hạn Refresh Token)
+
 - **Backend (`backend/src/modules/marketing/marketing.controller.ts`, `marketing.service.ts`):**
   - Thêm 3 endpoint: `GET /api/admin/marketing/tiktok/oauth/config`, `PUT /api/admin/marketing/tiktok/oauth/config` (lưu `clientKey` + `clientSecret` mã hóa AES-256), `POST /api/admin/marketing/tiktok/oauth/exchange` (đổi `code` lấy `open_id`, `access_token`, `refresh_token`, tự lấy tên/username từ `/v2/user/info/` và upsert vào `SocialAccount`).
   - Thêm `ensureFreshTikTokAccountToken()` tự động gia hạn `access_token` bằng `refresh_token` (365 ngày) trước khi test kết nối hoặc đăng bài.
@@ -1336,35 +1338,42 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 15:59 (GMT+7) — Sửa lỗi scope TikTok khi test kết nối & lấy tên hiển thị
+
 - Sửa `backend/src/modules/marketing/marketing.service.ts`:
   - Đổi `testChannelWithSecrets` (TikTok) từ `/v2/post/publish/creator_info/query/` (yêu cầu quyền `video.publish`) sang `GET /v2/user/info/?fields=open_id,display_name` (chỉ cần quyền `user.info.basic` có sẵn ở Sandbox), đồng thời tự cập nhật tên hiển thị thật của nick TikTok.
   - Sửa `exchangeTikTokOAuthCode` chỉ yêu cầu `fields=open_id,display_name` (bỏ `username` vốn đòi hỏi `user.info.profile`).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 16:08 (GMT+7) — Bổ sung `@username` cho tài khoản TikTok OAuth
+
 - Cập nhật `SocialChannelsTab.tsx` yêu cầu thêm scope `user.info.profile` khi kết nối TikTok OAuth.
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` tự lấy và lưu `@username` (`handle`) kèm fallback an toàn về `user.info.basic` nếu token cũ chưa có `user.info.profile`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 16:19 (GMT+7) — Parse `@username` từ `profile_web_link` của TikTok
+
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` đọc thêm trường `profile_web_link` từ `user.info.profile` và tách `@username` khi `username` không trả về trực tiếp.
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 16:52 (GMT+7) — Tự động gia hạn Threads Long-Lived Token (+60 ngày)
+
 - Thêm `ensureFreshThreadsAccountToken()` trong `backend/src/modules/marketing/marketing.service.ts`: tự gọi `GET https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token` định kỳ mỗi 7 ngày (sau mốc 24h đầu theo chuẩn Meta) trước khi test kết nối hoặc đăng bài.
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 17:07 (GMT+7) — Sửa lỗi tràn ngang tiêu đề Video 9:16 & tự reset giọng AI mới
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`:
   - Thêm helper `drawFittedText()` có vùng an toàn `W - 128` (`952px`, lề 64px hai bên), tự động co cỡ chữ + xuống 2 dòng cân đối cho toàn bộ `headline` và `subline` của cả 5 cảnh — loại bỏ hoàn toàn lỗi cắt/tràn chữ ngang.
   - Gọi `stopPreview()` + reset `currentTime = 0` ngay khi tạo xong giọng đọc AI mới trong `handleGenerateAiVoice()`, đồng thời hiển thị rõ trạng thái engine (`Gemini` vs `Google TTS dự phòng`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 17:11 (GMT+7) — Thêm nút "Kiểm tra tất cả" trong danh sách kênh kết nối
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialChannelsTab.tsx`: thêm nút **Kiểm tra tất cả** chạy tuần tự từng kênh đang hiển thị (theo bộ lọc nền tảng), hiển thị tiến độ `done/total` và tổng kết số kênh OK / lỗi.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 18:18 (GMT+7) — Kết nối Threads 1 chạm (OAuth tự đổi Token 60 ngày + Tự động gia hạn)
+
 - **Backend (`backend/src/modules/marketing/marketing.controller.ts`, `marketing.service.ts`):**
   - Thêm 3 endpoint: `GET/PUT /api/admin/marketing/threads/oauth/config` và `POST /api/admin/marketing/threads/oauth/exchange` (tự đổi `code` → Short Token → Long-Lived Token 60 ngày → lấy `id`, `@username`, `name` và upsert vào `SocialAccount`).
 - **Frontend (`src/app/(dashboard)/admin/marketing/page.tsx`, `components/SocialChannelsTab.tsx`):**
@@ -1372,6 +1381,7 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 18:33 (GMT+7) — Tăng tốc AI TTS (Cache + Song song + Chế độ Nhanh ~1s) & báo rõ lý do fallback
+
 - **Backend (`backend/src/modules/marketing/marketing.service.ts`):**
   - Thêm LRU Cache in-memory (30 mục theo SHA-256) trả về tức thì `<50ms` khi gọi lại cùng kịch bản/giọng.
   - Chuyển Google TTS sang gọi song song `Promise.all` (~0.8–1.5s) và hỗ trợ chế độ `google-fast` (`Nhanh ~1s`).
@@ -1382,79 +1392,95 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 18:51 (GMT+7) — Sửa lỗi cache đè giọng Google TTS dự phòng lên key giọng Nam/Nữ Gemini
+
 - Sửa `backend/src/modules/marketing/marketing.service.ts`:
   - Không lưu cache khi `GOOGLE_TTS` là kết quả fallback (chỉ cache khi `provider === 'GEMINI_TTS'` hoặc người dùng chủ động chọn `google-fast`).
   - Tăng timeout Gemini TTS từ `22s` lên `45s` để tránh bị ngắt sớm với kịch bản 5 cảnh dài (~400 ký tự).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 19:13 (GMT+7) — Thêm lối tắt "Copy lời đọc" + mở VieNeu-TTS (Free TVC)
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: thêm bộ 2 nút **Copy lời đọc** (tự chuẩn hóa phát âm `Leo rank Gi Gi chấm Vi En`) và **VieNeu-TTS (TVC)** dẫn tới `https://huggingface.co/spaces/Tung3726/vieneu-tts` ngay dưới khung Nạp giọng đọc.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 19:26 (GMT+7) — Cập nhật từ điển phát âm tiếng Việt cho TTS & Copy lời đọc
+
 - Đồng bộ chuẩn hóa phát âm trong `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: `leorankgg.vn` → `Leo rank di di chấm Vi En`, `Booster` → `bút tơ`, `VALORANT` → `va lo ran`, `ĐTCL` → `Đấu trường chân lý`, `LMHT` → `Liên minh huyền thoại`, `Esports` → `y bót`, `Escrow` → `ét râu`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 19:32 (GMT+7) — Bổ sung `1-1` → `một một` và `duo` → `đu ồ` vào từ điển TTS
+
 - Cập nhật đồng bộ trong `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 19:40 (GMT+7) — Thêm 4 phong cách Bass/Nền + Nạp file nhạc nền `.mp3/.wav` cho Video Studio
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: bổ sung 4 beat tổng hợp Web Audio API không bản quyền (**Esports**, **Cyber**, **Phonk**, **TVC**) cùng nút **+ Nạp nhạc .mp3** (tự loop 35s và điều chỉnh bằng thanh âm lượng Bass / Nền).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 20:22 (GMT+7) — Tự động dọn dẹp video/ảnh Cloudinary sau khi đăng bài thành công
+
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts`:
   - Thêm `cleanupPublishedMedia()` (`@Cron(CronExpression.EVERY_30_MINUTES)`): tự động xóa video/ảnh trong thư mục `leorank/marketing/` trên Cloudinary cho các bài `PUBLISHED` đã qua 30 phút (đủ thời gian an toàn cho TikTok/IG/Threads kéo xong file), chỉ xóa nếu không có bài nào khác dùng chung URL.
   - Cập nhật `deletePost()` tự động dọn luôn file media trên Cloudinary khi Admin xóa bài đăng.
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 21:45 (GMT+7) — Sửa phát âm `Leo` (bị đọc thành "li ô") sang chữ thường `leo` tiếng Việt
+
 - Cập nhật `backend/src/modules/marketing/marketing.service.ts` và `src/app/(dashboard)/admin/marketing/components/VideoStudioTab.tsx`: đổi `Leo rank di di` → `leo rank di di` và thêm rule `\bleorank\b` → `leo rank` để TTS đọc đúng động từ tiếng Việt "leo".
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 22:09 (GMT+7) — Sắp xếp danh sách lịch đăng bài tăng dần theo giờ/ngày (`?tab=scheduler`)
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: mặc định sắp xếp **tăng dần** theo mốc thời gian (`scheduledAt || publishedAt || createdAt`, VD: `22:30 13/12/2026` → `22:35 13/12/2026` → `00:15 14/12/2026`), kèm nút đổi nhanh **Tăng dần / Giảm dần** cạnh nút **Làm mới**.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 22:13 (GMT+7) — Hiển thị `Tên • Username | HH:mm DD/MM/YYYY` trên từng thẻ lịch đăng bài
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: ghép thông tin tài khoản đích (`label • handle`) cùng mốc giờ đăng ngay trên header thẻ bài viết.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-13 22:22 (GMT+7) — Chuyển TikTok Publish sang `FILE_UPLOAD` (fix lỗi URL ownership verification)
+
 - Cập nhật `publishToTikTok()` trong `backend/src/modules/marketing/marketing.service.ts`: tải buffer `.mp4` từ Cloudinary rồi đẩy trực tiếp bằng `source: 'FILE_UPLOAD'` (`PUT` binary + `Content-Range`) thay vì `PULL_FROM_URL` (vốn bị TikTok từ chối vì `res.cloudinary.com` không phải domain đã xác minh).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 23:20 (GMT+7) — Nâng cấp `/admin/marketing?tab=scheduler`: Xóa tất cả + Lọc nền tảng khi chọn kênh đích
+
 - **Backend (`marketing.controller.ts`, `marketing.service.ts`):** Thêm `POST /api/admin/marketing/posts/bulk-delete` xóa hàng loạt bài đăng theo danh sách ID và tự động dọn media Cloudinary không còn sử dụng.
 - **Frontend (`SocialSchedulerTab.tsx`):**
-  - Thêm thanh lọc nền tảng (`Tất cả`, `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) kèm `SocialPlatformIcon` trong mục *Chọn Fanpage / Tài khoản đích*, nút *Chọn tất cả (nhóm đang lọc)* + *Bỏ hết*, và hiển thị `@handle` trên từng thẻ kênh.
+  - Thêm thanh lọc nền tảng (`Tất cả`, `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) kèm `SocialPlatformIcon` trong mục _Chọn Fanpage / Tài khoản đích_, nút _Chọn tất cả (nhóm đang lọc)_ + _Bỏ hết_, và hiển thị `@handle` trên từng thẻ kênh.
   - Thêm nút **Xóa tất cả (N)** kèm `ConfirmModal` xác nhận trên thanh công cụ danh sách bài đăng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-13 23:59 (GMT+7) — Floating Progress Drawer (0–100%) & Phím tắt `Cmd/Ctrl + Click` chọn nhanh nền tảng
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:
   - Thêm khối nổi góc dưới phải (React Portal) theo dõi tiến độ đăng từng kênh `0% → 100%` khi đăng ngay đa kênh, có nút Mở rộng/Thu gọn xem trạng thái từng kênh (đang chờ, đang đăng, thành công kèm link, hoặc lỗi) và nút Đóng khi xong.
   - Thêm phím tắt `⌘ (Cmd) / Ctrl + Click` vào pill nền tảng (`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) để chọn/bỏ chọn nhanh toàn bộ kênh của nền tảng đó.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 00:02 (GMT+7) — Tự bỏ chọn kênh sau khi đăng & hiện số kênh trên nút Đăng bài
+
 - Sửa `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: tự động reset `selectedAccountIds = []` ngay sau khi đăng/lên lịch xong để tránh bị dính tick cũ từ nền tảng khác, đồng thời hiển thị rõ số lượng kênh ngay trên nút submit (`Đăng Bài Ngay (N kênh)`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 00:29 (GMT+7) — Nâng cấp Multi-Format Publisher (Text, Ảnh đơn, Album/Carousel, Video, Reel, Story 24h, Link)
+
 - **Schema & Types (`backend/src/database/schemas/SocialPost.ts`, `src/app/(dashboard)/admin/marketing/types.ts`):** Bổ sung `postFormat`, `mediaUrls[]`, `linkUrl`.
 - **Backend (`backend/src/modules/marketing/marketing.service.ts`):** Nâng cấp `createPost()` và `publishToFacebook()` hỗ trợ đăng **Album/Carousel nhiều ảnh** (`attached_media`), **Story 24h** (`/photo_stories`), và **Link Post** (`/feed` kèm `link`).
 - **Frontend (`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`):** Thêm bảng **Chọn định dạng bài đăng** 7 định dạng (Text, Ảnh đơn, Album/Carousel, Video, Reel/Short, Story 24h, Chia sẻ Link) kèm gợi ý nền tảng hỗ trợ, trình tải nhiều ảnh (2–10 ảnh) có thumbnail preview cho Carousel và ô nhập URL cho Link Post.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-14 00:59 (GMT+7) — Hoãn upload Cloudinary tới lúc bấm Đăng / Lên lịch (chống file rác)
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:
   - Khi bấm **Tải file lên** / **Thêm nhiều ảnh**, file chỉ lưu tạm ở RAM trình duyệt (`pendingFiles` + `URL.createObjectURL`) — **không** đẩy lên Cloudinary ngay.
   - Chỉ tự động upload lên Cloudinary đúng lúc người dùng bấm **Đăng Bài Ngay / Lên Lịch Tự Động / Lưu Bản Nháp**.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 15:10 (GMT+7) — Đại tu bố cục Responsive UI/UX cho Scheduler (Top-Down) & Video Studio (5-Scene Tabs)
+
 - **`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:**
   - Chuyển bố cục từ chia đôi lệch chiều cao (5/7) sang **Top-Down**: Khối **Soạn & Lên Lịch Đăng Bài** full-width ở trên chia 2 cột cân đối (`lg:col-span-6` nội dung & media | `lg:col-span-6` kênh đích & thời gian đăng), toàn bộ **Danh Sách Bài Đăng** full-width ở dưới dạng lưới 2 cột (`lg:grid-cols-2`).
   - Gom thanh lọc trạng thái trên 1 dòng gọn gàng (`overflow-x-auto no-scrollbar`), loại bỏ cảm giác cuộn đôi khó chịu.
@@ -1464,6 +1490,7 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 15:26 (GMT+7) — Tối ưu On-Page SEO theo Audit SEOquake (Title, Meta Description, Canonical, Heading)
+
 - **`src/app/layout.tsx`:**
   - Rút gọn `title.default` xuống 54 ký tự (`LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín`) và `description` xuống 132 ký tự để hiển thị trọn vẹn trên Google Search không bị cắt cụt.
   - Gỡ bỏ thẻ `<link rel="canonical">` hardcode trong `<head>` của RootLayout (nhường cho Next.js `metadata.alternates.canonical` tự sinh đúng theo từng trang con, tránh lỗi trùng lặp canonical).
@@ -1473,12 +1500,14 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 15:58 (GMT+7) — Thêm chế độ xem Grid/List & Logo nền tảng trên thẻ bài đăng Scheduler
+
 - Cập nhật `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`:
   - Thêm nút chuyển đổi chế độ xem **Lưới 2 cột / Danh sách (List)** trên MacBook/PC/Desktop (`LayoutGrid` / `List`).
   - Thay chữ tên nền tảng (`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `X`) trên các thẻ kết quả bằng **Logo thương hiệu (`SocialPlatformIcon`)** kèm tên kênh cho trực quan, dễ nhận biết.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 21:42 (GMT+7) — Nâng cấp Booster Profile (`/b/[username]`) chuẩn Tactical Esports UI & Fix UI/UX đa trang
+
 - **`src/app/b/[username]/page.tsx`:**
   - Thiết kế lại toàn bộ giao diện theo mẫu **Tactical Esports UI**: thanh điều hướng sticky có breadcrumb kỹ thuật + trạng thái `Sẵn sàng nhận đơn` pulse, bố cục Split-Screen (`lg:col-span-4` Player Dossier sticky bên trái với banner tech-grid, avatar viền neon volt/emerald, 2×2 KPI & 4 tiêu chuẩn vận hành | `lg:col-span-8` Bio, Game/Dịch vụ, Rank & Phong độ 30d song song, Chuyên môn).
 - **`src/app/globals.css`:** Bổ sung rule `input:-webkit-autofill` tối màu, triệt tiêu lỗi nền trắng chói khi trình duyệt tự điền ở `/profile` và toàn hệ thống.
@@ -1487,6 +1516,7 @@ caythuelol/
 - Kiểm thử: Browser audit 7 trang (`1280×720` & `360×800`), `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 22:08 (GMT+7) — Sửa triệt để 7 vấn đề Profile Booster (`/b/[username]`), `isReady`, Tướng tủ interactive & trang 404
+
 - **Backend (`backend/src/modules/boosters/services/booster-marketplace.service.ts`):** Bổ sung `isReady: user.booster_info?.isReady ?? true` vào `boosterData` trả về từ `GET /api/boosters/:username` (sửa triệt để bug đã tắt `isReady: false` nhưng UI vẫn hiện `"Sẵn sàng nhận đơn"`).
 - **`src/components/BoosterProfileHeaderActions.tsx` & `src/app/b/[username]/page.tsx`:**
   - Nâng cấp Player Dossier Card chuẩn mẫu Ảnh 9: lưới KPI 2×2 sắc nét (hết lỗi đè icon), nút `THUÊ NGAY` volt `#CCFF00` + `Chia sẻ hồ sơ` full-width.
@@ -1496,5 +1526,10 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-14 22:15 (GMT+7) — Cân đối bố cục `BoosterSpecialtyCard`
+
 - Di chuyển dòng mô tả lane xuống dưới 4 ô tướng tủ và chuyển lưới tướng sang `grid-cols-4 sm:grid-cols-5` (10 tướng xếp gọn đúng 2 hàng × 5 cột cân đối tuyệt đối với cột thông tin bên phải) trong `src/components/BoosterSpecialtyCard.tsx`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-14 22:25 (GMT+7) — Nâng cấp `RelatedBoosters` chuẩn Tactical Esports 4 cột
+- Thiết kế lại `src/components/RelatedBoosters.tsx`: lưới 4 cột (`lg:grid-cols-4` xếp gọn 4 Booster trên 1 hàng), thanh tiêu đề có vạch volt `#CCFF00` + link `Xem tất cả`, avatar tròn viền gradient, thanh chỉ số sao/số đơn rõ nét và CTA `Xem hồ sơ ↗`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
