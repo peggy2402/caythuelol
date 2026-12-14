@@ -273,7 +273,7 @@ export default function BoosterSpecialtyCard({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           {/* Left: Clickable Champion Cards + Note below */}
           <div className="md:col-span-7 space-y-3 min-w-0">
-            <div className="flex flex-wrap gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
               {championPool.slice(0, 10).map((champ: string) => {
                 const isSelected = champ === activeChampId;
                 const displayName = champMetaMap[champ]?.name || champ;
@@ -282,23 +282,23 @@ export default function BoosterSpecialtyCard({
                     key={champ}
                     type="button"
                     onClick={() => setSelectedChamp(champ)}
-                    className={`flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer w-[84px] sm:w-[92px] ${
+                    className={`flex flex-col items-center p-1.5 sm:p-2 rounded-xl border transition-all cursor-pointer min-w-0 ${
                       isSelected
                         ? 'bg-[#090A0F] border-blue-500 ring-1 ring-blue-500/40 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
                         : 'bg-[#090A0F]/60 border-[#232734] hover:border-zinc-600'
                     }`}
                   >
-                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-zinc-900">
+                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden bg-zinc-900 shrink-0">
                       <Image
                         src={`https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/champion/${champ}.png`}
                         alt={displayName}
                         fill
-                        sizes="64px"
+                        sizes="48px"
                         className="object-cover"
                       />
                     </div>
                     <span
-                      className={`text-xs font-bold truncate max-w-full mt-2 transition-colors ${
+                      className={`text-[11px] font-bold truncate max-w-full mt-1.5 transition-colors ${
                         isSelected ? 'text-blue-400' : 'text-zinc-300'
                       }`}
                     >

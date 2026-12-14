@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-14 22:15 (GMT+7)
+Last updated: 2026-12-14 22:17 (GMT+7)
 
 Purpose:
 
@@ -1496,5 +1496,5 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-14 22:15 (GMT+7) — Cân đối bố cục `BoosterSpecialtyCard`
-- Di chuyển dòng mô tả lane xuống dưới 4 ô tướng tủ ở cột trái trong `src/components/BoosterSpecialtyCard.tsx` để 2 cột cân đối chiều cao.
+- Di chuyển dòng mô tả lane xuống dưới 4 ô tướng tủ và chuyển lưới tướng sang `grid-cols-4 sm:grid-cols-5` (10 tướng xếp gọn đúng 2 hàng × 5 cột cân đối tuyệt đối với cột thông tin bên phải) trong `src/components/BoosterSpecialtyCard.tsx`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
