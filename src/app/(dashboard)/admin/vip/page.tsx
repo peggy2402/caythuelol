@@ -43,14 +43,63 @@ export interface VipBenefit {
   active: boolean;
 }
 
+export interface VipPlanItem {
+  id: string;
+  name: string;
+  durationDays: number;
+  price: number;
+  originalPrice?: number;
+  discountPercent: number;
+  periodLabel: string;
+  badge?: string;
+  popular?: boolean;
+}
+
 export interface VipPackageConfig {
   name: string;
   price: number;
   periodLabel: string;
   discountPercent: number;
   active: boolean;
+  plans?: VipPlanItem[];
   benefits: VipBenefit[];
 }
+
+const DEFAULT_VIP_PLANS: VipPlanItem[] = [
+  {
+    id: '1_MONTH',
+    name: 'LeoRank VIP Pass (1 Tháng)',
+    durationDays: 30,
+    price: 199000,
+    originalPrice: 250000,
+    discountPercent: 10,
+    periodLabel: '30 ngày',
+    badge: 'Khởi đầu',
+    popular: false,
+  },
+  {
+    id: '3_MONTHS',
+    name: 'LeoRank VIP Pro (3 Tháng)',
+    durationDays: 90,
+    price: 499000,
+    originalPrice: 597000,
+    discountPercent: 10,
+    periodLabel: '90 ngày',
+    badge: 'Phổ biến nhất',
+    popular: true,
+  },
+  {
+    id: '1_YEAR',
+    name: 'LeoRank VIP Diamond (1 Năm)',
+    durationDays: 365,
+    price: 1590000,
+    originalPrice: 2388000,
+    discountPercent: 15,
+    periodLabel: '365 ngày',
+    badge: 'Tiết kiệm 35%',
+    popular: false,
+  },
+];
 
 export interface VipMember {
   id: string;
@@ -72,6 +121,7 @@ const DEFAULT_VIP_CONFIG: VipPackageConfig = {
   periodLabel: 'tháng',
   discountPercent: 10,
   active: true,
+  plans: DEFAULT_VIP_PLANS,
   benefits: [
     {
       id: 'discount',
@@ -226,7 +276,15 @@ export default function AdminVipManagementPage() {
         // Silent fallback
       }
 
-      setVipConfig(loadedConfig || DEFAULT_VIP_CONFIG);
+      const mergedConfig: VipPackageConfig = {
+        ...DEFAULT_VIP_CONFIG,
+        ...(loadedConfig || {}),
+        plans:
+          Array.isArray(loadedConfig?.plans) && loadedConfig.plans.length > 0
+            ? loadedConfig.plans
+            : DEFAULT_VIP_PLANS,
+      };
+      setVipConfig(mergedConfig);
       setMembers(loadedMembers || INITIAL_MEMBERS);
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu VIP:', err);
@@ -679,6 +737,138 @@ export default function AdminVipManagementPage() {
                   onChange={(e) => setVipConfig({ ...vipConfig, discountPercent: parseInt(e.target.value) || 10 })}
                   className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold text-cyan-300"
                 />
+              </div>
+            </div>
+
+            {/* Cấu Hình Chi Tiết 3 Gói VIP (Đồng bộ trực tiếp lên trang /vip & thanh toán ví) */}
+            <div className="space-y-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <Crown size={15} className="text-amber-400" />
+                  Cấu Hình Từng Gói Bán Trên Trang /vip (Giá, Số Ngày, % Giảm)
+                </span>
+                <span className="text-[11px] text-zinc-500">
+                  Đồng bộ 100% giá hiển thị &amp; giá trừ ví khi khách mua
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {(vipConfig.plans || DEFAULT_VIP_PLANS).map((plan, pIdx) => {
+                  const updatePlan = (patch: Partial<VipPlanItem>) => {
+                    const nextPlans = [...(vipConfig.plans || DEFAULT_VIP_PLANS)];
+                    nextPlans[pIdx] = { ...nextPlans[pIdx], ...patch };
+                    const first = nextPlans[0];
+                    setVipConfig({
+                      ...vipConfig,
+                      plans: nextPlans,
+                      ...(pIdx === 0 && first
+                        ? { price: first.price, discountPercent: first.discountPercent }
+                        : {}),
+                    });
+                  };
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        plan.popular
+                          ? 'bg-emerald-950/15 border-emerald-500/40'
+                          : 'bg-zinc-900/70 border-zinc-800'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-bold text-zinc-400">
+                          ID: {plan.id}
+                        </span>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(plan.popular)}
+                            onChange={(e) => updatePlan({ popular: e.target.checked })}
+                            className="accent-emerald-500"
+                          />
+                          <span>Nổi bật</span>
+                        </label>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">Tên gói</label>
+                        <input
+                          type="text"
+                          value={plan.name}
+                          onChange={(e) => updatePlan({ name: e.target.value })}
+                          className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-bold text-white outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] text-zinc-400 mb-1">Giá bán (đ)</label>
+                          <input
+                            type="number"
+                            step={1000}
+                            value={plan.price}
+                            onChange={(e) => updatePlan({ price: parseInt(e.target.value, 10) || 0 })}
+                            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono font-bold text-amber-400 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-zinc-400 mb-1">Giá gốc (đ)</label>
+                          <input
+                            type="number"
+                            step={1000}
+                            value={plan.originalPrice || 0}
+                            onChange={(e) =>
+                              updatePlan({ originalPrice: parseInt(e.target.value, 10) || 0 })
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-300 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] text-zinc-400 mb-1">Số ngày</label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={plan.durationDays}
+                            onChange={(e) => {
+                              const days = Math.max(1, parseInt(e.target.value, 10) || 30);
+                              updatePlan({ durationDays: days, periodLabel: `${days} ngày` });
+                            }}
+                            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono font-bold text-white outline-none focus:border-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-zinc-400 mb-1">Chiết khấu (%)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            value={plan.discountPercent}
+                            onChange={(e) =>
+                              updatePlan({
+                                discountPercent: Math.min(50, Math.max(0, parseInt(e.target.value, 10) || 0)),
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono font-bold text-cyan-300 outline-none focus:border-amber-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-zinc-400 mb-1">Nhãn Badge</label>
+                        <input
+                          type="text"
+                          value={plan.badge || ''}
+                          onChange={(e) => updatePlan({ badge: e.target.value })}
+                          placeholder="VD: Phổ biến nhất"
+                          className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

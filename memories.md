@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 00:20 (GMT+7)
+Last updated: 2026-12-15 00:26 (GMT+7)
 
 Purpose:
 
@@ -1545,3 +1545,8 @@ caythuelol/
 ### 2026-12-15 00:20 (GMT+7) — Nâng cấp UI thẻ hội viên VIP trên `/admin/vip`
 - Thiết kế lại thẻ hội viên trong `src/app/(dashboard)/admin/vip/page.tsx` sang bố cục 2 tầng gọn gàng (hàng trên: avatar tròn, username, badge `VIP -10%` 1 dòng `whitespace-nowrap`, nút `+30 Ngày` / `+90 Ngày` 1 dòng; hàng dưới: lưới 3 cột đầy đủ tên gói không bị cắt cụt).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 00:26 (GMT+7) — Cấu hình động toàn bộ 3 gói VIP từ DB trên `/admin/vip`
+- **Backend (`backend/src/modules/vip/vip.service.ts`):** Thêm `resolvePlans()` đọc mảng `VIP_CONFIG.plans` từ DB cho cả `getPlans()` (hiển thị `/vip`) lẫn `subscribe()` (trừ tiền ví khi khách mua), đảm bảo đồng bộ 100% giá & số ngày.
+- **Frontend (`src/app/(dashboard)/admin/vip/page.tsx`):** Bổ sung trình chỉnh sửa chi tiết cho từng gói VIP (Tên gói, Giá bán, Giá gốc, Số ngày, % Chiết khấu, Badge, Nổi bật) ngay trong tab **Cấu Hình Gói VIP Pass**.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).

@@ -54,8 +54,8 @@ export const VIP_PLANS_CATALOG: VipPlan[] = [
 export const VIP_BENEFITS = [
   {
     id: 'discount',
-    title: 'Chiết Khấu 10% - 15% Trọn Đời',
-    desc: 'Tự động giảm giá trực tiếp cho mọi dịch vụ cày thuê LMHT, Valorant, ĐTCL, Liên Quân và tất cả game khác.',
+    title: 'Chiết Khấu 10% - 15% Tự Động',
+    desc: 'Tự động giảm giá trực tiếp trong suốt thời hạn VIP cho mọi dịch vụ cày thuê LMHT, Valorant, ĐTCL, Liên Quân và tất cả game khác.',
   },
   {
     id: 'priority',
@@ -93,9 +93,9 @@ export class VipService {
   ) {}
 
   /**
-   * Lấy danh sách các gói VIP và danh sách đặc quyền
+   * Đọc danh sách gói VIP động từ DB (SystemSetting: VIP_CONFIG.plans), fallback về mặc định
    */
-  async getPlans() {
+  private async resolvePlans(): Promise<{ plans: VipPlan[]; customConfig: any }> {
     let customConfig: any = null;
     try {
       const setting = await this.systemSettingModel.findOne({ key: 'VIP_CONFIG' });
@@ -103,6 +103,31 @@ export class VipService {
         customConfig = typeof setting.value === 'string' ? JSON.parse(setting.value) : setting.value;
       }
     } catch {}
+
+    if (Array.isArray(customConfig?.plans) && customConfig.plans.length > 0) {
+      const plans: VipPlan[] = customConfig.plans
+        .filter((p: any) => p && p.id && p.name)
+        .map((p: any) => {
+          const durationDays = Math.max(1, Number(p.durationDays) || 30);
+          const price = Math.max(0, Math.round(Number(p.price) || 0));
+          const originalPrice = p.originalPrice ? Math.max(0, Math.round(Number(p.originalPrice))) : undefined;
+          const discountPercent = Math.min(50, Math.max(0, Number(p.discountPercent) || 10));
+          return {
+            id: String(p.id),
+            name: String(p.name),
+            durationDays,
+            price,
+            originalPrice,
+            discountPercent,
+            periodLabel: p.periodLabel ? String(p.periodLabel) : `${durationDays} ngày`,
+            badge: p.badge ? String(p.badge) : undefined,
+            popular: Boolean(p.popular),
+          };
+        });
+      if (plans.length > 0) {
+        return { plans, customConfig };
+      }
+    }
 
     const plans = VIP_PLANS_CATALOG.map((p) => {
       if (customConfig && p.id === '1_MONTH') {
@@ -116,6 +141,14 @@ export class VipService {
       return p;
     });
 
+    return { plans, customConfig };
+  }
+
+  /**
+   * Lấy danh sách các gói VIP và danh sách đặc quyền
+   */
+  async getPlans() {
+    const { plans, customConfig } = await this.resolvePlans();
     const benefits = customConfig?.benefits || VIP_BENEFITS;
 
     return {
@@ -167,7 +200,8 @@ export class VipService {
    * Đăng ký hoặc Gia hạn gói VIP bằng số dư ví LeoRank
    */
   async subscribe(userId: string, planId: string) {
-    const plan = VIP_PLANS_CATALOG.find((p) => p.id === planId);
+    const { plans } = await this.resolvePlans();
+    const plan = plans.find((p) => p.id === planId);
     if (!plan) {
       throw new BadRequestException('Gói hội viên không hợp lệ');
     }
