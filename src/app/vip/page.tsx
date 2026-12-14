@@ -136,7 +136,7 @@ const DEFAULT_BENEFITS: VipBenefit[] = [
 ];
 
 const COMPARISON_ROWS = [
-  { feature: 'Chiết khấu giảm giá dịch vụ', normal: 'Không có (0%)', vip: 'Giảm 10% - 15% trọn đời' },
+  { feature: 'Chiết khấu giảm giá dịch vụ', normal: 'Không có (0%)', vip: 'Giảm 10% - 15% trong suốt thời hạn VIP' },
   { feature: 'Tốc độ ghép Booster nhận cày', normal: 'Hàng đợi tiêu chuẩn (15 - 30p)', vip: 'Ưu tiên VIP (< 3 phút)' },
   { feature: 'Cấp bậc Booster phụ trách', normal: 'Bất kỳ Booster online', vip: 'Booster Top Rank (Thách Đấu / Radiant) tỉ lệ thắng 88%+' },
   { feature: 'Phụ phí chọn Tướng / Đặc vụ & Vị trí thi đấu', normal: 'Tính thêm 20% - 30%', vip: 'Miễn phí 100%' },
@@ -303,7 +303,7 @@ function VipPageContent() {
                 </span>
               </h1>
               <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-xl mb-6">
-                Tối ưu chi phí leo rank dài hạn với mức giảm giá 10% - 15% trọn đời, miễn phí chọn tướng / đặc vụ &amp; vị trí thi đấu và quyền ưu tiên ghép những Booster Top Rank (Thách Đấu / Radiant) hàng đầu Việt Nam.
+                Tối ưu chi phí leo rank dài hạn với mức giảm giá 10% - 15% tự động trong suốt thời hạn VIP, miễn phí chọn tướng / đặc vụ &amp; vị trí thi đấu và quyền ưu tiên ghép những Booster Top Rank (Thách Đấu / Radiant) hàng đầu Việt Nam.
               </p>
 
               {/* Status Badge */}

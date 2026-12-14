@@ -121,7 +121,24 @@ export class OrderCheckoutService {
         session,
       });
 
-      const effectiveTotalAmount = Math.max(0, totalAmount - eventBenefit.eventDiscountAmount);
+      // Tự động áp dụng chiết khấu hội viên VIP còn hạn (Sàn tài trợ 100%, giữ nguyên thu nhập Booster)
+      const vipNow = new Date();
+      const isVipActive = Boolean(
+        (user as any).vip_info?.is_vip &&
+          (user as any).vip_info?.end_date &&
+          new Date((user as any).vip_info.end_date) > vipNow,
+      );
+      const vipDiscountPercent = isVipActive
+        ? Math.min(20, Math.max(0, Number((user as any).vip_info?.discount_percent || 10)))
+        : 0;
+      const priceAfterEvent = Math.max(0, totalAmount - eventBenefit.eventDiscountAmount);
+      const vipDiscountAmount =
+        vipDiscountPercent > 0
+          ? Math.min(priceAfterEvent, Math.round((listedPriceEarly * vipDiscountPercent) / 100))
+          : 0;
+      const totalPlatformAutoDiscount = eventBenefit.eventDiscountAmount + vipDiscountAmount;
+
+      const effectiveTotalAmount = Math.max(0, totalAmount - totalPlatformAutoDiscount);
       const rawAmountToDeduct = pricing.deposit_amount || pricing.total_amount;
       const isFullPaymentOrder = rawAmountToDeduct >= totalAmount;
       const depositPercentNormalized = isFullPaymentOrder
@@ -243,10 +260,10 @@ export class OrderCheckoutService {
       const basePrice = Number(pricing.basePrice || pricing.base_price || 0);
       const optionFees = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
       const listedPrice = Number(pricing.listed_price || pricing.original_price || (basePrice + optionFees) || totalAmount);
-      const discountAmount = Number(pricing.discount_amount || 0) + eventBenefit.eventDiscountAmount;
+      const discountAmount = Number(pricing.discount_amount || 0) + totalPlatformAutoDiscount;
       let serviceFee = Number(pricing.service_fee || 0);
 
-      // Phân bổ tài chính và nguồn tài trợ Voucher / Sự kiện hệ thống
+      // Phân bổ tài chính và nguồn tài trợ Voucher / Sự kiện / Hội viên VIP hệ thống
       const rawCoupon = String(pricing.coupon_code || body.coupon_applied || '').trim().toUpperCase();
       let fundingSource: 'PLATFORM' | 'BOOSTER' | 'SHARED' | null = pricing.funding_source || null;
       let platformSubsidy = Number(pricing.platform_subsidy || 0);
@@ -255,16 +272,16 @@ export class OrderCheckoutService {
 
       if (discountAmount > 0 || rawCoupon) {
         if (!fundingSource) {
-          if (eventBenefit.eventDiscountAmount > 0 && Number(pricing.discount_amount || 0) === 0) {
+          if (totalPlatformAutoDiscount > 0 && Number(pricing.discount_amount || 0) === 0) {
             fundingSource = 'PLATFORM';
           } else if (rawCoupon.startsWith('LRV-')) {
             fundingSource = 'PLATFORM';
           } else if (pricing.is_booster_coupon || body.is_booster_coupon) {
-            fundingSource = eventBenefit.eventDiscountAmount > 0 ? 'SHARED' : 'BOOSTER';
+            fundingSource = totalPlatformAutoDiscount > 0 ? 'SHARED' : 'BOOSTER';
           } else {
-            fundingSource = 'PLATFORM'; // Mặc định voucher/sự kiện hệ thống do Sàn tài trợ
+            fundingSource = 'PLATFORM'; // Mặc định voucher/sự kiện/VIP hệ thống do Sàn tài trợ
           }
-        } else if (fundingSource === 'BOOSTER' && eventBenefit.eventDiscountAmount > 0) {
+        } else if (fundingSource === 'BOOSTER' && totalPlatformAutoDiscount > 0) {
           fundingSource = 'SHARED';
         }
 
@@ -279,11 +296,11 @@ export class OrderCheckoutService {
           // Booster tự tài trợ -> Khấu trừ vào thu nhập của Booster
           boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
         } else {
-          // SHARED (VD: kết hợp mã Booster + Trợ giá Sự kiện Sàn)
+          // SHARED (VD: kết hợp mã Booster + Trợ giá Sự kiện/VIP Sàn)
           // Đảm bảo bất biến kế toán: platformSubsidy + boosterDiscount === discountAmount
           platformSubsidy = Math.min(
             discountAmount,
-            Math.max(0, Math.round(Number(pricing.platform_subsidy || 0)) + eventBenefit.eventDiscountAmount),
+            Math.max(0, Math.round(Number(pricing.platform_subsidy || 0)) + totalPlatformAutoDiscount),
           );
           boosterDiscount = Math.max(0, discountAmount - platformSubsidy);
           boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);

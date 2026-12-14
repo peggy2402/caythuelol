@@ -28,6 +28,7 @@ const TEST_COLLECTIONS_TO_PURGE = [
   'verificationcodes',       // Mã OTP test
   'rankhistories',           // Lịch sử rank test
   'boosterrankinghistories', // Lịch sử BXH booster test
+  'boosterapplications',     // Đơn đăng ký làm Booster test
 ];
 
 // Danh sách collection BẢO TỒN NGUYÊN VẸN 100%

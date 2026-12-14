@@ -283,4 +283,31 @@ export class VipService {
       newBalance: user.wallet_balance,
     };
   }
+
+  /**
+   * Thống kê tổng doanh thu bán gói VIP (100% doanh thu sàn) cho Admin
+   */
+  async getAdminStats() {
+    const agg = await this.transactionModel.aggregate([
+      {
+        $match: {
+          type: TransactionType.VIP_PURCHASE,
+          status: TransactionStatus.SUCCESS,
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalRevenue: { $sum: { $abs: '$amount' } },
+          totalPurchases: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return {
+      success: true,
+      totalRevenue: agg[0]?.totalRevenue || 0,
+      totalPurchases: agg[0]?.totalPurchases || 0,
+    };
+  }
 }

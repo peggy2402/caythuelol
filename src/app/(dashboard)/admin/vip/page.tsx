@@ -172,6 +172,11 @@ export default function AdminVipManagementPage() {
   const [grantDiscount, setGrantDiscount] = useState<number>(10);
   const [grantNote, setGrantNote] = useState<string>('');
 
+  const [vipRevenue, setVipRevenue] = useState<{ totalRevenue: number; totalPurchases: number }>({
+    totalRevenue: 0,
+    totalPurchases: 0,
+  });
+
   // Load VIP data from backend settings or localStorage
   useEffect(() => {
     loadVipData();
@@ -207,6 +212,18 @@ export default function AdminVipManagementPage() {
       if (!loadedMembers && typeof window !== 'undefined') {
         const localMem = localStorage.getItem('leorank_vip_members');
         if (localMem) loadedMembers = JSON.parse(localMem);
+      }
+
+      try {
+        const statsRes = await apiFetch<any>('/vip/admin/stats');
+        if (statsRes?.success) {
+          setVipRevenue({
+            totalRevenue: Number(statsRes.totalRevenue || 0),
+            totalPurchases: Number(statsRes.totalPurchases || 0),
+          });
+        }
+      } catch {
+        // Silent fallback
       }
 
       setVipConfig(loadedConfig || DEFAULT_VIP_CONFIG);
@@ -430,13 +447,16 @@ export default function AdminVipManagementPage() {
           <p className="text-2xl font-black text-white mt-1">-{vipConfig.discountPercent}%</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-[#0c0e14] border border-zinc-800/80 shadow-md">
-          <p className="text-xs font-medium text-purple-400 flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5" />
-            Giá Gói Niêm Yết
+        <div className="p-4 rounded-2xl bg-[#0c0e14] border border-zinc-800/80 shadow-md min-w-0">
+          <p className="text-xs font-medium text-purple-400 flex items-center gap-1 truncate">
+            <DollarSign className="w-3.5 h-3.5 shrink-0" />
+            <span>Doanh Thu Gói VIP</span>
           </p>
-          <p className="text-2xl font-black text-white mt-1 font-mono">
-            {vipConfig.price.toLocaleString('vi-VN')} đ
+          <p className="text-xl sm:text-2xl font-black text-white mt-1 font-mono whitespace-nowrap">
+            {vipRevenue.totalRevenue.toLocaleString('vi-VN')} đ
+          </p>
+          <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+            {vipRevenue.totalPurchases} lượt mua • Niêm yết {vipConfig.price.toLocaleString('vi-VN')} đ
           </p>
         </div>
       </div>
@@ -484,11 +504,11 @@ export default function AdminVipManagementPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <select
                 value={statusFilter}
                 onChange={(e: any) => setStatusFilter(e.target.value)}
-                className="bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 px-3 py-2 rounded-xl focus:outline-none focus:border-amber-500 font-medium"
+                className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 px-3 py-2 rounded-xl focus:outline-none focus:border-amber-500 font-medium"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="ACTIVE">Đang hoạt động</option>

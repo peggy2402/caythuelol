@@ -39,4 +39,12 @@ export class VipController {
   async subscribe(@ReqUser() user: any, @Body('planId') planId: string) {
     return this.vipService.subscribe(user.userId, planId);
   }
+
+  @Get('admin/stats')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Thống kê doanh thu bán gói VIP cho Admin' })
+  async getAdminStats() {
+    return this.vipService.getAdminStats();
+  }
 }
