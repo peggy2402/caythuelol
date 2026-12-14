@@ -32,25 +32,26 @@ const TEST_COLLECTIONS_TO_PURGE = [
 
 // Danh sách collection BẢO TỒN NGUYÊN VẸN 100%
 const PROTECTED_COLLECTIONS = [
-  'users',                // Tài khoản Admin, Booster, Thành viên
-  'boosterprofiles',     // Hồ sơ, tỷ lệ thắng, game nhận cày của Booster
-  'blogs',               // 7 Bài viết tin tức & hướng dẫn
-  'comments',            // Bình luận bài viết
-  'systemsettings',      // 10 Cấu hình hệ thống, tỷ giá, phí sàn
+  'blogs',               // Bài viết tin tức & hướng dẫn SEO
+  'systemsettings',      // Cấu hình hệ thống, tỷ giá, phí sàn, banner
   'rankingconfigs',      // Cấu hình VIP & Thưởng
   'vouchers',            // Mã giảm giá
   'games',               // Danh mục tựa game
   'gameservicetemplates',// Bảng giá dịch vụ cày thuê
+  'socialaccounts',      // Kênh Facebook/TikTok/Threads/IG/X đã kết nối OAuth
+  'socialposts',         // Lịch sử / lịch đăng bài Marketing
 ];
 
 async function main() {
   const isExecute = process.argv.includes('--execute');
+  const wipeUsers = process.argv.includes('--wipe-users');
 
   console.log('===============================================================');
   console.log('   🚀 LEORANK - PRODUCTION LAUNCH SANITIZER & PREPARATION');
   console.log('===============================================================');
   console.log(`📡 Database Target: ${MONGODB_URI.replace(/:([^@]+)@/, ':****@')}`);
   console.log(`⚙️  Chế độ: ${isExecute ? '🔴 THỰC THI THẬT (--execute)' : '🟡 KIỂM TRA TRƯỚC (DRY-RUN)'}`);
+  console.log(`👥 Xóa Customer & Booster: ${wipeUsers ? 'CÓ (--wipe-users, chỉ giữ lại ADMIN)' : 'KHÔNG (chỉ reset ví về 0đ)'}`);
   console.log('---------------------------------------------------------------\n');
 
   const conn = await mongoose.createConnection(MONGODB_URI).asPromise();
@@ -88,13 +89,35 @@ async function main() {
     }
   }
 
-  console.log('\n💳 RESET SỐ DƯ VÍ NGƯỜI DÙNG:');
+  console.log('\n👥 XỬ LÝ TÀI KHOẢN & HỒ SƠ BOOSTER:');
   const userCol = conn.db.collection('users');
-  const userCount = await userCol.countDocuments();
-  console.log(` - Tìm thấy ${userCount} tài khoản.`);
+  const boosterProfileCol = conn.db.collection('boosterprofiles');
+  const adminCount = await userCol.countDocuments({ role: 'ADMIN' });
+  const nonAdminCount = await userCol.countDocuments({ role: { $ne: 'ADMIN' } });
+  const boosterProfileCount = await boosterProfileCol.countDocuments();
 
+  console.log(` - Tài khoản ADMIN (GIỮ NGUYÊN 100%): ${adminCount} tài khoản`);
+  console.log(` - Tài khoản CUSTOMER / BOOSTER / khác: ${nonAdminCount} tài khoản`);
+  console.log(` - Hồ sơ Booster (boosterprofiles): ${boosterProfileCount} bản ghi`);
+
+  if (wipeUsers) {
+    if (isExecute) {
+      if (nonAdminCount > 0) {
+        await userCol.deleteMany({ role: { $ne: 'ADMIN' } });
+        console.log(`   ➔ 🗑️  Đã xóa sạch ${nonAdminCount} tài khoản non-ADMIN.`);
+      }
+      if (boosterProfileCount > 0) {
+        await boosterProfileCol.deleteMany({});
+        console.log(`   ➔ 🗑️  Đã xóa sạch ${boosterProfileCount} bản ghi [boosterprofiles].`);
+      }
+    } else {
+      console.log(`   ➔ [DRY-RUN] Sẽ xóa ${nonAdminCount} tài khoản non-ADMIN & ${boosterProfileCount} boosterprofiles (GIỮ NGUYÊN ${adminCount} ADMIN).`);
+    }
+  }
+
+  console.log('\n💳 RESET SỐ DƯ VÍ TÀI KHOẢN CÒN LẠI:');
+  const remainingUsers = wipeUsers ? adminCount : adminCount + nonAdminCount;
   if (isExecute) {
-    // Đặt lại số dư ví về 0, giữ nguyên thông tin tài khoản, role, mật khẩu
     await userCol.updateMany(
       {},
       {
@@ -109,9 +132,9 @@ async function main() {
         },
       }
     );
-    console.log(`   ➔ 💰 Đã đặt lại số dư ví của toàn bộ ${userCount} người dùng về 0 đ.`);
+    console.log(`   ➔ 💰 Đã đặt lại số dư ví của ${remainingUsers} tài khoản về 0 đ.`);
   } else {
-    console.log(`   ➔ [DRY-RUN] Sẽ đặt lại số dư ví của ${userCount} người dùng về 0 đ.`);
+    console.log(`   ➔ [DRY-RUN] Sẽ đặt lại số dư ví của ${remainingUsers} tài khoản về 0 đ.`);
   }
 
   await conn.close();

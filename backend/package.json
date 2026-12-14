@@ -13,7 +13,9 @@
     "reset:db": "ts-node scripts/reset-db.ts",
     "sync:staging": "ts-node scripts/sync-to-staging.ts",
     "prepare:check": "ts-node scripts/prepare-production-launch.ts",
-    "prepare:prod": "ts-node scripts/prepare-production-launch.ts --execute"
+    "prepare:prod": "ts-node scripts/prepare-production-launch.ts --execute",
+    "prepare:check:full": "ts-node scripts/prepare-production-launch.ts --wipe-users",
+    "prepare:prod:full": "ts-node scripts/prepare-production-launch.ts --wipe-users --execute"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

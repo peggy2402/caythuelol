@@ -237,10 +237,10 @@ export default function BoosterDashboardPage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
             <Link
               href="/booster/jobs"
-              className="relative flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-black font-black text-xs sm:text-sm shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:shadow-[0_0_35px_rgba(245,158,11,0.5)] transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="relative flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-black font-black text-xs sm:text-sm whitespace-nowrap shrink-0 shadow-[0_0_25px_rgba(245,158,11,0.35)] hover:shadow-[0_0_35px_rgba(245,158,11,0.5)] transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <Briefcase className="w-4 h-4 shrink-0" />
-              <span>Sàn Việc Làm Đang Chờ</span>
+              <span>Sàn Việc Làm</span>
               {pendingJobsCount > 0 && (
                 <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black font-mono shadow-md shadow-red-600/40 animate-pulse">
                   {pendingJobsCount > 99 ? '99+' : pendingJobsCount}
@@ -250,10 +250,10 @@ export default function BoosterDashboardPage() {
 
             <Link
               href="/booster/services"
-              className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700/80 hover:border-cyan-500/50 text-white text-xs sm:text-sm font-bold transition-all hover:bg-zinc-800 backdrop-blur-md"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 sm:py-3 rounded-xl bg-zinc-900/90 border border-zinc-700/80 hover:border-cyan-500/50 text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all hover:bg-zinc-800 backdrop-blur-md"
             >
-              <Zap className="w-4 h-4 text-cyan-400" />
-              <span>Studio Dịch Vụ & Giá</span>
+              <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>Studio Dịch Vụ &amp; Giá</span>
             </Link>
           </div>
         </div>
@@ -292,7 +292,7 @@ export default function BoosterDashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-2 sm:mb-3">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 truncate">
-                Đơn Đang Thực Hiện
+                Đang Thực Hiện
               </span>
               <div className="p-2 sm:p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0">
                 <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -316,7 +316,7 @@ export default function BoosterDashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-2 sm:mb-3">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 truncate">
-                Đơn Đã Hoàn Thành
+                Đã Hoàn Thành
               </span>
               <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/10 text-amber-400 shrink-0">
                 <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -336,7 +336,7 @@ export default function BoosterDashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-2 sm:mb-3">
               <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 truncate">
-                Đánh Giá & Uy Tín
+                Đánh Giá
               </span>
               <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/10 text-purple-400 shrink-0">
                 <Star className="h-4 w-4 sm:h-5 sm:w-5" />

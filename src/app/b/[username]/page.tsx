@@ -399,257 +399,252 @@ export default async function ShortProfilePage({ params }: Props) {
   })();
 
   const isReady = boosterData?.isReady ?? true;
+  const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
+  const cleanSchedule =
+    scheduleText && scheduleText !== 'Chưa cập nhật' && scheduleText !== 'N/A'
+      ? scheduleText.replace(/\s*->\s*/g, ' – ')
+      : 'Full-time 24/7';
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white font-sans selection:bg-blue-500/30">
-      {/* Background ambient lighting theo Ảnh 4 */}
-      <div className="fixed inset-0 z-[-1] pointer-events-none overflow-hidden">
-        <div className="absolute top-6 left-10 w-[550px] h-[380px] bg-cyan-600/20 rounded-full blur-[140px]" />
-        <div className="absolute top-10 right-10 w-[550px] h-[400px] bg-rose-600/20 rounded-full blur-[150px]" />
-        <div className="absolute top-1/2 left-1/3 w-[450px] h-[350px] bg-indigo-600/15 rounded-full blur-[150px]" />
-      </div>
-
-      <div className="max-w-6xl mx-auto py-5 sm:py-8 px-3 sm:px-6 relative">
-        {/* Navigation bar with BackButton */}
-        <div className="mb-5 sm:mb-6 flex items-center justify-between gap-2">
+    <div
+      className="min-h-screen bg-[#090A0F] text-zinc-100 font-sans selection:bg-[#CCFF00] selection:text-[#090A0F] flex flex-col"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 15% 15%, rgba(204, 255, 0, 0.04) 0%, transparent 40%), radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.05) 0%, transparent 40%), linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px)',
+        backgroundSize: '100% 100%, 100% 100%, 40px 40px, 40px 40px',
+      }}
+    >
+      {/* Top Tactical Navigation Bar */}
+      <header className="sticky top-0 z-40 bg-[#090A0F]/90 backdrop-blur-md border-b border-[#232734]">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <BackButton fallbackUrl="/boosters" />
-          <div className="flex items-center gap-2 shrink-0">
+
+          {/* Technical Breadcrumb (Desktop) */}
+          <div className="hidden md:flex items-center gap-2 font-mono text-xs text-zinc-500 min-w-0">
+            <span>BOOSTERS</span>
+            <span>/</span>
+            <span className="truncate max-w-[180px] uppercase">{boosterName}</span>
+            <span>/</span>
+            <span className="text-zinc-200 font-bold whitespace-nowrap">ID: @{boosterUsername}</span>
+          </div>
+
+          {/* Live Ready Status Pill */}
+          <div className="flex items-center shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase border whitespace-nowrap shrink-0 ${
                 isReady
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                   : 'bg-zinc-800/80 text-zinc-400 border-zinc-700/50'
               }`}
             >
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
-                }`}
-              />
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                {isReady && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                    isReady ? 'bg-emerald-500' : 'bg-zinc-500'
+                  }`}
+                />
+              </span>
               <span className="sm:hidden">{isReady ? 'Sẵn sàng' : 'Đang bận'}</span>
               <span className="hidden sm:inline">{isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ / Đang bận'}</span>
             </span>
           </div>
         </div>
+      </header>
 
-        {/* Hero Card Banner */}
-        <div className="relative p-3.5 sm:p-7 bg-[#0c1018]/90 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl mb-6 sm:mb-8 backdrop-blur-xl overflow-hidden">
-          {/* Subtle Ambient Glows */}
-          <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-500/12 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 space-y-5">
-            {/* Top Row: Avatar + Identity (Left) & Primary CTAs (Right) */}
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-5 text-center sm:text-left min-w-0 flex-1">
-                {/* Avatar */}
-                <div className="relative shrink-0">
-                  <div className="relative p-[2px] rounded-2xl bg-gradient-to-tr from-blue-500/80 via-cyan-400/70 to-indigo-500/80 shadow-[0_0_24px_rgba(59,130,246,0.28)]">
-                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[14px] overflow-hidden bg-zinc-950">
-                      <BoosterAvatar
-                        src={boosterData?.profile?.avatar || '/default-avatar.png'}
-                        alt={boosterName}
-                      />
-                    </div>
-                  </div>
-                  <div
-                    className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border shadow-lg flex items-center gap-1.5 whitespace-nowrap ${
-                      isReady
-                        ? 'bg-[#090d14] text-emerald-400 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.25)]'
-                        : 'bg-zinc-900 text-zinc-400 border-zinc-700'
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
-                      }`}
-                    />
-                    {isReady ? 'ONLINE' : 'BUSY'}
-                  </div>
-                </div>
-
-                {/* Identity & Schedule Metadata */}
-                <div className="space-y-1.5 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight break-words max-w-full">
-                      {boosterName}
-                    </h1>
-                    <UserBadge role="BOOSTER" size="lg" />
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[11px] font-semibold whitespace-nowrap shrink-0">
-                      <CheckCircle2 size={11} className="shrink-0" />
-                      Đã xác thực
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs sm:text-sm text-zinc-400">
-                    <span className="font-mono font-medium text-zinc-400">@{boosterUsername}</span>
-                    {(() => {
-                      const scheduleText = getBoosterWorkingScheduleText(boosterData || user);
-                      if (!scheduleText || scheduleText === 'Chưa cập nhật' || scheduleText === 'N/A')
-                        return null;
-                      const cleanSchedule = scheduleText.replace(/\s*->\s*/g, ' – ');
-                      return (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300/90 font-medium">
-                          <Clock size={12} className="text-cyan-400 shrink-0" />
-                          <span>{cleanSchedule}</span>
-                        </span>
-                      );
-                    })()}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right CTA Cluster */}
-              <BoosterProfileHeaderActions
-                mode="actions"
-                boosterId={user._id.toString()}
-                boosterUsername={boosterUsername}
-                boosterName={boosterName}
-                initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
-                rating={boosterData?.rating || 0}
-                reviewsCount={reviews?.length || 0}
-                completedOrders={boosterData?.completed_orders || 0}
-                highestRank={boosterData?.highestRank || 'N/A'}
-              />
-            </div>
-
-            {/* Bottom Row: Unified Glassmorphic KPI Stat Bar */}
-            <BoosterProfileHeaderActions
-              mode="stats"
-              boosterId={user._id.toString()}
-              boosterUsername={boosterUsername}
-              boosterName={boosterName}
-              initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
-              rating={boosterData?.rating || 0}
-              reviewsCount={reviews?.length || 0}
-              completedOrders={boosterData?.completed_orders || 0}
-              highestRank={boosterData?.highestRank || 'N/A'}
-            />
-          </div>
-        </div>
-
-        {/* Booster Active Coupon Banner */}
-        {coupon?.isActive && coupon?.code && (
-          <div className="bg-gradient-to-r from-blue-900/30 via-purple-900/30 to-blue-900/20 border border-blue-500/30 rounded-2xl p-3.5 sm:p-5 mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xl">
-            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
-                <Tag className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm sm:text-base font-bold text-white flex items-center flex-wrap gap-2">
-                  <span className="break-words">Ưu đãi độc quyền từ {boosterName}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
-                    Giảm {coupon.discountPercent}%
-                  </span>
-                </div>
-                <div className="text-xs text-zinc-400 mt-0.5">
-                  Áp dụng cho mọi dịch vụ khi thanh toán với mã: <span className="font-mono font-bold text-blue-400 whitespace-nowrap">{coupon.code}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-mono font-bold text-sm text-center whitespace-nowrap shrink-0">
-              {coupon.code}
-            </div>
-          </div>
-        )}
-
-        {/* 2-Column Responsive Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (5 Cols) - Sticky only on tall desktop viewports to avoid clipping on 1280x720 */}
-          <div className="lg:col-span-5 space-y-6 lg:[@media(min-height:950px)]:sticky lg:[@media(min-height:950px)]:top-24">
-            {/* Bio & Service Guarantees Card */}
-            <div className="bg-zinc-900/70 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md">
-              <h3 className="text-sm font-bold text-zinc-200 mb-3 flex items-center gap-2">
-                <MessageSquare size={16} className="text-blue-400 shrink-0" />
-                Giới thiệu về Booster
-              </h3>
-              <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-line bg-zinc-950/60 p-3.5 rounded-xl border border-white/5 italic">
-                "{boosterData?.bio?.trim() || 'Booster chuyên nghiệp, cam kết tốc độ cày nhanh, bảo mật tài khoản và tỉ lệ thắng cao nhất.'}"
-              </p>
-
-              {/* 4 Guarantees */}
-              <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-zinc-800/80">
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Clock size={14} className="text-amber-400 shrink-0" />
-                  <span>Xử lý trong 15p</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Lock size={14} className="text-emerald-400 shrink-0" />
-                  <span>Bảo mật IP / VPN</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Shield size={14} className="text-blue-400 shrink-0" />
-                  <span>Không dùng Tool</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Target size={14} className="text-purple-400 shrink-0" />
-                  <span>Tỉ lệ thắng cao</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Trình độ & Xếp hạng: Hỗ trợ đa tựa game động & Cấp bậc Tier */}
-            <BoosterRankShowcase
-              boosterGames={configuredBoosterGames}
-              defaultCurrentRank={boosterData?.currentRank || 'Cao Thủ'}
-              defaultHighestRank={boosterData?.highestRank || 'Thách Đấu'}
-              performanceScore={boosterData?.performanceScore || 88}
-              tier={boosterData?.tier || 'DIAMOND'}
-              tierName={boosterData?.tierName || 'Diamond'}
-            />
-
-            {/* Winrate Stat Box: Phong độ gần đây (30 ngày) */}
-            <div className="bg-[#0d1017]/90 border border-white/10 rounded-2xl p-3.5 sm:p-5 shadow-lg backdrop-blur-md">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2 min-w-0">
-                  <TrendingUp size={16} className="text-emerald-400 shrink-0" />
-                  <span className="truncate">Phong độ gần đây (30 ngày)</span>
-                </h3>
-                <span className="text-[10px] text-zinc-500 font-mono whitespace-nowrap shrink-0">
-                  Match History
+      {/* Main Content Layout: Split Screen (Left Sticky Player Dossier + Right Tactical Content) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* LEFT SIDEBAR (4 Cols): PLAYER DOSSIER CARD (STICKY ON DESKTOP) */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+            {/* Primary Identity Card */}
+            <div className="bg-[#11131A] border border-[#232734] rounded-2xl overflow-hidden shadow-2xl relative">
+              {/* Tech-grid Top Banner */}
+              <div
+                className="h-24 bg-gradient-to-r from-indigo-950 via-slate-900 to-emerald-950 border-b border-[#232734] relative p-4 flex justify-between items-start"
+                style={{
+                  backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
+                  backgroundSize: '12px 12px',
+                }}
+              >
+                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/50 text-zinc-300 border border-white/10">
+                  VERIFIED PRO // 24/7
                 </span>
               </div>
 
-              {wins + losses > 0 ? (
-                <>
-                  <div className="flex items-baseline flex-wrap gap-2 mb-2">
-                    <span className="text-3xl font-black text-emerald-400 whitespace-nowrap shrink-0">{winRate}%</span>
-                    <span className="text-xs text-zinc-400 whitespace-nowrap shrink-0">
-                      ({wins} Thắng - {losses} Thua)
-                    </span>
-                  </div>
-                  {winRateTrendData.length > 0 && (
-                    <div className="pt-2">
-                      <SparklineChart data={winRateTrendData} color="#34d399" height={50} />
+              <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+                {/* Avatar + Verified Badges */}
+                <div className="relative -mt-12 mb-4 flex items-end justify-between gap-2">
+                  <div className="relative shrink-0">
+                    <div className="w-24 h-24 rounded-2xl p-1 bg-gradient-to-br from-[#CCFF00] via-emerald-400 to-blue-500 shadow-lg">
+                      <div className="relative w-full h-full rounded-xl overflow-hidden bg-[#090A0F]">
+                        <BoosterAvatar
+                          src={boosterData?.profile?.avatar || '/default-avatar.png'}
+                          alt={boosterName}
+                        />
+                      </div>
                     </div>
-                  )}
-                </>
-              ) : (
-                <div className="py-1">
-                  <div className="flex items-center flex-wrap gap-2">
-                    <span className="text-2xl font-black text-emerald-400 whitespace-nowrap shrink-0">100%</span>
-                    <span className="text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                      Cam kết chất lượng
+                    <span
+                      className={`absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold tracking-wider border-2 border-[#11131A] ${
+                        isReady ? 'bg-emerald-500 text-[#090A0F]' : 'bg-zinc-700 text-zinc-200'
+                      }`}
+                    >
+                      {isReady ? 'ONLINE' : 'BUSY'}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                    Chưa phát sinh trận đấu nào trong 30 ngày qua (0 Thắng - 0 Thua). Booster sẵn sàng nhận đơn mới và cam kết tỉ lệ thắng cao nhất!
+
+                  <div className="flex flex-col items-end gap-1.5 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold whitespace-nowrap">
+                      <CheckCircle2 size={13} className="shrink-0" />
+                      Đã xác thực
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 font-mono truncate max-w-[165px]">
+                      <Clock size={12} className="text-[#CCFF00] shrink-0" />
+                      <span className="truncate">{cleanSchedule}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Name & Handle */}
+                <div className="mb-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-2xl font-black text-white tracking-tight leading-tight break-words">
+                      {boosterName}
+                    </h1>
+                    <UserBadge role="BOOSTER" size="lg" />
+                  </div>
+                  <p className="font-mono text-xs sm:text-sm text-zinc-400 mt-1 break-words">
+                    @{boosterUsername}
                   </p>
                 </div>
-              )}
+
+                {/* 2x2 KPI Grid */}
+                <div className="mb-5">
+                  <BoosterProfileHeaderActions
+                    mode="stats"
+                    boosterId={user._id.toString()}
+                    boosterUsername={boosterUsername}
+                    boosterName={boosterName}
+                    initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
+                    rating={boosterData?.rating || 0}
+                    reviewsCount={reviews?.length || 0}
+                    completedOrders={boosterData?.completed_orders || 0}
+                    highestRank={boosterData?.highestRank || 'N/A'}
+                  />
+                </div>
+
+                {/* Primary CTAs */}
+                <BoosterProfileHeaderActions
+                  mode="actions"
+                  boosterId={user._id.toString()}
+                  boosterUsername={boosterUsername}
+                  boosterName={boosterName}
+                  initialLikesCount={boosterData?.likes_count || boosterData?.favoritesCount || 0}
+                  rating={boosterData?.rating || 0}
+                  reviewsCount={reviews?.length || 0}
+                  completedOrders={boosterData?.completed_orders || 0}
+                  highestRank={boosterData?.highestRank || 'N/A'}
+                />
+              </div>
             </div>
 
-            {/* Chuyên môn & Vị trí sở trường theo đa tựa game (All-to-All) */}
-            <BoosterSpecialtyCard
-              boosterGames={configuredBoosterGames}
-              championPool={championPool}
-              ddragonVersion={ddragonVersion}
-            />
-          </div>
+            {/* Operational Standards Card (4 Guarantees) */}
+            <div className="bg-[#11131A] border border-[#232734] rounded-2xl p-5">
+              <div className="flex items-center justify-between mb-3.5">
+                <span className="font-mono text-xs uppercase tracking-wider text-zinc-400 font-bold">
+                  Tiêu chuẩn vận hành
+                </span>
+                <span className="w-2 h-2 rounded-full bg-[#CCFF00]" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090A0F]/60 border border-[#232734]/80">
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                    <Zap size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-zinc-200">Xử lý trong 15p</div>
+                    <div className="text-[11px] text-zinc-500">Phản hồi &amp; nhận acc siêu tốc</div>
+                  </div>
+                </div>
 
-          {/* Right Column (7 Cols): Tựa Game Showcase & Reviews */}
-          <div className="lg:col-span-7">
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090A0F]/60 border border-[#232734]/80">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <Lock size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-zinc-200">Bảo mật IP / VPN</div>
+                    <div className="text-[11px] text-zinc-500">Ẩn danh tuyệt đối khu vực</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090A0F]/60 border border-[#232734]/80">
+                  <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+                    <Shield size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-zinc-200">Không dùng Tool</div>
+                    <div className="text-[11px] text-zinc-500">100% kỹ năng tay tuyển thủ</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090A0F]/60 border border-[#232734]/80">
+                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+                    <TrendingUp size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-zinc-200">Tỉ lệ thắng cao</div>
+                    <div className="text-[11px] text-zinc-500">Duy trì Winrate trên 85%+</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* RIGHT CONTENT (8 Cols): BIO, GAMES/SERVICES, RANK + PERFORMANCE, SPECIALTY */}
+          <div className="lg:col-span-8 space-y-6 min-w-0">
+            {/* Booster Active Coupon Banner */}
+            {coupon?.isActive && coupon?.code && (
+              <div className="bg-gradient-to-r from-blue-900/30 via-purple-900/30 to-blue-900/20 border border-blue-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xl">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  <div className="w-11 h-11 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
+                    <Tag className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm sm:text-base font-bold text-white flex items-center flex-wrap gap-2">
+                      <span className="break-words">Ưu đãi độc quyền từ {boosterName}</span>
+                      <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
+                        Giảm {coupon.discountPercent}%
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-400 mt-0.5">
+                      Áp dụng khi thanh toán với mã:{' '}
+                      <span className="font-mono font-bold text-blue-400 whitespace-nowrap">{coupon.code}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-mono font-bold text-sm text-center whitespace-nowrap shrink-0">
+                  {coupon.code}
+                </div>
+              </div>
+            )}
+
+            {/* 1. Bio / Giới thiệu về Booster */}
+            <section className="bg-[#11131A] border border-[#232734] rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-[#CCFF00]/5 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
+              <div className="flex items-center gap-2.5 mb-3">
+                <span className="w-1.5 h-5 bg-[#CCFF00] rounded-full shrink-0" />
+                <h2 className="text-base sm:text-lg font-bold text-white uppercase tracking-wide">
+                  Giới thiệu về Booster
+                </h2>
+              </div>
+              <blockquote className="bg-[#090A0F]/90 border-l-2 border-[#CCFF00] p-4 rounded-r-xl text-zinc-300 text-sm sm:text-base leading-relaxed italic whitespace-pre-line">
+                “{boosterData?.bio?.trim() || 'Booster chuyên nghiệp, cam kết tốc độ cày nhanh, bảo mật tài khoản và tỉ lệ thắng cao nhất.'}”
+              </blockquote>
+            </section>
+
+            {/* 2. Tựa Game, Dịch Vụ Cung Cấp & Đánh Giá Khách Hàng */}
             <BoosterProfileRightSection
               boosterId={user._id.toString()}
               boosterUsername={boosterUsername}
@@ -659,6 +654,81 @@ export default async function ShortProfilePage({ params }: Props) {
               customServices={customServicesList}
               reviews={reviews || []}
             />
+
+            {/* 3. Trình Độ & Cấp Bậc + Phong Độ 30 Ngày (2 Cột Song Song) */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+              <div className="md:col-span-7 min-w-0">
+                <BoosterRankShowcase
+                  boosterGames={configuredBoosterGames}
+                  defaultCurrentRank={boosterData?.currentRank || 'Cao Thủ'}
+                  defaultHighestRank={boosterData?.highestRank || 'Thách Đấu'}
+                  performanceScore={boosterData?.performanceScore || 88}
+                  tier={boosterData?.tier || 'DIAMOND'}
+                  tierName={boosterData?.tierName || 'Diamond'}
+                />
+              </div>
+
+              <section className="md:col-span-5 bg-[#11131A] border border-[#232734] rounded-2xl p-5 flex flex-col justify-between min-w-0">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TrendingUp size={18} className="text-emerald-400 shrink-0" />
+                      <h2 className="text-sm sm:text-base font-bold text-white uppercase truncate">
+                        Phong độ (30d)
+                      </h2>
+                    </div>
+                    <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap shrink-0">
+                      Match History
+                    </span>
+                  </div>
+
+                  {wins + losses > 0 ? (
+                    <div className="my-3 p-4 rounded-xl bg-[#090A0F] border border-emerald-500/25">
+                      <div className="flex items-baseline flex-wrap gap-2">
+                        <span className="font-mono text-3xl sm:text-4xl font-extrabold text-emerald-400">
+                          {winRate}%
+                        </span>
+                        <span className="text-xs text-zinc-400 whitespace-nowrap">
+                          ({wins} Thắng - {losses} Thua)
+                        </span>
+                      </div>
+                      {winRateTrendData.length > 0 && (
+                        <div className="pt-2">
+                          <SparklineChart data={winRateTrendData} color="#34d399" height={48} />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="my-3 p-4 rounded-xl bg-[#090A0F] border border-emerald-500/25">
+                      <div className="flex items-baseline flex-wrap gap-2">
+                        <span className="font-mono text-3xl sm:text-4xl font-extrabold text-emerald-400">
+                          100%
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold whitespace-nowrap">
+                          Cam kết chất lượng
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-[#181B24] rounded-full overflow-hidden mt-3">
+                        <div className="h-full bg-gradient-to-r from-emerald-500 to-[#CCFF00] w-full" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <p className="text-xs text-zinc-400 leading-relaxed pt-2 border-t border-[#232734]">
+                  {wins + losses > 0
+                    ? 'Dữ liệu hiệu suất thực tế được ghi nhận tự động từ lịch sử đơn hàng hoàn thành.'
+                    : 'Chưa phát sinh trận đấu nào trong 30 ngày qua. Booster sẵn sàng nhận đơn mới với cam kết tỉ lệ thắng cao nhất!'}
+                </p>
+              </section>
+            </div>
+
+            {/* 4. Chuyên môn & Vị trí sở trường */}
+            <BoosterSpecialtyCard
+              boosterGames={configuredBoosterGames}
+              championPool={championPool}
+              ddragonVersion={ddragonVersion}
+            />
           </div>
         </div>
 
@@ -667,17 +737,19 @@ export default async function ShortProfilePage({ params }: Props) {
           <RelatedBoosters currentBooster={boosterData} relatedBoosters={relatedBoosters || []} />
         </div>
 
-        {/* Footer Y Hệt Ảnh Mẫu */}
-        <div className="mt-14 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-3">
+        {/* Footer */}
+        <footer className="mt-14 pt-6 border-t border-[#232734] flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-3">
           <div className="flex items-center gap-4">
-            <span className="hover:text-zinc-300 transition-colors cursor-pointer">FAQ</span>
-            <span className="hover:text-zinc-300 transition-colors cursor-pointer">Liên hệ</span>
+            <Link href="/help" className="hover:text-zinc-300 transition-colors">
+              FAQ
+            </Link>
+            <Link href="/contact" className="hover:text-zinc-300 transition-colors">
+              Liên hệ
+            </Link>
           </div>
-          <div>
-            © Copyright All Reserved
-          </div>
-        </div>
-      </div>
+          <div>© LEORANK GG — All Rights Reserved</div>
+        </footer>
+      </main>
     </div>
   );
 }
