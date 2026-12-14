@@ -474,20 +474,26 @@ export default function SocialSchedulerTab({
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start min-w-0">
-      {/* LEFT: COMPOSE & SCHEDULE FORM */}
+    <div className="space-y-5 min-w-0">
+      {/* TOP: COMPACT 2-COLUMN COMPOSE & SCHEDULE FORM */}
       <form
         onSubmit={handleSubmit}
         autoComplete="off"
-        className="xl:col-span-5 xl:sticky xl:top-24 min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 space-y-4"
+        className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-5 space-y-4"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>Soạn &amp; Lên Lịch Đăng Bài</span>
           </h3>
+          <span className="text-[11px] font-semibold text-cyan-400">
+            {POST_FORMAT_OPTIONS.find((f) => f.id === postFormat)?.hint}
+          </span>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          {/* LEFT HALF: TITLE, CAPTION, FORMAT & MEDIA */}
+          <div className="lg:col-span-6 space-y-3.5 min-w-0">
         <div>
           <label htmlFor="marketing-post-title" className="block text-xs font-semibold text-zinc-400 mb-1">
             Tiêu đề chiến dịch
@@ -743,7 +749,10 @@ export default function SocialSchedulerTab({
           )}
         </div>
         )}
+          </div>
 
+          {/* RIGHT HALF: TARGET CHANNELS, SCHEDULE & SUBMIT */}
+          <div className="lg:col-span-6 space-y-3.5 min-w-0">
         {/* Multi-Account Selection with Platform Filter */}
         <div className="space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -963,12 +972,14 @@ export default function SocialSchedulerTab({
               : 'Lưu Bản Nháp'}
           </span>
         </button>
+          </div>
+        </div>
       </form>
 
-      {/* RIGHT: SCHEDULED & PUBLISHED QUEUE */}
-      <div className="xl:col-span-7 min-w-0 space-y-4">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
+      {/* BOTTOM: FULL-WIDTH SCHEDULED & PUBLISHED QUEUE */}
+      <div className="min-w-0 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar pb-0.5">
             {[
               { id: 'ALL', label: `Tất cả (${posts.length})` },
               { id: 'SCHEDULED', label: 'Đã hẹn lịch' },
@@ -1033,7 +1044,7 @@ export default function SocialSchedulerTab({
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {filteredPosts.map((post) => {
               const badge = statusMeta[post.status] || statusMeta.DRAFT;
               const matchedAccounts = (post.targetAccountIds || [])

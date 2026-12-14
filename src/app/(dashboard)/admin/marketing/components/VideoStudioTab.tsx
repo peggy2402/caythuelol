@@ -74,6 +74,7 @@ const PARTICLES = Array.from({ length: 85 }, (_, i) => ({
 export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Props) {
   const [presetId, setPresetId] = useState(VIDEO_TEMPLATE_PRESETS[0].id);
   const [scenes, setScenes] = useState<VideoSceneScript[]>(VIDEO_TEMPLATE_PRESETS[0].scenes);
+  const [activeSceneIdx, setActiveSceneIdx] = useState(0);
   const [scriptTitle, setScriptTitle] = useState(VIDEO_TEMPLATE_PRESETS[0].defaultTitle);
   const [scriptCaption, setScriptCaption] = useState(VIDEO_TEMPLATE_PRESETS[0].defaultCaption);
   const [genGameValue, setGenGameValue] = useState('Chung');
@@ -1748,12 +1749,13 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
         {/* Template Selector (8 Presets) */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2 min-w-0">
               <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Kho Mẫu Kịch Bản Nhanh ({VIDEO_TEMPLATE_PRESETS.length} mẫu • 35 giây)</span>
+              <span className="truncate">Kho Mẫu Kịch Bản Nhanh ({VIDEO_TEMPLATE_PRESETS.length} mẫu • 35s)</span>
             </h3>
+            <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0">Vuốt ngang →</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-stretch">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-0.5 px-0.5">
             {VIDEO_TEMPLATE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -1765,7 +1767,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                   setScriptCaption(preset.defaultCaption);
                   toast.info(`Đã nạp mẫu: ${preset.label}`);
                 }}
-                className={`h-full flex flex-col justify-between text-left p-2.5 sm:p-3 rounded-xl border transition cursor-pointer ${
+                className={`min-w-[195px] sm:min-w-[215px] shrink-0 flex flex-col justify-between text-left p-2.5 sm:p-3 rounded-xl border transition cursor-pointer ${
                   presetId === preset.id
                     ? 'bg-cyan-500/15 border-cyan-500/50 text-white'
                     : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
@@ -1774,7 +1776,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                 <span className="text-[10px] font-black uppercase tracking-wider text-cyan-400">
                   {preset.gameTag}
                 </span>
-                <p className="text-xs font-bold text-white mt-1 leading-snug">{preset.label}</p>
+                <p className="text-xs font-bold text-white mt-1 leading-snug line-clamp-2">{preset.label}</p>
               </button>
             ))}
           </div>
@@ -1813,18 +1815,52 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
           </div>
         </div>
 
-        {/* 5-Scene Script Editor — natural flow on mobile (no touch scroll trap), clamped scroll on desktop */}
+        {/* 5-Scene Script Editor — Tab Switcher (zero nested scrollbars) */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3.5 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white">Chỉnh Sửa Nội Dung 5 Cảnh</h3>
-            <span className="hidden lg:inline text-[11px] text-zinc-500">Cuộn xuống để sửa đủ 5 cảnh</span>
+            <span className="text-[11px] text-zinc-500 whitespace-nowrap">
+              Chọn cảnh để sửa &amp; xem trước
+            </span>
           </div>
-          <div className="space-y-2.5 lg:max-h-[420px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-            {scenes.map((sc, idx) => (
-              <div
-                key={sc.id}
-                className="rounded-xl bg-zinc-950 border border-zinc-800 p-2.5 sm:p-3 space-y-2"
-              >
+
+          {/* 5 Scene Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {scenes.map((sc, idx) => {
+              const isActive = activeSceneIdx === idx;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSceneIdx(idx);
+                    stopPreview();
+                    setCurrentTime(sc.start + 0.5);
+                  }}
+                  className={`flex-1 min-w-[68px] flex flex-col items-center justify-center py-2 px-2 rounded-xl border text-center transition cursor-pointer ${
+                    isActive
+                      ? 'bg-cyan-500/15 border-cyan-500/60 text-white shadow-sm'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                  }`}
+                >
+                  <span className={`text-xs font-bold whitespace-nowrap ${isActive ? 'text-cyan-300' : 'text-zinc-300'}`}>
+                    Cảnh {idx + 1}
+                  </span>
+                  <span className="text-[10px] text-zinc-500 whitespace-nowrap mt-0.5">
+                    {sc.start}s–{sc.end}s
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Scene Editor Card */}
+          {(() => {
+            const idx = Math.min(activeSceneIdx, Math.max(0, scenes.length - 1));
+            const sc = scenes[idx];
+            if (!sc) return null;
+            return (
+              <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 min-w-0">
                   <span className="text-xs font-bold text-cyan-400 min-w-0 truncate">
                     {sc.name}{' '}
@@ -1838,7 +1874,7 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                       stopPreview();
                       setCurrentTime(sc.start + 0.5);
                     }}
-                    className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer whitespace-nowrap shrink-0"
+                    className="text-[11px] font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Xem cảnh này
                   </button>
@@ -1890,8 +1926,8 @@ export default function VideoStudioTab({ onSendToScheduler, onOpenAiConfig }: Pr
                   className="w-full min-w-0 rounded-lg bg-zinc-900 border border-zinc-800 px-2.5 py-2 text-base sm:text-xs text-zinc-300 outline-none focus:border-cyan-500 resize-none leading-relaxed"
                 />
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
       </div>
     </div>
