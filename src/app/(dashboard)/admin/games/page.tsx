@@ -771,37 +771,37 @@ export default function AdminGamesManagementPage() {
                     </div>
 
                     {/* Các Chips Thống Kê Số Liệu Thực Tế */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono">
-                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80">
-                        <span className="text-[10px] text-zinc-500 block">Tổng đơn</span>
-                        <span className="font-bold text-white text-xs">{m?.totalOrders || 0} đơn</span>
+                    <div className="grid grid-cols-3 gap-2 text-xs font-mono shrink-0">
+                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80 min-w-[76px]">
+                        <span className="text-[10px] text-zinc-500 block whitespace-nowrap">Tổng đơn</span>
+                        <span className="font-bold text-white text-xs whitespace-nowrap">{m?.totalOrders || 0} đơn</span>
                       </div>
-                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80">
-                        <span className="text-[10px] text-zinc-500 block">Đơn gần đây</span>
-                        <span className="font-bold text-cyan-300 text-xs">
+                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80 min-w-[82px]">
+                        <span className="text-[10px] text-zinc-500 block whitespace-nowrap">Đơn gần đây</span>
+                        <span className="font-bold text-cyan-300 text-xs whitespace-nowrap">
                           {m?.recentOrders && m.recentOrders > 0 ? `+${m.recentOrders} mới` : '0 mới'}
                         </span>
                       </div>
-                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80">
-                        <span className="text-[10px] text-zinc-500 block">Đánh giá</span>
+                      <div className="px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800/80 min-w-[76px]">
+                        <span className="text-[10px] text-zinc-500 block whitespace-nowrap">Đánh giá</span>
                         {m?.totalReviews && m.totalReviews > 0 ? (
-                          <span className="font-bold text-amber-400 text-xs flex items-center gap-0.5">
-                            <Star size={11} className="fill-amber-400" />
-                            {(m.averageRating || 0).toFixed(1)}★ ({m.totalReviews})
+                          <span className="font-bold text-amber-400 text-xs flex items-center gap-0.5 whitespace-nowrap">
+                            <Star size={11} className="fill-amber-400 shrink-0" />
+                            {(m.averageRating || 0).toFixed(1)} ({m.totalReviews})
                           </span>
                         ) : (
-                          <span className="font-semibold text-zinc-500 text-xs">Chưa có</span>
+                          <span className="font-semibold text-zinc-500 text-xs whitespace-nowrap">Chưa có</span>
                         )}
                       </div>
                     </div>
                   </div>
 
                   {/* Right Block: Trạng thái & Thao tác */}
-                  <div className="relative z-10 flex items-center justify-between sm:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-zinc-800/60">
+                  <div className="relative z-10 flex items-center justify-between sm:justify-end gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-zinc-800/60 shrink-0">
                     {/* Nút Trạng thái Active */}
                     <button
                       onClick={() => handleToggleActive(game.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-sm ${game.active !== false
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer ${game.active !== false
                           ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25'
                           : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:bg-zinc-700'
                         }`}

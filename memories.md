@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 00:31 (GMT+7)
+Last updated: 2026-12-15 00:58 (GMT+7)
 
 Purpose:
 
@@ -1550,3 +1550,11 @@ caythuelol/
 - **Backend (`backend/src/modules/vip/vip.service.ts`):** Thêm `resolvePlans()` đọc mảng `VIP_CONFIG.plans` từ DB cho cả `getPlans()` (hiển thị `/vip`) lẫn `subscribe()` (trừ tiền ví khi khách mua), đảm bảo đồng bộ 100% giá & số ngày.
 - **Frontend (`src/app/(dashboard)/admin/vip/page.tsx`):** Bổ sung trình chỉnh sửa chi tiết cho từng gói VIP (Tên gói, Giá bán, Giá gốc, Số ngày, % Chiết khấu, Badge, Nổi bật) ngay trong tab **Cấu Hình Gói VIP Pass**, đồng thời gỡ bỏ 3 ô cấu hình cũ bị trùng lặp.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-15 00:58 (GMT+7) — Tối ưu tốc độ Local Dev (`--turbopack`) & Fix UI/UX 18 trang `/admin/*`
+- **Hiệu năng Local Dev (`package.json`, `next.config.ts`):** Bật `next dev --turbopack` và `experimental.optimizePackageImports` (`lucide-react`, `recharts`, `framer-motion`, `date-fns`, `react-icons`) giải quyết triệt để tình trạng khựng / `about:blank` khi chuyển tab `/admin/*` ở local.
+- **UI/UX `/admin/*` (Browser Audit 16 trang 1280px & 360px):**
+  - `src/app/(dashboard)/admin/events/page.tsx`: Sửa bug hiển thị số `0` thừa cạnh badge `ĐANG CHẠY` (`Boolean(evt.maxSlots && ...)`).
+  - `src/app/(dashboard)/admin/audit-logs/page.tsx`: Cho cột `Chi tiết` xuống dòng (`max-w-[320px] break-words`) và gọn padding để cột `IP` không bị đẩy ra khỏi màn hình 1280px.
+  - `src/app/(dashboard)/admin/games/page.tsx`: Khóa `shrink-0` & `whitespace-nowrap` cho 3 chip thống kê và nút `Đang Hiển Thị`, hết chồng chéo với tên game dài.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

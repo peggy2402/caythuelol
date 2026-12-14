@@ -538,7 +538,7 @@ export default function AdminEventsPage() {
                         Hết ngân sách
                       </span>
                     )}
-                    {evt.maxSlots && evt.maxSlots > 0 && (evt.joinedCount || 0) >= evt.maxSlots && (
+                    {Boolean(evt.maxSlots && evt.maxSlots > 0 && (evt.joinedCount || 0) >= evt.maxSlots) && (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/95 text-black">
                         Hết slot
                       </span>

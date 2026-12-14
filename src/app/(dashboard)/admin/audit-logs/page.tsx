@@ -59,37 +59,37 @@ export default function AuditLogsPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-zinc-950 text-zinc-400 uppercase text-xs">
               <tr>
-                <th className="px-6 py-4">Thời gian</th>
-                <th className="px-6 py-4">Người thực hiện</th>
-                <th className="px-6 py-4">Hành động</th>
-                <th className="px-6 py-4">Chi tiết</th>
-                <th className="px-6 py-4">IP</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Thời gian</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Người thực hiện</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">Hành động</th>
+                <th className="px-4 py-3.5">Chi tiết</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">IP</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
               {loading ? (
                 [...Array(5)].map((_, i) => (
-                  <tr key={i} className="animate-pulse"><td colSpan={5} className="px-6 py-4"><div className="h-4 bg-zinc-800 rounded w-full"></div></td></tr>
+                  <tr key={i} className="animate-pulse"><td colSpan={5} className="px-4 py-3.5"><div className="h-4 bg-zinc-800 rounded w-full"></div></td></tr>
                 ))
               ) : logs.length > 0 ? (
                 logs.map((log) => (
                   <tr key={log._id} className="hover:bg-zinc-800/50 transition-colors">
-                    <td className="px-6 py-4 text-zinc-400 whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-zinc-400 whitespace-nowrap text-xs">
                       {new Date(log.createdAt).toLocaleString('vi-VN')}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <div className="font-medium text-white">{log.actorId?.username || 'Unknown'}</div>
                       <div className="text-xs text-zinc-500">{log.actorId?.email}</div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
                         {log.action}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-zinc-300 max-w-md truncate" title={log.description}>
+                    <td className="px-4 py-3.5 text-zinc-300 max-w-[320px] break-words text-xs leading-relaxed" title={log.description}>
                       {log.description}
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs">
+                    <td className="px-4 py-3.5 font-mono text-xs whitespace-nowrap">
                       {log.ipAddress ? (
                         <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700/60 font-semibold">
                           {log.ipAddress}
