@@ -696,49 +696,8 @@ export default function AdminVipManagementPage() {
           <div className="p-6 rounded-2xl bg-[#0c0e14] border border-zinc-800/80 shadow-xl space-y-6">
             <h2 className="text-lg font-black text-white flex items-center gap-2 border-b border-zinc-800 pb-3">
               <Sliders className="w-5 h-5 text-amber-400" />
-              Cấu Hình Tham Số Gói LeoRank VIP Pass
+              Cấu Hình Gói Hội Viên &amp; Đặc Quyền VIP
             </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                  Tên Gói VIP Hiển Thị
-                </label>
-                <input
-                  type="text"
-                  value={vipConfig.name}
-                  onChange={(e) => setVipConfig({ ...vipConfig, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500 font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                  Giá Niêm Yết (VNĐ / Tháng)
-                </label>
-                <input
-                  type="number"
-                  step={1000}
-                  value={vipConfig.price}
-                  onChange={(e) => setVipConfig({ ...vipConfig, price: parseInt(e.target.value) || 0 })}
-                  className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold text-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                  Mức Chiết Khấu Tất Cả Đơn (%)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={vipConfig.discountPercent}
-                  onChange={(e) => setVipConfig({ ...vipConfig, discountPercent: parseInt(e.target.value) || 10 })}
-                  className="w-full px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-sm text-white focus:outline-none focus:border-amber-500 font-mono font-bold text-cyan-300"
-                />
-              </div>
-            </div>
 
             {/* Cấu Hình Chi Tiết 3 Gói VIP (Đồng bộ trực tiếp lên trang /vip & thanh toán ví) */}
             <div className="space-y-3 pt-2">
