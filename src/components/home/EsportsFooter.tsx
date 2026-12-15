@@ -123,7 +123,7 @@ export default function EsportsFooter() {
                 <FaThreads size={16} />
               </a>
               <a
-                href="https://x.com/leorankgg.vn"
+                href="https://x.com/haruki24022"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="X (Twitter) @leorankgg.vn"
