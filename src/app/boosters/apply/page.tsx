@@ -1025,38 +1025,38 @@ export default function BoosterApplyPage() {
           <div className="absolute bottom-0 right-1/4 w-[360px] h-[240px] bg-emerald-500/10 blur-[110px] rounded-full" />
         </div>
 
-        <main className="flex-1 flex items-center justify-center px-4 pt-24 pb-12 sm:pt-28 sm:pb-16 relative z-10">
-          <Card className="border border-white/10 bg-[#0B0E17]/90 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.75)] max-w-lg w-full relative overflow-hidden rounded-3xl">
-            {/* Top Gradient Accent Bar */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400" />
+        <main className="flex-1 flex items-center justify-center px-4 pt-20 pb-8 sm:pt-24 sm:pb-10 relative z-10">
+          <div className="border border-white/10 bg-[#0B0E17]/95 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.75)] max-w-md w-full relative overflow-hidden rounded-3xl">
+            {/* Top Gradient Accent Bar (ôm sát viền trên) */}
+            <div className="h-1 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400" />
 
             {/* Header */}
-            <div className="text-center pt-8 sm:pt-10 pb-4 px-5 sm:px-8">
-              <div className="relative mx-auto w-20 h-20 mb-5 flex items-center justify-center">
+            <div className="text-center pt-7 pb-4 px-6">
+              <div className="relative mx-auto w-16 h-16 mb-4 flex items-center justify-center">
                 <div className="absolute inset-0 bg-cyan-500/25 blur-xl rounded-full" />
-                <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-blue-600/15 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
-                  <BadgeCheck className="w-10 h-10 text-cyan-300" />
+                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-blue-600/15 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
+                  <BadgeCheck className="w-8 h-8 text-cyan-300" />
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-3">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Verified Pro Booster
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h2 className="text-2xl font-black text-white tracking-tight">
                 Bạn Đang Là Booster
               </h2>
-              <p className="text-zinc-400 text-xs sm:text-sm mt-2.5 leading-relaxed max-w-md mx-auto">
+              <p className="text-zinc-400 text-xs sm:text-sm mt-2 leading-relaxed">
                 Tài khoản của bạn đã được phê duyệt tư cách Booster chính thức trên sàn LeoRank. Bạn có thể cấu hình bảng giá, nhận đơn và kiếm thu nhập ngay.
               </p>
             </div>
 
-            <CardContent className="space-y-4 pt-3 pb-7 sm:pb-8 px-5 sm:px-8">
+            <div className="space-y-3 pt-2 pb-6 px-6">
               {/* Primary CTA */}
               <Button
                 onClick={() => router.push('/booster/dashboard')}
-                className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold h-12 rounded-xl shadow-[0_8px_30px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold h-11 rounded-xl shadow-[0_8px_25px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
               >
                 <Trophy className="mr-2 h-4 w-4 shrink-0" />
                 Vào Bàn Làm Việc Booster
@@ -1068,7 +1068,7 @@ export default function BoosterApplyPage() {
                   type="button"
                   variant="outline"
                   onClick={() => router.push('/booster/jobs')}
-                  className="h-11 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="h-10 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Sàn Nhận Đơn
                 </Button>
@@ -1076,7 +1076,7 @@ export default function BoosterApplyPage() {
                   type="button"
                   variant="outline"
                   onClick={() => router.push('/booster/services')}
-                  className="h-11 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="h-10 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Cấu Hình Dịch Vụ
                 </Button>
@@ -1096,13 +1096,13 @@ export default function BoosterApplyPage() {
               <Button
                 type="button"
                 onClick={() => setShowResignModal(true)}
-                className="w-full border border-rose-500/25 bg-rose-500/5 text-rose-400 hover:bg-rose-500/15 hover:border-rose-500/40 hover:text-rose-300 h-11 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                className="w-full border border-rose-500/25 bg-rose-500/5 text-rose-400 hover:bg-rose-500/15 hover:border-rose-500/40 hover:text-rose-300 h-10 text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
                 <DoorOpen className="mr-2 h-4 w-4 shrink-0" />
                 Xin Nghỉ Việc (Về Tài Khoản Khách)
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </main>
 
         {/* Resign Confirmation Modal */}
