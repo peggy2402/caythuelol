@@ -1287,8 +1287,10 @@ export default function BoosterServicesStudio() {
         }}
       />
 
-      {/* NÚT LƯU NỔI GÓC DƯỚI PHẢI */}
-      <FloatingSaveButton saving={saving} onSave={handleSaveAll} />
+      {/* NÚT LƯU NỔI GÓC DƯỚI PHẢI (tự ẩn khi đang mở bất kỳ modal nào để không đè lên nút lưu trong modal) */}
+      {!showRankTableModal && !isModalOpen && !isBoosterChampionModalOpen && (
+        <FloatingSaveButton saving={saving} onSave={handleSaveAll} />
+      )}
     </div>
   );
 }
