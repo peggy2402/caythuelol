@@ -252,8 +252,8 @@ function ApplicationsTab() {
           setTotalRegistrationRevenue(data.totalRegistrationRevenue);
         } else {
           const rev = applications
-            .filter((a: any) => a.depositStatus === 'paid')
-            .reduce((sum: number, a: any) => sum + (Number(a.depositAmount) || 50000), 0);
+            .filter((a: any) => a.paymentStatus === 'PAID' || a.depositStatus === 'paid')
+            .reduce((sum: number, a: any) => sum + (Number(a.paidAmount) || Number(a.depositAmount) || 0), 0);
           setTotalRegistrationRevenue(rev);
         }
       })
