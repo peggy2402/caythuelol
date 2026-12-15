@@ -1016,47 +1016,94 @@ export default function BoosterApplyPage() {
   // State: Already Booster
   if (isAlreadyBooster) {
     return (
-      <div className="min-h-screen bg-[#050608] text-white font-sans selection:bg-cyan-500/30 relative overflow-hidden flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#050608] text-white font-sans selection:bg-cyan-500/30 relative overflow-x-clip flex flex-col">
         <Navbar />
-        <div className="fixed inset-0 bg-gradient-to-b from-cyan-600/10 via-transparent to-transparent pointer-events-none" />
-        
-        <Card className="border-cyan-500/30 bg-zinc-900/95 sm:bg-zinc-900/80 sm:backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] max-w-md w-full relative z-10 overflow-hidden rounded-3xl">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-cyan-500 via-blue-500 to-amber-500" />
-          
-          <div className="text-center pb-2 pt-10 px-6">
-            <div className="mx-auto w-20 h-20 bg-cyan-500/10 rounded-2xl flex items-center justify-center mb-5 border border-cyan-500/30 shadow-[0_0_30px_rgba(6,182,212,0.25)]">
-              <BadgeCheck className="w-10 h-10 text-cyan-400" />
-            </div>
-            <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-black uppercase tracking-wider mb-2">
-              VERIFIED PRO BOOSTER
-            </span>
-            <h2 className="text-2xl font-black text-white">Bạn Đang Là Booster</h2>
-            <p className="text-zinc-400 text-xs sm:text-sm mt-2 leading-relaxed">
-              Tài khoản của bạn đã được phê duyệt tư cách Booster chính thức trên sàn LeoRank. Bạn có thể nhận đơn và kiếm thu nhập ngay.
-            </p>
-          </div>
 
-          <CardContent className="space-y-3.5 pt-6 pb-8 px-6">
-            <Button 
-              onClick={() => router.push('/booster/dashboard')}
-              className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black h-12 rounded-xl shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.02]"
-            >
-              <Trophy className="mr-2 h-4 w-4" /> Vào Bàn Làm Việc Booster
-            </Button>
-            
-            <div className="relative py-2">
-              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-zinc-800"></span></div>
-              <div className="relative flex justify-center text-[10px] uppercase tracking-wider"><span className="bg-zinc-900 px-3 text-zinc-500">Hoặc</span></div>
+        {/* Subtle Ambient Background */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 w-[520px] h-[320px] bg-cyan-500/12 blur-[120px] rounded-full" />
+          <div className="absolute bottom-0 right-1/4 w-[360px] h-[240px] bg-emerald-500/10 blur-[110px] rounded-full" />
+        </div>
+
+        <main className="flex-1 flex items-center justify-center px-4 pt-24 pb-12 sm:pt-28 sm:pb-16 relative z-10">
+          <Card className="border border-white/10 bg-[#0B0E17]/90 backdrop-blur-2xl shadow-[0_24px_70px_rgba(0,0,0,0.75)] max-w-lg w-full relative overflow-hidden rounded-3xl">
+            {/* Top Gradient Accent Bar */}
+            <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400" />
+
+            {/* Header */}
+            <div className="text-center pt-8 sm:pt-10 pb-4 px-5 sm:px-8">
+              <div className="relative mx-auto w-20 h-20 mb-5 flex items-center justify-center">
+                <div className="absolute inset-0 bg-cyan-500/25 blur-xl rounded-full" />
+                <div className="relative w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-blue-600/15 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
+                  <BadgeCheck className="w-10 h-10 text-cyan-300" />
+                </div>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-3">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Verified Pro Booster
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Bạn Đang Là Booster
+              </h2>
+              <p className="text-zinc-400 text-xs sm:text-sm mt-2.5 leading-relaxed max-w-md mx-auto">
+                Tài khoản của bạn đã được phê duyệt tư cách Booster chính thức trên sàn LeoRank. Bạn có thể cấu hình bảng giá, nhận đơn và kiếm thu nhập ngay.
+              </p>
             </div>
 
-            <Button 
-              onClick={() => setShowResignModal(true)}
-              className="w-full border border-red-500/20 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300 h-11 text-xs font-bold rounded-xl"
-            >
-              <DoorOpen className="mr-2 h-4 w-4" /> Xin Nghỉ Việc (Về Tài Khoản Khách)
-            </Button>
-          </CardContent>
-        </Card>
+            <CardContent className="space-y-4 pt-3 pb-7 sm:pb-8 px-5 sm:px-8">
+              {/* Primary CTA */}
+              <Button
+                onClick={() => router.push('/booster/dashboard')}
+                className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold h-12 rounded-xl shadow-[0_8px_30px_rgba(6,182,212,0.3)] transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              >
+                <Trophy className="mr-2 h-4 w-4 shrink-0" />
+                Vào Bàn Làm Việc Booster
+              </Button>
+
+              {/* Quick Shortcuts */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push('/booster/jobs')}
+                  className="h-11 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Sàn Nhận Đơn
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push('/booster/services')}
+                  className="h-11 rounded-xl border-white/10 bg-zinc-900/70 hover:bg-zinc-800/90 hover:border-cyan-500/40 text-zinc-200 hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Cấu Hình Dịch Vụ
+                </Button>
+              </div>
+
+              {/* Divider */}
+              <div className="relative py-1">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-white/10" />
+                </div>
+                <div className="relative flex justify-center text-[10px] font-semibold uppercase tracking-widest">
+                  <span className="bg-[#0B0E17] px-3 text-zinc-500">Hoặc</span>
+                </div>
+              </div>
+
+              {/* Danger Action */}
+              <Button
+                type="button"
+                onClick={() => setShowResignModal(true)}
+                className="w-full border border-rose-500/25 bg-rose-500/5 text-rose-400 hover:bg-rose-500/15 hover:border-rose-500/40 hover:text-rose-300 h-11 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                <DoorOpen className="mr-2 h-4 w-4 shrink-0" />
+                Xin Nghỉ Việc (Về Tài Khoản Khách)
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
 
         {/* Resign Confirmation Modal */}
         <Dialog open={showResignModal} onOpenChange={setShowResignModal}>

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 18:33 (GMT+7)
+Last updated: 2026-12-15 18:42 (GMT+7)
 
 Purpose:
 
@@ -1618,3 +1618,8 @@ caythuelol/
   - Trong `approveBooster()`: kiểm tra `booster_registration_config.depositRequired` từ `SystemSetting`; chỉ chặn `paymentStatus != PAID` khi `depositRequired === true`. Khi đang tắt phí kích hoạt, Admin duyệt thẳng hồ sơ và set `depositAmount = 0` cho hồ sơ chưa đóng phí.
   - Sửa `totalRegistrationRevenue` không fallback `|| 50000` cho hồ sơ miễn phí (`depositAmount = 0`).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-15 18:42 (GMT+7) — Nâng cấp UI màn hình "Bạn Đang Là Booster" (`/boosters/apply`)
+
+- **`src/app/boosters/apply/page.tsx`:** Sửa lỗi thẻ Card bị dính sát/cắt viền dưới `<Navbar />` (tách `<Navbar />` khỏi flex center và thêm `pt-24 sm:pt-28 pb-12`), nâng cấp giao diện Dark Glassmorphism (`max-w-lg`, thanh gradient trên cùng, ambient glow, badge trạng thái) và bổ sung 2 nút lối tắt nhanh **Sàn Nhận Đơn** (`/booster/jobs`) & **Cấu Hình Dịch Vụ** (`/booster/services`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
