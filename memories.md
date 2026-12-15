@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 14:30 (GMT+7)
+Last updated: 2026-12-15 14:48 (GMT+7)
 
 Purpose:
 
@@ -1588,4 +1588,9 @@ caythuelol/
 ### 2026-12-15 14:30 (GMT+7) — Cập nhật Banner GIF mặc định cho trang Profile Booster (`/b/[username]`)
 
 - **`src/app/b/[username]/page.tsx` & `public/banner_booster_default.gif`:** Thay thế nền chấm tech-grid tĩnh ở đầu thẻ Player Dossier Card bằng ảnh động `/banner_booster_default.gif` (`h-28 sm:h-32`, `object-cover object-center`) kèm lớp gradient phủ nhẹ (`from-[#11131A]/85 via-black/15 to-black/40`) và badge `VERIFIED` kính mờ (`backdrop-blur-md bg-black/65`) để giữ độ tương phản sắc nét với avatar tròn chồng lên.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 14:48 (GMT+7) — Nâng cấp băng chuyền liên tục (Infinite Marquee) cho quyền lợi VIP Pass trên Mobile
+
+- **`src/components/home/VipMembershipBanner.tsx`:** Chuyển carousel bước nhảy sang băng chuyền chạy ngang liên tục vô tận 60fps (`@keyframes vipBenefitsMarquee`, `translate3d(-50%, 0, 0)`, 26s/vòng) với hiệu ứng mờ 2 mép (`mask-image`), tự tạm dừng khi chạm giữ/hover và tôn trọng `prefers-reduced-motion`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
