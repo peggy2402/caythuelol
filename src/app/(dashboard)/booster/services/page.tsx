@@ -1029,206 +1029,233 @@ export default function BoosterServicesStudio() {
         </p>
       </div>
 
-      {/* SECTION 1: TỰA GAME BẠN CÓ THỂ CÀY */}
-      <GameSelectorSection
-        selectedGames={selectedGames}
-        isSection1Collapsed={isSection1Collapsed}
-        setIsSection1Collapsed={setIsSection1Collapsed}
-        section1Search={section1Search}
-        setSection1Search={setSection1Search}
-        onToggleGame={handleToggleGame}
-      />
-
-      {/* SECTION 2: DANH MỤC DỊCH VỤ BẠN CUNG CẤP */}
-      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-5">
-        {/* HÀNG 1: HEADER & NÚT THÊM DỊCH VỤ ĐỘC LẬP */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-800">
-          <div>
-            <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-              <Trophy size={20} className="text-amber-400" />
-              <span>2. Danh mục dịch vụ bạn cung cấp</span>
-              <span className="text-cyan-400 font-bold">({currentGameDef.name})</span>
-            </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Bật/Tắt và tự do cấu hình bảng giá, tỷ lệ cọc cho từng dịch vụ bạn nhận cày.
-            </p>
-          </div>
-
-          {currentServices.length > 0 && (
-            <button
-              type="button"
-              onClick={handleOpenAddModal}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
-            >
-              <Plus size={15} className="stroke-[3]" />
-              <span>Thêm Dịch Vụ Mới</span>
-            </button>
-          )}
+      {/* ========================================================================= */}
+      {/* PHẦN 1: CÀI ĐẶT CHUNG (ÁP DỤNG CHO TOÀN TÀI KHOẢN BOOSTER)                */}
+      {/* ========================================================================= */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2.5 px-1">
+          <span className="w-1.5 h-5 rounded-full bg-amber-400 shrink-0" />
+          <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300">
+            Phần 1 • Cài Đặt Chung (Áp dụng toàn tài khoản)
+          </h2>
         </div>
 
-        {/* HÀNG 2: BỘ CHỌN TỰA GAME THÔNG MINH */}
-        <GameSelectorPopover
+        {/* 1. TỰA GAME BẠN CÓ THỂ CÀY */}
+        <GameSelectorSection
           selectedGames={selectedGames}
-          activeGameCode={activeGameCode}
-          setActiveGameCode={setActiveGameCode}
-          currentGameDef={currentGameDef}
-          customServices={customServices}
-          isGameSelectorOpen={isGameSelectorOpen}
-          setIsGameSelectorOpen={setIsGameSelectorOpen}
-          gameSearchQuery={gameSearchQuery}
-          setGameSearchQuery={setGameSearchQuery}
-          gameSelectorRef={gameSelectorRef}
+          isSection1Collapsed={isSection1Collapsed}
+          setIsSection1Collapsed={setIsSection1Collapsed}
+          section1Search={section1Search}
+          setSection1Search={setSection1Search}
+          onToggleGame={handleToggleGame}
         />
 
-        {/* NẾU CHƯA CÓ DỊCH VỤ NÀO: HIỂN THỊ EMPTY STATE */}
-        {currentServices.length === 0 ? (
-          <div className="p-8 sm:p-12 rounded-3xl border-2 border-dashed border-zinc-800/80 bg-zinc-950/40 text-center flex flex-col items-center justify-center gap-4">
-            <div className="w-16 h-16 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shadow-inner">
-              <Sparkles size={28} />
-            </div>
-            <div className="max-w-md">
-              <h3 className="text-base font-bold text-white mb-1">
-                Chưa có dịch vụ nào cho {currentGameDef.name}
-              </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Bạn chưa cấu hình gói dịch vụ nào cho tựa game này. Bấm nút bên dưới để chọn loại dịch vụ và cấu hình giá chi tiết!
-              </p>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
-              {(activeGameCode.toUpperCase() === 'AOV' ||
-                activeGameCode.toUpperCase() === 'LIENQUAN') && (
-                <button
-                  type="button"
-                  onClick={handleInitDefaultAovServices}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 transition-all active:scale-95 cursor-pointer"
-                >
-                  <Sparkles size={15} />
-                  <span>Khởi tạo bảng giá Liên Quân mặc định (Theo Bậc &amp; Theo Sao)</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
-              >
-                <Plus size={16} />
-                <span>Thêm Dịch Vụ Mới Ngay</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          /* NẾU CÓ DỊCH VỤ: HIỂN THỊ LƯỚI CARD DỊCH VỤ */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {currentServices.map((svc) => (
-              <ServiceCardItem
-                key={svc.id}
-                svc={svc}
-                activeGameCode={activeGameCode}
-                isExpanded={!!expandedTierServiceIds[svc.id]}
-                onToggleExpand={() => toggleExpandTiers(svc.id)}
-                onOpenEditModal={handleOpenEditModal}
-                onDeleteService={handleDeleteService}
-                onToggleService={handleToggleService}
-                onOpenRankTableModal={(serviceId) => {
-                  setActiveRankEditingServiceId(serviceId);
-                  setShowRankTableModal(true);
-                }}
-              />
-            ))}
-
-            {/* Thẻ Thêm Dịch Vụ Nhanh (Dashed Card) */}
-            <button
-              type="button"
-              onClick={handleOpenAddModal}
-              className="p-5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all flex flex-col items-center justify-center gap-2.5 text-zinc-400 hover:text-cyan-400 min-h-[220px] group cursor-pointer"
-            >
-              <div className="w-11 h-11 rounded-2xl bg-zinc-900 group-hover:bg-cyan-500/20 border border-zinc-800 group-hover:border-cyan-500/40 flex items-center justify-center text-zinc-400 group-hover:text-cyan-400 transition-colors shadow-inner">
-                <Plus size={22} />
-              </div>
-              <span className="font-extrabold text-sm text-white group-hover:text-cyan-300">
-                Thêm Dịch Vụ Mới
-              </span>
-              <span className="text-xs text-zinc-500 text-center max-w-[200px] leading-relaxed">
-                Tạo gói cày đặc thù mang dấu ấn riêng của bạn
-              </span>
-            </button>
-          </div>
-        )}
-
-        {/* SECTION 3: LỊCH TRỰC & THỜI GIAN LÀM VIỆC */}
+        {/* LỊCH TRỰC & THỜI GIAN LÀM VIỆC (CÀI ĐẶT CHUNG) */}
         <BoosterScheduleSection
           workingSchedule={workingSchedule}
           onUpdateWorkingSchedule={handleUpdateWorkingSchedule}
         />
 
-        {/* SECTION 4: CẤU HÌNH PHỤ PHÍ MỞ RỘNG (ADDONS) */}
-        <AddonsConfigSection
-          addonsConfig={addonsConfig}
-          workingSchedule={workingSchedule}
-          activeGameCode={activeGameCode}
-          selectedGames={selectedGames}
-          onChangeAddons={(updated) => {
-            setAddonsConfig(updated);
-            syncAllServices(customServices, updated);
+        {/* MÃ GIẢM GIÁ RIÊNG (CÀI ĐẶT CHUNG) */}
+        <BoosterCouponSection
+          coupon={coupon}
+          isGeneratingCoupon={isGeneratingCoupon}
+          onChangeCoupon={(updated) => {
+            setCoupon(updated);
           }}
+          onGenerateCoupon={handleGenerateCoupon}
+          onSaveCoupon={() => syncAllServices(customServices, addonsConfig, coupon)}
         />
       </div>
 
-      {/* SECTION 5: SỞ TRƯỜNG THEO TỰA GAME (MULTI-GAME ALL-TO-ALL) */}
-      <BoosterChampionPoolSection
-        activeGameCode={activeGameCode}
-        selectedGames={selectedGames}
-        onSelectGame={(code) => setActiveGameCode(code)}
-        playingChampions={playingChampions}
-        allChampionsList={allChampionsList}
-        onOpenModal={() => setIsBoosterChampionModalOpen(true)}
-        onToggleItem={(itemName) => {
-          const exists = playingChampions.includes(itemName);
-          if (!exists && playingChampions.length >= 10) {
-            toast.warning('Tối đa 10 sở trường. Hãy bỏ bớt trước khi chọn thêm.');
-            return;
-          }
-          const updated = exists
-            ? playingChampions.filter((c) => c !== itemName)
-            : [...playingChampions, itemName];
-          setPlayingChampions(updated);
-          syncAllServices(
-            customServices,
-            addonsConfig,
-            coupon,
-            stepOverrides,
-            selectedGames,
-            workingSchedule,
-            { showToast: false },
-            updated
-          );
-        }}
-        onRemoveChampion={(champName) => {
-          const updated = playingChampions.filter((c) => c !== champName);
-          setPlayingChampions(updated);
-          syncAllServices(
-            customServices,
-            addonsConfig,
-            coupon,
-            stepOverrides,
-            selectedGames,
-            workingSchedule,
-            { showToast: true, successMessage: `Đã bỏ tướng ${champName} khỏi danh sách tủ!` },
-            updated
-          );
-        }}
-      />
+      {/* ========================================================================= */}
+      {/* PHẦN 2: CẤU HÌNH RIÊNG TỪNG TỰA GAME (HIỂN THỊ TRỰC TIẾP CHO KHÁCH HÀNG)  */}
+      {/* ========================================================================= */}
+      <div className="space-y-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2.5">
+            <span className="w-1.5 h-5 rounded-full bg-cyan-400 shrink-0" />
+            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-cyan-300">
+              Phần 2 • Cấu Hình Riêng Theo Tựa Game ({currentGameDef.name})
+            </h2>
+          </div>
+          <span className="text-[11px] text-zinc-400">
+            Dịch vụ, Phụ phí Add-ons &amp; Sở trường thay đổi riêng theo từng game bạn chọn
+          </span>
+        </div>
 
-      {/* SECTION 6: MÃ GIẢM GIÁ RIÊNG */}
-      <BoosterCouponSection
-        coupon={coupon}
-        isGeneratingCoupon={isGeneratingCoupon}
-        onChangeCoupon={(updated) => {
-          setCoupon(updated);
-        }}
-        onGenerateCoupon={handleGenerateCoupon}
-        onSaveCoupon={() => syncAllServices(customServices, addonsConfig, coupon)}
-      />
+        <div className="bg-zinc-900/60 border border-cyan-500/20 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-6">
+          {/* THANH CHỌN TỰA GAME ĐANG CẤU HÌNH */}
+          <GameSelectorPopover
+            selectedGames={selectedGames}
+            activeGameCode={activeGameCode}
+            setActiveGameCode={setActiveGameCode}
+            currentGameDef={currentGameDef}
+            customServices={customServices}
+            isGameSelectorOpen={isGameSelectorOpen}
+            setIsGameSelectorOpen={setIsGameSelectorOpen}
+            gameSearchQuery={gameSearchQuery}
+            setGameSearchQuery={setGameSearchQuery}
+            gameSelectorRef={gameSelectorRef}
+          />
+
+          {/* A. DANH MỤC DỊCH VỤ & BẢNG GIÁ CỦA GAME ĐANG CHỌN */}
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2 flex-wrap">
+                  <Trophy size={18} className="text-amber-400 shrink-0" />
+                  <span>Danh mục dịch vụ bạn cung cấp</span>
+                  <span className="text-cyan-400 font-bold">({currentGameDef.name})</span>
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Bật/Tắt và tự do cấu hình bảng giá, tỷ lệ cọc cho từng dịch vụ bạn nhận cày.
+                </p>
+              </div>
+
+              {currentServices.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddModal}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+                >
+                  <Plus size={15} className="stroke-[3]" />
+                  <span>Thêm Dịch Vụ Mới</span>
+                </button>
+              )}
+            </div>
+
+            {currentServices.length === 0 ? (
+              <div className="p-8 sm:p-12 rounded-3xl border-2 border-dashed border-zinc-800/80 bg-zinc-950/40 text-center flex flex-col items-center justify-center gap-4">
+                <div className="w-16 h-16 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shadow-inner">
+                  <Sparkles size={28} />
+                </div>
+                <div className="max-w-md">
+                  <h4 className="text-base font-bold text-white mb-1">
+                    Chưa có dịch vụ nào cho {currentGameDef.name}
+                  </h4>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Bạn chưa cấu hình gói dịch vụ nào cho tựa game này. Bấm nút bên dưới để chọn loại dịch vụ và cấu hình giá chi tiết!
+                  </p>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+                  {(activeGameCode.toUpperCase() === 'AOV' ||
+                    activeGameCode.toUpperCase() === 'LIENQUAN') && (
+                    <button
+                      type="button"
+                      onClick={handleInitDefaultAovServices}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 transition-all active:scale-95 cursor-pointer"
+                    >
+                      <Sparkles size={15} />
+                      <span>Khởi tạo bảng giá Liên Quân mặc định (Theo Bậc &amp; Theo Sao)</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleOpenAddModal}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
+                  >
+                    <Plus size={16} />
+                    <span>Thêm Dịch Vụ Mới Ngay</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {currentServices.map((svc) => (
+                  <ServiceCardItem
+                    key={svc.id}
+                    svc={svc}
+                    activeGameCode={activeGameCode}
+                    isExpanded={!!expandedTierServiceIds[svc.id]}
+                    onToggleExpand={() => toggleExpandTiers(svc.id)}
+                    onOpenEditModal={handleOpenEditModal}
+                    onDeleteService={handleDeleteService}
+                    onToggleService={handleToggleService}
+                    onOpenRankTableModal={(serviceId) => {
+                      setActiveRankEditingServiceId(serviceId);
+                      setShowRankTableModal(true);
+                    }}
+                  />
+                ))}
+
+                <button
+                  type="button"
+                  onClick={handleOpenAddModal}
+                  className="p-5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all flex flex-col items-center justify-center gap-2.5 text-zinc-400 hover:text-cyan-400 min-h-[220px] group cursor-pointer"
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-zinc-900 group-hover:bg-cyan-500/20 border border-zinc-800 group-hover:border-cyan-500/40 flex items-center justify-center text-zinc-400 group-hover:text-cyan-400 transition-colors shadow-inner">
+                    <Plus size={22} />
+                  </div>
+                  <span className="font-extrabold text-sm text-white group-hover:text-cyan-300">
+                    Thêm Dịch Vụ Mới
+                  </span>
+                  <span className="text-xs text-zinc-500 text-center max-w-[200px] leading-relaxed">
+                    Tạo gói cày đặc thù mang dấu ấn riêng của bạn
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* B. CẤU HÌNH PHỤ PHÍ MỞ RỘNG (ADD-ONS RIÊNG CỦA GAME) */}
+          <AddonsConfigSection
+            addonsConfig={addonsConfig}
+            workingSchedule={workingSchedule}
+            activeGameCode={activeGameCode}
+            selectedGames={selectedGames}
+            onChangeAddons={(updated) => {
+              setAddonsConfig(updated);
+              syncAllServices(customServices, updated);
+            }}
+          />
+
+          {/* C. SỞ TRƯỜNG THEO TỰA GAME (TƯỚNG TỦ / ĐẶC VỤ / VAI TRÒ) */}
+          <BoosterChampionPoolSection
+            activeGameCode={activeGameCode}
+            selectedGames={selectedGames}
+            onSelectGame={(code) => setActiveGameCode(code)}
+            playingChampions={playingChampions}
+            allChampionsList={allChampionsList}
+            onOpenModal={() => setIsBoosterChampionModalOpen(true)}
+            onToggleItem={(itemName) => {
+              const exists = playingChampions.includes(itemName);
+              if (!exists && playingChampions.length >= 10) {
+                toast.warning('Tối đa 10 sở trường. Hãy bỏ bớt trước khi chọn thêm.');
+                return;
+              }
+              const updated = exists
+                ? playingChampions.filter((c) => c !== itemName)
+                : [...playingChampions, itemName];
+              setPlayingChampions(updated);
+              syncAllServices(
+                customServices,
+                addonsConfig,
+                coupon,
+                stepOverrides,
+                selectedGames,
+                workingSchedule,
+                { showToast: false },
+                updated
+              );
+            }}
+            onRemoveChampion={(champName) => {
+              const updated = playingChampions.filter((c) => c !== champName);
+              setPlayingChampions(updated);
+              syncAllServices(
+                customServices,
+                addonsConfig,
+                coupon,
+                stepOverrides,
+                selectedGames,
+                workingSchedule,
+                { showToast: true, successMessage: `Đã bỏ tướng ${champName} khỏi danh sách tủ!` },
+                updated
+              );
+            }}
+          />
+        </div>
+      </div>
 
       {/* MODAL 1: BẢNG GIÁ BẬC RANK */}
       <RankTableModal
