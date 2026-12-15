@@ -246,7 +246,8 @@ export default function BoosterServicesStudio() {
       });
 
       if (!res.ok) {
-        throw new Error('Lỗi đồng bộ dịch vụ');
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.message || `Lỗi đồng bộ dịch vụ (${res.status})`);
       }
 
       const resJson = await res.json().catch(() => null);
@@ -256,9 +257,9 @@ export default function BoosterServicesStudio() {
           options.successMessage || resJson?.message || 'Đã lưu cấu hình dịch vụ thành công!'
         );
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Lỗi sync service settings:', err);
-      toast.error('Không thể đồng bộ dữ liệu lên máy chủ');
+      toast.error(err?.message || 'Không thể đồng bộ dữ liệu lên máy chủ');
     } finally {
       setSaving(false);
     }
@@ -1111,7 +1112,7 @@ export default function BoosterServicesStudio() {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
               >
                 <Plus size={16} />
-                <span>+ Thêm Dịch Vụ Mới Ngay</span>
+                <span>Thêm Dịch Vụ Mới Ngay</span>
               </button>
             </div>
           </div>

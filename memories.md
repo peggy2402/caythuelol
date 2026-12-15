@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 09:42 (GMT+7)
+Last updated: 2026-12-15 12:36 (GMT+7)
 
 Purpose:
 
@@ -1571,3 +1571,9 @@ caythuelol/
   - Đồng bộ Multi-Game All-to-All trong modal **Thêm Booster**: bổ sung đầy đủ `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`, `CS2` và tự động đổi danh sách **Rank cao nhất** tương ứng theo game đang chọn (`Radiant/Immortal` cho Valorant, `Thách Đấu/Chiến Tướng` cho AOV...) + chuyển `grid-cols-1 sm:grid-cols-2` tránh cắt chữ trên mobile.
 - **`src/components/admin/UserSelectDropdown.tsx`:** Gọn nút `Đổi` (`whitespace-nowrap shrink-0`) và bổ sung `min-w-0 flex-1` + `overflow-hidden` cho khối user đã chọn để nút không bị tràn ra ngoài viền trên iPhone/mobile.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 12:36 (GMT+7) — Sửa triệt để lỗi 403 Booster mới thăng cấp, CookieConsent đè nút Lưu & thừa dấu `+`
+- **Backend (`backend/src/common/guards/roles.guard.ts`):** Bổ sung fallback kiểm tra `role` mới nhất từ MongoDB khi JWT cũ chưa kịp refresh (VD: Admin vừa thăng cấp `CUSTOMER -> BOOSTER`), giúp Booster dùng ngay được `/api/boosters/*` mà không bị 403 Forbidden.
+- **`src/components/CookieConsent.tsx`:** Chuyển banner Cookie sang góc dưới bên trái (`sm:left-5 sm:right-auto`) để không bao giờ đè lên nút nổi `Lưu toàn bộ thay đổi` ở góc dưới bên phải.
+- **`src/app/(dashboard)/booster/services/page.tsx`:** Xóa dấu `+` thừa ở nút `Thêm Dịch Vụ Mới Ngay` và hiển thị chi tiết `message` lỗi thật từ Backend khi sync thất bại.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).

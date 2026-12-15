@@ -59,7 +59,7 @@ export default function CookieConsent() {
   }
 
   return (
-    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 sm:w-[390px] animate-in fade-in slide-in-from-bottom-4 duration-300 transform-gpu">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 sm:left-5 sm:right-auto sm:bottom-5 z-40 sm:w-[390px] animate-in fade-in slide-in-from-bottom-4 duration-300 transform-gpu">
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/95 backdrop-blur-2xl p-4 shadow-[0_16px_50px_rgba(0,0,0,0.75)] ring-1 ring-cyan-500/15">
         {/* Điểm nhấn ánh sáng tinh tế trên viền */}
         <div className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-cyan-500/15 blur-2xl" />
