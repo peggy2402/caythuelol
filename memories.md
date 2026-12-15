@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 14:52 (GMT+7)
+Last updated: 2026-12-15 16:51 (GMT+7)
 
 Purpose:
 
@@ -1598,4 +1598,9 @@ caythuelol/
 ### 2026-12-15 14:52 (GMT+7) — Sửa màu badge `Tạm nghỉ` trên `BoosterCard`
 
 - **`src/components/BoosterCard.tsx`:** Tách màu badge trạng thái nhận đơn theo `isReady`: giữ xanh lá (`emerald`) khi `Sẵn sàng nhận đơn` và đổi sang xám (`bg-zinc-800/80 border-zinc-700/80 text-zinc-400`) khi `Tạm nghỉ`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 16:51 (GMT+7) — Hiển thị Toast "Sắp ra mắt" cho nút App Store & Google Play
+
+- **`src/components/common/MobileAppStoreBadges.tsx`:** Thay tạm hành động mở link ngoài trên cả 2 nút **App Store** và **Google Play** (dùng chung cho `EsportsFooter.tsx` và `/download`) bằng `toast.info` của `sonner` thông báo ứng dụng LEORANK GG đang được phát triển và sẽ sớm có mặt trên nền tảng tương ứng.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

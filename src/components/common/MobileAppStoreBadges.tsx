@@ -1,5 +1,7 @@
 'use client';
 
+import { toast } from 'sonner';
+
 export const LEORANK_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.9tex.leorankgg';
 
@@ -63,15 +65,18 @@ export default function MobileAppStoreBadges({
     ? 'text-[14px] leading-tight font-semibold tracking-tight'
     : 'text-[17px] leading-tight font-semibold tracking-tight';
 
+  const handleComingSoon = (store: 'App Store' | 'Google Play') => {
+    toast.info(`Ứng dụng LEORANK GG đang được phát triển và sẽ sớm có mặt trên ${store}`);
+  };
+
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
       {/* App Store Badge */}
-      <a
-        href={LEORANK_APP_STORE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={() => handleComingSoon('App Store')}
         aria-label="Download on the App Store"
-        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 bg-black text-white border border-white/20 hover:border-white/45 hover:bg-zinc-950 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/40 ${cardSizeClass}`}
+        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 cursor-pointer bg-black text-white border border-white/20 hover:border-white/45 hover:bg-zinc-950 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/40 ${cardSizeClass}`}
       >
         <AppleLogoSvg className={`${iconSizeClass} shrink-0 -mt-0.5`} />
         <div className="flex flex-col text-left">
@@ -80,15 +85,14 @@ export default function MobileAppStoreBadges({
           </span>
           <span className={mainLabelClass}>App Store</span>
         </div>
-      </a>
+      </button>
 
       {/* Google Play Badge */}
-      <a
-        href={LEORANK_PLAY_STORE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={() => handleComingSoon('Google Play')}
         aria-label="Get it on Google Play"
-        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 bg-white text-zinc-950 border border-white/30 hover:bg-zinc-100 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/30 ${cardSizeClass}`}
+        className={`inline-flex items-center justify-center flex-1 sm:flex-initial whitespace-nowrap shrink-0 cursor-pointer bg-white text-zinc-950 border border-white/30 hover:bg-zinc-100 transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-black/30 ${cardSizeClass}`}
       >
         <GooglePlayLogoSvg className={`${iconSizeClass} shrink-0`} />
         <div className="flex flex-col text-left">
@@ -97,7 +101,7 @@ export default function MobileAppStoreBadges({
           </span>
           <span className={mainLabelClass}>Google Play</span>
         </div>
-      </a>
+      </button>
     </div>
   );
 }
