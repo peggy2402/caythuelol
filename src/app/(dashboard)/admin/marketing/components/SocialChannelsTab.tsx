@@ -14,6 +14,10 @@ import {
   BookOpen,
   ChevronDown,
   ExternalLink,
+  Search,
+  X,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -299,6 +303,32 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
     }
   };
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  const renderHighlight = (text: string | undefined | null, query: string) => {
+    const str = String(text || '');
+    const q = query.trim();
+    if (!q || !str) return str;
+    const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = str.split(new RegExp(`(${escaped})`, 'gi'));
+    return parts.map((part, idx) =>
+      part.toLowerCase() === q.toLowerCase() ? (
+        <mark
+          key={idx}
+          className="bg-amber-400/30 text-amber-200 rounded px-0.5 font-bold"
+        >
+          {part}
+        </mark>
+      ) : (
+        <span key={idx}>{part}</span>
+      ),
+    );
+  };
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -307,6 +337,7 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
         method: 'DELETE',
       });
       toast.success(`Đã xóa tài khoản "${deleteTarget.label}".`);
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget._id));
       setDeleteTarget(null);
       await onAccountsChanged();
     } catch (err: any) {
@@ -316,10 +347,78 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
     }
   };
 
-  const visibleAccounts =
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    setBulkDeleting(true);
+    let okCount = 0;
+    let failCount = 0;
+    try {
+      const results = await Promise.allSettled(
+        selectedIds.map((id) =>
+          apiFetch(`/admin/marketing/accounts/${id}`, { method: 'DELETE' }),
+        ),
+      );
+      results.forEach((r) => {
+        if (r.status === 'fulfilled') okCount += 1;
+        else failCount += 1;
+      });
+      if (okCount > 0) {
+        toast.success(`Đã xóa thành công ${okCount} tài khoản.`);
+      }
+      if (failCount > 0) {
+        toast.error(`Có ${failCount} tài khoản xóa thất bại.`);
+      }
+      setSelectedIds([]);
+      setBulkDeleteOpen(false);
+      await onAccountsChanged();
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi xóa hàng loạt tài khoản.');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const platformAccounts =
     filterPlatform === 'ALL'
       ? accounts
       : accounts.filter((a) => a.platform === filterPlatform);
+
+  const visibleAccounts = normalizedQuery
+    ? platformAccounts.filter((a) => {
+        const label = (a.label || '').toLowerCase();
+        const handle = (a.handle || '').toLowerCase();
+        const extId = (a.externalId || '').toLowerCase();
+        return (
+          label.includes(normalizedQuery) ||
+          handle.includes(normalizedQuery) ||
+          extId.includes(normalizedQuery)
+        );
+      })
+    : platformAccounts;
+
+  const allVisibleSelected =
+    visibleAccounts.length > 0 &&
+    visibleAccounts.every((a) => selectedIds.includes(a._id));
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      const visibleSet = new Set(visibleAccounts.map((a) => a._id));
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((prev) => {
+        const merged = new Set([...prev, ...visibleAccounts.map((a) => a._id)]);
+        return Array.from(merged);
+      });
+    }
+  };
 
   const handleTestAllVisible = async () => {
     if (visibleAccounts.length === 0 || testingAll) return;
@@ -984,22 +1083,56 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
               Danh Sách Tài Khoản &amp; Fanpage Đã Kết Nối ({accounts.length})
             </h3>
             {visibleAccounts.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleTestAllVisible}
+                  disabled={testingAll}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {testingAll ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <PlugZap className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>
+                    {testingAll && testAllProgress
+                      ? `Đang kiểm tra ${testAllProgress.done}/${testAllProgress.total}...`
+                      : `Kiểm tra tất cả (${visibleAccounts.length})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleSelectAllVisible}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    allVisibleSelected
+                      ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-200'
+                      : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-300'
+                  }`}
+                >
+                  {allVisibleSelected ? (
+                    <CheckSquare className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  ) : (
+                    <Square className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  )}
+                  <span>
+                    {allVisibleSelected
+                      ? 'Bỏ chọn tất cả'
+                      : `Chọn tất cả (${visibleAccounts.length})`}
+                  </span>
+                </button>
+              </>
+            )}
+
+            {selectedIds.length > 0 && (
               <button
                 type="button"
-                onClick={handleTestAllVisible}
-                disabled={testingAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+                onClick={() => setBulkDeleteOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0"
               >
-                {testingAll ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                ) : (
-                  <PlugZap className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>
-                  {testingAll && testAllProgress
-                    ? `Đang kiểm tra ${testAllProgress.done}/${testAllProgress.total}...`
-                    : `Kiểm tra tất cả (${visibleAccounts.length})`}
-                </span>
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Xóa đã chọn ({selectedIds.length})</span>
               </button>
             )}
           </div>
@@ -1036,11 +1169,96 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
           </div>
         </div>
 
+        {/* Search Bar with Highlighted Suggestion Dropdown */}
+        {accounts.length > 0 && (
+          <div className="relative">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                placeholder="Tìm nhanh theo tên Fanpage, kênh hoặc @username..."
+                className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 focus:border-amber-400/50 focus:outline-none text-base sm:text-xs text-white placeholder:text-zinc-500 transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {searchFocused && normalizedQuery.length > 0 && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-zinc-700/80 bg-zinc-950/95 backdrop-blur-xl shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
+                {visibleAccounts.length === 0 ? (
+                  <div className="px-4 py-3 text-xs text-zinc-400">
+                    Không tìm thấy tài khoản nào khớp với &ldquo;{searchQuery}&rdquo;
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-800/70">
+                    {visibleAccounts.slice(0, 8).map((acc) => {
+                      const isSelected = selectedIds.includes(acc._id);
+                      return (
+                        <button
+                          key={acc._id}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setSearchQuery(acc.label || acc.handle || '');
+                            setSearchFocused(false);
+                          }}
+                          className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-zinc-900/90 transition text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                              <SocialPlatformIcon platform={acc.platform} className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-white truncate">
+                                {renderHighlight(acc.label, searchQuery)}
+                              </div>
+                              <div className="text-[11px] text-zinc-400 truncate">
+                                {acc.handle
+                                  ? renderHighlight(acc.handle, searchQuery)
+                                  : acc.externalId
+                                  ? `ID: ${acc.externalId}`
+                                  : acc.platform}
+                              </div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 rounded-md shrink-0">
+                              Đã chọn
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {visibleAccounts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center">
-            <p className="text-sm font-bold text-white mb-1">Chưa có tài khoản nào được thêm</p>
+            <p className="text-sm font-bold text-white mb-1">
+              {normalizedQuery
+                ? `Không tìm thấy tài khoản nào khớp "${searchQuery}"`
+                : 'Chưa có tài khoản nào được thêm'}
+            </p>
             <p className="text-xs text-zinc-500">
-              Dùng khung Đồng bộ Fanpage Facebook hoặc Form Thêm Tài Khoản phía trên để kết nối nhiều Fanpage, TikTok, X, Threads, Instagram.
+              {normalizedQuery
+                ? 'Thử đổi từ khóa hoặc chọn lại bộ lọc nền tảng "Tất cả".'
+                : 'Dùng khung Đồng bộ Fanpage Facebook hoặc Form Thêm Tài Khoản phía trên để kết nối nhiều Fanpage, TikTok, X, Threads, Instagram.'}
             </p>
           </div>
         ) : (
@@ -1048,18 +1266,37 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
             {visibleAccounts.map((acc) => {
               const pMeta = PLATFORM_OPTIONS.find((p) => p.id === acc.platform);
               const isTesting = testingId === acc._id;
+              const isSelected = selectedIds.includes(acc._id);
               return (
                 <div
                   key={acc._id}
-                  className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 flex flex-col justify-between gap-3"
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+                    isSelected
+                      ? 'border-cyan-500/55 bg-cyan-950/15 shadow-[0_0_20px_rgba(6,182,212,0.12)]'
+                      : 'border-zinc-800 bg-zinc-900/75'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleSelectId(acc._id)}
+                        aria-label={isSelected ? 'Bỏ chọn tài khoản' : 'Chọn tài khoản'}
+                        className="p-0.5 rounded text-zinc-400 hover:text-cyan-300 shrink-0 cursor-pointer"
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-4 h-4 text-cyan-400" />
+                        ) : (
+                          <Square className="w-4 h-4 text-zinc-600 hover:text-zinc-400" />
+                        )}
+                      </button>
                       <div className="w-9 h-9 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0">
                         {renderPlatformIcon(acc.platform)}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-white truncate">{acc.label}</h4>
+                        <h4 className="text-sm font-bold text-white truncate">
+                          {renderHighlight(acc.label, searchQuery)}
+                        </h4>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <span
                             className={`px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap ${
@@ -1072,7 +1309,9 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
                             {acc.groupTag || 'Chung'}
                           </span>
                           {acc.handle && (
-                            <span className="text-[11px] text-zinc-400 truncate">{acc.handle}</span>
+                            <span className="text-[11px] text-zinc-400 truncate">
+                              {renderHighlight(acc.handle, searchQuery)}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1139,6 +1378,17 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
         confirmText="Xóa tài khoản"
         variant="danger"
         isLoading={deleting}
+      />
+
+      <ConfirmModal
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        title={`Xóa ${selectedIds.length} tài khoản đã chọn?`}
+        description={`Bạn có chắc muốn gỡ hàng loạt ${selectedIds.length} tài khoản / Fanpage đã chọn khỏi danh sách tự động đăng bài? Hành động này không thể hoàn tác.`}
+        confirmText={`Xóa ${selectedIds.length} tài khoản`}
+        variant="danger"
+        isLoading={bulkDeleting}
       />
     </div>
   );

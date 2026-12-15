@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 19:28 (GMT+7)
+Last updated: 2026-12-15 20:40 (GMT+7)
 
 Purpose:
 
@@ -1635,4 +1635,11 @@ caythuelol/
 
 - **`src/app/boosters/apply/page.tsx` & `src/app/(dashboard)/admin/boosters/page.tsx`:** Khi `paidAmount || depositAmount === 0` (đăng ký miễn phí do Admin tắt phí kích hoạt), hiển thị **"Hồ Sơ Đã Được Tiếp Nhận (Miễn Phí Kích Hoạt)"** và **"Miễn phí kích hoạt (0 đ)"** thay vì hardcode `"50.000 đ qua SePay"`.
 - **Production DB (`boosterapplications`):** Đã kiểm tra và xác nhận cả 2 hồ sơ miễn phí hiện có đều là `depositAmount: 0, paidAmount: 0` (doanh thu đăng ký = `0 đ`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 20:40 (GMT+7) — Bổ sung Xóa hàng loạt & Tìm kiếm highlight vàng trên `SocialChannelsTab`
+
+- **`src/app/(dashboard)/admin/marketing/components/SocialChannelsTab.tsx`:**
+  - Thêm ô tìm kiếm theo tên Fanpage/kênh, `@username` và ID với **dropdown gợi ý nhanh** hiển thị **Logo nền tảng + Tên + Username** và **highlight vàng (`bg-amber-400/30 text-amber-200`)** từ khóa khớp cả trong dropdown lẫn trên thẻ danh sách.
+  - Bổ sung tính năng **Chọn từng kênh / Chọn tất cả theo bộ lọc / Xóa hàng loạt** kèm `ConfirmModal` xác nhận an toàn (không dùng `window.confirm`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
