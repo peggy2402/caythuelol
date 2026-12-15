@@ -1061,7 +1061,7 @@ export default function BoosterServicesStudio() {
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
             >
               <Plus size={15} className="stroke-[3]" />
-              <span>+ Thêm Dịch Vụ Mới</span>
+              <span>Thêm Dịch Vụ Mới</span>
             </button>
           )}
         </div>
