@@ -379,7 +379,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                   <input
                                     type="text"
                                     inputMode="numeric"
-                                    pattern="[0-9]*"
+                                    pattern="[0-9.,]*"
                                     placeholder={pkg.defaultTotalPrice.toLocaleString('vi-VN')}
                                     value={hasCustom ? currentTotal : ''}
                                     onChange={(e) => {
@@ -467,7 +467,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                 <input
                                   type="text"
                                   inputMode="numeric"
-                                  pattern="[0-9]*"
+                                  pattern="[0-9.,]*"
                                   placeholder={step.stepPrice.toLocaleString('vi-VN')}
                                   value={overrideVal || ''}
                                   onChange={(e) => {
@@ -557,7 +557,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         <input
                           type="text"
                           inputMode="numeric"
-                          pattern="[0-9]*"
+                          pattern="[0-9.,]*"
                           value={currentVal === 0 ? '' : currentVal}
                           placeholder={tier.defaultPrice.toLocaleString('vi-VN')}
                           onChange={(e) => {
@@ -706,7 +706,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        pattern="[0-9.,]*"
                         placeholder="VD: 100000"
                         value={formData.price || ''}
                         onChange={(e) => {
@@ -766,7 +766,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        pattern="[0-9.,]*"
                         placeholder="VD: 50000"
                         value={formData.price || ''}
                         onChange={(e) => {
@@ -814,7 +814,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               <input
                                 type="text"
                                 inputMode="numeric"
-                                pattern="[0-9]*"
+                                pattern="[0-9.,]*"
                                 value={overrideVal || ''}
                                 placeholder="0"
                                 onChange={(e) => {
@@ -899,7 +899,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         <input
                           type="text"
                           inputMode="numeric"
-                          pattern="[0-9]*"
+                          pattern="[0-9.,]*"
                           placeholder={`VD: ${defaultSuggested}`}
                           value={formData.price || ''}
                           onChange={(e) => {
@@ -1005,7 +1005,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         <input
                           type="text"
                           inputMode="numeric"
-                          pattern="[0-9]*"
+                          pattern="[0-9.,]*"
                           placeholder="VD: 30000"
                           value={placementQuickPrice || ''}
                           onChange={(e) => {
@@ -1122,7 +1122,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               <input
                                 type="text"
                                 inputMode="numeric"
-                                pattern="[0-9]*"
+                                pattern="[0-9.,]*"
                                 value={overrideVal ? overrideVal.toLocaleString('vi-VN') : ''}
                                 placeholder="30.000"
                                 onChange={(e) => {
@@ -1192,7 +1192,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        pattern="[0-9.,]*"
                         placeholder="VD: 35000"
                         value={formData.price || ''}
                         onChange={(e) => {
@@ -1293,7 +1293,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               <input
                                 type="text"
                                 inputMode="numeric"
-                                pattern="[0-9]*"
+                                pattern="[0-9.,]*"
                                 value={overrideVal || ''}
                                 placeholder="0"
                                 onChange={(e) => {
@@ -1411,7 +1411,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        pattern="[0-9.,]*"
                         placeholder="Nhập giá VNĐ"
                         value={formData.price || ''}
                         onChange={(e) => {
@@ -1444,7 +1444,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       <input
                         type="text"
                         inputMode="numeric"
-                        pattern="[0-9]*"
+                        pattern="[0-9.,]*"
                         placeholder="Nhập đơn giá (VNĐ)"
                         value={formData.price || ''}
                         onChange={(e) => {
@@ -1493,7 +1493,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         <input
                           type="text"
                           inputMode="numeric"
-                          pattern="[0-9]*"
+                          pattern="[0-9.,]*"
                           placeholder="Nhập đơn giá (VNĐ)"
                           value={formData.price || ''}
                           onChange={(e) => {
