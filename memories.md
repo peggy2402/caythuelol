@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 18:42 (GMT+7)
+Last updated: 2026-12-15 19:18 (GMT+7)
 
 Purpose:
 
@@ -1622,4 +1622,11 @@ caythuelol/
 ### 2026-12-15 18:42 (GMT+7) — Nâng cấp UI màn hình "Bạn Đang Là Booster" (`/boosters/apply`)
 
 - **`src/app/boosters/apply/page.tsx`:** Sửa lỗi thẻ Card bị dính sát/cắt viền dưới `<Navbar />` (tách `<Navbar />` khỏi flex center và thêm `pt-24 sm:pt-28 pb-12`), nâng cấp giao diện Dark Glassmorphism (`max-w-lg`, thanh gradient trên cùng, ambient glow, badge trạng thái) và bổ sung 2 nút lối tắt nhanh **Sàn Nhận Đơn** (`/booster/jobs`) & **Cấu Hình Dịch Vụ** (`/booster/services`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 19:18 (GMT+7) — Sửa logo rank mặc định & chống vỡ layout text dài trên `BoosterRankShowcase`
+
+- **`src/components/BoosterRankShowcase.tsx` & `public/logo-rank-default.png`:**
+  - Khi Booster chưa cấu hình `boosterGames` cụ thể, bỏ fallback ép cứng `'LOL'` (LMHT) — chuyển sang trạng thái `DEFAULT`, hiển thị nhãn **Đa tựa game** và dùng logo mặc định `/logo-rank-default.png` (cũng áp dụng cho mọi tựa game chưa có bộ icon rank riêng).
+  - Tự động thu nhỏ chữ (`text-xs sm:text-[13px] font-bold line-clamp-2` kèm tooltip `title`) khi Booster nhập chuỗi Rank quá dài (`> 26` ký tự) để 2 thẻ Rank Hiện Tại / Rank Cao Nhất luôn cân đối, không bị kéo giãn vỡ layout.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

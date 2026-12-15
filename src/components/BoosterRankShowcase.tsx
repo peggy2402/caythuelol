@@ -25,10 +25,17 @@ interface BoosterRankShowcaseProps {
   tierName?: string;
 }
 
+const DEFAULT_RANK_LOGO = '/logo-rank-default.png';
+
 // Helper lấy icon rank chuẩn theo từng game và bậc rank
 function getGameRankIcon(gameCode: string, rankName: string, isHighest: boolean = false): string {
-  const g = (gameCode || 'LOL').toUpperCase();
+  const g = (gameCode || '').toUpperCase().trim();
   const r = (rankName || '').toLowerCase().trim();
+
+  // Chưa cấu hình tựa game cụ thể -> dùng logo rank mặc định của hệ thống
+  if (!g || g === 'DEFAULT') {
+    return DEFAULT_RANK_LOGO;
+  }
 
   // 1. VALORANT
   if (g === 'VALORANT' || g === 'VAL') {
@@ -43,20 +50,23 @@ function getGameRankIcon(gameCode: string, rankName: string, isHighest: boolean 
     return isHighest ? '/images/aov/Legend.png' : '/images/aov/Master.png';
   }
 
-  // 3. LMHT / LOL (Mặc định)
-  if (r.includes('challenger') || r.includes('thách đấu')) return '/images/ranks/challenger.png';
-  if (r.includes('grandmaster') || r.includes('đại cao thủ')) return '/images/ranks/grandmaster.png';
-  if (r.includes('master') || r.includes('cao thủ')) return '/images/ranks/master.png';
-  if (r.includes('diamond') || r.includes('kim cương')) return '/images/ranks/diamond.png';
-  if (r.includes('emerald') || r.includes('lục bảo')) return '/images/ranks/emerald.png';
-  if (r.includes('platinum') || r.includes('bạch kim')) return '/images/ranks/platinum.png';
-  if (r.includes('gold') || r.includes('vàng')) return '/images/ranks/gold.png';
-  if (r.includes('silver') || r.includes('bạc')) return '/images/ranks/silver.png';
-  if (r.includes('bronze') || r.includes('đồng')) return '/images/ranks/bronze.png';
-  if (r.includes('iron') || r.includes('sắt')) return '/images/ranks/iron.png';
+  // 3. LMHT / LOL (chỉ áp dụng khi đúng là game LOL)
+  if (g === 'LOL' || g === 'LMHT') {
+    if (r.includes('challenger') || r.includes('thách đấu')) return '/images/ranks/challenger.png';
+    if (r.includes('grandmaster') || r.includes('đại cao thủ')) return '/images/ranks/grandmaster.png';
+    if (r.includes('master') || r.includes('cao thủ')) return '/images/ranks/master.png';
+    if (r.includes('diamond') || r.includes('kim cương')) return '/images/ranks/diamond.png';
+    if (r.includes('emerald') || r.includes('lục bảo')) return '/images/ranks/emerald.png';
+    if (r.includes('platinum') || r.includes('bạch kim')) return '/images/ranks/platinum.png';
+    if (r.includes('gold') || r.includes('vàng')) return '/images/ranks/gold.png';
+    if (r.includes('silver') || r.includes('bạc')) return '/images/ranks/silver.png';
+    if (r.includes('bronze') || r.includes('đồng')) return '/images/ranks/bronze.png';
+    if (r.includes('iron') || r.includes('sắt')) return '/images/ranks/iron.png';
+    return DEFAULT_RANK_LOGO;
+  }
 
-  // Fallback icon
-  return isHighest ? '/images/ranks/challenger.png' : '/images/ranks/diamond.png';
+  // Các tựa game khác chưa có bộ icon rank riêng -> dùng logo rank mặc định
+  return DEFAULT_RANK_LOGO;
 }
 
 // Màu sắc và huy hiệu theo Tier
@@ -98,11 +108,11 @@ export default function BoosterRankShowcase({
 
   const gamesList = configuredGames.length > 0
     ? configuredGames
-    : [{ gameCode: 'LOL', ranks: [defaultHighestRank || 'Thách Đấu', defaultCurrentRank || 'Cao Thủ'], servers: ['VN'] }];
+    : [{ gameCode: 'DEFAULT', ranks: [defaultHighestRank || 'Chưa cập nhật', defaultCurrentRank || 'Chưa cập nhật'], servers: ['VN'] }];
 
   // Game đang được chọn để xem rank
   const [selectedGameCode, setSelectedGameCode] = useState<string>(
-    gamesList[0]?.gameCode?.toUpperCase() || 'LOL'
+    gamesList[0]?.gameCode?.toUpperCase() || 'DEFAULT'
   );
 
   // Đảm bảo selectedGameCode luôn nằm trong danh sách gamesList hợp lệ
@@ -110,15 +120,21 @@ export default function BoosterRankShowcase({
     ? selectedGameCode
     : gamesList[0].gameCode;
 
+  const isDefaultUnconfigured = activeCode.toUpperCase() === 'DEFAULT';
+
   const currentGameItem = gamesList.find(
     (g) => g.gameCode.toUpperCase() === activeCode.toUpperCase()
   ) || gamesList[0];
 
-  const matchedCatalogGame = GAMES_CATALOG.find(
-    (g) => g.id.toUpperCase() === activeCode.toUpperCase() || (g.shortName || '').toUpperCase() === activeCode.toUpperCase()
-  );
+  const matchedCatalogGame = isDefaultUnconfigured
+    ? undefined
+    : GAMES_CATALOG.find(
+        (g) => g.id.toUpperCase() === activeCode.toUpperCase() || (g.shortName || '').toUpperCase() === activeCode.toUpperCase()
+      );
 
-  const gameDisplayName = matchedCatalogGame?.name || activeCode;
+  const gameDisplayName = isDefaultUnconfigured
+    ? 'Hồ sơ Booster'
+    : (matchedCatalogGame?.name || activeCode);
 
   // Lấy rank của game đang chọn trực tiếp từ cấu hình của Booster
   const ranksList = currentGameItem?.ranks || [];
@@ -218,13 +234,17 @@ export default function BoosterRankShowcase({
               RANK HIỆN TẠI
             </div>
             <div
-              className="text-sm sm:text-base font-black text-cyan-300 leading-snug break-words"
+              className={`${
+                currentRankDisplay.length > 26
+                  ? 'text-xs sm:text-[13px] font-bold line-clamp-2'
+                  : 'text-sm sm:text-base font-black'
+              } text-cyan-300 leading-snug break-words`}
               title={currentRankDisplay}
             >
               {currentRankDisplay}
             </div>
             <div className="text-[10px] text-zinc-500 mt-0.5 truncate" title={gameDisplayName}>
-              {matchedCatalogGame?.shortName || gameDisplayName}
+              {isDefaultUnconfigured ? 'Đa tựa game' : (matchedCatalogGame?.shortName || gameDisplayName)}
             </div>
           </div>
         </div>
@@ -244,13 +264,17 @@ export default function BoosterRankShowcase({
               RANK CAO NHẤT (PEAK)
             </div>
             <div
-              className="text-sm sm:text-base font-black text-purple-300 leading-snug break-words"
+              className={`${
+                highestRankDisplay.length > 26
+                  ? 'text-xs sm:text-[13px] font-bold line-clamp-2'
+                  : 'text-sm sm:text-base font-black'
+              } text-purple-300 leading-snug break-words`}
               title={highestRankDisplay}
             >
               {highestRankDisplay}
             </div>
             <div className="text-[10px] text-zinc-500 mt-0.5 truncate" title={gameDisplayName}>
-              {matchedCatalogGame?.shortName || gameDisplayName}
+              {isDefaultUnconfigured ? 'Đa tựa game' : (matchedCatalogGame?.shortName || gameDisplayName)}
             </div>
           </div>
         </div>
@@ -259,7 +283,11 @@ export default function BoosterRankShowcase({
       <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 pt-0.5">
         <Sparkles size={12} className="text-amber-400 shrink-0" />
         <span className="truncate">
-          Trình độ Booster xác thực cho tựa game <strong>{gameDisplayName}</strong>
+          {isDefaultUnconfigured ? (
+            <>Trình độ Booster đã được xác thực trên hệ thống <strong>LeoRank</strong></>
+          ) : (
+            <>Trình độ Booster xác thực cho tựa game <strong>{gameDisplayName}</strong></>
+          )}
         </span>
       </div>
     </div>
