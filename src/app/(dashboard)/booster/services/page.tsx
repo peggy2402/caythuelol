@@ -1174,11 +1174,33 @@ export default function BoosterServicesStudio() {
         />
       </div>
 
-      {/* SECTION 5: BỂ TƯỚNG TỦ SỞ TRƯỜNG */}
+      {/* SECTION 5: SỞ TRƯỜNG THEO TỰA GAME (MULTI-GAME ALL-TO-ALL) */}
       <BoosterChampionPoolSection
+        activeGameCode={activeGameCode}
         playingChampions={playingChampions}
         allChampionsList={allChampionsList}
         onOpenModal={() => setIsBoosterChampionModalOpen(true)}
+        onToggleItem={(itemName) => {
+          const exists = playingChampions.includes(itemName);
+          if (!exists && playingChampions.length >= 10) {
+            toast.warning('Tối đa 10 sở trường. Hãy bỏ bớt trước khi chọn thêm.');
+            return;
+          }
+          const updated = exists
+            ? playingChampions.filter((c) => c !== itemName)
+            : [...playingChampions, itemName];
+          setPlayingChampions(updated);
+          syncAllServices(
+            customServices,
+            addonsConfig,
+            coupon,
+            stepOverrides,
+            selectedGames,
+            workingSchedule,
+            { showToast: false },
+            updated
+          );
+        }}
         onRemoveChampion={(champName) => {
           const updated = playingChampions.filter((c) => c !== champName);
           setPlayingChampions(updated);
