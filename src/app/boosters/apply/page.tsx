@@ -1212,16 +1212,29 @@ export default function BoosterApplyPage() {
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="text-xs min-w-0 flex-1">
-                  <div className="font-bold uppercase tracking-wider text-emerald-300">
-                    Đã Xác Nhận Thanh Toán Phí Kích Hoạt (
-                    <span className="whitespace-nowrap">
-                      {Number(existingApp.paidAmount || existingApp.depositAmount || 50000).toLocaleString('vi-VN')} đ
-                    </span>
-                    )
-                  </div>
-                  <div className="text-zinc-400 mt-0.5">
-                    Hệ thống SePay đã khớp giao dịch tự động. Hồ sơ đang nằm trong hàng đợi xét duyệt của Ban Quản Trị.
-                  </div>
+                  {Number(existingApp.paidAmount || existingApp.depositAmount || 0) > 0 ? (
+                    <>
+                      <div className="font-bold uppercase tracking-wider text-emerald-300">
+                        Đã Xác Nhận Thanh Toán Phí Kích Hoạt (
+                        <span className="whitespace-nowrap">
+                          {Number(existingApp.paidAmount || existingApp.depositAmount || 0).toLocaleString('vi-VN')} đ
+                        </span>
+                        )
+                      </div>
+                      <div className="text-zinc-400 mt-0.5">
+                        Hệ thống SePay đã khớp giao dịch tự động. Hồ sơ đang nằm trong hàng đợi xét duyệt của Ban Quản Trị.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-bold uppercase tracking-wider text-emerald-300">
+                        Hồ Sơ Đã Được Tiếp Nhận (Miễn Phí Kích Hoạt)
+                      </div>
+                      <div className="text-zinc-400 mt-0.5">
+                        Hồ sơ ứng tuyển Booster của bạn đã được gửi thành công và đang nằm trong hàng đợi xét duyệt của Ban Quản Trị.
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (

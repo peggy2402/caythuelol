@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 19:18 (GMT+7)
+Last updated: 2026-12-15 19:28 (GMT+7)
 
 Purpose:
 
@@ -1629,4 +1629,10 @@ caythuelol/
 - **`src/components/BoosterRankShowcase.tsx` & `public/logo-rank-default.png`:**
   - Khi Booster chưa cấu hình `boosterGames` cụ thể, bỏ fallback ép cứng `'LOL'` (LMHT) — chuyển sang trạng thái `DEFAULT`, hiển thị nhãn **Đa tựa game** và dùng logo mặc định `/logo-rank-default.png` (cũng áp dụng cho mọi tựa game chưa có bộ icon rank riêng).
   - Tự động thu nhỏ chữ (`text-xs sm:text-[13px] font-bold line-clamp-2` kèm tooltip `title`) khi Booster nhập chuỗi Rank quá dài (`> 26` ký tự) để 2 thẻ Rank Hiện Tại / Rank Cao Nhất luôn cân đối, không bị kéo giãn vỡ layout.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 19:28 (GMT+7) — Sửa nhãn hiển thị "Miễn phí kích hoạt (0 đ)" thay vì hardcode SePay 50.000đ
+
+- **`src/app/boosters/apply/page.tsx` & `src/app/(dashboard)/admin/boosters/page.tsx`:** Khi `paidAmount || depositAmount === 0` (đăng ký miễn phí do Admin tắt phí kích hoạt), hiển thị **"Hồ Sơ Đã Được Tiếp Nhận (Miễn Phí Kích Hoạt)"** và **"Miễn phí kích hoạt (0 đ)"** thay vì hardcode `"50.000 đ qua SePay"`.
+- **Production DB (`boosterapplications`):** Đã kiểm tra và xác nhận cả 2 hồ sơ miễn phí hiện có đều là `depositAmount: 0, paidAmount: 0` (doanh thu đăng ký = `0 đ`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

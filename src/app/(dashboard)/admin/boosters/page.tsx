@@ -436,9 +436,15 @@ function ApplicationsTab() {
 
               {/* Registration Fee Status */}
               {app.paymentStatus === 'PAID' || app.depositStatus === 'paid' ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 flex items-center gap-1 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
-                  <CheckCircle2 size={11} className="text-emerald-400" /> Thanh toán: Đã Khớp Ngân Hàng ({Number(app.paidAmount || app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
-                </span>
+                Number(app.paidAmount || app.depositAmount || 0) > 0 ? (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-950/80 border border-emerald-500/50 text-emerald-400 flex items-center gap-1 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+                    <CheckCircle2 size={11} className="text-emerald-400" /> Thanh toán: Đã Khớp Ngân Hàng ({Number(app.paidAmount || app.depositAmount || 0).toLocaleString('vi-VN')} đ)
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 flex items-center gap-1">
+                    <CheckCircle2 size={11} className="text-cyan-400" /> Miễn phí kích hoạt (0 đ)
+                  </span>
+                )
               ) : app.paymentStatus === 'UNDERPAID' ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 flex items-center gap-1">
                   <AlertTriangle size={11} className="text-rose-400" /> Thanh toán: Chuyển thiếu ({Number(app.paidAmount || 0).toLocaleString('vi-VN')} đ / {(app.depositAmount || 50000).toLocaleString('vi-VN')} đ)
@@ -465,11 +471,18 @@ function ApplicationsTab() {
             {/* Payment Verification Status Line */}
             <div className="flex flex-wrap items-center gap-2 text-xs pt-0.5">
               <span className="text-zinc-500 font-bold">Thanh toán:</span>
-              {app.depositStatus === 'paid' ? (
-                <span className="text-emerald-400 font-bold flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
-                  Đã nhận tiền tự động {(app.depositAmount || 50000).toLocaleString('vi-VN')} đ qua SePay (Khớp nội dung chuyển khoản)
-                </span>
+              {app.depositStatus === 'paid' || app.paymentStatus === 'PAID' ? (
+                Number(app.paidAmount || app.depositAmount || 0) > 0 ? (
+                  <span className="text-emerald-400 font-bold flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                    Đã nhận tiền tự động {Number(app.paidAmount || app.depositAmount || 0).toLocaleString('vi-VN')} đ qua SePay (Khớp nội dung chuyển khoản)
+                  </span>
+                ) : (
+                  <span className="text-cyan-400 font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 size={13} className="text-cyan-400 shrink-0" />
+                    Đăng ký miễn phí — không thu phí kích hoạt (0 đ)
+                  </span>
+                )
               ) : app.billImageUrl ? (
                 <span className="text-amber-400 font-medium flex items-center gap-1.5">
                   <AlertTriangle size={13} className="text-amber-400 shrink-0" />
