@@ -521,7 +521,7 @@ export class AdminUsersService {
 
     const totalRegistrationRevenue = apps
       .filter((a) => a.paymentStatus === 'PAID' || a.depositStatus === 'paid')
-      .reduce((sum, a) => sum + (Number((a as any).paidAmount) || Number((a as any).depositAmount) || 50000), 0);
+      .reduce((sum, a) => sum + (Number((a as any).paidAmount) || Number((a as any).depositAmount) || 0), 0);
 
     return { 
       success: true, 
@@ -535,13 +535,21 @@ export class AdminUsersService {
     const app = await this.boosterAppModel.findById(appId);
     if (!app) throw new NotFoundException('Không tìm thấy đơn ứng tuyển');
 
+    const regSetting = await this.settingModel
+      .findOne({ key: 'booster_registration_config' })
+      .lean();
+    const depositRequired = regSetting?.value?.depositRequired !== false;
+
     const isPaid = app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
-    if (!isPaid) {
+    if (depositRequired && !isPaid) {
       throw new BadRequestException('Hồ sơ chưa thanh toán phí kích hoạt (paymentStatus != PAID). Không thể phê duyệt!');
     }
 
     app.status = 'approved';
     app.applicationStatus = 'APPROVED';
+    if (!depositRequired && !isPaid) {
+      app.depositAmount = 0;
+    }
     app.depositStatus = 'paid';
     app.paymentStatus = 'PAID';
     await app.save();

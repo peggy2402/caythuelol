@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 17:32 (GMT+7)
+Last updated: 2026-12-15 18:33 (GMT+7)
 
 Purpose:
 
@@ -1610,4 +1610,11 @@ caythuelol/
 - **`backend/src/modules/boosters/services/booster-onboarding.service.ts`:**
   - Inject `SystemSetting` và đọc động `booster_registration_config` (`depositRequired`, `depositAmount`) thay vì hardcode `depositAmount: 50000` và `applicationStatus: 'PENDING_PAYMENT'`.
   - Khi `depositRequired: false`, hồ sơ nộp mới/cập nhật đi thẳng sang `PENDING_REVIEW` (`depositAmount: 0`, `paymentStatus: 'PAID'`), và tự động mở khóa cho các hồ sơ cũ đang kẹt ở `PENDING_PAYMENT` khi gọi `getMyApplication` / `getPaymentStatus`.
+- Kiểm thử: `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-15 18:33 (GMT+7) — Cho phép Admin duyệt hồ sơ Booster khi đã tắt `depositRequired`
+
+- **`backend/src/modules/admin/services/admin-users.service.ts`:**
+  - Trong `approveBooster()`: kiểm tra `booster_registration_config.depositRequired` từ `SystemSetting`; chỉ chặn `paymentStatus != PAID` khi `depositRequired === true`. Khi đang tắt phí kích hoạt, Admin duyệt thẳng hồ sơ và set `depositAmount = 0` cho hồ sơ chưa đóng phí.
+  - Sửa `totalRegistrationRevenue` không fallback `|| 50000` cho hồ sơ miễn phí (`depositAmount = 0`).
 - Kiểm thử: `npm --prefix backend run build` (0 lỗi).
