@@ -8,6 +8,7 @@ import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import { IBoosterApplication } from '../../../database/schemas/BoosterApplication';
 import { IOrder, OrderStatus } from '../../../database/schemas/Order';
 import { ITransaction, TransactionType, TransactionStatus } from '../../../database/schemas/Transaction';
+import { ISystemSetting } from '../../../database/schemas/SystemSetting';
 import { DEFAULT_AOV_STAR_RATES } from '../../../common/aov.config';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
@@ -21,6 +22,7 @@ export class BoosterOnboardingService {
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('Transaction') private transactionModel: Model<ITransaction>,
+    @InjectModel('SystemSetting') private systemSettingModel: Model<ISystemSetting>,
     private jwtService: JwtService,
     private notificationsService: NotificationsService,
     private chatGateway: ChatGateway,
@@ -99,16 +101,51 @@ export class BoosterOnboardingService {
     return `BAPLY${cleanUsername}`;
   }
 
+  private async getBoosterRegistrationConfig(): Promise<{ depositRequired: boolean; depositAmount: number }> {
+    const setting = await this.systemSettingModel
+      .findOne({ key: 'booster_registration_config' })
+      .lean();
+    const val = setting?.value;
+    if (val && typeof val === 'object') {
+      const depositRequired = val.depositRequired !== false;
+      const depositAmount = depositRequired
+        ? Math.max(0, Number(val.depositAmount) || 50000)
+        : 0;
+      return { depositRequired, depositAmount };
+    }
+    return { depositRequired: true, depositAmount: 50000 };
+  }
+
   async getMyApplication(userId: string) {
     let application = await this.boosterAppModel
       .findOne({ userId })
       .sort({ createdAt: -1 });
 
     const expectedPaymentCode = await this.getPaymentCodeForUser(userId);
+    const { depositRequired } = await this.getBoosterRegistrationConfig();
 
-    if (application && application.paymentCode !== expectedPaymentCode) {
-      application.paymentCode = expectedPaymentCode;
-      await application.save();
+    if (application) {
+      let dirty = false;
+      if (application.paymentCode !== expectedPaymentCode) {
+        application.paymentCode = expectedPaymentCode;
+        dirty = true;
+      }
+      // Nếu Admin đã tắt yêu cầu phí kích hoạt, tự động chuyển hồ sơ đang chờ thanh toán sang chờ duyệt
+      if (
+        !depositRequired &&
+        application.status === 'pending' &&
+        application.applicationStatus === 'PENDING_PAYMENT'
+      ) {
+        application.depositAmount = 0;
+        application.paymentStatus = 'PAID';
+        application.depositStatus = 'paid';
+        application.applicationStatus = 'PENDING_REVIEW';
+        application.expiresAt = undefined;
+        dirty = true;
+      }
+      if (dirty) {
+        await application.save();
+      }
     }
 
     return { 
@@ -129,16 +166,27 @@ export class BoosterOnboardingService {
       };
     }
 
-    const isPaid = app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
+    const { depositRequired, depositAmount } = await this.getBoosterRegistrationConfig();
+    if (!depositRequired && app.status === 'pending' && app.applicationStatus === 'PENDING_PAYMENT') {
+      app.depositAmount = 0;
+      app.paymentStatus = 'PAID';
+      app.depositStatus = 'paid';
+      app.applicationStatus = 'PENDING_REVIEW';
+      app.expiresAt = undefined;
+      await app.save();
+    }
+
+    const isPaid = !depositRequired || app.paymentStatus === 'PAID' || app.depositStatus === 'paid';
+    const requiredAmount = depositRequired ? (app.depositAmount || depositAmount) : 0;
     return {
       success: true,
       isPaid,
-      paymentStatus: app.paymentStatus || (isPaid ? 'PAID' : 'UNPAID'),
+      paymentStatus: isPaid ? 'PAID' : (app.paymentStatus || 'UNPAID'),
       applicationStatus: app.applicationStatus || (isPaid ? 'PENDING_REVIEW' : 'PENDING_PAYMENT'),
       status: app.status,
       paymentCode: app.paymentCode || expectedPaymentCode,
-      paidAmount: app.paidAmount || (isPaid ? (app.depositAmount || 50000) : 0),
-      requiredAmount: app.depositAmount || 50000,
+      paidAmount: app.paidAmount || (isPaid ? requiredAmount : 0),
+      requiredAmount,
       paidAt: app.paidAt,
       expiresAt: app.expiresAt,
     };
@@ -146,6 +194,7 @@ export class BoosterOnboardingService {
 
   async apply(userId: string, body: any) {
     const paymentCode = await this.getPaymentCodeForUser(userId);
+    const { depositRequired, depositAmount } = await this.getBoosterRegistrationConfig();
     let existing = await this.boosterAppModel.findOne({ userId });
     if (existing) {
       if (existing.status === 'approved') {
@@ -175,13 +224,17 @@ export class BoosterOnboardingService {
       existing.reviewedAt = undefined;
       existing.reviewedBy = undefined;
 
-      // Bảo toàn trạng thái thanh toán nếu đã đóng phí
-      const isAlreadyPaid = existing.paymentStatus === 'PAID' || existing.depositStatus === 'paid';
+      // Bảo toàn trạng thái thanh toán nếu đã đóng phí hoặc Admin đang tắt yêu cầu phí kích hoạt
+      const isAlreadyPaid =
+        !depositRequired || existing.paymentStatus === 'PAID' || existing.depositStatus === 'paid';
       if (isAlreadyPaid) {
+        existing.depositAmount = depositRequired ? (existing.depositAmount || depositAmount) : 0;
         existing.paymentStatus = 'PAID';
         existing.depositStatus = 'paid';
         existing.applicationStatus = 'PENDING_REVIEW';
+        existing.expiresAt = undefined;
       } else {
+        existing.depositAmount = depositAmount;
         existing.paymentStatus = 'UNPAID';
         existing.depositStatus = 'unpaid';
         existing.applicationStatus = 'PENDING_PAYMENT';
@@ -198,14 +251,14 @@ export class BoosterOnboardingService {
         paymentStatus: existing.paymentStatus,
         applicationStatus: existing.applicationStatus,
         paymentCode: existing.paymentCode,
-        requiredAmount: existing.depositAmount || 50000,
+        requiredAmount: existing.depositAmount || 0,
         message: isAlreadyPaid
           ? 'Hồ sơ ứng tuyển của bạn đã được nộp thành công! Vui lòng chờ Admin duyệt.'
           : 'Hồ sơ đã được lưu tạm. Vui lòng thanh toán phí kích hoạt để chuyển hồ sơ sang hàng chờ xét duyệt.',
       };
     }
 
-    // Tạo mới hồ sơ
+    // Tạo mới hồ sơ dựa theo cấu hình booster_registration_config
     const application = new this.boosterAppModel({
       userId,
       fullName: body.fullName,
@@ -227,22 +280,24 @@ export class BoosterOnboardingService {
       agreementSigned_at: new Date(),
       status: 'pending',
       paymentCode,
-      depositAmount: 50000,
-      paymentStatus: 'UNPAID',
-      depositStatus: 'unpaid',
-      applicationStatus: 'PENDING_PAYMENT',
-      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      depositAmount: depositRequired ? depositAmount : 0,
+      paymentStatus: depositRequired ? 'UNPAID' : 'PAID',
+      depositStatus: depositRequired ? 'unpaid' : 'paid',
+      applicationStatus: depositRequired ? 'PENDING_PAYMENT' : 'PENDING_REVIEW',
+      expiresAt: depositRequired ? new Date(Date.now() + 48 * 60 * 60 * 1000) : undefined,
     });
     await application.save();
 
     return { 
       success: true, 
-      isPaid: false,
-      paymentStatus: 'UNPAID',
-      applicationStatus: 'PENDING_PAYMENT',
+      isPaid: !depositRequired,
+      paymentStatus: application.paymentStatus,
+      applicationStatus: application.applicationStatus,
       paymentCode,
-      requiredAmount: 50000,
-      message: 'Nộp đơn ứng tuyển thành công. Vui lòng chuyển khoản phí kích hoạt theo mã chuyển khoản để hoàn tất.' 
+      requiredAmount: application.depositAmount,
+      message: depositRequired
+        ? 'Nộp đơn ứng tuyển thành công. Vui lòng chuyển khoản phí kích hoạt theo mã chuyển khoản để hoàn tất.'
+        : 'Nộp đơn ứng tuyển thành công! Hồ sơ của bạn đã được chuyển thẳng sang hàng chờ Admin xét duyệt.',
     };
   }
 
