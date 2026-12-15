@@ -1,17 +1,42 @@
 // src/app/(dashboard)/booster/services/components/BoosterChampionPoolSection.tsx
 'use client';
 
-import React from 'react';
-import { Shield, Plus, X, Crosshair, Layers, Gamepad2, Check } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  Shield,
+  Plus,
+  X,
+  Crosshair,
+  Layers,
+  Gamepad2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+} from 'lucide-react';
+
+interface ValorantAgent {
+  uuid: string;
+  displayName: string;
+  displayIcon: string;
+  role?: {
+    displayName: string;
+    displayIcon?: string;
+  };
+}
 
 interface BoosterChampionPoolSectionProps {
   activeGameCode?: string;
+  selectedGames?: string[];
+  onSelectGame?: (gameCode: string) => void;
   playingChampions: string[];
   allChampionsList: any[];
   onOpenModal: () => void;
   onRemoveChampion: (champName: string) => void;
   onToggleItem?: (itemName: string) => void;
 }
+
+const VALORANT_ROLES = ['Duelist', 'Initiator', 'Controller', 'Sentinel'] as const;
 
 const MULTI_GAME_SPECIALTIES: Record<
   string,
@@ -24,34 +49,6 @@ const MULTI_GAME_SPECIALTIES: Record<
     presets: string[];
   }
 > = {
-  VALORANT: {
-    title: '5. Đặc Vụ & Vai Trò Sở Trường (Valorant)',
-    subtitle:
-      'Chọn các Đặc vụ (Agent) và vai trò bạn bắn tự tin nhất (tối đa 10 mục). Hiển thị trực tiếp trên hồ sơ Booster công khai.',
-    unitLabel: 'đặc vụ / vai trò',
-    accent: 'text-rose-400',
-    icon: 'fps',
-    presets: [
-      'Duelist',
-      'Initiator',
-      'Controller',
-      'Sentinel',
-      'Jett',
-      'Reyna',
-      'Raze',
-      'Neon',
-      'Iso',
-      'Clove',
-      'Omen',
-      'Viper',
-      'Sova',
-      'Gekko',
-      'Cypher',
-      'Killjoy',
-      'Chamber',
-      'Sage',
-    ],
-  },
   TFT: {
     title: '5. Phong Cách & Lối Chơi Sở Trường (ĐTCL / TFT)',
     subtitle:
@@ -119,6 +116,8 @@ function normalizeGameKey(raw?: string): string {
 
 export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProps> = ({
   activeGameCode = 'LOL',
+  selectedGames = [],
+  onSelectGame,
   playingChampions,
   allChampionsList,
   onOpenModal,
@@ -127,7 +126,212 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
 }) => {
   const gameKey = normalizeGameKey(activeGameCode);
   const isLol = gameKey === 'LOL';
+  const isValorant = gameKey === 'VALORANT';
 
+  // Fetch danh sách Đặc vụ Valorant thật từ valorant-api.com (có ảnh avatar & role chuẩn)
+  const [valAgents, setValAgents] = useState<ValorantAgent[]>([]);
+  const [loadingValAgents, setLoadingValAgents] = useState(false);
+  const [valRoleFilter, setValRoleFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (!isValorant || valAgents.length > 0) return;
+    let cancelled = false;
+    setLoadingValAgents(true);
+    fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !Array.isArray(json?.data)) return;
+        const list: ValorantAgent[] = json.data
+          .filter((a: any) => a.displayName && a.displayIcon)
+          .map((a: any) => ({
+            uuid: a.uuid,
+            displayName: a.displayName,
+            displayIcon: a.displayIcon,
+            role: a.role
+              ? { displayName: a.role.displayName, displayIcon: a.role.displayIcon }
+              : undefined,
+          }))
+          .sort((a: ValorantAgent, b: ValorantAgent) => a.displayName.localeCompare(b.displayName));
+        setValAgents(list);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingValAgents(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isValorant, valAgents.length]);
+
+  // Thanh chuyển game nhanh < > khi Booster bật từ 2 tựa game trở lên
+  const activeIdx = selectedGames.findIndex(
+    (g) => g.toUpperCase() === (activeGameCode || '').toUpperCase()
+  );
+  const canSwitchGames = selectedGames.length > 1 && Boolean(onSelectGame);
+  const handlePrevGame = () => {
+    if (!canSwitchGames || !onSelectGame) return;
+    const prevIdx = activeIdx <= 0 ? selectedGames.length - 1 : activeIdx - 1;
+    onSelectGame(selectedGames[prevIdx]);
+  };
+  const handleNextGame = () => {
+    if (!canSwitchGames || !onSelectGame) return;
+    const nextIdx = activeIdx < 0 || activeIdx >= selectedGames.length - 1 ? 0 : activeIdx + 1;
+    onSelectGame(selectedGames[nextIdx]);
+  };
+
+  const gameSwitcherControl = canSwitchGames ? (
+    <div className="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl p-1 shrink-0">
+      <button
+        type="button"
+        onClick={handlePrevGame}
+        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer"
+        title="Tựa game trước"
+      >
+        <ChevronLeft size={14} />
+      </button>
+      <span className="text-[11px] font-mono font-bold text-cyan-300 px-1.5 whitespace-nowrap">
+        {activeGameCode} ({activeIdx >= 0 ? activeIdx + 1 : 1}/{selectedGames.length})
+      </span>
+      <button
+        type="button"
+        onClick={handleNextGame}
+        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer"
+        title="Tựa game tiếp theo"
+      >
+        <ChevronRight size={14} />
+      </button>
+    </div>
+  ) : null;
+
+  // 1. GIAO DIỆN RIÊNG CHO VALORANT (TÁCH RÕ VAI TRÒ + ĐẶC VỤ CÓ AVATAR TỪ API)
+  if (isValorant) {
+    const visibleAgents =
+      valRoleFilter === 'ALL'
+        ? valAgents
+        : valAgents.filter(
+            (a) => a.role?.displayName?.toLowerCase() === valRoleFilter.toLowerCase()
+          );
+
+    return (
+      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
+          <div>
+            <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+              <Crosshair size={18} className="text-rose-400 shrink-0" />
+              <span>5. Đặc Vụ &amp; Vai Trò Sở Trường (Valorant)</span>
+            </h3>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Chọn Vai trò chính và danh sách Đặc vụ (Agent) bạn bắn tự tin nhất (tối đa 10 mục).
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {gameSwitcherControl}
+            <span className="text-xs font-mono text-zinc-400 whitespace-nowrap">
+              Đã chọn: <strong className="text-white">{playingChampions.length}/10</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Khu vực 1: Vai trò (Role) */}
+        <div className="space-y-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">
+            Vai trò sở trường (Role)
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {VALORANT_ROLES.map((role) => {
+              const active = playingChampions.includes(role);
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => onToggleItem?.(role)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    active
+                      ? 'bg-rose-500/20 border-rose-500/50 text-rose-200 shadow-sm'
+                      : 'bg-zinc-950/80 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  {active && <Check size={13} className="text-rose-400 shrink-0" />}
+                  <span>{role}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Khu vực 2: Danh sách Đặc vụ từ API (có Avatar + lọc theo Role) */}
+        <div className="space-y-3 pt-2 border-t border-zinc-800/70">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              Đặc vụ sở trường (Agents • {valAgents.length})
+            </span>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {(['ALL', ...VALORANT_ROLES] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setValRoleFilter(r)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                    valRoleFilter === r
+                      ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {r === 'ALL' ? 'Tất cả' : r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loadingValAgents ? (
+            <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
+              <Loader2 size={16} className="animate-spin text-rose-400" />
+              <span>Đang tải danh sách Đặc vụ Valorant từ Riot API...</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-2">
+              {visibleAgents.map((agent) => {
+                const active = playingChampions.includes(agent.displayName);
+                return (
+                  <button
+                    key={agent.uuid}
+                    type="button"
+                    onClick={() => onToggleItem?.(agent.displayName)}
+                    className={`relative flex flex-col items-center p-2 rounded-xl border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-cyan-500/15 border-cyan-500/60 text-white shadow-md'
+                        : 'bg-zinc-950/70 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-cyan-500 text-zinc-950 flex items-center justify-center">
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    )}
+                    <img
+                      src={agent.displayIcon}
+                      alt={agent.displayName}
+                      className="w-10 h-10 rounded-lg object-cover bg-zinc-900"
+                    />
+                    <span className="text-[11px] font-bold truncate max-w-full mt-1.5">
+                      {agent.displayName}
+                    </span>
+                    {agent.role?.displayName && (
+                      <span className="text-[9px] text-zinc-500 truncate max-w-full">
+                        {agent.role.displayName}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 2. CÁC TỰA GAME KHÁC (TFT, AOV, WILDRIFT, CS2, PUBG...)
   if (!isLol) {
     const cfg = MULTI_GAME_SPECIALTIES[gameKey] || {
       title: `5. Vai Trò & Sở Trường (${activeGameCode})`,
@@ -166,9 +370,12 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
             </h3>
             <p className="text-xs text-zinc-400 mt-0.5">{cfg.subtitle}</p>
           </div>
-          <span className="text-xs font-mono text-zinc-400 whitespace-nowrap shrink-0">
-            Đã chọn: <strong className="text-white">{playingChampions.length}/10</strong> {cfg.unitLabel}
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {gameSwitcherControl}
+            <span className="text-xs font-mono text-zinc-400 whitespace-nowrap shrink-0">
+              Đã chọn: <strong className="text-white">{playingChampions.length}/10</strong> {cfg.unitLabel}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -195,6 +402,7 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
     );
   }
 
+  // 3. LIÊN MINH HUYỀN THOẠI (LOL)
   return (
     <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
@@ -208,14 +416,17 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-600/20 transition-all cursor-pointer self-start sm:self-auto shrink-0 active:scale-95 whitespace-nowrap"
-        >
-          <Plus size={15} className="shrink-0" />
-          <span>{playingChampions.length > 0 ? 'Thêm / Đổi tướng tủ' : 'Chọn tướng tủ'}</span>
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto shrink-0">
+          {gameSwitcherControl}
+          <button
+            type="button"
+            onClick={onOpenModal}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-600/20 transition-all cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
+          >
+            <Plus size={15} className="shrink-0" />
+            <span>{playingChampions.length > 0 ? 'Thêm / Đổi tướng tủ' : 'Chọn tướng tủ'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Danh sách tướng tủ hiện tại */}

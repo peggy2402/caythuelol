@@ -1177,6 +1177,8 @@ export default function BoosterServicesStudio() {
       {/* SECTION 5: SỞ TRƯỜNG THEO TỰA GAME (MULTI-GAME ALL-TO-ALL) */}
       <BoosterChampionPoolSection
         activeGameCode={activeGameCode}
+        selectedGames={selectedGames}
+        onSelectGame={(code) => setActiveGameCode(code)}
         playingChampions={playingChampions}
         allChampionsList={allChampionsList}
         onOpenModal={() => setIsBoosterChampionModalOpen(true)}
