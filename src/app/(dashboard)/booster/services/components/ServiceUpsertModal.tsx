@@ -516,16 +516,27 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     ? (formData.tierRates?.[tier.id] ??
                       resolveAovStarRate(tier.id, formData.tierRates))
                     : (formData.tierRates?.[tier.id] ?? tier.defaultPrice);
+                  const resolvedImage =
+                    tier.image ||
+                    (isVal
+                      ? /radiant/i.test(tier.label) || /immortal\s*3/i.test(tier.label)
+                        ? '/images/valorant/Radiant_Rank.png'
+                        : /immortal\s*2/i.test(tier.label)
+                        ? '/images/valorant/Immortal_2_Rank.png'
+                        : /immortal\s*1/i.test(tier.label)
+                        ? '/images/valorant/Immortal_1_Rank.png'
+                        : '/images/valorant/Immortal_1_Rank.png'
+                      : undefined);
                   return (
                     <div
                       key={tier.id}
-                      className="flex items-center justify-between p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-cyan-500/40 transition-colors gap-3"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-cyan-500/40 transition-colors gap-3"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className="w-11 h-11 rounded-xl bg-black/50 border border-white/10 p-1.5 flex items-center justify-center shrink-0">
-                          {tier.image ? (
+                          {resolvedImage ? (
                             <img
-                              src={tier.image}
+                              src={resolvedImage}
                               alt={tier.label}
                               className="w-full h-full object-contain drop-shadow"
                             />
@@ -533,17 +544,11 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             <Crown size={18} className="text-amber-400 shrink-0" />
                           )}
                         </div>
-                        <div className="min-w-0">
-                          <span className="font-extrabold text-white text-xs sm:text-sm block truncate">
-                            {renderWithStarIcon(
-                              tier.label +
-                                (tier.shortLabel && tier.shortLabel !== tier.label
-                                  ? ` (${tier.shortLabel})`
-                                  : ''),
-                              13
-                            )}
+                        <div className="min-w-0 flex-1">
+                          <span className="font-extrabold text-white text-xs sm:text-sm block leading-snug">
+                            {renderWithStarIcon(tier.label, 13)}
                           </span>
-                          <span className="text-[11px] text-zinc-400 block truncate mt-0.5">
+                          <span className="text-[11px] text-zinc-400 block mt-0.5 leading-snug">
                             {renderWithStarIcon(tier.desc, 11)}
                           </span>
                         </div>
@@ -627,7 +632,13 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div
+                          className={
+                            pointTiers.length <= 4
+                              ? 'grid grid-cols-1 gap-2.5'
+                              : 'grid grid-cols-1 md:grid-cols-2 gap-3'
+                          }
+                        >
                           {pointTiers.map(renderTierItem)}
                         </div>
                       )}
