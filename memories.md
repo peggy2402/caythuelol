@@ -1572,6 +1572,13 @@ caythuelol/
 - **`src/components/admin/UserSelectDropdown.tsx`:** Gọn nút `Đổi` (`whitespace-nowrap shrink-0`) và bổ sung `min-w-0 flex-1` + `overflow-hidden` cho khối user đã chọn để nút không bị tràn ra ngoài viền trên iPhone/mobile.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-15 11:02 (GMT+7) — Nâng cấp UI/UX Mobile Auto-Slide Carousel cho khối `LeoRank VIP Pass` trang chủ
+- **`src/components/home/VipMembershipBanner.tsx`:**
+  - Chuyển 6 khối quyền lợi VIP trên Mobile (`< sm`, Android & iOS) từ danh sách xếp dọc dài sang **Carousel trượt ngang tự động (`overflow-x-auto snap-x snap-mandatory`, `w-[84%] max-w-[310px] snap-center`)** hiển thị mép thẻ kế tiếp để gợi ý vuốt ngang tự nhiên.
+  - **Auto-Slide thông minh (`3.5s`/lần):** Chỉ dùng `container.scrollTo({ left, behavior: 'smooth' })` (tuyệt đối không dùng `scrollIntoView` tránh kéo nhảy trang dọc), tự tạm dừng khi người dùng chạm/vuốt (`touchstart`/`pointerdown`, tự chạy lại sau `4.5s`), tự dừng khi ra khỏi màn hình (`IntersectionObserver`) hoặc khi ẩn tab (`document.visibilityState`), tôn trọng `prefers-reduced-motion`, kèm chỉ báo pill dot tương tác, bộ đếm `01 / 06` và nút chuyển `<ChevronLeft />` / `<ChevronRight />`.
+  - Tối ưu khoảng thở & mật độ Mobile `360px–430px` (`px-3.5 sm:px-6`, `p-5 sm:p-8 md:p-12`, giá `whitespace-nowrap tabular-nums`, nút CTA full-width `w-full sm:w-auto`, đồng bộ động `discountPercent%`), giữ nguyên lưới 2 cột chuẩn cho Tablet & Desktop (`sm+`).
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npx eslint src/components/home/VipMembershipBanner.tsx` (0 lỗi, 0 cảnh báo).
+
 ### 2026-12-15 12:36 (GMT+7) — Sửa triệt để lỗi 403 Booster mới thăng cấp, CookieConsent đè nút Lưu & thừa dấu `+`
 - **Backend (`backend/src/common/guards/roles.guard.ts`):** Bổ sung fallback kiểm tra `role` mới nhất từ MongoDB khi JWT cũ chưa kịp refresh (VD: Admin vừa thăng cấp `CUSTOMER -> BOOSTER`), giúp Booster dùng ngay được `/api/boosters/*` mà không bị 403 Forbidden.
 - **`src/components/CookieConsent.tsx`:** Căn giữa phía dưới (`sm:left-1/2 sm:-translate-x-1/2 z-[60]`) để không bị Sidebar che bên trái và không đè nút nổi `Lưu toàn bộ thay đổi` bên phải.
