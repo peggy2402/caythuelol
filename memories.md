@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 12:42 (GMT+7)
+Last updated: 2026-12-15 14:30 (GMT+7)
 
 Purpose:
 
@@ -1577,3 +1577,8 @@ caythuelol/
 - **`src/components/CookieConsent.tsx`:** Căn giữa phía dưới (`sm:left-1/2 sm:-translate-x-1/2 z-[60]`) để không bị Sidebar che bên trái và không đè nút nổi `Lưu toàn bộ thay đổi` bên phải.
 - **`src/app/(dashboard)/booster/services/page.tsx`:** Xóa dấu `+` thừa ở nút `Thêm Dịch Vụ Mới Ngay`, hiển thị chi tiết `message` lỗi thật từ Backend khi sync thất bại, và tự động ẩn nút nổi `Lưu toàn bộ thay đổi` khi đang mở bất kỳ modal nào (Bảng giá Rank, Thêm/Sửa dịch vụ, Chọn tướng tủ).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-15 14:30 (GMT+7) — Cập nhật Banner GIF mặc định cho trang Profile Booster (`/b/[username]`)
+
+- **`src/app/b/[username]/page.tsx` & `public/banner_booster_default.gif`:** Thay thế nền chấm tech-grid tĩnh ở đầu thẻ Player Dossier Card bằng ảnh động `/banner_booster_default.gif` (`h-28 sm:h-32`, `object-cover object-center`) kèm lớp gradient phủ nhẹ (`from-[#11131A]/85 via-black/15 to-black/40`) và badge `VERIFIED` kính mờ (`backdrop-blur-md bg-black/65`) để giữ độ tương phản sắc nét với avatar tròn chồng lên.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).

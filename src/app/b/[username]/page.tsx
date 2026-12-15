@@ -465,17 +465,19 @@ export default async function ShortProfilePage({ params }: Props) {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             {/* Primary Identity Card */}
             <div className="bg-[#11131A] border border-[#232734] rounded-2xl overflow-hidden shadow-2xl relative">
-              {/* Tech-grid Top Banner */}
-              <div
-                className="h-24 bg-gradient-to-r from-indigo-950 via-slate-900 to-emerald-950 border-b border-[#232734] relative p-4 flex justify-between items-start"
-                style={{
-                  backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)',
-                  backgroundSize: '12px 12px',
-                }}
-              >
-                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/50 text-zinc-300 border border-white/10 uppercase">
-                  VERIFIED • {boosterData?.tierName || 'PRO'}
-                </span>
+              {/* Animated Default Top Banner */}
+              <div className="h-28 sm:h-32 border-b border-[#232734] relative overflow-hidden bg-[#090A0F]">
+                <img
+                  src="/banner_booster_default.gif"
+                  alt="LEORANK Booster Banner"
+                  className="w-full h-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#11131A]/85 via-black/15 to-black/40 pointer-events-none" />
+                <div className="absolute top-3 left-4 right-4 flex justify-between items-start z-10">
+                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm">
+                    VERIFIED • {boosterData?.tierName || 'PRO'}
+                  </span>
+                </div>
               </div>
 
               <div className="px-5 pb-5 sm:px-6 sm:pb-6">
