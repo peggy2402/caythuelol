@@ -315,7 +315,13 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
       <div className="relative z-10 flex flex-col gap-3">
         {/* 2. Top Bar: Trạng thái nhận đơn & Thả tim (cố định h-8) */}
         <div className="flex items-center justify-between h-8 gap-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] sm:text-[11px] font-bold text-emerald-400 whitespace-nowrap">
+          <div
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${
+              isReady
+                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                : 'bg-zinc-800/80 border-zinc-700/80 text-zinc-400'
+            }`}
+          >
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
             <span>{isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ'}</span>
           </div>

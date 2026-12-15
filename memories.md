@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 14:48 (GMT+7)
+Last updated: 2026-12-15 14:52 (GMT+7)
 
 Purpose:
 
@@ -1593,4 +1593,9 @@ caythuelol/
 ### 2026-12-15 14:48 (GMT+7) — Nâng cấp băng chuyền liên tục (Infinite Marquee) cho quyền lợi VIP Pass trên Mobile
 
 - **`src/components/home/VipMembershipBanner.tsx`:** Chuyển carousel bước nhảy sang băng chuyền chạy ngang liên tục vô tận 60fps (`@keyframes vipBenefitsMarquee`, `translate3d(-50%, 0, 0)`, 26s/vòng) với hiệu ứng mờ 2 mép (`mask-image`), tự tạm dừng khi chạm giữ/hover và tôn trọng `prefers-reduced-motion`.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 14:52 (GMT+7) — Sửa màu badge `Tạm nghỉ` trên `BoosterCard`
+
+- **`src/components/BoosterCard.tsx`:** Tách màu badge trạng thái nhận đơn theo `isReady`: giữ xanh lá (`emerald`) khi `Sẵn sàng nhận đơn` và đổi sang xám (`bg-zinc-800/80 border-zinc-700/80 text-zinc-400`) khi `Tạm nghỉ`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
