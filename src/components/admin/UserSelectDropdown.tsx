@@ -96,8 +96,8 @@ export default function UserSelectDropdown({
   if (selectedUser) {
     const displayName = selectedUser.profile?.full_name || selectedUser.username;
     return (
-      <div className="flex items-center justify-between p-3 bg-zinc-950 border border-blue-500/50 rounded-xl shadow-inner animate-in fade-in duration-200">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2.5 p-3 bg-zinc-950 border border-blue-500/50 rounded-xl shadow-inner animate-in fade-in duration-200 overflow-hidden">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-full bg-zinc-800 overflow-hidden relative border border-blue-500/30 shrink-0">
             {selectedUser.profile?.avatar ? (
               <Image
