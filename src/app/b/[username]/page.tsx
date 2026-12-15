@@ -376,7 +376,7 @@ export default async function ShortProfilePage({ params }: Props) {
       return false;
     };
 
-    if (Array.isArray(customServicesList) && customServicesList.length > 0) {
+    if (configuredGameCodes.length > 0) {
       return configuredGameCodes.map((code) => {
         const matched = rawGames.find((g) => sameGame(g?.gameCode || g?.game || '', code));
         if (matched) return matched;
@@ -388,7 +388,11 @@ export default async function ShortProfilePage({ params }: Props) {
       });
     }
 
-    if (rawGames.length > 0) return rawGames;
+    if (rawGames.length > 0) {
+      // Ưu tiên game đã điền Rank lên đầu (tránh lấy nhầm game chưa cấu hình rank)
+      const rankedGames = rawGames.filter((g) => Array.isArray(g?.ranks) && g.ranks.length > 0);
+      return rankedGames.length > 0 ? rankedGames : rawGames;
+    }
     return [
       {
         gameCode: 'LOL',
