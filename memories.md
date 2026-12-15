@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 01:05 (GMT+7)
+Last updated: 2026-12-15 08:10 (GMT+7)
 
 Purpose:
 
@@ -1562,4 +1562,12 @@ caythuelol/
 ### 2026-12-15 01:05 (GMT+7) — Hoàn thiện Breadcrumb động & Polish bảng `/admin/*`
 - **`src/app/(dashboard)/layout.tsx`:** Bổ sung đầy đủ Breadcrumb cho `/admin/games`, `/admin/events`, `/admin/staffs`, `/admin/deposits`, `/admin/vip`.
 - **`src/app/(dashboard)/admin/users/page.tsx`, `admin/staffs/page.tsx`, `admin/traffic/page.tsx`:** Tinh chỉnh padding bảng (`px-3.5`) để cột `Hành động` hiển thị trọn vẹn ở 1280px; khóa `whitespace-nowrap shrink-0` cho các badge vai trò, trạng thái, số tiền và nút CTA header.
+- Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-15 08:10 (GMT+7) — Nâng cấp `/admin/boosters` (Clickable Profile Link, Multi-Game Rank động & Mobile Modal)
+- **`src/app/(dashboard)/admin/boosters/page.tsx`:**
+  - Biến tên Booster trong tab **Danh sách hoạt động** thành link mở thẳng `/b/[username]` khi click (hover cyan + icon `ExternalLink`).
+  - Khóa `whitespace-nowrap` cho badge `Hoạt động`, `Tạm khóa`, `Số dư ví`, đồng thời sửa bug nút xóa gọi thiếu tham số `setDemotingBooster(booster)`.
+  - Đồng bộ Multi-Game All-to-All trong modal **Thêm Booster**: bổ sung đầy đủ `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`, `CS2` và tự động đổi danh sách **Rank cao nhất** tương ứng theo game đang chọn (`Radiant/Immortal` cho Valorant, `Thách Đấu/Chiến Tướng` cho AOV...) + chuyển `grid-cols-1 sm:grid-cols-2` tránh cắt chữ trên mobile.
+- **`src/components/admin/UserSelectDropdown.tsx`:** Gọn nút `Đổi` (`whitespace-nowrap shrink-0`), không còn bị ép 3 dòng trên iPhone/mobile.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).

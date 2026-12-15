@@ -1129,13 +1129,20 @@ function ActiveBoostersTab() {
                                 </div>
                               )}
                             </div>
-                            <div>
-                              <div className="font-bold text-white flex items-center gap-1.5">
-                                {dispName}
+                            <div className="min-w-0">
+                              <a
+                                href={`/b/${booster.username}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group font-bold text-white hover:text-cyan-400 transition-colors inline-flex items-center gap-1.5"
+                                title={`Mở hồ sơ công khai /b/${booster.username}`}
+                              >
+                                <span>{dispName}</span>
                                 {dispName !== booster.username && (
                                   <span className="text-xs text-zinc-500 font-normal">(@{booster.username})</span>
                                 )}
-                              </div>
+                                <ExternalLink size={12} className="text-zinc-500 group-hover:text-cyan-400 transition-colors shrink-0" />
+                              </a>
                               <div className="text-xs text-zinc-400">{booster.email}</div>
                               {booster.boosterProfile?.bio && (
                                 <p className="text-xs text-zinc-500 mt-1 line-clamp-1 italic max-w-xs">
@@ -1167,35 +1174,35 @@ function ActiveBoostersTab() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 font-mono font-semibold text-emerald-400">
+                        <td className="px-6 py-4 font-mono font-semibold text-emerald-400 whitespace-nowrap">
                           {booster.wallet_balance?.toLocaleString('vi-VN')} đ
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 whitespace-nowrap">
                           {booster.isBanned ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-                              <Ban size={12} /> Tạm khóa
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 whitespace-nowrap">
+                              <Ban size={12} className="shrink-0" /> Tạm khóa
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                              <ShieldCheck size={12} /> Hoạt động
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                              <ShieldCheck size={12} className="shrink-0" /> Hoạt động
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-6 py-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => handleOpenEdit(booster)}
-                              className="p-2 rounded-lg bg-zinc-800 hover:bg-blue-600/20 text-zinc-300 hover:text-blue-400 border border-zinc-700 transition-colors"
+                              className="p-2 rounded-lg bg-zinc-800 hover:bg-blue-600/20 text-zinc-300 hover:text-blue-400 border border-zinc-700 transition-colors cursor-pointer"
                               title="Chỉnh sửa hồ sơ Booster"
                             >
                               <Edit size={15} />
                             </button>
                             <button
                               onClick={() => {
-                                setDemotingBooster;
+                                setDemotingBooster(booster);
                                 setDemoteReason('');
                               }}
-                              className="p-2 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-300 hover:text-red-400 border border-zinc-700 transition-colors"
+                              className="p-2 rounded-lg bg-zinc-800 hover:bg-red-500/20 text-zinc-300 hover:text-red-400 border border-zinc-700 transition-colors cursor-pointer"
                               title="Hủy tư cách Booster"
                             >
                               <Trash2 size={15} />
@@ -1427,19 +1434,29 @@ function ActiveBoostersTab() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-zinc-400 text-xs font-semibold mb-1 uppercase">
                     Tựa game chính
                   </label>
                   <select
                     value={newGameCode}
-                    onChange={(e) => setNewGameCode(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200 focus:border-blue-500 outline-none"
+                    onChange={(e) => {
+                      const code = e.target.value;
+                      setNewGameCode(code);
+                      if (code === 'VALORANT') setNewRank('Radiant');
+                      else if (code === 'AOV') setNewRank('Thách Đấu');
+                      else if (code === 'CS2') setNewRank('Global Elite / 25k+');
+                      else setNewRank('CHALLENGER');
+                    }}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-base sm:text-sm text-zinc-200 focus:border-blue-500 outline-none"
                   >
                     <option value="LOL">Liên Minh Huyền Thoại (LOL)</option>
                     <option value="VALORANT">Valorant</option>
+                    <option value="AOV">Liên Quân Mobile (AOV)</option>
                     <option value="TFT">Đấu Trường Chân Lý (TFT)</option>
+                    <option value="WILDRIFT">Tốc Chiến (Wild Rift)</option>
+                    <option value="CS2">Counter-Strike 2 (CS2)</option>
                   </select>
                 </div>
                 <div>
@@ -1449,12 +1466,37 @@ function ActiveBoostersTab() {
                   <select
                     value={newRank}
                     onChange={(e) => setNewRank(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-zinc-200 focus:border-blue-500 outline-none"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-base sm:text-sm text-zinc-200 focus:border-blue-500 outline-none"
                   >
-                    <option value="CHALLENGER">Thách Đấu (Challenger)</option>
-                    <option value="GRANDMASTER">Đại Cao Thủ (Grandmaster)</option>
-                    <option value="MASTER">Cao Thủ (Master)</option>
-                    <option value="DIAMOND">Kim Cương (Diamond)</option>
+                    {newGameCode === 'VALORANT' ? (
+                      <>
+                        <option value="Radiant">Radiant</option>
+                        <option value="Immortal 3">Immortal 3</option>
+                        <option value="Immortal 2">Immortal 2</option>
+                        <option value="Immortal 1">Immortal 1</option>
+                        <option value="Ascendant 3">Ascendant 3</option>
+                      </>
+                    ) : newGameCode === 'AOV' ? (
+                      <>
+                        <option value="Thách Đấu">Thách Đấu</option>
+                        <option value="Chiến Tướng">Chiến Tướng</option>
+                        <option value="Cao Thủ">Cao Thủ</option>
+                        <option value="Tinh Anh">Tinh Anh</option>
+                      </>
+                    ) : newGameCode === 'CS2' ? (
+                      <>
+                        <option value="Global Elite / 25k+">Global Elite / 25k+</option>
+                        <option value="FACEIT Level 10">FACEIT Level 10</option>
+                        <option value="20k+ Premier">20k+ Premier</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="CHALLENGER">Thách Đấu (Challenger)</option>
+                        <option value="GRANDMASTER">Đại Cao Thủ (Grandmaster)</option>
+                        <option value="MASTER">Cao Thủ (Master)</option>
+                        <option value="DIAMOND">Kim Cương (Diamond)</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>

@@ -112,14 +112,14 @@ export default function UserSelectDropdown({
               </div>
             )}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white text-sm">{displayName}</span>
-              <span className="text-xs px-2 py-0.5 rounded font-mono bg-zinc-800 text-blue-400 border border-zinc-700">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center flex-wrap gap-1.5">
+              <span className="font-bold text-white text-sm truncate">{displayName}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded font-mono bg-zinc-800 text-blue-400 border border-zinc-700 whitespace-nowrap shrink-0">
                 {selectedUser.role}
               </span>
             </div>
-            <div className="text-xs text-zinc-400 font-mono mt-0.5">
+            <div className="text-xs text-zinc-400 font-mono mt-0.5 truncate">
               @{selectedUser.username} · {selectedUser.email}
             </div>
           </div>
@@ -127,9 +127,10 @@ export default function UserSelectDropdown({
         <button
           type="button"
           onClick={handleClear}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-medium border border-zinc-700 transition-colors"
+          className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-medium border border-zinc-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <X size={13} /> Chọn người khác
+          <X size={13} className="shrink-0" />
+          <span>Đổi</span>
         </button>
       </div>
     );
