@@ -502,8 +502,8 @@ export default async function ShortProfilePage({ params }: Props) {
               </div>
 
               <div className="px-4 pb-5 sm:px-6 sm:pb-6">
-                {/* Circular Avatar + Name/@username beside avatar on mobile; Verified Badge on desktop */}
-                <div className="relative -mt-10 sm:-mt-12 mb-3 lg:mb-4 flex items-end justify-between gap-3">
+                {/* Circular Avatar + Name/@username vertically centered on avatar diameter on mobile; Verified Badge on desktop */}
+                <div className="relative -mt-10 sm:-mt-12 mb-3 lg:mb-4 flex items-center lg:items-end justify-between gap-3">
                   <div className="relative shrink-0">
                     <div
                       className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] shadow-lg ${
@@ -528,8 +528,8 @@ export default async function ShortProfilePage({ params }: Props) {
                     </span>
                   </div>
 
-                  {/* Mobile & Tablet (< lg): Name + @username right beside circular avatar */}
-                  <div className="lg:hidden flex-1 min-w-0 pb-1">
+                  {/* Mobile & Tablet (< lg): Name + @username centered on avatar horizontal diameter */}
+                  <div className="lg:hidden flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <h1 className="text-lg sm:text-xl font-black text-white tracking-tight leading-tight truncate">
                         {boosterName}
