@@ -9,6 +9,7 @@ import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
 
 import { IOrder, OrderStatus, SettlementStatus, IOrderSnapshot } from '../../../database/schemas/Order';
+import { getEscrowHoldHours } from './escrow-hold.util';
 import { IUser, UserRole } from '../../../database/schemas/User';
 import {
   ITransaction,
@@ -110,10 +111,14 @@ export class OrderDisputeService {
       const completedAt = new Date(
         (order as any).completedAt || completedEntry?.timestamp || order.updatedAt,
       );
-      const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-      if (Date.now() - completedAt.getTime() > TWENTY_FOUR_HOURS_MS) {
+      const holdHours = await getEscrowHoldHours();
+      const holdMs = holdHours * 60 * 60 * 1000;
+      const holdDeadlineMs = order.payment?.booster_hold_until
+        ? new Date(order.payment.booster_hold_until).getTime()
+        : completedAt.getTime() + holdMs;
+      if (Date.now() > holdDeadlineMs) {
         throw new BadRequestException(
-          'Đã quá thời hạn 24 giờ khiếu nại kể từ khi đơn hàng hoàn thành. Toàn bộ số tiền đã thuộc về Booster.',
+          `Đã quá thời hạn ${holdHours} giờ khiếu nại kể từ khi đơn hàng hoàn thành. Toàn bộ số tiền đã thuộc về Booster.`,
         );
       }
     }

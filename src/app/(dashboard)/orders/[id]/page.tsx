@@ -2263,7 +2263,11 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     order.status === 'COMPLETED'
       ? new Date(order.completedAt || completedEntry?.timestamp || order.updatedAt).getTime()
       : null;
-  const disputeDeadline = completedTimeMs ? new Date(completedTimeMs + TWENTY_FOUR_HOURS_MS) : null;
+  const disputeDeadline = order?.payment?.booster_hold_until
+    ? new Date(order.payment.booster_hold_until)
+    : completedTimeMs
+    ? new Date(completedTimeMs + TWENTY_FOUR_HOURS_MS)
+    : null;
   const disputeRemainingMs = disputeDeadline ? Math.max(0, disputeDeadline.getTime() - currentTime) : 0;
   const isDisputeExpired =
     isCustomer &&
