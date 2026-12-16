@@ -564,12 +564,34 @@ export function buildBotMessageBundle(params: {
     const safeSiteHref = escapeTelegramHtml(site.href);
     const safeSiteDisplay = escapeTelegramHtml(site.display);
 
-    const quoteRowsHtml = items
-      .map((item) => {
-        const gamePrefix = item.gameTag ? `[${escapeTelegramHtml(item.gameTag)}] ` : '';
-        return `▸ ${gamePrefix}<b>${escapeTelegramHtml(item.serviceName)}</b> ➜ <b>${escapeTelegramHtml(item.priceText)}</b>`;
-      })
-      .join('\n');
+    const gameIconFor = (g: string) => {
+      const up = g.toUpperCase();
+      if (up.includes('VAL')) return '🎯';
+      if (up.includes('LIÊN QUÂN') || up.includes('AOV')) return '🛡️';
+      if (up.includes('TFT') || up.includes('ĐTCL')) return '♟️';
+      return '⚔️';
+    };
+
+    // Gom nhóm dịch vụ theo từng tựa game (LMHT, VALORANT, LIÊN QUÂN...) đúng chuẩn mẫu Loại 3
+    const groupedMap = new Map<string, typeof items>();
+    for (const item of items) {
+      const key = (item.gameTag || '').trim() || 'DỊCH VỤ';
+      const arr = groupedMap.get(key) || [];
+      arr.push(item);
+      groupedMap.set(key, arr);
+    }
+
+    const groupedBlocksHtml: string[] = [];
+    for (const [gameName, groupItems] of groupedMap.entries()) {
+      const header = `${gameIconFor(gameName)} <b>${escapeTelegramHtml(gameName)}</b>`;
+      const rows = groupItems.map(
+        (it) =>
+          `• ${escapeTelegramHtml(it.serviceName)} — <b>${escapeTelegramHtml(it.priceText)}</b>`,
+      );
+      groupedBlocksHtml.push([header, ...rows].join('\n'));
+    }
+
+    const groupedBodyHtml = groupedBlocksHtml.join('\n');
 
     const safeFooterHtml = escapeTelegramHtml(footerLine).replace(
       escapeTelegramHtml(site.display),
@@ -578,21 +600,18 @@ export function buildBotMessageBundle(params: {
 
     const telegramHtml = useQuoteCard
       ? [
-          `<b>${safeBrand}</b> — <b>${safeTitle}</b>`,
-          `<blockquote>${quoteRowsHtml}</blockquote>`,
+          `🛍 <b>${safeTitle}</b>`,
+          `<blockquote>${groupedBodyHtml}</blockquote>`,
           safeFooterHtml,
-          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `🔥 Hỗ trợ: ${escapeTelegramHtml(support)}` : `🔥 Hỗ trợ: @leorankgg_bot`,
         ]
           .filter(Boolean)
           .join('\n')
       : [
-          `<b>${safeTitle}</b>`,
-          ...items.map((item) => {
-            const gamePrefix = item.gameTag ? `[${escapeTelegramHtml(item.gameTag)}] ` : '';
-            return `- ${gamePrefix}${escapeTelegramHtml(item.serviceName)} - Giá: <b>${escapeTelegramHtml(item.priceText)}</b>`;
-          }),
+          `🛍 <b>${safeTitle}</b>`,
+          groupedBodyHtml,
           safeFooterHtml,
-          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `🔥 Hỗ trợ: ${escapeTelegramHtml(support)}` : `🔥 Hỗ trợ: @leorankgg_bot`,
         ]
           .filter(Boolean)
           .join('\n');
