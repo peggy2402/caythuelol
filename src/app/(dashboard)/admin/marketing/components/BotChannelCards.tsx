@@ -237,22 +237,41 @@ export default function BotChannelCards({
               />
             </div>
 
-            <label className="flex items-center gap-2 rounded-xl bg-zinc-950/70 border border-zinc-800 px-3 py-2 cursor-pointer self-end">
-              <input
-                type="checkbox"
-                checked={draft.telegram.disableWebPagePreview}
-                onChange={(e) =>
-                  onChange((prev) => ({
-                    ...prev,
-                    telegram: { ...prev.telegram, disableWebPagePreview: e.target.checked },
-                  }))
-                }
-                className="rounded border-zinc-600 bg-zinc-900 text-sky-500"
-              />
-              <span className="text-[11px] text-zinc-300 leading-tight">
-                Tắt ảnh preview link web
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!draft.telegram.disableWebPagePreview}
+              onClick={() =>
+                onChange((prev) => ({
+                  ...prev,
+                  telegram: {
+                    ...prev.telegram,
+                    disableWebPagePreview: !prev.telegram.disableWebPagePreview,
+                  },
+                }))
+              }
+              className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 cursor-pointer self-end transition ${
+                !draft.telegram.disableWebPagePreview
+                  ? 'bg-sky-500/15 border-sky-500/40 text-sky-200'
+                  : 'bg-zinc-950/70 border-zinc-800 text-zinc-400'
+              }`}
+              title="Bật để Telegram tự hiện khung ảnh banner xem trước của website leorankgg.vn; Tắt để tin nhắn gọn nhẹ hơn"
+            >
+              <span className="text-[11px] font-bold leading-tight text-left">
+                Khung ảnh preview link: {!draft.telegram.disableWebPagePreview ? 'BẬT' : 'TẮT'}
               </span>
-            </label>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  !draft.telegram.disableWebPagePreview ? 'bg-sky-500' : 'bg-zinc-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                    !draft.telegram.disableWebPagePreview ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+            </button>
           </div>
 
           {/* Setup Guide */}

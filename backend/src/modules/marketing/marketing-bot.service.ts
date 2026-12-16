@@ -489,17 +489,20 @@ export function buildBotMessageBundle(params: {
 
     const telegramHtml = useQuoteCard
       ? [
-          `<b>${safeBrand}</b> — ${safeTitle}`,
-          `<blockquote>▸ Khách <b>${safeCustomer}</b> vừa đặt dịch vụ <b>${safeService}</b></blockquote>`,
-          `Truy cập ngay: <a href="${safeSiteHref}"><b>${safeSiteDisplay}</b></a>`,
-          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          `🎉 <b>Đơn hàng mới!</b>`,
+          ``,
+          `📦 Games: <b>${escapeTelegramHtml((liveData as any)?.gameCode || 'LOL')}</b>`,
+          `👤 Customer: <b>${safeCustomer}</b>`,
+          `🛍️ Services: <b>${safeService}</b>`,
+          `🌐 Truy cập ngay: <a href="${safeSiteHref}"><b>${safeSiteDisplay}</b></a>`,
+          support ? `🔥 Hỗ trợ: ${escapeTelegramHtml(support)}` : `🔥 Hỗ trợ: @leorankgg_bot`,
         ]
-          .filter(Boolean)
+          .filter((line) => line !== undefined)
           .join('\n')
       : [
           `<b>${safeBrand}</b>`,
           safeBodyHtml,
-          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `🔥 Hỗ trợ: ${escapeTelegramHtml(support)}` : `🔥 Hỗ trợ: @leorankgg_bot`,
         ]
           .filter(Boolean)
           .join('\n');
@@ -1421,11 +1424,25 @@ export class MarketingBotService {
 
     for (const chatId of tg.chatIds) {
       try {
+        const siteHref = normalizeWebsiteUrl(config.websiteUrl).href;
+        const isOrderOrUser = ['NEW_ORDER', 'ORDER_NEW', 'NEW_USER'].includes(
+          String(message.templateKey),
+        );
         const payload: Record<string, any> = {
           chat_id: chatId,
           text: message.telegramHtml,
           parse_mode: 'HTML',
           disable_web_page_preview: Boolean(tg.disableWebPagePreview),
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: 'Mở LEORANK GG', url: siteHref },
+                isOrderOrUser
+                  ? { text: 'Liên Hệ Hỗ Trợ', url: 'https://t.me/leorankgg_bot' }
+                  : { text: 'Đặt Ngay', url: `${siteHref.replace(/\/+$/, '')}/services` },
+              ],
+            ],
+          },
         };
         if (tg.messageThreadId) {
           payload.message_thread_id = Number(tg.messageThreadId);
