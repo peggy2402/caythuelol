@@ -110,3 +110,19 @@ Sau khi hoàn tất bất kỳ tính năng mới hoặc bản sửa lỗi nào, 
 Mỗi khi thêm tính năng, nâng cấp kiến trúc hoặc sửa lỗi xong, AI Agent **BẮT BUỘC** phải tự động cập nhật vào file `memories.md`:
 1. Cập nhật dòng `Last updated: YYYY-MM-DD HH:mm (GMT+7)` ở đầu file theo đúng giờ thực tế.
 2. Ghi rõ **ngày & khung giờ cụ thể (`HH:mm GMT+7`)**, tóm tắt thay đổi theo từng module/file chính, quyết định kỹ thuật, commit hash (nếu đã commit) và kết quả kiểm thử.
+
+---
+
+## 🛡️ BẮT BUỘC: QUY TẮC GIT BRANCHING & BẢO VỆ PRODUCTION (STRICT PRODUCTION PROTECTION)
+
+Nhánh `main` đang kết nối Auto-Deploy trực tiếp tới **Production (Vercel & Render)**. Tất cả AI Agent và thành viên trong team **BẮT BUỘC** tuân thủ:
+
+1. **Tuyệt đối không tự ý `git push origin main`:**
+   - Mọi hoạt động lập trình, sửa lỗi, nâng cấp tính năng mặc định thực hiện trên nhánh **`dev`** hoặc nhánh tính năng tách từ `dev` (`feat/<tên>-<tính-năng>`, `fix/<tên>-<lỗi>`).
+   - Nếu đang đứng ở nhánh `main` trước khi bắt đầu sửa code, AI Agent phải chủ động chuyển sang `dev` (hoặc tạo nhánh `feat/...`) trước khi commit/push.
+   - **Chỉ được phép merge/push lên `main` khi người dùng yêu cầu rõ ràng bằng lời** (ví dụ: *"deploy lên production"*, *"merge vào main"*, *"đẩy lên main"*).
+2. **Tách biệt Database:**
+   - Môi trường Local luôn dùng DB staging (`caythuelol_staging`). Không chạy script xóa/sửa dữ liệu trên DB Production (`caythuelol`) trừ khi người dùng yêu cầu và xác nhận rõ ràng.
+3. **Chống xung đột khi làm việc nhóm (Team Workflow):**
+   - Trước khi tạo nhánh mới hoặc đẩy code, luôn `git pull --rebase origin dev` để đồng bộ code mới nhất của đồng đội.
+   - Gộp nhiều thay đổi nhỏ thành 1 đợt release từ `dev` ➔ `main` để đảm bảo ổn định và tiết kiệm tài nguyên build trên Vercel/Render.
