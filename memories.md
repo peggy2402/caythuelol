@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-16 09:03 (GMT+7)
+Last updated: 2026-12-16 09:13 (GMT+7)
 
 Purpose:
 
@@ -1670,3 +1670,19 @@ caythuelol/
   - `src/app/(dashboard)/admin/security/page.tsx`: Trang quản trị Dark Cybersecurity hiển thị điểm sức khỏe `0–100`, nút quét ngay 1 chạm, chi tiết 4 trụ cột kèm khuyến nghị và checklist 5 chu kỳ có lưu mốc thời gian xác nhận.
   - `src/components/Sidebar.tsx` & `src/app/(dashboard)/layout.tsx`: Thêm mục **Bảo Mật & Sức Khỏe** (`/admin/security`) vào nhóm Hệ thống của Admin.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi). Push lên nhánh `dev`.
+
+### 2026-12-16 09:13 (GMT+7) — Bổ sung tab "Cấu hình Bot Auto" đa kênh (Telegram / Discord / Zalo) trong `/admin/marketing`
+
+- **Backend (`backend/src/modules/marketing/marketing-bot.service.ts`, `marketing.controller.ts`, `marketing.module.ts`):**
+  - Xây dựng `MarketingBotService` lưu cấu hình mã hóa AES-256-GCM trong `SystemSetting` (`marketing_auto_bot_config`) và nhật ký 30 lượt bắn gần nhất (`marketing_auto_bot_logs`), tuyệt đối không trả raw token/webhook về Frontend.
+  - Hỗ trợ 3 kênh cộng đồng: **Telegram** (`sendMessage` HTML `<blockquote>` Quote Card / Clean Text + hỗ trợ nhiều Chat ID & Topic Thread ID), **Discord** (hỗ trợ cả `Webhook URL` lẫn `Bot Token + Channel ID`, xuất Rich Embed màu sắc nét), và **Zalo** (hỗ trợ cả **Zalo OA Official API v3** cho Group/User và **Webhook / Bot Nhóm Relay** kèm Header Secret).
+  - Cron tự động (`@Cron(CronExpression.EVERY_MINUTE)`) kiểm tra chu kỳ mặc định **5 phút** (tùy chỉnh `1–1440` phút), khung giờ GMT+7, chế độ xoay vòng tuần tự `1 -> 2 -> 3` hoặc ngẫu nhiên, chống trùng lập bằng lock bộ nhớ + bảo vệ môi trường Sandbox (`isSandboxedAppEnv()`).
+  - 3 mẫu nội dung chuẩn có thể tùy biến trực tiếp & đồng bộ dữ liệu live đa tựa game:
+    1. **Đơn hàng mới (`ORDER_ALERT`):** Tự ẩn tên khách (`tranva****`), đọc từ 10 đơn mới nhất hoặc mẫu dự phòng.
+    2. **Bảng giá Dịch Vụ HOT nhất tuần (`HOT_PRICING`):** Mặc định gồm `Cày Rank Cấp Bậc - 40.000đ`, `Cày Điểm RR/LP - 30.000đ`, hỗ trợ thêm/sửa/xóa và 1-click đồng bộ bảng giá dịch vụ đang bật (`GET /admin/marketing/bot/hot-services`).
+    3. **Sự Kiện Ưu Đãi HOT (`EVENT_PROMO`):** Mặc định `Miễn phí 15% Cho tất cả các đơn đặt vào Khung giờ: 19:00 - 22:00`, hỗ trợ đồng bộ sự kiện đang chạy (`PLATFORM_EVENTS_CONFIG`).
+  - Bảo mật: Chặn SSRF (`http://`, `localhost`, IP nội bộ/metadata) cho Webhook URL, thoát thẻ HTML (`escapeTelegramHtml`) chống injection trong Telegram `parse_mode: 'HTML'`, toàn bộ endpoint bảo vệ bởi `JwtAuthGuard + RolesGuard(ADMIN)`.
+- **Frontend (`src/app/(dashboard)/admin/marketing/page.tsx`, `types.ts`, `components/BotAutoConfigTab.tsx`, `components/BotChannelCards.tsx`, `components/BotMessagePreviewCard.tsx`):**
+  - Thêm tab thứ 5 **Cấu hình Bot Auto** (`?tab=bot`) bố cục responsive 360px–1440px+ (`col-span-2 sm:col-span-1` trên mobile nhỏ để không bị lẻ hàng), không dùng emoji UI (100% `lucide-react`) và dùng `ConfirmModal` khi xóa nhật ký.
+  - Bổ sung khung **Live Preview** xem trước trực tiếp định dạng tin nhắn theo giao diện Telegram (Quote Block), Discord (Rich Embed) và Zalo kèm nút **Gửi tin test** từng kênh & **Bắn Tin Ngay**.
+- **Kiểm thử:** `backend/scripts/verify-marketing-bot.ts` (7/7 suites PASS — masking, HTML escape, SSRF guard, rotation, GMT+7 window, 3 templates, AES-256 encryption), `npm --prefix backend run build` (0 lỗi), `backend npx tsc --noEmit` (0 lỗi), Frontend `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 5 file frontend đã sửa/tạo (0 lỗi). Chưa chạy live gửi tin tới token Telegram/Discord/Zalo thật (cần Admin nhập token thật trên giao diện và bấm Test).

@@ -12,16 +12,18 @@ import {
   Clock,
   Share2,
   Bot,
+  Radio,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import VideoStudioTab from './components/VideoStudioTab';
 import SocialSchedulerTab from './components/SocialSchedulerTab';
 import SocialChannelsTab from './components/SocialChannelsTab';
 import AiConfigTab from './components/AiConfigTab';
+import BotAutoConfigTab from './components/BotAutoConfigTab';
 import type { SocialAccountItem, SocialMediaType, SocialPostItem } from './types';
 
-type TabKey = 'studio' | 'scheduler' | 'channels' | 'ai';
-const VALID_TABS: TabKey[] = ['studio', 'scheduler', 'channels', 'ai'];
+type TabKey = 'studio' | 'scheduler' | 'channels' | 'ai' | 'bot';
+const VALID_TABS: TabKey[] = ['studio', 'scheduler', 'channels', 'ai', 'bot'];
 const TAB_STORAGE_KEY = 'leorank_admin_marketing_tab';
 
 function parseTab(val: string | null | undefined): TabKey | null {
@@ -234,8 +236,14 @@ function AdminMarketingContent() {
               fullLabel: 'Cấu hình AI & Model',
               icon: Bot,
             },
+            {
+              id: 'bot' as const,
+              shortLabel: 'Cấu hình Bot Auto',
+              fullLabel: 'Cấu hình Bot Auto',
+              icon: Radio,
+            },
           ] as const
-        ).map((tab) => {
+        ).map((tab, idx) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
           return (
@@ -244,6 +252,8 @@ function AdminMarketingContent() {
               type="button"
               onClick={() => handleSelectTab(tab.id)}
               className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold border transition cursor-pointer whitespace-nowrap min-w-0 ${
+                idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+              } ${
                 active
                   ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-cyan-400/50 shadow-md shadow-cyan-500/20'
                   : 'bg-transparent text-zinc-400 border-transparent hover:text-white hover:bg-white/5'
@@ -284,8 +294,10 @@ function AdminMarketingContent() {
           accounts={accounts}
           onAccountsChanged={loadData}
         />
-      ) : (
+      ) : activeTab === 'ai' ? (
         <AiConfigTab />
+      ) : (
+        <BotAutoConfigTab />
       )}
     </div>
   );
