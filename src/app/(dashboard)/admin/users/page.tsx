@@ -371,8 +371,148 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+      {/* Mobile Card View (< md) — hiển thị đầy đủ thông tin khách hàng trên mọi điện thoại không cần cuộn ngang */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          [...Array(4)].map((_, i) => (
+            <div key={i} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 animate-pulse space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-full bg-zinc-800 shrink-0" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-3.5 bg-zinc-800 rounded w-1/2" />
+                  <div className="h-3 bg-zinc-800/70 rounded w-3/4" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="h-12 bg-zinc-800/60 rounded-xl" />
+                <div className="h-12 bg-zinc-800/60 rounded-xl" />
+              </div>
+            </div>
+          ))
+        ) : users.length === 0 ? (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
+            Không tìm thấy khách hàng nào.
+          </div>
+        ) : (
+          users.map((user) => (
+            <div
+              key={user._id}
+              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-3 shadow-lg"
+            >
+              {/* Row 1: Avatar + Identity + Status */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-full bg-zinc-800 overflow-hidden relative shrink-0 border border-zinc-700/70">
+                    {user.profile?.avatar ? (
+                      <Image src={user.profile.avatar} alt={user.username} fill className="object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-500">
+                        <Users size={18} />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-white text-sm truncate">
+                      {user.username}
+                    </div>
+                    <div className="text-xs text-zinc-400 flex items-center gap-1 truncate mt-0.5">
+                      <Mail size={11} className="shrink-0 text-zinc-500" />
+                      <span className="truncate">{user.email}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {user.isBanned ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap shrink-0">
+                    <Ban size={11} className="shrink-0" />
+                    <span>{user.banned_until ? 'Khóa tạm' : 'Đã khóa'}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap shrink-0">
+                    <CheckCircle size={11} className="shrink-0" />
+                    <span>Hoạt động</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Row 2: 2x2 Metrics Grid */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5 min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Ví tiền</div>
+                  <div className="flex items-center gap-1 font-mono text-emerald-400 font-bold text-xs mt-1 whitespace-nowrap">
+                    <Wallet size={12} className="shrink-0" />
+                    <span>{(user.wallet_balance || 0).toLocaleString()} đ</span>
+                  </div>
+                </div>
+
+                <div className="bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5 min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Tổng chi tiêu</div>
+                  <div className="flex items-center gap-1 font-mono text-yellow-500 font-bold text-xs mt-1 whitespace-nowrap">
+                    <ShoppingBag size={12} className="shrink-0" />
+                    <span>{(user.stats?.totalSpent || 0).toLocaleString()} đ</span>
+                  </div>
+                </div>
+
+                <div className="bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5 min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Thống kê đơn</div>
+                  <div className="text-xs text-zinc-300 mt-1 whitespace-nowrap">
+                    <span className="text-white font-bold">{user.stats?.completedOrders || 0}</span> / {user.stats?.totalOrders || 0} đơn
+                  </div>
+                  <div className="w-full h-1.5 bg-zinc-800 rounded-full mt-1.5 overflow-hidden">
+                    <div
+                      className="h-full bg-blue-500 rounded-full"
+                      style={{ width: `${(user.stats?.totalOrders || 0) > 0 ? ((user.stats?.completedOrders || 0) / user.stats.totalOrders) * 100 : 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5 min-w-0">
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Ngày tham gia</div>
+                  <div className="flex items-center gap-1 text-xs text-zinc-300 font-mono mt-1 whitespace-nowrap">
+                    <Calendar size={12} className="shrink-0 text-zinc-500" />
+                    <span>{format(new Date(user.createdAt), 'dd/MM/yyyy')}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 3: Action Button */}
+              <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-end">
+                <button
+                  onClick={() => setSelectedUser(user)}
+                  className="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold border border-zinc-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <MoreHorizontal size={15} className="shrink-0" />
+                  <span>Tùy chọn quản lý</span>
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+
+        {/* Mobile Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 p-3 rounded-2xl border border-zinc-800 bg-zinc-900/70">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="p-2 rounded-lg hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5 text-zinc-400" />
+            </button>
+            <span className="text-sm text-zinc-400">Trang <span className="text-white font-medium">{page}</span> / {totalPages}</span>
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="p-2 rounded-lg hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <ChevronRight className="w-5 h-5 text-zinc-400" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table (md+) */}
+      <div className="hidden md:block bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-zinc-950 text-zinc-400 uppercase text-xs">
