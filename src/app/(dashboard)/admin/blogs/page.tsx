@@ -63,12 +63,12 @@ interface AiBlogAutoConfig {
 }
 
 const PRESET_THUMBNAILS = [
-  { label: 'LMHT', url: '/images/games/lol-banner.jpg' },
-  { label: 'Valorant', url: '/images/games/valorant-banner.jpg' },
-  { label: 'Liên Quân', url: '/images/games/aov-banner.jpg' },
-  { label: 'ĐTCL / TFT', url: '/images/games/tft-banner.jpg' },
-  { label: 'Tốc Chiến', url: '/images/games/wildrift-banner.jpg' },
-  { label: 'CS2', url: '/images/games/cs2-banner.jpg' },
+  { label: 'LMHT', url: '/images/games/lol-card.jpg' },
+  { label: 'Valorant', url: '/images/games/val-card.jpg' },
+  { label: 'Liên Quân', url: '/images/games/aov-card.jpg' },
+  { label: 'ĐTCL / TFT', url: '/images/games/tft-card.jpg' },
+  { label: 'Tốc Chiến', url: '/images/games/wildrift-card.jpg' },
+  { label: 'CS2', url: '/images/games/cs2-card.jpg' },
 ];
 
 const QUICK_TAGS = [
@@ -312,7 +312,7 @@ export default function AdminBlogsPage() {
         slug: '',
         content: '',
         excerpt: '',
-        thumbnail: '/images/games/lol-banner.jpg',
+        thumbnail: '/images/games/lol-card.jpg',
         isPublished: true,
         tags: 'Liên Minh Huyền Thoại, Cẩm nang Meta',
       });
@@ -841,7 +841,7 @@ export default function AdminBlogsPage() {
                       type="text"
                       value={formData.thumbnail}
                       onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })}
-                      placeholder="/images/games/lol-banner.jpg hoặc https://..."
+                      placeholder="/images/games/lol-card.jpg hoặc https://..."
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-base sm:text-xs text-white focus:border-blue-500 outline-none"
                     />
                     {/* Quick Game Banner Presets */}

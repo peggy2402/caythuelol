@@ -34,13 +34,13 @@ const DEFAULT_AI_BLOG_CONFIG: AiBlogAutoConfig = {
 };
 
 const GAMING_THUMBNAILS: Record<string, string> = {
-  LOL: '/images/games/lol-banner.jpg',
-  VALORANT: '/images/games/valorant-banner.jpg',
-  AOV: '/images/games/aov-banner.jpg',
-  TFT: '/images/games/tft-banner.jpg',
-  WILDRIFT: '/images/games/wildrift-banner.jpg',
-  CS2: '/images/games/cs2-banner.jpg',
-  ESPORTS: '/images/games/lol-banner.jpg',
+  LOL: '/images/games/lol-card.jpg',
+  VALORANT: '/images/games/val-card.jpg',
+  AOV: '/images/games/aov-card.jpg',
+  TFT: '/images/games/tft-card.jpg',
+  WILDRIFT: '/images/games/wildrift-card.jpg',
+  CS2: '/images/games/cs2-card.jpg',
+  ESPORTS: '/images/games/lol-card.jpg',
 };
 
 const FORBIDDEN_KEYWORDS = [
@@ -415,7 +415,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Cẩm Nang Kiểm Soát Tầm Nhìn & Mục Tiêu Lớn Trong Liên Minh Huyền Thoại',
         excerpt: 'Hướng dẫn chi tiết cách cắm mắt kiểm soát, thiết lập thế lính trước khi Rồng và Baron xuất hiện giúp tăng tỷ lệ thắng rõ rệt ở rank đơn.',
-        thumbnail: '/images/games/lol-banner.jpg',
+        thumbnail: '/images/games/lol-card.jpg',
         tags: ['Liên Minh Huyền Thoại', 'Cẩm nang Meta', 'Leo Rank'],
         content: `<h2>Vì sao kiểm soát tầm nhìn quyết định 70% thắng bại ở rank cao?</h2>
 <p>Trong <strong>Liên Minh Huyền Thoại</strong>, kỹ năng đi đường giúp bạn có lợi thế ban đầu, nhưng <strong>tầm nhìn (Vision Control)</strong> và khả năng vận hành mục tiêu lớn mới là yếu tố biến lợi thế thành chiến thắng. Một pha kiểm soát bản đồ tốt giúp cả đội tránh bị bắt lẻ và chủ động mở giao tranh ở vị trí thuận lợi.</p>
@@ -431,7 +431,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Hướng Dẫn Quản Lý Thế Lính (Wave Management) Cơ Bản Đến Nâng Cao Trong LMHT',
         excerpt: 'Hiểu đúng 3 kỹ thuật Đóng Băng (Freeze), Đẩy Chậm (Slow Push) và Đẩy Nhanh (Fast Push) để tạo chênh lệch vàng và kinh nghiệm vượt trội.',
-        thumbnail: '/images/games/lol-banner.jpg',
+        thumbnail: '/images/games/lol-card.jpg',
         tags: ['Liên Minh Huyền Thoại', 'Cẩm nang Meta', 'Guide'],
         content: `<h2>3 trạng thái thế lính mọi người chơi đường đơn cần nắm vững</h2>
 <p>Quản lý thế lính là kỹ năng phân biệt rõ rệt giữa người chơi bậc Bạch Kim và bậc Cao Thủ trở lên trong <strong>Liên Minh Huyền Thoại</strong>. Khi kiểm soát được đợt lính, bạn có thể tạo lợi thế mà không cần mạo hiểm đổi mạng.</p>
@@ -446,7 +446,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Bí Quyết Kê Tâm (Crosshair Placement) & Kiểm Soát Độ Giật Súng Trong Valorant',
         excerpt: 'Tối ưu độ nhạy chuột, cách đặt tâm ngang tầm đầu và kỹ thuật Counter-Strafing giúp cải thiện tỷ lệ Headshot nhanh chóng trong Valorant.',
-        thumbnail: '/images/games/valorant-banner.jpg',
+        thumbnail: '/images/games/val-card.jpg',
         tags: ['Valorant', 'Cẩm nang Meta', 'FPS'],
         content: `<h2>Crosshair Placement — Nền tảng của mọi pha hạ gục chuẩn xác</h2>
 <p>Trong <strong>Valorant</strong>, phần lớn các pha đấu súng được định đoạt trong tích tắc đầu tiên. Thay vì dựa hoàn toàn vào phản xạ vẩy tâm (flick), người chơi bậc Immortal và Radiant luôn đặt sẵn tâm súng ở đúng <strong>ngang tầm đầu (head level)</strong> tại góc mà đối thủ có khả năng bước ra.</p>
@@ -460,7 +460,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Cách Quản Lý Kinh Tế (Economy) Thông Minh Trong Valorant Để Không Bị Thua Chuỗi',
         excerpt: 'Nắm vững nguyên tắc Eco, Force Buy và Bonus Round trong Valorant giúp cả đội luôn giữ lượng trang bị tối ưu ở những round đấu then chốt.',
-        thumbnail: '/images/games/valorant-banner.jpg',
+        thumbnail: '/images/games/val-card.jpg',
         tags: ['Valorant', 'Chiến thuật', 'Leo Rank'],
         content: `<h2>Vì sao thua kinh tế thường dẫn đến thua cả ván đấu?</h2>
 <p>Một sai lầm phổ biến ở các bậc rank thấp trong <strong>Valorant</strong> là mỗi thành viên tự mua súng theo cảm tính, dẫn đến tình trạng người có Rifle, người chỉ cầm súng lục trong nhiều round liên tiếp.</p>
@@ -474,7 +474,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Cẩm Nang Di Chuyển & Kiểm Soát Rừng Hiệu Quả Trong Liên Quân Mobile (AOV)',
         excerpt: 'Tối ưu vòng rừng đầu trận, thời điểm ăn Tà Thần Caesar / Rồng Hắc Ám và cách hỗ trợ chủ lực để áp đảo thế trận Liên Quân Mobile.',
-        thumbnail: '/images/games/aov-banner.jpg',
+        thumbnail: '/images/games/aov-card.jpg',
         tags: ['Liên Quân Mobile', 'Cẩm nang Meta', 'MOBA'],
         content: `<h2>Tầm quan trọng của nhịp độ 4 phút đầu trận</h2>
 <p><strong>Liên Quân Mobile (AOV)</strong> có tiết tấu trận đấu nhanh, trong đó giai đoạn 4 phút đầu quyết định trực tiếp đội nào nắm quyền chủ động kiểm soát bản đồ. Người đi Rừng và Trợ Thủ đóng vai trò mở nhịp giao tranh cho cả đội.</p>
@@ -488,7 +488,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Chiến Thuật Quản Lý Vàng & Chuỗi Thắng/Thua Trong Đấu Trường Chân Lý (ĐTCL / TFT)',
         excerpt: 'Cách giữ mốc lợi tức 50 vàng, chọn thời điểm lên cấp Fast 8 hoặc Reroll hợp lý để vào Top 4 ổn định trong Đấu Trường Chân Lý.',
-        thumbnail: '/images/games/tft-banner.jpg',
+        thumbnail: '/images/games/tft-card.jpg',
         tags: ['ĐTCL / TFT', 'Cẩm nang Meta', 'Chiến thuật'],
         content: `<h2>Kinh tế là xương sống của mọi giáo án ĐTCL</h2>
 <p>Trong <strong>Đấu Trường Chân Lý (TFT)</strong>, việc hiểu rõ cơ chế lợi tức (Interest) và chọn đúng nhịp lên cấp giúp bạn xoay bài linh hoạt trước mọi lobby cạnh tranh cao.</p>
@@ -502,7 +502,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Khác Biệt Cốt Lõi Khi Leo Rank Liên Minh: Tốc Chiến (Wild Rift) So Với Bản PC',
         excerpt: 'Nhịp độ bản đồ nhỏ hơn, tầm quan trọng của trang bị Giày kích hoạt và cách tận dụng lợi thế giao tranh tổng trong Tốc Chiến.',
-        thumbnail: '/images/games/wildrift-banner.jpg',
+        thumbnail: '/images/games/wildrift-card.jpg',
         tags: ['Tốc Chiến', 'Cẩm nang Meta', 'Mobile Gaming'],
         content: `<h2>Nhịp độ nhanh và yêu cầu di chuyển liên tục</h2>
 <p>Dù chia sẻ chung vũ trụ với phiên bản PC, <strong>Liên Minh Huyền Thoại: Tốc Chiến (Wild Rift)</strong> sở hữu bản đồ gọn hơn và thời lượng trung bình mỗi trận chỉ từ 15–20 phút. Điều này khiến mọi quyết định di chuyển đều có sức nặng lớn hơn.</p>
@@ -516,7 +516,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Hướng Dẫn Cải Thiện Giao Tiếp & Dùng Bom Tiện Ích (Utility) Trong CS2 Premier',
         excerpt: 'Cách ném Smoke, Flash hỗ trợ đồng đội và đọc tình huống bản đồ giúp tăng tỷ lệ thắng trong chế độ Premier của Counter-Strike 2.',
-        thumbnail: '/images/games/cs2-banner.jpg',
+        thumbnail: '/images/games/cs2-card.jpg',
         tags: ['CS2', 'Cẩm nang Meta', 'FPS'],
         content: `<h2>Utility — Vũ khí tạo lợi thế lớn nhất trong CS2</h2>
 <p>Trong <strong>Counter-Strike 2 (CS2)</strong>, hệ thống khói động (volumetric smoke) mở ra rất nhiều chiến thuật mới. Chỉ cần nắm vững 3–4 góc ném Smoke và Flash cơ bản cho từng bản đồ quen thuộc, bạn đã có thể tạo lợi thế rõ rệt cho cả đội.</p>
@@ -530,7 +530,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: 'Tổng Hợp Các Giải Đấu Esports Lớn Trên Thế Giới Mà Game Thủ Không Nên Bỏ Lỡ',
         excerpt: 'Điểm qua hệ thống giải đấu chuyên nghiệp hàng đầu của LMHT (LCK, LPL, MSI, CKTG), Valorant (VCT) và Liên Quân Mobile (APL, AIC).',
-        thumbnail: '/images/games/lol-banner.jpg',
+        thumbnail: '/images/games/lol-card.jpg',
         tags: ['Tin tức Esports', 'Esports', 'Liên Minh Huyền Thoại'],
         content: `<h2>Bức tranh toàn cảnh hệ thống giải đấu Esports chuyên nghiệp</h2>
 <p>Thể thao điện tử (Esports) ngày càng phát triển chuyên nghiệp với các hệ thống giải đấu quy mô toàn cầu, thu hút hàng triệu khán giả theo dõi trực tiếp mỗi mùa giải.</p>
@@ -545,7 +545,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       {
         title: '5 Nguyên Tắc Bảo Mật Tài Khoản Game & Chống Mất Nick Mọi Game Thủ Cần Biết',
         excerpt: 'Hướng dẫn bật xác thực 2 lớp (2FA), nhận diện link lừa đảo giả mạo nhận skin miễn phí và cách bảo vệ tài khoản Riot / Garena an toàn tuyệt đối.',
-        thumbnail: '/images/games/valorant-banner.jpg',
+        thumbnail: '/images/games/val-card.jpg',
         tags: ['Cẩm nang Meta', 'Bảo mật', 'Tin tức Esports'],
         content: `<h2>Bảo vệ tài khoản game giá trị của bạn trước rủi ro đánh cắp</h2>
 <p>Tài khoản game chứa nhiều vật phẩm, trang phục và công sức cày cuốc lâu dài luôn là mục tiêu của các đường link giả mạo. Áp dụng 5 nguyên tắc đơn giản dưới đây sẽ giúp bạn bảo vệ tài khoản an toàn tối đa.</p>
