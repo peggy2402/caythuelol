@@ -12,10 +12,12 @@ import { OrderDisputeService } from './services/order-dispute.service';
 import { OrderMatchesService } from './services/order-matches.service';
 import { OrderSettlementService } from './services/order-settlement.service';
 import { OrderMismatchService } from './services/order-mismatch.service';
+import { AutoDispatchService } from './services/auto-dispatch.service';
+import { AutoDispatchController } from './auto-dispatch.controller';
 
 @Module({
   imports: [PricingModule, LoyaltyModule, NotificationsModule, ChatModule, MarketingModule],
-  controllers: [OrdersController],
+  controllers: [OrdersController, AutoDispatchController],
   providers: [
     OrderCheckoutService,
     OrderLifecycleService,
@@ -23,8 +25,9 @@ import { OrderMismatchService } from './services/order-mismatch.service';
     OrderMatchesService,
     OrderSettlementService,
     OrderMismatchService,
+    AutoDispatchService,
     OrdersService,
   ],
-  exports: [OrdersService],
+  exports: [OrdersService, AutoDispatchService],
 })
 export class OrdersModule {}
