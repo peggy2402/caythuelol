@@ -465,45 +465,37 @@ export default async function ShortProfilePage({ params }: Props) {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             {/* Primary Identity Card */}
             <div className="bg-[#11131A] border border-[#232734] rounded-2xl overflow-hidden shadow-2xl relative">
-              {/* Animated Default Top Banner with TikTok-style progressive blur & fade */}
-              <div className="h-36 sm:h-40 relative overflow-hidden bg-[#090A0F]">
+              {/* TikTok-style Seamless Banner Layer (mask-image fades image alpha to 0% before text row — zero seam & crisp legibility) */}
+              <div className="absolute inset-x-0 top-0 h-44 sm:h-48 pointer-events-none select-none overflow-hidden">
                 <img
                   src="/banner_booster_default.gif"
                   alt="LEORANK Booster Banner"
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-top"
+                  style={{
+                    maskImage:
+                      'linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.32) 54%, transparent 86%)',
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.32) 54%, transparent 86%)',
+                  }}
                 />
                 {/* Top subtle scrim for badge legibility */}
-                <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
-                {/* TikTok-style progressive blur feather at bottom edge */}
-                <div
-                  className="absolute inset-x-0 bottom-0 h-20 backdrop-blur-md pointer-events-none"
-                  style={{
-                    maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
-                  }}
-                />
-                {/* Seamless multi-stop color dissolve into card surface (#11131A) — solid bottom 18% to eliminate sub-pixel seam */}
-                <div
-                  className="absolute inset-x-0 -bottom-[2px] h-28 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(to top, #11131A 0%, #11131A 18%, rgba(17,19,26,0.9) 42%, rgba(17,19,26,0.48) 70%, transparent 100%)',
-                  }}
-                />
-                <div className="absolute top-3 left-4 right-4 flex justify-between items-start gap-2 z-10">
-                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm whitespace-nowrap">
-                    VERIFIED • {boosterData?.tierName || 'PRO'}
-                  </span>
-                  <span className="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold whitespace-nowrap shrink-0">
-                    <CheckCircle2 size={12} className="shrink-0" />
-                    Đã xác thực
-                  </span>
-                </div>
+                <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />
               </div>
 
-              <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+              {/* Top Badges Row */}
+              <div className="relative z-10 h-28 sm:h-32 px-4 pt-3 flex justify-between items-start gap-2">
+                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm whitespace-nowrap">
+                  VERIFIED • {boosterData?.tierName || 'PRO'}
+                </span>
+                <span className="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold whitespace-nowrap shrink-0">
+                  <CheckCircle2 size={12} className="shrink-0" />
+                  Đã xác thực
+                </span>
+              </div>
+
+              <div className="relative z-10 px-4 pb-5 sm:px-6 sm:pb-6">
                 {/* Circular Avatar + Name/@username vertically centered on avatar diameter on mobile; Verified Badge on desktop */}
-                <div className="relative -mt-10 sm:-mt-12 mb-3 lg:mb-4 flex items-center lg:items-end justify-between gap-3">
+                <div className="relative -mt-4 sm:-mt-5 mb-3 lg:mb-4 flex items-center lg:items-end justify-between gap-3">
                   <div className="relative shrink-0">
                     <div
                       className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] shadow-lg ${
