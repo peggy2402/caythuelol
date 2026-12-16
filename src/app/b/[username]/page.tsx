@@ -482,12 +482,12 @@ export default async function ShortProfilePage({ params }: Props) {
                     WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
                   }}
                 />
-                {/* Seamless multi-stop color dissolve into card surface (#11131A) */}
+                {/* Seamless multi-stop color dissolve into card surface (#11131A) — solid bottom 18% to eliminate sub-pixel seam */}
                 <div
-                  className="absolute inset-x-0 bottom-0 h-24 pointer-events-none"
+                  className="absolute inset-x-0 -bottom-[2px] h-28 pointer-events-none"
                   style={{
                     background:
-                      'linear-gradient(to top, #11131A 0%, rgba(17,19,26,0.88) 28%, rgba(17,19,26,0.45) 62%, transparent 100%)',
+                      'linear-gradient(to top, #11131A 0%, #11131A 18%, rgba(17,19,26,0.9) 42%, rgba(17,19,26,0.48) 70%, transparent 100%)',
                   }}
                 />
                 <div className="absolute top-3 left-4 right-4 flex justify-between items-start gap-2 z-10">
