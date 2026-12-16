@@ -492,21 +492,21 @@ export function buildBotMessageBundle(params: {
           `<b>${safeBrand}</b> — ${safeTitle}`,
           `<blockquote>▸ Khách <b>${safeCustomer}</b> vừa đặt dịch vụ <b>${safeService}</b></blockquote>`,
           `Truy cập ngay: <a href="${safeSiteHref}"><b>${safeSiteDisplay}</b></a>`,
-          support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
         ]
           .filter(Boolean)
           .join('\n')
       : [
           `<b>${safeBrand}</b>`,
           safeBodyHtml,
-          support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
         ]
           .filter(Boolean)
           .join('\n');
 
     const plainText = [
       renderedBody,
-      support ? `Hỗ trợ: ${support}` : '',
+      support ? `Nhân viên Hỗ trợ: ${support}` : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -522,7 +522,7 @@ export function buildBotMessageBundle(params: {
         color: 0x06b6d4, // Cyan neon
         url: site.href,
         footer: {
-          text: support ? `${brand} • Hỗ trợ: ${support}` : `${brand} • Hệ thống đa tựa game`,
+          text: support ? `${brand} • Nhân viên Hỗ trợ: ${support}` : `${brand} • Hệ thống đa tựa game`,
         },
         timestamp: nowIso,
       },
@@ -552,7 +552,7 @@ export function buildBotMessageBundle(params: {
         return `- ${gamePrefix}${item.serviceName} - Giá: ${item.priceText}`;
       }),
       footerLine,
-      ...(support ? [`Hỗ trợ: ${support}`] : []),
+      ...(support ? [`Nhân viên Hỗ trợ: ${support}`] : []),
     ];
     const plainText = plainLines.join('\n');
 
@@ -578,7 +578,7 @@ export function buildBotMessageBundle(params: {
           `<b>${safeBrand}</b> — <b>${safeTitle}</b>`,
           `<blockquote>${quoteRowsHtml}</blockquote>`,
           safeFooterHtml,
-          support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
         ]
           .filter(Boolean)
           .join('\n')
@@ -589,7 +589,7 @@ export function buildBotMessageBundle(params: {
             return `- ${gamePrefix}${escapeTelegramHtml(item.serviceName)} - Giá: <b>${escapeTelegramHtml(item.priceText)}</b>`;
           }),
           safeFooterHtml,
-          support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+          support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
         ]
           .filter(Boolean)
           .join('\n');
@@ -612,7 +612,7 @@ export function buildBotMessageBundle(params: {
         fields: [
           {
             name: 'Đặt đơn ngay',
-            value: `[${site.display}](${site.href})${support ? ` • Hỗ trợ: ${support}` : ''}`,
+            value: `[${site.display}](${site.href})${support ? ` • Nhân viên Hỗ trợ: ${support}` : ''}`,
             inline: false,
           },
         ],
@@ -642,7 +642,7 @@ export function buildBotMessageBundle(params: {
     title,
     headline,
     footerLine,
-    ...(support ? [`Hỗ trợ: ${support}`] : []),
+    ...(support ? [`Nhân viên Hỗ trợ: ${support}`] : []),
   ].join('\n');
 
   const safeBrand = escapeTelegramHtml(brand);
@@ -660,7 +660,7 @@ export function buildBotMessageBundle(params: {
         `<b>${safeBrand}</b> — <b>${safeTitle}</b>`,
         `<blockquote>▸ ${safeHeadline}</blockquote>`,
         safeFooterHtml,
-        support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+        support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
       ]
         .filter(Boolean)
         .join('\n')
@@ -670,7 +670,7 @@ export function buildBotMessageBundle(params: {
         safeHeadline,
         '',
         safeFooterHtml,
-        support ? `Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
+        support ? `Nhân viên Hỗ trợ: ${escapeTelegramHtml(support)}` : '',
       ]
         .filter(Boolean)
         .join('\n');
@@ -686,7 +686,7 @@ export function buildBotMessageBundle(params: {
       color: 0x10b981, // Emerald green
       url: site.href,
       footer: {
-        text: support ? `${brand} • Hỗ trợ: ${support}` : `${brand} • Ưu đãi giới hạn`,
+        text: support ? `${brand} • Nhân viên Hỗ trợ: ${support}` : `${brand} • Ưu đãi giới hạn`,
       },
       timestamp: nowIso,
     },

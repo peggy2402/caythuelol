@@ -290,7 +290,7 @@ export default function BotMessagePreviewCard({
               )}
 
               {support && (
-                <div className="text-[11px] text-slate-300 pt-0.5">Hỗ trợ: {support}</div>
+                <div className="text-[11px] text-slate-300 pt-0.5">Nhân viên Hỗ trợ: {support}</div>
               )}
 
               <div className="flex items-center justify-end gap-1 text-[10px] text-slate-400 pt-1">
@@ -381,7 +381,7 @@ export default function BotMessagePreviewCard({
                 )}
 
                 <div className="text-[10px] text-zinc-400 pt-1">
-                  {brand} {support ? `• Hỗ trợ: ${support}` : '• Hệ thống đa tựa game'}
+                  {brand} {support ? `• Nhân viên Hỗ trợ: ${support}` : '• Hệ thống đa tựa game'}
                 </div>
               </div>
             </div>
@@ -423,7 +423,7 @@ export default function BotMessagePreviewCard({
                   <div className="text-blue-600 font-semibold">{eventFooter}</div>
                 </div>
               )}
-              {support && <div className="text-[11px] text-slate-500">Hỗ trợ: {support}</div>}
+              {support && <div className="text-[11px] text-slate-500">Nhân viên Hỗ trợ: {support}</div>}
               <div className="text-[10px] text-slate-400 text-right">{nowTime}</div>
             </div>
           </div>
