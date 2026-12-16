@@ -11,6 +11,9 @@ export interface IBlog extends Document {
   tags: string[];
   isPublished: boolean;
   views: number;
+  sourceUrl?: string;
+  sourceName?: string;
+  isAiGenerated?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +29,9 @@ const BlogSchema = new Schema<IBlog>(
     tags: [{ type: String }],
     isPublished: { type: Boolean, default: false },
     views: { type: Number, default: 0 },
+    sourceUrl: { type: String },
+    sourceName: { type: String },
+    isAiGenerated: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
