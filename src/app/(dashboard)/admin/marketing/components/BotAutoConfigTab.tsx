@@ -1092,7 +1092,7 @@ export default function BotAutoConfigTab() {
         </div>
 
         {/* LIVE PREVIEW RIGHT PANEL */}
-        <div className="lg:col-span-5 min-w-0">
+        <div className="lg:col-span-5 lg:sticky lg:top-20 self-start min-w-0">
           <BotMessagePreviewCard
             brandTitle={brandTitle}
             websiteUrl={websiteUrl}
