@@ -9,6 +9,7 @@ import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
 
 import { IOrder, OrderStatus, SettlementStatus, IOrderSnapshot } from '../../../database/schemas/Order';
+import { getEscrowHoldMs } from './escrow-hold.util';
 import { IUser, UserRole } from '../../../database/schemas/User';
 import {
   ITransaction,
@@ -133,7 +134,8 @@ export class OrderSettlementService {
             (order.pricing.service_fee > 0
               ? Math.max(0, settledTotalAmount - order.pricing.service_fee)
               : settledTotalAmount);
-      const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const holdMs = await getEscrowHoldMs();
+      const holdUntil = new Date(Date.now() + holdMs);
 
       if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
         order.payment.booster_received_pending = true;
@@ -283,7 +285,8 @@ export class OrderSettlementService {
 
     if (order.boosterId && !order.payment?.booster_received_pending && baseBoosterValue > 0) {
       if (!order.payment) order.payment = {} as any;
-      const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const holdMs = await getEscrowHoldMs();
+      const holdUntil = new Date(Date.now() + holdMs);
       order.payment.booster_received_pending = true;
       order.payment.booster_released = false;
       order.payment.booster_hold_until = holdUntil;

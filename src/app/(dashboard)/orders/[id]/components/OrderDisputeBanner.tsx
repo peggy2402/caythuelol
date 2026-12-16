@@ -393,7 +393,7 @@ export default function OrderDisputeBanner({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-white font-bold text-sm sm:text-base">
                 <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
-                <span>{isBooster ? 'Thời hạn đối soát Escrow (Tạm giữ 24h)' : 'Thời hạn gửi khiếu nại'}</span>
+                <span>{isBooster ? 'Thời hạn đối soát Escrow (Tạm giữ)' : 'Thời hạn gửi khiếu nại'}</span>
               </div>
             </div>
 

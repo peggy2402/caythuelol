@@ -10,6 +10,7 @@ import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
 
 import { IOrder, OrderStatus, SettlementStatus, IOrderSnapshot } from '../../../database/schemas/Order';
+import { getEscrowHoldMs } from './escrow-hold.util';
 import { IUser, UserRole } from '../../../database/schemas/User';
 import {
   ITransaction,
@@ -630,8 +631,9 @@ export class OrderLifecycleService implements OnModuleInit {
       const isFullyPaid = remainingDue === 0 && (Boolean(order.payment?.final_paid) || (order.pricing.deposit_amount || 0) >= actualTotal);
 
       if (isFullyPaid) {
-        // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Tạm giữ tiền công cho Booster vào pending_balance trong 24h đối soát Escrow
-        const holdUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Tạm giữ tiền công cho Booster vào pending_balance theo cấu hình WITHDRAWAL_LOCK_HOURS
+        const holdMs = await getEscrowHoldMs();
+        const holdUntil = new Date(Date.now() + holdMs);
         if (!order.payment.booster_received_pending && boosterEarnings > 0) {
           order.payment.booster_received_pending = true;
           order.payment.booster_released = false;
