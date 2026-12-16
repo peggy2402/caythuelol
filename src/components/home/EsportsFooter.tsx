@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ChevronRight, Headphones, Shield, Clock } from 'lucide-react';
-import { FaDiscord, FaFacebook, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { FaDiscord, FaFacebook, FaInstagram, FaTelegramPlane, FaTiktok } from 'react-icons/fa';
 import { FaXTwitter, FaThreads } from 'react-icons/fa6';
 import ZaloIcon from '@/components/icons/ZaloIcon';
 import { openFeedbackModal } from '@/components/home/FeedbackModal';
@@ -130,6 +130,16 @@ export default function EsportsFooter() {
                 className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-black hover:text-white hover:border-zinc-700 transition-all shadow-md group"
               >
                 <FaXTwitter size={16} />
+              </a>
+              <a
+                href="https://t.me/leorankggvn"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Telegram Channel @leorankggvn"
+                aria-label="Telegram Channel @leorankggvn"
+                className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:bg-[#229ED9] hover:text-white hover:border-[#229ED9] transition-all shadow-md group"
+              >
+                <FaTelegramPlane size={17} />
               </a>
             </div>
 
