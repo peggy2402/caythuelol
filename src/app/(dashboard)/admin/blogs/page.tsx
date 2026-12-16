@@ -481,31 +481,69 @@ export default function AdminBlogsPage() {
             </div>
           </div>
 
-          {/* Auto-Publish Toggle Controls */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Auto-Publish Clear Switch & Segmented Mode Control */}
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {/* Toggle Switch: Bật / Tắt tự động hàng ngày */}
             <button
               type="button"
+              role="switch"
+              aria-checked={aiConfig.enabled}
               disabled={savingAiConfig}
               onClick={() => handleSaveAiConfig({ enabled: !aiConfig.enabled })}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition cursor-pointer whitespace-nowrap ${
                 aiConfig.enabled
-                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                  : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+                  : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-zinc-200'
               }`}
+              title="Bật để hệ thống tự quét tin Game & viết 1 bài lúc 09:00 sáng mỗi ngày"
             >
-              <Clock size={14} />
-              <span>Tự động hàng ngày: {aiConfig.enabled ? 'ĐANG BẬT' : 'ĐANG TẮT'}</span>
+              <span
+                className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                  aiConfig.enabled ? 'bg-emerald-500' : 'bg-zinc-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                    aiConfig.enabled ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
+                />
+              </span>
+              <span className="text-xs font-bold">
+                Tự chạy 09:00 hằng ngày: {aiConfig.enabled ? 'BẬT' : 'TẮT'}
+              </span>
             </button>
 
-            <button
-              type="button"
-              disabled={savingAiConfig}
-              onClick={() => handleSaveAiConfig({ autoPublish: !aiConfig.autoPublish })}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
-            >
-              <Globe size={13} className="text-cyan-400" />
-              <span>Chế độ: {aiConfig.autoPublish ? 'Đăng ngay' : 'Lưu nháp'}</span>
-            </button>
+            {/* Segmented Control: Chọn rõ ràng Đăng công khai hay Lưu nháp */}
+            <div className="inline-flex items-center p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+              <button
+                type="button"
+                disabled={savingAiConfig}
+                onClick={() => {
+                  if (!aiConfig.autoPublish) handleSaveAiConfig({ autoPublish: true });
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  aiConfig.autoPublish
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
+                }`}
+              >
+                Đăng công khai
+              </button>
+              <button
+                type="button"
+                disabled={savingAiConfig}
+                onClick={() => {
+                  if (aiConfig.autoPublish) handleSaveAiConfig({ autoPublish: false });
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  !aiConfig.autoPublish
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
+                }`}
+              >
+                Lưu bản nháp
+              </button>
+            </div>
           </div>
         </div>
 
@@ -844,8 +882,22 @@ export default function AdminBlogsPage() {
                       placeholder="/images/games/lol-card.jpg hoặc https://..."
                       className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-base sm:text-xs text-white focus:border-blue-500 outline-none"
                     />
-                    {/* Quick Game Banner Presets */}
+                    {/* Quick Game Banner Presets + Auto Dynamic Branded Cover */}
                     <div className="flex flex-wrap gap-1.5 mt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstTag = formData.tags.split(',')[0]?.trim() || 'Liên Minh Huyền Thoại';
+                          const titleText = formData.title.trim() || 'Tin Tức & Cẩm Nang Leo Rank Esports';
+                          setFormData({
+                            ...formData,
+                            thumbnail: `/api/og/blog?title=${encodeURIComponent(titleText)}&game=${encodeURIComponent(firstTag)}`,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold border bg-cyan-500/15 border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 transition cursor-pointer"
+                      >
+                        <Sparkles size={11} /> Tự tạo ảnh bìa LEORANK
+                      </button>
                       {PRESET_THUMBNAILS.map((preset) => (
                         <button
                           key={preset.label}
