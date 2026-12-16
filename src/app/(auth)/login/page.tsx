@@ -249,7 +249,7 @@ function LoginForm() {
                     id="identifier"
                     name="identifier"
                     required
-                    className="block w-full pl-10 pr-3 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
+                    className="autofill-light block w-full pl-10 pr-3 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-base sm:text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
                     placeholder={t('loginIdentifierLabel')}
                     value={formData.identifier}
                     onChange={handleChange}
@@ -273,7 +273,7 @@ function LoginForm() {
                     type={showPassword ? "text" : "password"}
                     name="password"
                     required
-                    className="block w-full pl-10 pr-10 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
+                    className="autofill-light block w-full pl-10 pr-10 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-base sm:text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={handleChange}
@@ -281,7 +281,7 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-300 transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-zinc-800 transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>

@@ -21,6 +21,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { ReqUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '../../database/schemas/User';
 import { MarketingService } from './marketing.service';
+import { MarketingBotService } from './marketing-bot.service';
 
 @ApiTags('Admin Marketing')
 @Controller('admin/marketing')
@@ -28,7 +29,10 @@ import { MarketingService } from './marketing.service';
 @Roles(UserRole.ADMIN)
 @ApiBearerAuth()
 export class MarketingController {
-  constructor(private readonly marketingService: MarketingService) {}
+  constructor(
+    private readonly marketingService: MarketingService,
+    private readonly marketingBotService: MarketingBotService,
+  ) {}
 
   @Get('channels')
   @ApiOperation({ summary: 'Get social channel connection status (masked)' })
@@ -178,5 +182,47 @@ export class MarketingController {
   @ApiOperation({ summary: 'Generate Vietnamese AI Voice-Over (.mp3) using Microsoft Edge Neural TTS (Free)' })
   async generateVoiceOver(@Body() body: any) {
     return this.marketingService.generateVoiceOver(body || {});
+  }
+
+  // ==================== AUTO BOT (TELEGRAM / DISCORD / ZALO) ====================
+
+  @Get('bot/config')
+  @ApiOperation({ summary: 'Get Auto Bot configuration (masked secrets), live previews and recent dispatch logs' })
+  async getBotConfig() {
+    return this.marketingBotService.getBotConfig();
+  }
+
+  @Put('bot/config')
+  @ApiOperation({ summary: 'Save Auto Bot schedule, templates and encrypted Telegram/Discord/Zalo credentials' })
+  async saveBotConfig(@Body() body: any) {
+    return this.marketingBotService.saveBotConfig(body);
+  }
+
+  @Get('bot/hot-services')
+  @ApiOperation({ summary: 'Fetch active multi-game service pricing suggestions for Hot Pricing template' })
+  async getBotHotServices() {
+    return this.marketingBotService.getSuggestedHotServices();
+  }
+
+  @Post('bot/test')
+  @ApiOperation({ summary: 'Send a live test message to Telegram, Discord or Zalo' })
+  async testBotChannel(@Body() body: any) {
+    return this.marketingBotService.testChannel(body || {});
+  }
+
+  @Post('bot/send-now')
+  @ApiOperation({ summary: 'Immediately broadcast a specific template or next scheduled slot to active bot channels' })
+  async sendBotNow(@Body() body: any) {
+    return this.marketingBotService.sendNow({
+      templateKey: body?.templateKey,
+      channels: body?.channels,
+      trigger: 'MANUAL',
+    });
+  }
+
+  @Delete('bot/logs')
+  @ApiOperation({ summary: 'Clear Auto Bot dispatch history logs' })
+  async clearBotLogs() {
+    return this.marketingBotService.clearLogs();
   }
 }

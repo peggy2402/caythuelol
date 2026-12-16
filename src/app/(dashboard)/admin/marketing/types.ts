@@ -703,3 +703,115 @@ export const HASHTAG_PACKS: { label: string; tags: string }[] = [
   { label: 'ĐTCL / TFT', tags: '#tft #dtcl #dautruongchanly #teamfighttactics' },
   { label: 'CS2 / FPS', tags: '#cs2 #counterstrike2 #pubg #fpsvietnam' },
 ];
+
+// ==================== AUTO BOT (TELEGRAM / DISCORD / ZALO) ====================
+
+export type BotChannel = 'TELEGRAM' | 'DISCORD' | 'ZALO';
+export type BotTemplateKey = 'ORDER_ALERT' | 'HOT_PRICING' | 'EVENT_PROMO';
+export type BotRotationMode = 'ROUND_ROBIN' | 'RANDOM';
+export type BotMessageStyle = 'QUOTE_CARD' | 'CLEAN_TEXT';
+export type DiscordDeliveryMode = 'WEBHOOK' | 'BOT_TOKEN';
+export type ZaloDeliveryMode = 'OA_API' | 'WEBHOOK';
+
+export interface HotPricingRow {
+  serviceName: string;
+  priceText: string;
+  gameTag?: string;
+}
+
+export interface BotTemplatesConfig {
+  orderAlert: {
+    enabled: boolean;
+    useLiveOrders: boolean;
+    title: string;
+    bodyTemplate: string;
+    fallbackUsername: string;
+    fallbackServiceName: string;
+  };
+  hotPricing: {
+    enabled: boolean;
+    title: string;
+    items: HotPricingRow[];
+    footerNote: string;
+  };
+  eventPromo: {
+    enabled: boolean;
+    useLiveEvents: boolean;
+    title: string;
+    headline: string;
+    timeWindow: string;
+    footerNote: string;
+  };
+}
+
+export interface AdminBotConfigView {
+  enabled: boolean;
+  intervalMinutes: number;
+  rotationMode: BotRotationMode;
+  messageStyle: BotMessageStyle;
+  brandTitle: string;
+  websiteUrl: string;
+  supportContact: string;
+  activeHoursEnabled: boolean;
+  activeStartHour: number;
+  activeEndHour: number;
+  allowInSandbox: boolean;
+  lastSentAt: string | null;
+  lastTemplateKey: BotTemplateKey | null;
+  rotationCursor: number;
+  totalSentCount: number;
+  runtime: {
+    appEnv: string;
+    isSandboxed: boolean;
+    cronEnabled: boolean;
+  };
+  channels: {
+    telegram: {
+      enabled: boolean;
+      chatIds: string[];
+      messageThreadId: string;
+      disableWebPagePreview: boolean;
+      hasBotToken: boolean;
+      botTokenMasked: string;
+      isConfigured: boolean;
+    };
+    discord: {
+      enabled: boolean;
+      mode: DiscordDeliveryMode;
+      webhookCount: number;
+      webhookPreviews: string[];
+      hasBotToken: boolean;
+      botTokenMasked: string;
+      channelIds: string[];
+      botUsername: string;
+      avatarUrl: string;
+      isConfigured: boolean;
+    };
+    zalo: {
+      enabled: boolean;
+      mode: ZaloDeliveryMode;
+      oaName: string;
+      hasAccessToken: boolean;
+      accessTokenMasked: string;
+      recipientIds: string[];
+      targetType: 'USER' | 'GROUP';
+      hasWebhookUrl: boolean;
+      webhookUrlMasked: string;
+      hasWebhookSecret: boolean;
+      isConfigured: boolean;
+    };
+  };
+  templates: BotTemplatesConfig;
+}
+
+export interface BotDispatchLogItem {
+  id: string;
+  timestamp: string;
+  trigger: 'CRON' | 'MANUAL' | 'TEST';
+  templateKey: BotTemplateKey | 'TEST';
+  channel: BotChannel;
+  target: string;
+  status: 'SUCCESS' | 'FAILED';
+  error?: string;
+  preview: string;
+}
