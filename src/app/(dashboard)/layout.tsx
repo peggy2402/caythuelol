@@ -423,6 +423,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/admin/audit-logs', label: t('auditLogs') },
     { href: '/admin/disputes', label: 'Quản lý Tranh chấp' },
     { href: '/admin/cron', label: 'System Cron' },
+    { href: '/admin/security', label: 'Bảo Mật & Sức Khỏe Web' },
     { href: '/admin/traffic', label: 'Lưu Lượng & SEO Traffic' },
     { href: '/admin/games', label: 'Cấu hình Tựa Game' },
     { href: '/admin/events', label: 'Sự Kiện & Ngân Sách' },

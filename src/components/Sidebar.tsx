@@ -12,6 +12,7 @@ import {
   Zap,
   FileText,
   Settings,
+  Shield,
   ShieldAlert,
   Briefcase,
   ListTodo,
@@ -53,7 +54,7 @@ const ADMIN_FOLDER_ROUTES: Record<string, string[]> = {
   ops: ['/admin/orders', '/admin/boosters', '/admin/users', '/admin/disputes'],
   finance: ['/admin/transactions', '/admin/withdrawals', '/admin/deposits'],
   marketing: ['/admin/vip', '/admin/events', '/admin/blogs', '/admin/marketing'],
-  system: ['/admin/staffs', '/admin/games', '/admin/cron', '/admin/traffic', '/admin/settings', '/admin/audit-logs'],
+  system: ['/admin/staffs', '/admin/games', '/admin/cron', '/admin/security', '/admin/traffic', '/admin/settings', '/admin/audit-logs'],
 };
 
 interface SidebarNavFolderProps {
@@ -669,6 +670,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               <SidebarNavItem compact href="/admin/staffs" icon={UserCheck} label="Quản lý Nhân Viên" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/games" icon={Gamepad2} label="Cấu hình Tựa Game" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/cron" icon={ListTodo} label="Quản Lý Cron" pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem compact href="/admin/security" icon={Shield} label="Bảo Mật & Sức Khỏe" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/traffic" icon={Globe} label="Lưu lượng & SEO Traffic" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/settings" icon={Settings} label={t('systemSettings')} pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem compact href="/admin/audit-logs" icon={ListTodo} label={t('auditLogs')} pathname={pathname} onLinkClick={onLinkClick} />

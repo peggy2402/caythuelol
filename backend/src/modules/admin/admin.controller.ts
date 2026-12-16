@@ -14,6 +14,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { AiBlogResearchService } from '../blogs/ai-blog-research.service';
+import { AdminSecurityService } from './services/admin-security.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -30,6 +31,7 @@ export class AdminController {
   constructor(
     private adminService: AdminService,
     private aiBlogResearchService: AiBlogResearchService,
+    private adminSecurityService: AdminSecurityService,
   ) {}
 
   @Roles(UserRole.ADMIN)
@@ -300,6 +302,31 @@ export class AdminController {
   @ApiOperation({ summary: 'Delete blog post' })
   async deleteBlog(@Param('id') id: string): Promise<any> {
     return this.adminService.deleteBlog(id);
+  }
+
+  // 3b. Trung tâm Bảo mật & Kiểm tra Sức khỏe Website định kỳ
+  @Roles(UserRole.ADMIN)
+  @Get('security/overview')
+  @ApiOperation({ summary: 'Get security health scan report & periodic maintenance checklist' })
+  async getSecurityOverview(): Promise<any> {
+    return this.adminSecurityService.getOverview();
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('security/scan')
+  @ApiOperation({ summary: 'Run full security, malware/XSS, SSL headers & SEO health scan now' })
+  async runSecurityScan(@ReqUser() user: any): Promise<any> {
+    return this.adminSecurityService.runFullSecurityHealthScan(user?.username || 'admin');
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('security/checklist/:itemId/complete')
+  @ApiOperation({ summary: 'Mark a periodic maintenance checklist item as completed' })
+  async completeSecurityChecklistItem(
+    @Param('itemId') itemId: string,
+    @ReqUser() user: any,
+  ): Promise<any> {
+    return this.adminSecurityService.completeChecklistItem(itemId, user?.username || 'admin');
   }
 
   // 4. Quản lý Rút tiền (Withdrawals)

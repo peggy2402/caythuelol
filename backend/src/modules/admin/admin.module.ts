@@ -9,6 +9,7 @@ import { AdminFinanceService } from './services/admin-finance.service';
 import { AdminUsersService } from './services/admin-users.service';
 import { AdminDisputesService } from './services/admin-disputes.service';
 import { AdminCmsService } from './services/admin-cms.service';
+import { AdminSecurityService } from './services/admin-security.service';
 
 @Module({
   imports: [LoyaltyModule, NotificationsModule, BlogsModule],
@@ -19,6 +20,7 @@ import { AdminCmsService } from './services/admin-cms.service';
     AdminFinanceService,
     AdminUsersService,
     AdminDisputesService,
+    AdminSecurityService,
     AdminService,
   ],
   exports: [AdminService],
