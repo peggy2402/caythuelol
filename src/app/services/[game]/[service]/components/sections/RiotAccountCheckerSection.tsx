@@ -303,10 +303,11 @@ export function RiotAccountCheckerSection({
         }}
         className="relative z-30"
       >
-        <div ref={inputWrapperRef} className="relative w-full">
-          <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none">
-            <Search size={16} />
-          </div>
+        <div
+          ref={inputWrapperRef}
+          className="relative w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3 flex items-center gap-2 focus-within:border-cyan-500 focus-within:ring-1 focus-within:ring-cyan-500/30 transition-all"
+        >
+          <Search size={16} className="text-zinc-500 shrink-0 pointer-events-none" />
           <input
             type="text"
             value={accountCheckInput}
@@ -324,15 +325,16 @@ export function RiotAccountCheckerSection({
                 ? 'RiotID#Tagline — tự động kiểm tra'
                 : 'Ingame#Tagline — tự động kiểm tra'
             }
-            className="w-full h-11 bg-zinc-900/90 border border-zinc-800 rounded-xl pl-10 pr-24 sm:pr-36 text-base sm:text-sm text-white placeholder-zinc-500 outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all font-medium"
+            className="flex-1 min-w-0 h-full bg-transparent text-base sm:text-sm text-white placeholder-zinc-500 outline-none font-medium"
           />
 
-          {/* Trạng thái & thao tác gọn gàng ngay bên trong ô nhập */}
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+          {/* Trạng thái & thao tác nằm trong flex flow — tuyệt đối không đè lên text */}
+          <div className="flex items-center gap-1 shrink-0">
             {isCheckingAccount ? (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 text-[11px] font-semibold select-none">
-                <Loader2 size={13} className="animate-spin shrink-0" />
-                <span>Đang đồng bộ...</span>
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 text-[11px] font-semibold select-none whitespace-nowrap">
+                <Loader2 size={12} className="animate-spin shrink-0" />
+                <span className="sm:hidden">Đang tải...</span>
+                <span className="hidden sm:inline">Đang đồng bộ...</span>
               </div>
             ) : checkedAccount && accountCheckInput.trim().toLowerCase() === checkedAccount.riotId.toLowerCase() ? (
               <>
