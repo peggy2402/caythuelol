@@ -5,6 +5,7 @@ import { PricingModule } from '../pricing/pricing.module';
 import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ChatModule } from '../chat/chat.module';
+import { MarketingModule } from '../marketing/marketing.module';
 import { OrderCheckoutService } from './services/order-checkout.service';
 import { OrderLifecycleService } from './services/order-lifecycle.service';
 import { OrderDisputeService } from './services/order-dispute.service';
@@ -13,7 +14,7 @@ import { OrderSettlementService } from './services/order-settlement.service';
 import { OrderMismatchService } from './services/order-mismatch.service';
 
 @Module({
-  imports: [PricingModule, LoyaltyModule, NotificationsModule, ChatModule],
+  imports: [PricingModule, LoyaltyModule, NotificationsModule, ChatModule, MarketingModule],
   controllers: [OrdersController],
   providers: [
     OrderCheckoutService,

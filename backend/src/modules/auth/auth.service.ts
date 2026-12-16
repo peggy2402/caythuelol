@@ -15,6 +15,7 @@ import axios from 'axios';
 import { IUser, UserRole } from '../../database/schemas/User';
 import { IVerificationCode } from '../../database/schemas/VerificationCode';
 import { MailService } from '../../common/mail.service';
+import { MarketingBotService } from '../marketing/marketing-bot.service';
 import { RegisterDto } from './dto/register.dto';
 import {
   LoginDto,
@@ -34,6 +35,7 @@ export class AuthService {
     private verificationCodeModel: Model<IVerificationCode>,
     private jwtService: JwtService,
     private mailService: MailService,
+    private marketingBotService: MarketingBotService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -85,9 +87,10 @@ export class AuthService {
         platform: 'EMAIL',
         wallet_balance: 0,
         pending_balance: 0,
-        profile: { avatar: '' },
+        profile: { avatar: '/default-avatar.png' },
       });
       await newUser.save();
+      void this.marketingBotService.notifyNewUserRealtime(newUser.username);
     }
     const t3 = Date.now();
 

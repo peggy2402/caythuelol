@@ -19,6 +19,7 @@ import { MailService } from '../../../common/mail.service';
 import { DiscordService } from '../../../common/discord.service';
 import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import { EventBudgetService } from '../../../common/event-budget.service';
+import { MarketingBotService } from '../../marketing/marketing-bot.service';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
@@ -48,6 +49,7 @@ export class OrderCheckoutService {
     private chatGateway: ChatGateway,
     private discordService: DiscordService,
     private eventBudgetService: EventBudgetService,
+    private marketingBotService: MarketingBotService,
   ) {}
 
   async checkout(userId: string, body: any) {
@@ -419,6 +421,13 @@ export class OrderCheckoutService {
       );
 
       await session.commitTransaction();
+
+      // Loại 1 (Realtime): Bắn thông báo đơn hàng mới ngay lập tức qua Marketing Bot (Telegram)
+      void this.marketingBotService.notifyNewOrderRealtime({
+        gameCode: (orderSnapshot.gameCode || 'LOL').toUpperCase(),
+        customerUsername: user.username,
+        serviceName: String(body.serviceName || serviceType || 'Cày Rank Cấp Bậc'),
+      });
 
       // Gửi thông báo In-App + Realtime cho cả Booster & Customer khi có đơn mới cần cày
       const orderCodeDisplay = newOrder.orderCode || newOrder._id.toString().slice(-6).toUpperCase();
