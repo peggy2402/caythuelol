@@ -77,15 +77,67 @@ export default function BotChannelCards({
   const [showDcToken, setShowDcToken] = useState(false);
   const [showZaloToken, setShowZaloToken] = useState(false);
   const [openGuide, setOpenGuide] = useState<BotChannel | null>(null);
+  const [activeChannel, setActiveChannel] = useState<BotChannel>('TELEGRAM');
 
   const toggleGuide = (ch: BotChannel) => {
     setOpenGuide((prev) => (prev === ch ? null : ch));
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+    <div className="space-y-3">
+      {/* 3-Channel Switcher Bar (Gọn gàng, không bị lệch 2+1 cột) */}
+      <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
+        {(
+          [
+            {
+              id: 'TELEGRAM' as const,
+              label: 'Bot Telegram',
+              shortLabel: 'Telegram',
+              enabled: draft.telegram.enabled,
+              activeCls: 'bg-sky-500/20 border-sky-500/45 text-sky-200 shadow-sm',
+            },
+            {
+              id: 'DISCORD' as const,
+              label: 'Bot Discord',
+              shortLabel: 'Discord',
+              enabled: draft.discord.enabled,
+              activeCls: 'bg-indigo-500/20 border-indigo-500/45 text-indigo-200 shadow-sm',
+            },
+            {
+              id: 'ZALO' as const,
+              label: 'Bot Zalo',
+              shortLabel: 'Zalo',
+              enabled: draft.zalo.enabled,
+              activeCls: 'bg-blue-500/20 border-blue-500/45 text-blue-200 shadow-sm',
+            },
+          ] as const
+        ).map((tab) => {
+          const isSelected = activeChannel === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveChannel(tab.id)}
+              className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap ${
+                isSelected
+                  ? tab.activeCls
+                  : 'bg-transparent border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  tab.enabled ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-zinc-600'
+                }`}
+              />
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* ==================== TELEGRAM CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'TELEGRAM' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -314,7 +366,7 @@ export default function BotChannelCards({
       </div>
 
       {/* ==================== DISCORD CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'DISCORD' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -578,7 +630,7 @@ export default function BotChannelCards({
       </div>
 
       {/* ==================== ZALO CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'ZALO' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
