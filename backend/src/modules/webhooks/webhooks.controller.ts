@@ -2,12 +2,16 @@ import { Controller, Post, Body, Headers, Req, HttpCode, HttpStatus } from '@nes
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Request } from 'express';
 import { WebhooksService, SePayWebhookData } from './webhooks.service';
+import { TelegramWebhookService } from './telegram-webhook.service';
 import { Public } from '../../common/decorators/public.decorator';
 
 @ApiTags('Webhooks')
 @Controller('webhooks')
 export class WebhooksController {
-  constructor(private webhooksService: WebhooksService) {}
+  constructor(
+    private webhooksService: WebhooksService,
+    private telegramWebhookService: TelegramWebhookService,
+  ) {}
 
   @Public()
   @Post('sepay')
@@ -37,5 +41,13 @@ export class WebhooksController {
         userAgent: (req.headers['user-agent'] as string) || '',
       },
     );
+  }
+
+  @Public()
+  @Post('telegram')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Telegram Bot interactive command webhook' })
+  async handleTelegram(@Body() update: any) {
+    return this.telegramWebhookService.handleUpdate(update);
   }
 }
