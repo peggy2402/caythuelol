@@ -111,7 +111,7 @@ export class OrderDisputeService {
       const completedAt = new Date(
         (order as any).completedAt || completedEntry?.timestamp || order.updatedAt,
       );
-      const holdHours = await getEscrowHoldHours();
+      const holdHours = await getEscrowHoldHours(this.orderModel.db);
       const holdMs = holdHours * 60 * 60 * 1000;
       const holdDeadlineMs = order.payment?.booster_hold_until
         ? new Date(order.payment.booster_hold_until).getTime()

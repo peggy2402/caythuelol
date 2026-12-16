@@ -632,7 +632,7 @@ export class OrderLifecycleService implements OnModuleInit {
 
       if (isFullyPaid) {
         // TRƯỜNG HỢP 1: Đã thanh toán 100% -> Tạm giữ tiền công cho Booster vào pending_balance theo cấu hình WITHDRAWAL_LOCK_HOURS
-        const holdMs = await getEscrowHoldMs();
+        const holdMs = await getEscrowHoldMs(this.orderModel.db);
         const holdUntil = new Date(Date.now() + holdMs);
         if (!order.payment.booster_received_pending && boosterEarnings > 0) {
           order.payment.booster_received_pending = true;

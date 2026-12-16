@@ -450,11 +450,16 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isFetchingRiotBatch, setIsFetchingRiotBatch] = useState(false);
   const [accessDenied, setAccessDenied] = useState(false);
 
-  // --- POLLING FALLBACK (Cứ 5s tải lại data 1 lần để chắc chắn cập nhật) ---
+  // --- POLLING FALLBACK (Chỉ poll mỗi 25s khi tab đang mở và đơn chưa kết thúc) ---
   useEffect(() => {
     if (accessDenied) return;
+    const isTerminalStatus = ['COMPLETED', 'CANCELLED', 'REFUNDED', 'REJECTED'].includes(
+      order?.status || '',
+    );
+    if (isTerminalStatus) return;
+
     const interval = setInterval(() => {
-      if (!id) return;
+      if (!id || document.hidden) return;
       fetch(`/api/orders/${id}`)
         .then((res) => {
           if (res.status === 403) {
@@ -472,7 +477,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           }
         })
         .catch(() => {});
-    }, 5000); // 5 giây
+    }, 25000); // 25 giây (realtime đã đi qua Socket.IO)
 
     return () => clearInterval(interval);
   }, [id, accessDenied]);

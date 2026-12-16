@@ -594,8 +594,12 @@ export class OrderCheckoutService {
 
     const order = await this.orderModel
       .findOne(filter)
-      .populate('customerId', 'username profile email')
-      .populate('boosterId', 'username profile email phoneNumber booster_info')
+      .select('-match_history.detail')
+      .populate('customerId', 'username profile.avatar email')
+      .populate(
+        'boosterId',
+        'username profile.avatar booster_info.ingame_name booster_info.tier booster_info.tierName booster_info.rating booster_info.completed_orders booster_info.isReady booster_info.currentRank booster_info.highestRank',
+      )
       .lean();
 
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
@@ -637,6 +641,7 @@ export class OrderCheckoutService {
     if (order.boosterId && (order.boosterId as any)._id) {
       boosterProfile = await this.boosterProfileModel
         .findOne({ userId: (order.boosterId as any)._id })
+        .select('displayName avatar tier tierName rating completedOrders currentRank highestRank performanceScore globalRank')
         .lean();
     }
 
