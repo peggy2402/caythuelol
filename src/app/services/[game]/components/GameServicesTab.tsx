@@ -146,33 +146,22 @@ export function GameServicesTab({
                       <>
                         <div className="flex items-center -space-x-2 overflow-hidden">
                           {displayBoosters.map((b, idx) => {
-                            const colorClass = AVATAR_BG_COLORS[idx % AVATAR_BG_COLORS.length];
-                            const initial = (b.displayName || b.username || 'B').slice(0, 1).toUpperCase();
-
                             return (
                               <div
                                 key={b._id || idx}
                                 title={b.displayName || b.username || `Booster #${idx + 1}`}
-                                className="relative inline-block w-8 h-8 rounded-full ring-2 ring-[#0c101d] overflow-hidden shrink-0 shadow-md"
+                                className="relative inline-block w-8 h-8 rounded-full ring-2 ring-[#0c101d] overflow-hidden shrink-0 shadow-md bg-zinc-900"
                               >
-                                {b.avatar ? (
-                                  <img
-                                    src={b.avatar}
-                                    alt={b.displayName || b.username || ''}
-                                    referrerPolicy="no-referrer"
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      e.currentTarget.onerror = null;
-                                      e.currentTarget.src = '/default-avatar.png';
-                                    }}
-                                  />
-                                ) : (
-                                  <div
-                                    className={`w-full h-full flex items-center justify-center text-xs font-black ${colorClass}`}
-                                  >
-                                    {initial}
-                                  </div>
-                                )}
+                                <img
+                                  src={b.avatar || '/default-avatar.png'}
+                                  alt={b.displayName || b.username || ''}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = '/default-avatar.png';
+                                  }}
+                                />
                               </div>
                             );
                           })}

@@ -609,16 +609,17 @@ export default function Navbar() {
                     className="flex items-center gap-3 rounded-full border border-white/10 bg-zinc-900 px-3 py-1.5 hover:border-blue-500/40 transition cursor-pointer"
                   >
                     <div className="relative h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600 p-[1px]">
-                      <div className="h-full w-full bg-zinc-950 rounded-full flex items-center justify-center">
-                        {user.profile?.avatar ? (
-                          <img
-                            src={user.profile.avatar}
-                            alt="Avatar"
-                            className="rounded-full h-8 w-8 object-cover"
-                          />
-                        ) : (
-                          <User className="h-4 w-4 text-white" />
-                        )}
+                      <div className="h-full w-full bg-zinc-950 rounded-full flex items-center justify-center overflow-hidden">
+                        <img
+                          src={user.profile?.avatar || '/default-avatar.png'}
+                          alt="Avatar"
+                          referrerPolicy="no-referrer"
+                          className="rounded-full h-8 w-8 object-cover"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/default-avatar.png';
+                          }}
+                        />
                       </div>
                     </div>
 

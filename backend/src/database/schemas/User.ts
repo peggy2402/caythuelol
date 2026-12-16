@@ -130,7 +130,7 @@ const UserSchema: Schema = new Schema(
       ban_deadline: { type: Date }
     },
     profile: {
-      avatar: { type: String, default: '' },
+      avatar: { type: String, default: '/default-avatar.png' },
       discord_id: { type: String },
       discord_link_code: { type: String },
       discord_link_expires_at: { type: Date },
