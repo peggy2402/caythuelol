@@ -125,11 +125,14 @@ export interface FormattedBotMessage {
   title: string;
   plainText: string;
   telegramHtml: string;
+  photoUrl?: string;
   discordEmbed: {
     title: string;
     description: string;
     color: number;
     url?: string;
+    thumbnail?: { url: string };
+    image?: { url: string };
     fields?: Array<{ name: string; value: string; inline?: boolean }>;
     footer?: { text: string };
     timestamp: string;
@@ -616,28 +619,43 @@ export function buildBotMessageBundle(params: {
           .filter(Boolean)
           .join('\n');
 
+    const baseSiteUrl = site.href.replace(/\/+$/, '');
+    const pricingImageUrl = `${baseSiteUrl}/api/og/pricing?title=${encodeURIComponent(title)}`;
+    const discordSupportLink =
+      support && support.startsWith('@')
+        ? `[Hỗ trợ 24/7 (Telegram)](https://t.me/${support.slice(1)})`
+        : `[Liên hệ Hỗ trợ](${baseSiteUrl})`;
+
+    const discordGameFields: Array<{ name: string; value: string; inline?: boolean }> = [];
+    for (const [gameName, groupItems] of groupedMap.entries()) {
+      discordGameFields.push({
+        name: `${gameIconFor(gameName)} ${gameName}`,
+        value: groupItems
+          .map((it) => `• ${it.serviceName} — **${it.priceText}**`)
+          .join('\n'),
+        inline: false,
+      });
+    }
+    discordGameFields.push({
+      name: 'Đặt đơn & Hỗ trợ',
+      value: `[Mở ${site.display}](${site.href}) • [Đặt Ngay](${baseSiteUrl}/services) • ${discordSupportLink}`,
+      inline: false,
+    });
+
     return {
       templateKey,
       title,
       plainText,
       telegramHtml,
+      photoUrl: pricingImageUrl,
       discordEmbed: {
         title: `${brand} • ${title}`,
-        description: items
-          .map((item) => {
-            const gamePrefix = item.gameTag ? `\`${item.gameTag}\` ` : '';
-            return `▸ ${gamePrefix}**${item.serviceName}** — Giá: **${item.priceText}**`;
-          })
-          .join('\n'),
+        description: 'Bảng giá dịch vụ chính thức — Uy tín, bảo mật 100%, hoàn tiền nếu không đạt.',
         color: 0xf59e0b, // Amber gold
         url: site.href,
-        fields: [
-          {
-            name: 'Đặt đơn ngay',
-            value: `[${site.display}](${site.href})${support ? ` • Nhân viên Hỗ trợ: ${support}` : ''}`,
-            inline: false,
-          },
-        ],
+        thumbnail: { url: `${baseSiteUrl}/logo.png` },
+        image: { url: pricingImageUrl },
+        fields: discordGameFields,
         footer: {
           text: `${brand} • Bảng giá cập nhật hàng tuần`,
         },
@@ -1438,7 +1456,8 @@ export class MarketingBotService {
       ];
     }
 
-    const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
+    const endpointMessage = `https://api.telegram.org/bot${token}/sendMessage`;
+    const endpointPhoto = `https://api.telegram.org/bot${token}/sendPhoto`;
     const logs: BotDispatchLogItem[] = [];
 
     for (const chatId of tg.chatIds) {
@@ -1447,29 +1466,55 @@ export class MarketingBotService {
         const isOrderOrUser = ['NEW_ORDER', 'ORDER_NEW', 'NEW_USER'].includes(
           String(message.templateKey),
         );
-        const payload: Record<string, any> = {
-          chat_id: chatId,
-          text: message.telegramHtml,
-          parse_mode: 'HTML',
-          disable_web_page_preview: Boolean(tg.disableWebPagePreview),
-          reply_markup: {
-            inline_keyboard: [
-              [
-                { text: 'Mở LEORANK GG', url: siteHref },
-                isOrderOrUser
-                  ? { text: 'Liên Hệ Hỗ Trợ', url: 'https://t.me/leorankgg_bot' }
-                  : { text: 'Đặt Ngay', url: `${siteHref.replace(/\/+$/, '')}/services` },
-              ],
+        const replyMarkup = {
+          inline_keyboard: [
+            [
+              { text: 'Mở LEORANK GG', url: siteHref },
+              isOrderOrUser
+                ? { text: 'Liên Hệ Hỗ Trợ', url: 'https://t.me/leorankgg_bot' }
+                : { text: 'Đặt Ngay', url: `${siteHref.replace(/\/+$/, '')}/services` },
             ],
-          },
+          ],
         };
-        if (tg.messageThreadId) {
-          payload.message_thread_id = Number(tg.messageThreadId);
+
+        let sentOk = false;
+        if (message.photoUrl) {
+          try {
+            const photoPayload: Record<string, any> = {
+              chat_id: chatId,
+              photo: message.photoUrl,
+              caption: message.telegramHtml,
+              parse_mode: 'HTML',
+              reply_markup: replyMarkup,
+            };
+            if (tg.messageThreadId) {
+              photoPayload.message_thread_id = Number(tg.messageThreadId);
+            }
+            const photoResp = await axios.post(endpointPhoto, photoPayload, { timeout: 12000 });
+            if (photoResp.data?.ok) {
+              sentOk = true;
+            }
+          } catch {
+            // Fallback sang sendMessage nếu Telegram không tải được ảnh
+          }
         }
 
-        const resp = await axios.post(endpoint, payload, { timeout: 10000 });
-        if (!resp.data?.ok) {
-          throw new Error(resp.data?.description || 'Telegram API từ chối gửi tin.');
+        if (!sentOk) {
+          const payload: Record<string, any> = {
+            chat_id: chatId,
+            text: message.telegramHtml,
+            parse_mode: 'HTML',
+            disable_web_page_preview: Boolean(tg.disableWebPagePreview),
+            reply_markup: replyMarkup,
+          };
+          if (tg.messageThreadId) {
+            payload.message_thread_id = Number(tg.messageThreadId);
+          }
+
+          const resp = await axios.post(endpointMessage, payload, { timeout: 10000 });
+          if (!resp.data?.ok) {
+            throw new Error(resp.data?.description || 'Telegram API từ chối gửi tin.');
+          }
         }
 
         logs.push({
