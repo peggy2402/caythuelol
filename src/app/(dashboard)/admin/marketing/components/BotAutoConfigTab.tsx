@@ -527,7 +527,7 @@ export default function BotAutoConfigTab() {
         )}
 
         {/* Schedule & Brand Settings Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 pt-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           {/* Interval */}
           <div className="rounded-xl bg-zinc-950/75 border border-zinc-800 p-3.5 space-y-2.5">
             <label className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
