@@ -465,14 +465,31 @@ export default async function ShortProfilePage({ params }: Props) {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             {/* Primary Identity Card */}
             <div className="bg-[#11131A] border border-[#232734] rounded-2xl overflow-hidden shadow-2xl relative">
-              {/* Animated Default Top Banner */}
-              <div className="h-28 sm:h-32 border-b border-[#232734] relative overflow-hidden bg-[#090A0F]">
+              {/* Animated Default Top Banner with TikTok-style progressive blur & fade */}
+              <div className="h-36 sm:h-40 relative overflow-hidden bg-[#090A0F]">
                 <img
                   src="/banner_booster_default.gif"
                   alt="LEORANK Booster Banner"
                   className="w-full h-full object-cover object-center"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#11131A]/85 via-black/15 to-black/40 pointer-events-none" />
+                {/* Top subtle scrim for badge legibility */}
+                <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
+                {/* TikTok-style progressive blur feather at bottom edge */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-20 backdrop-blur-md pointer-events-none"
+                  style={{
+                    maskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
+                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 80%)',
+                  }}
+                />
+                {/* Seamless multi-stop color dissolve into card surface (#11131A) */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-24 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(to top, #11131A 0%, rgba(17,19,26,0.88) 28%, rgba(17,19,26,0.45) 62%, transparent 100%)',
+                  }}
+                />
                 <div className="absolute top-3 left-4 right-4 flex justify-between items-start gap-2 z-10">
                   <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm whitespace-nowrap">
                     VERIFIED • {boosterData?.tierName || 'PRO'}
