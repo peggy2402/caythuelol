@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-15 20:40 (GMT+7)
+Last updated: 2026-12-16 08:22 (GMT+7)
 
 Purpose:
 
@@ -1643,3 +1643,8 @@ caythuelol/
   - Thêm ô tìm kiếm theo tên Fanpage/kênh, `@username` và ID với **dropdown gợi ý nhanh** hiển thị **Logo nền tảng + Tên + Username** và **highlight vàng (`bg-amber-400/30 text-amber-200`)** từ khóa khớp cả trong dropdown lẫn trên thẻ danh sách.
   - Bổ sung tính năng **Chọn từng kênh / Chọn tất cả theo bộ lọc / Xóa hàng loạt** kèm `ConfirmModal` xác nhận an toàn (không dùng `window.confirm`).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-16 08:22 (GMT+7) — Thiết lập nhánh `dev` và quy tắc bảo vệ Production trong `AGENTS.md`
+
+- **`AGENTS.md`:** Bổ sung mục **Quy tắc Git Branching & Bảo vệ Production** — mặc định làm việc trên nhánh `dev` / `feat/*`, cấm AI tự ý `git push origin main` khi chưa có yêu cầu deploy Production rõ ràng, đồng bộ `git pull --rebase origin dev` cho team 2 người.
+- **Git:** Tạo nhánh `dev` từ `main` và đẩy lên `origin/dev`.
