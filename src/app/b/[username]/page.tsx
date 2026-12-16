@@ -465,27 +465,40 @@ export default async function ShortProfilePage({ params }: Props) {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
             {/* Primary Identity Card */}
             <div className="bg-[#11131A] border border-[#232734] rounded-2xl overflow-hidden shadow-2xl relative">
-              {/* Animated Default Top Banner */}
-              <div className="h-28 sm:h-32 border-b border-[#232734] relative overflow-hidden bg-[#090A0F]">
+              {/* TikTok-style Seamless Banner Layer (mask-image fades image alpha to 0% before text row — zero seam & crisp legibility) */}
+              <div className="absolute inset-x-0 top-0 h-44 sm:h-48 pointer-events-none select-none overflow-hidden">
                 <img
                   src="/banner_booster_default.gif"
                   alt="LEORANK Booster Banner"
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-top"
+                  style={{
+                    maskImage:
+                      'linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.32) 54%, transparent 86%)',
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, black 0%, black 24%, rgba(0,0,0,0.32) 54%, transparent 86%)',
+                  }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#11131A]/85 via-black/15 to-black/40 pointer-events-none" />
-                <div className="absolute top-3 left-4 right-4 flex justify-between items-start z-10">
-                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm">
-                    VERIFIED • {boosterData?.tierName || 'PRO'}
-                  </span>
-                </div>
+                {/* Top subtle scrim for badge legibility */}
+                <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />
               </div>
 
-              <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-                {/* Circular Avatar + Verified Badge */}
-                <div className="relative -mt-12 mb-4 flex items-end justify-between gap-2">
+              {/* Top Badges Row */}
+              <div className="relative z-10 h-28 sm:h-32 px-4 pt-3 flex justify-between items-start gap-2">
+                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-black/65 backdrop-blur-md text-zinc-100 border border-white/15 uppercase shadow-sm whitespace-nowrap">
+                  VERIFIED • {boosterData?.tierName || 'PRO'}
+                </span>
+                <span className="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 backdrop-blur-md border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold whitespace-nowrap shrink-0">
+                  <CheckCircle2 size={12} className="shrink-0" />
+                  Đã xác thực
+                </span>
+              </div>
+
+              <div className="relative z-10 px-4 pb-5 sm:px-6 sm:pb-6">
+                {/* Circular Avatar + Name/@username vertically centered on avatar diameter on mobile; Verified Badge on desktop */}
+                <div className="relative -mt-4 sm:-mt-5 mb-3 lg:mb-4 flex items-center lg:items-end justify-between gap-3">
                   <div className="relative shrink-0">
                     <div
-                      className={`w-24 h-24 rounded-full p-[3px] shadow-lg ${
+                      className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-[3px] shadow-lg ${
                         isReady
                           ? 'bg-gradient-to-br from-[#CCFF00] via-emerald-400 to-blue-500'
                           : 'bg-zinc-700'
@@ -499,7 +512,7 @@ export default async function ShortProfilePage({ params }: Props) {
                       </div>
                     </div>
                     <span
-                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
+                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full font-mono text-[9px] sm:text-[10px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
                         isReady ? 'bg-emerald-500 text-[#090A0F]' : 'bg-zinc-700 text-zinc-200'
                       }`}
                     >
@@ -507,7 +520,23 @@ export default async function ShortProfilePage({ params }: Props) {
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5 min-w-0">
+                  {/* Mobile & Tablet (< lg): Name + @username centered on avatar horizontal diameter */}
+                  <div className="lg:hidden flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h1 className="text-lg sm:text-xl font-black text-white tracking-tight leading-tight truncate">
+                        {boosterName}
+                      </h1>
+                      <div className="shrink-0">
+                        <UserBadge role="BOOSTER" size="md" />
+                      </div>
+                    </div>
+                    <p className="font-mono text-xs text-zinc-400 mt-0.5 truncate">
+                      @{boosterUsername}
+                    </p>
+                  </div>
+
+                  {/* Desktop (lg+): Verified badge on right */}
+                  <div className="hidden lg:flex flex-col items-end gap-1.5 min-w-0">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold whitespace-nowrap">
                       <CheckCircle2 size={13} className="shrink-0" />
                       Đã xác thực
@@ -515,8 +544,15 @@ export default async function ShortProfilePage({ params }: Props) {
                   </div>
                 </div>
 
-                {/* Name, Handle & Full Schedule (No Truncation) */}
-                <div className="mb-5">
+                {/* Mobile (< lg): Working schedule cleanly below avatar+name row */}
+                {cleanSchedule && (
+                  <p className="lg:hidden font-mono text-xs text-zinc-400 mb-4 leading-relaxed break-words">
+                    {cleanSchedule}
+                  </p>
+                )}
+
+                {/* Desktop (lg+): Name, Handle & Full Schedule */}
+                <div className="hidden lg:block mb-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-black text-white tracking-tight leading-tight break-words">
                       {boosterName}
