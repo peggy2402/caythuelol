@@ -133,6 +133,10 @@ const UserSchema: Schema = new Schema(
       avatar: { type: String, default: '/default-avatar.png' },
       discord_id: { type: String },
       discord_link_code: { type: String },
+      telegram_chat_id: { type: String, index: true },
+      telegram_link_otp: { type: String },
+      telegram_link_otp_expires: { type: Date },
+      telegram_pending_chat_id: { type: String },
       discord_link_expires_at: { type: Date },
       push_tokens: [
         {

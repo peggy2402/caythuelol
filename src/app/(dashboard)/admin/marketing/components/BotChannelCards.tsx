@@ -77,15 +77,67 @@ export default function BotChannelCards({
   const [showDcToken, setShowDcToken] = useState(false);
   const [showZaloToken, setShowZaloToken] = useState(false);
   const [openGuide, setOpenGuide] = useState<BotChannel | null>(null);
+  const [activeChannel, setActiveChannel] = useState<BotChannel>('TELEGRAM');
 
   const toggleGuide = (ch: BotChannel) => {
     setOpenGuide((prev) => (prev === ch ? null : ch));
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+    <div className="space-y-3">
+      {/* 3-Channel Switcher Bar (Gọn gàng, không bị lệch 2+1 cột) */}
+      <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
+        {(
+          [
+            {
+              id: 'TELEGRAM' as const,
+              label: 'Bot Telegram',
+              shortLabel: 'Telegram',
+              enabled: draft.telegram.enabled,
+              activeCls: 'bg-sky-500/20 border-sky-500/45 text-sky-200 shadow-sm',
+            },
+            {
+              id: 'DISCORD' as const,
+              label: 'Bot Discord',
+              shortLabel: 'Discord',
+              enabled: draft.discord.enabled,
+              activeCls: 'bg-indigo-500/20 border-indigo-500/45 text-indigo-200 shadow-sm',
+            },
+            {
+              id: 'ZALO' as const,
+              label: 'Bot Zalo',
+              shortLabel: 'Zalo',
+              enabled: draft.zalo.enabled,
+              activeCls: 'bg-blue-500/20 border-blue-500/45 text-blue-200 shadow-sm',
+            },
+          ] as const
+        ).map((tab) => {
+          const isSelected = activeChannel === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveChannel(tab.id)}
+              className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition cursor-pointer whitespace-nowrap ${
+                isSelected
+                  ? tab.activeCls
+                  : 'bg-transparent border-transparent text-zinc-400 hover:text-white hover:bg-zinc-800/60'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  tab.enabled ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-zinc-600'
+                }`}
+              />
+              <span className="sm:hidden">{tab.shortLabel}</span>
+              <span className="hidden sm:inline">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* ==================== TELEGRAM CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'TELEGRAM' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -218,10 +270,10 @@ export default function BotChannelCards({
           </div>
 
           {/* Thread ID + Preview Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="space-y-2.5">
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-zinc-400">
-                Topic Thread ID (tùy chọn)
+                Topic Thread ID (tùy chọn — chỉ dùng cho Group có chia Topics)
               </label>
               <input
                 type="text"
@@ -232,8 +284,8 @@ export default function BotChannelCards({
                     telegram: { ...prev.telegram, messageThreadId: e.target.value },
                   }))
                 }
-                placeholder="VD: 12"
-                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-1.5 text-base sm:text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-500 font-mono"
+                placeholder="Để trống nếu dùng Channel/Group thường"
+                className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-sky-500 font-mono"
               />
             </div>
 
@@ -250,15 +302,15 @@ export default function BotChannelCards({
                   },
                 }))
               }
-              className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 cursor-pointer self-end transition ${
+              className={`w-full flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer transition ${
                 !draft.telegram.disableWebPagePreview
                   ? 'bg-sky-500/15 border-sky-500/40 text-sky-200'
                   : 'bg-zinc-950/70 border-zinc-800 text-zinc-400'
               }`}
               title="Bật để Telegram tự hiện khung ảnh banner xem trước của website leorankgg.vn; Tắt để tin nhắn gọn nhẹ hơn"
             >
-              <span className="text-[11px] font-bold leading-tight text-left">
-                Khung ảnh preview link: {!draft.telegram.disableWebPagePreview ? 'BẬT' : 'TẮT'}
+              <span className="text-xs font-bold leading-snug text-left">
+                Khung ảnh preview link web: {!draft.telegram.disableWebPagePreview ? 'BẬT' : 'TẮT'}
               </span>
               <span
                 className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
@@ -314,7 +366,7 @@ export default function BotChannelCards({
       </div>
 
       {/* ==================== DISCORD CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'DISCORD' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -367,7 +419,7 @@ export default function BotChannelCards({
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-950 border border-zinc-800">
             {(
               [
-                { id: 'WEBHOOK' as const, label: 'Webhook URL (Khuyên dùng)' },
+                { id: 'WEBHOOK' as const, label: 'Webhook URL' },
                 { id: 'BOT_TOKEN' as const, label: 'Bot Token + Channel' },
               ] as const
             ).map((opt) => (
@@ -578,7 +630,7 @@ export default function BotChannelCards({
       </div>
 
       {/* ==================== ZALO CARD ==================== */}
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+      <div className={`${activeChannel === 'ZALO' ? 'flex' : 'hidden'} rounded-2xl border border-zinc-800 bg-zinc-900/75 p-4 sm:p-5 flex-col justify-between gap-4 min-w-0`}>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
