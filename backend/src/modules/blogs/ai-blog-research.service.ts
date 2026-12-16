@@ -350,12 +350,13 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
     }
 
     const isPublished = params.publishImmediately !== false;
+    const dynamicThumbnail = `/api/og/blog?title=${encodeURIComponent(finalTitle)}&game=${encodeURIComponent(gameTag)}`;
     const blog = await this.blogModel.create({
       title: finalTitle,
       slug: this.slugify(finalTitle),
       excerpt: finalExcerpt,
       content: finalContent,
-      thumbnail,
+      thumbnail: dynamicThumbnail || thumbnail,
       tags: finalTags,
       isPublished,
       author: authorObjectId,
@@ -568,7 +569,7 @@ ${sourceName ? `<p><em>Nguồn tham khảo: ${sourceName}${sourceUrl ? ` — <a 
       slug: this.slugify(item.title) + '-' + (idx + 1),
       excerpt: item.excerpt,
       content: item.content,
-      thumbnail: item.thumbnail,
+      thumbnail: `/api/og/blog?title=${encodeURIComponent(item.title)}&game=${encodeURIComponent(item.tags[0] || 'Esports')}`,
       tags: item.tags,
       isPublished: true,
       views: 0,
