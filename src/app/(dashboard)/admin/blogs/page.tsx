@@ -22,6 +22,9 @@ import {
   Globe,
   ShieldCheck,
   Wand2,
+  Share2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import QuillEditor from '@/components/QuillEditor';
 import ConfirmModal from '@/components/ui/confirm-modal';
@@ -121,6 +124,48 @@ export default function AdminBlogsPage() {
   const [generatingTopic, setGeneratingTopic] = useState<string | null>(null);
   const [replace10ModalOpen, setReplace10ModalOpen] = useState(false);
   const [replacing10, setReplacing10] = useState(false);
+
+  // Tinh Tế / Community Share Modal
+  const [shareBlog, setShareBlog] = useState<Blog | null>(null);
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  const buildTinhteShareText = (blog: Blog) => {
+    const plainContent = (blog.content || '')
+      .replace(/<h2[^>]*>(.*?)<\/h2>/gi, '\n\n▸ $1\n')
+      .replace(/<h3[^>]*>(.*?)<\/h3>/gi, '\n• $1\n')
+      .replace(/<li[^>]*>(.*?)<\/li>/gi, '  - $1\n')
+      .replace(/<p[^>]*>(.*?)<\/p>/gi, '$1\n\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    const mainGame = (blog.tags && blog.tags[0]) || 'Gaming';
+    const articleUrl = `https://www.leorankgg.vn/blogs/${blog.slug}`;
+
+    return `[Chia sẻ kinh nghiệm ${mainGame}] ${blog.title}
+
+Chào anh em, nay mình tổng hợp nhanh một vài kinh nghiệm thực chiến về chủ đề "${blog.title}" để anh em cùng thảo luận và áp dụng khi leo rank nhé:
+
+${plainContent}
+
+Anh em có mẹo nào hay hơn hoặc muốn thảo luận thêm thì comment bên dưới nhé!
+---
+Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tại: ${articleUrl}`;
+  };
+
+  const handleCopyTinhteShare = async () => {
+    if (!shareBlog) return;
+    try {
+      await navigator.clipboard.writeText(buildTinhteShareText(shareBlog));
+      setCopiedShare(true);
+      toast.success('Đã copy bản chia sẻ chuẩn Tinh Tế!');
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      toast.error('Không thể copy tự động, bạn hãy bôi đen và copy thủ công nhé.');
+    }
+  };
 
   const fetchBlogs = async () => {
     setLoading(true);
@@ -787,6 +832,18 @@ export default function AdminBlogsPage() {
                   )}
                   <button
                     type="button"
+                    onClick={() => {
+                      setShareBlog(blog);
+                      setCopiedShare(false);
+                    }}
+                    title="Tạo bản chia sẻ Tinh Tế / Cộng đồng"
+                    aria-label="Tạo bản chia sẻ Tinh Tế"
+                    className="p-2 hover:bg-zinc-800 rounded-lg text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    <Share2 size={15} />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => openModal(blog)}
                     title="Chỉnh sửa bài viết"
                     aria-label="Chỉnh sửa bài viết"
@@ -1028,6 +1085,70 @@ export default function AdminBlogsPage() {
         cancelText="Hủy"
         description="Thao tác này sẽ thay thế toàn bộ các bài viết hiện có bằng 10 bài viết chuyên sâu, xác thực về ngành Game (LMHT, Valorant, Liên Quân, ĐTCL, Tốc Chiến, CS2, Esports & Bảo mật tài khoản)."
       />
+
+      {/* Tinh Tế / Community Share Modal */}
+      {shareBlog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                  <Share2 size={18} className="text-amber-400 shrink-0" />
+                  <span className="truncate">Bản Chia Sẻ Chuẩn Tinh Tế / Cộng Đồng</span>
+                </h3>
+                <p className="text-[11px] text-zinc-400 mt-0.5">
+                  Giọng văn chia sẻ tự nhiên, chỉ chèn 1 link nguồn ở cuối bài để tránh bị Mod xóa.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareBlog(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-5">
+              <textarea
+                readOnly
+                rows={14}
+                value={buildTinhteShareText(shareBlog)}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-4 text-xs sm:text-sm text-zinc-200 leading-relaxed outline-none font-sans"
+              />
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-zinc-800 bg-zinc-900 flex items-center justify-between gap-3 shrink-0">
+              <a
+                href="https://tinhte.vn/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-400 hover:text-cyan-300"
+              >
+                <ExternalLink size={14} /> Mở tinhte.vn
+              </a>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShareBlog(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyTinhteShare}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black transition cursor-pointer"
+                >
+                  {copiedShare ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copiedShare ? 'Đã Copy!' : 'Copy Toàn Bộ'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
