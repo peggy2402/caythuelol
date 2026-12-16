@@ -364,7 +364,7 @@
   min-height: 100dvh;
 }
 
-/* Prevent bright white browser autofill background on dark inputs */
+/* Prevent browser autofill background mismatch on dark inputs */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -373,5 +373,23 @@ select:-webkit-autofill {
   -webkit-box-shadow: 0 0 0 1000px #09090b inset !important;
   -webkit-text-fill-color: #ffffff !important;
   caret-color: #ffffff !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Light-surface inputs (Login / Register / Forgot Password) stay crisp light on browser autofill */
+input.autofill-light:-webkit-autofill,
+input.autofill-light:-webkit-autofill:hover,
+input.autofill-light:-webkit-autofill:focus,
+input.bg-zinc-50:-webkit-autofill,
+input.bg-zinc-50:-webkit-autofill:hover,
+input.bg-zinc-50:-webkit-autofill:focus,
+input.bg-white:-webkit-autofill,
+input.bg-white:-webkit-autofill:hover,
+input.bg-white:-webkit-autofill:focus,
+textarea.autofill-light:-webkit-autofill,
+select.autofill-light:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #fafafa inset !important;
+  -webkit-text-fill-color: #18181b !important;
+  caret-color: #18181b !important;
   transition: background-color 5000s ease-in-out 0s;
 }
