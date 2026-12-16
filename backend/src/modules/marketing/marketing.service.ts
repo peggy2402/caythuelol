@@ -2280,15 +2280,75 @@ export class MarketingService {
         error: 'Chưa cấu hình TikTok Access Token (Content Posting API).',
       };
     }
+    const token = decryptSecret(tt.accessTokenEnc);
+
+    // Hỗ trợ đăng Ảnh / Carousel (Photo Mode) lên TikTok qua Content Posting API v2
+    if (post.mediaType === 'IMAGE') {
+      const photoImages = (
+        Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0
+          ? post.mediaUrls
+          : post.mediaUrl
+          ? [post.mediaUrl]
+          : []
+      )
+        .filter((u: any) => typeof u === 'string' && u.startsWith('http'))
+        .slice(0, 35);
+
+      if (photoImages.length === 0) {
+        return {
+          platform: 'TIKTOK',
+          status: 'FAILED',
+          error: 'Bài ảnh TikTok cần ít nhất 1 đường dẫn ảnh hợp lệ.',
+        };
+      }
+
+      const photoInitResp = await axios.post(
+        'https://open.tiktokapis.com/v2/post/publish/content/init/',
+        {
+          post_info: {
+            title: (post.title || '').slice(0, 90),
+            description: (post.caption || '').slice(0, 4000),
+          },
+          source_info: {
+            source: 'PULL_FROM_URL',
+            photo_cover_index: 0,
+            photo_images: photoImages,
+          },
+          post_mode: 'MEDIA_UPLOAD',
+          media_type: 'PHOTO',
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          timeout: 30000,
+        },
+      );
+
+      const photoPublishId = photoInitResp.data?.data?.publish_id;
+      if (!photoPublishId) {
+        throw new Error(
+          photoInitResp.data?.error?.message ||
+            'TikTok từ chối khởi tạo bài đăng Ảnh/Carousel.',
+        );
+      }
+
+      return {
+        platform: 'TIKTOK',
+        status: 'SUCCESS',
+        postId: String(photoPublishId),
+        publishedAt: new Date(),
+      };
+    }
+
     if (post.mediaType !== 'VIDEO' || !post.mediaUrl) {
       return {
         platform: 'TIKTOK',
         status: 'FAILED',
-        error: 'TikTok yêu cầu tệp Video (.mp4) đã tải lên Cloudinary.',
+        error: 'TikTok yêu cầu tệp Video (.mp4) hoặc Ảnh/Carousel đã tải lên Cloudinary.',
       };
     }
-
-    const token = decryptSecret(tt.accessTokenEnc);
 
     // Bước 1: Tải file .mp4 từ Cloudinary về buffer (tránh lỗi PULL_FROM_URL URL ownership của TikTok)
     const videoRes = await axios.get<ArrayBuffer>(post.mediaUrl, {

@@ -393,7 +393,7 @@ export default function OrderDisputeBanner({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-white font-bold text-sm sm:text-base">
                 <AlertTriangle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
-                <span>{isBooster ? 'Thời hạn đối soát Escrow (Tạm giữ)' : 'Thời hạn gửi khiếu nại'}</span>
+                <span>{isBooster ? 'Chờ Khách Đánh giá (Tạm giữ)' : 'Thời hạn gửi khiếu nại (nếu có)'}</span>
               </div>
             </div>
 
@@ -427,7 +427,7 @@ export default function OrderDisputeBanner({
             <p className="text-xs text-zinc-400 leading-relaxed pt-1">
               {isBooster ? (
                 <span className="text-amber-300/80">
-                  Tiền công đơn hàng đang được bảo lưu trong số dư tạm giữ (Pending) trong 24h đối soát Escrow. Sau thời hạn này (hoặc khi khách hàng đánh giá nghiệm thu), tiền sẽ tự động chuyển vào số dư khả dụng để rút tiền.
+                  Tiền công đơn hàng đang được bảo lưu trong số dư tạm giữ (Pending) theo thời hạn đối soát Escrow của hệ thống. Sau thời hạn này (hoặc khi khách hàng đánh giá nghiệm thu), tiền sẽ tự động chuyển vào số dư khả dụng để rút tiền.
                 </span>
               ) : (
                 <span>

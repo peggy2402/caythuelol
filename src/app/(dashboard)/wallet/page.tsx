@@ -1206,7 +1206,7 @@ export default function WalletPage() {
                   <div className="flex justify-between items-center gap-2 text-amber-400/90 pt-2 border-t border-zinc-800/60">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span>Tạm giữ 24h đối soát:</span>
+                      <span>Tạm giữ đối soát:</span>
                     </span>
                     <strong className="font-mono text-sm text-amber-400 whitespace-nowrap shrink-0">{formatCurrency(pendingBalance)}</strong>
                   </div>
@@ -1218,9 +1218,9 @@ export default function WalletPage() {
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 leading-relaxed flex items-start gap-2.5">
                   <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <span className="font-bold text-amber-200">Bảo vệ Escrow 24h:</span>
+                    <span className="font-bold text-amber-200">Bảo vệ Escrow:</span>
                     <p className="text-amber-300/80 mt-0.5">
-                      Số tiền <strong className="text-amber-200 whitespace-nowrap">{formatCurrency(pendingBalance)}</strong> từ đơn hàng mới hoàn tất đang trong thời hạn 24h bảo đảm khiếu nại. Tiền sẽ tự động khả dụng để rút sau khi khách hàng đánh giá hoặc hết 24h.
+                      Số tiền <strong className="text-amber-200 whitespace-nowrap">{formatCurrency(pendingBalance)}</strong> từ đơn hàng mới hoàn tất đang trong thời hạn tạm giữ bảo đảm khiếu nại. Tiền sẽ tự động khả dụng để rút sau khi khách hàng đánh giá hoặc hết thời hạn tạm giữ.
                     </p>
                   </div>
                 </div>
