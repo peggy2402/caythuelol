@@ -1964,14 +1964,20 @@ export class MarketingBotService {
         }
       }
 
+      // Cron định kỳ chỉ xoay vòng Bảng giá HOT & Sự kiện ưu đãi (KHÔNG tự bắn giả Đơn hàng mới theo phút)
+      const periodicTemplates = {
+        ...config.templates,
+        orderAlert: { ...config.templates.orderAlert, enabled: false },
+      };
       const picked = pickNextTemplateKey(
-        config.templates,
+        periodicTemplates,
         config.rotationMode,
         config.rotationCursor,
       );
       if (!picked) return;
 
       const res = await this.sendNow({
+        templateKey: picked.templateKey,
         trigger: 'CRON',
       });
       this.logger.log(
@@ -1981,6 +1987,107 @@ export class MarketingBotService {
       this.logger.error(`[MarketingBot Cron] Tick error: ${err?.message || err}`);
     } finally {
       this.isTicking = false;
+    }
+  }
+
+  /**
+   * Loại 1 (Realtime): Bắn ngay lập tức khi có khách hàng đặt đơn hàng mới thật
+   */
+  async notifyNewOrderRealtime(params: {
+    gameCode?: string;
+    customerUsername: string;
+    serviceName: string;
+  }): Promise<void> {
+    try {
+      const config = await this.loadConfig();
+      if (!config.enabled || !config.templates.orderAlert?.enabled) return;
+      if (!config.channels.telegram.enabled) return;
+
+      const token = this.safeDecrypt(config.channels.telegram.botTokenEnc);
+      if (!token || config.channels.telegram.chatIds.length === 0) return;
+
+      const site = normalizeWebsiteUrl(config.websiteUrl);
+      const masked = maskCustomerUsername(params.customerUsername);
+      const support = (config.supportContact || '@leorankgg_bot').trim();
+      const text = [
+        `🎉 <b>Đơn hàng mới!</b>`,
+        ``,
+        `📦 Games: <b>${escapeTelegramHtml(params.gameCode || 'LOL')}</b>`,
+        `👤 Customer: <b>${escapeTelegramHtml(masked)}</b>`,
+        `🛍️ Services: <b>${escapeTelegramHtml(params.serviceName || 'Cày Rank Cấp Bậc')}</b>`,
+        `🌐 Truy cập ngay: <a href="${escapeTelegramHtml(site.href)}"><b>${escapeTelegramHtml(site.display)}</b></a>`,
+        `🔥 Hỗ trợ: ${escapeTelegramHtml(support)}`,
+      ].join('\n');
+
+      for (const chatId of config.channels.telegram.chatIds) {
+        await axios
+          .post(
+            `https://api.telegram.org/bot${token}/sendMessage`,
+            {
+              chat_id: chatId,
+              text,
+              parse_mode: 'HTML',
+              disable_web_page_preview: Boolean(config.channels.telegram.disableWebPagePreview),
+              reply_markup: {
+                inline_keyboard: [
+                  [
+                    { text: 'Mở LEORANK GG', url: site.href },
+                    { text: 'Liên Hệ Hỗ Trợ', url: 'https://t.me/leorankgg_bot' },
+                  ],
+                ],
+              },
+            },
+            { timeout: 8000 },
+          )
+          .catch(() => null);
+      }
+    } catch (err: any) {
+      this.logger.warn(`[MarketingBot Realtime Order] ${err?.message || err}`);
+    }
+  }
+
+  /**
+   * Loại 2 (Realtime): Bắn ngay lập tức khi có khách hàng mới đăng ký tài khoản
+   */
+  async notifyNewUserRealtime(username: string): Promise<void> {
+    try {
+      const config = await this.loadConfig();
+      if (!config.enabled || !config.channels.telegram.enabled) return;
+
+      const token = this.safeDecrypt(config.channels.telegram.botTokenEnc);
+      if (!token || config.channels.telegram.chatIds.length === 0) return;
+
+      const site = normalizeWebsiteUrl(config.websiteUrl);
+      const safeUser = escapeTelegramHtml(username || 'Thành viên mới');
+      const text = [
+        `🎉 <b>Thành viên mới!</b>`,
+        `🔥 Chào mừng <b>${safeUser}</b> đã đến với LEORANK GG VietNam. Truy cập ngay: <a href="${escapeTelegramHtml(site.href)}"><b>${escapeTelegramHtml(site.display)}</b></a>`,
+      ].join('\n');
+
+      for (const chatId of config.channels.telegram.chatIds) {
+        await axios
+          .post(
+            `https://api.telegram.org/bot${token}/sendMessage`,
+            {
+              chat_id: chatId,
+              text,
+              parse_mode: 'HTML',
+              disable_web_page_preview: Boolean(config.channels.telegram.disableWebPagePreview),
+              reply_markup: {
+                inline_keyboard: [
+                  [
+                    { text: 'Mở LEORANK GG', url: site.href },
+                    { text: 'Liên Hệ Hỗ Trợ', url: 'https://t.me/leorankgg_bot' },
+                  ],
+                ],
+              },
+            },
+            { timeout: 8000 },
+          )
+          .catch(() => null);
+      }
+    } catch (err: any) {
+      this.logger.warn(`[MarketingBot Realtime User] ${err?.message || err}`);
     }
   }
 }
