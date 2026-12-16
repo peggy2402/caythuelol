@@ -13,6 +13,8 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
+import { AiBlogResearchService } from '../blogs/ai-blog-research.service';
+import { AdminSecurityService } from './services/admin-security.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -26,7 +28,11 @@ import { getClientIp } from '../../common/utils/ip.util';
 @Roles(UserRole.ADMIN, UserRole.STAFF)
 @ApiBearerAuth()
 export class AdminController {
-  constructor(private adminService: AdminService) {}
+  constructor(
+    private adminService: AdminService,
+    private aiBlogResearchService: AiBlogResearchService,
+    private adminSecurityService: AdminSecurityService,
+  ) {}
 
   @Roles(UserRole.ADMIN)
   @Get('stats')
@@ -233,7 +239,47 @@ export class AdminController {
     return this.adminService.getOrders(query);
   }
 
-  // 3. Quản lý Bài viết (Blogs)
+  // 3. Quản lý Bài viết (Blogs) & AI Auto-Research
+  @Get('blogs/ai/config')
+  @ApiOperation({ summary: 'Get AI Auto-Blog daily research & publishing config' })
+  async getAiBlogConfig(): Promise<any> {
+    const config = await this.aiBlogResearchService.getAutoConfig();
+    return { success: true, config };
+  }
+
+  @Put('blogs/ai/config')
+  @ApiOperation({ summary: 'Update AI Auto-Blog config' })
+  async updateAiBlogConfig(@Body() dto: any): Promise<any> {
+    const config = await this.aiBlogResearchService.updateAutoConfig(dto);
+    return { success: true, config };
+  }
+
+  @Get('blogs/ai/trending')
+  @ApiOperation({ summary: 'Research real trending gaming news & keywords from verified RSS feeds' })
+  async getAiTrendingTopics(@Query('keyword') keyword?: string): Promise<any> {
+    const data = await this.aiBlogResearchService.researchTrendingGamingTopics(keyword);
+    return { success: true, ...data };
+  }
+
+  @Post('blogs/ai/generate')
+  @ApiOperation({ summary: 'Generate and publish/draft a fact-checked gaming blog post with AI' })
+  async generateAiBlogPost(@Body() body: any, @ReqUser() user: any): Promise<any> {
+    return this.aiBlogResearchService.generateAndPublishPost({
+      topicTitle: body?.topicTitle,
+      sourceUrl: body?.sourceUrl,
+      sourceName: body?.sourceName,
+      gameTag: body?.gameTag,
+      publishImmediately: body?.publishImmediately !== false,
+      authorId: user.userId,
+    });
+  }
+
+  @Post('blogs/ai/replace-10-gaming')
+  @ApiOperation({ summary: 'Replace all existing blog posts with 10 verified gaming articles' })
+  async replaceWith10GamingPosts(@ReqUser() user: any): Promise<any> {
+    return this.aiBlogResearchService.replaceWith10GamingPosts(user.userId);
+  }
+
   @Get('blogs')
   @ApiOperation({ summary: 'List all blogs for admin CMS' })
   async getBlogs(): Promise<any> {
@@ -256,6 +302,31 @@ export class AdminController {
   @ApiOperation({ summary: 'Delete blog post' })
   async deleteBlog(@Param('id') id: string): Promise<any> {
     return this.adminService.deleteBlog(id);
+  }
+
+  // 3b. Trung tâm Bảo mật & Kiểm tra Sức khỏe Website định kỳ
+  @Roles(UserRole.ADMIN)
+  @Get('security/overview')
+  @ApiOperation({ summary: 'Get security health scan report & periodic maintenance checklist' })
+  async getSecurityOverview(): Promise<any> {
+    return this.adminSecurityService.getOverview();
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('security/scan')
+  @ApiOperation({ summary: 'Run full security, malware/XSS, SSL headers & SEO health scan now' })
+  async runSecurityScan(@ReqUser() user: any): Promise<any> {
+    return this.adminSecurityService.runFullSecurityHealthScan(user?.username || 'admin');
+  }
+
+  @Roles(UserRole.ADMIN)
+  @Post('security/checklist/:itemId/complete')
+  @ApiOperation({ summary: 'Mark a periodic maintenance checklist item as completed' })
+  async completeSecurityChecklistItem(
+    @Param('itemId') itemId: string,
+    @ReqUser() user: any,
+  ): Promise<any> {
+    return this.adminSecurityService.completeChecklistItem(itemId, user?.username || 'admin');
   }
 
   // 4. Quản lý Rút tiền (Withdrawals)
