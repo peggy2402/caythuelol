@@ -6,10 +6,18 @@ import { IUser, UserRole } from '../../database/schemas/User';
 import { IOrder } from '../../database/schemas/Order';
 import { ITransaction } from '../../database/schemas/Transaction';
 import { decryptSecret } from '../../common/utils/crypto.util';
+import { MailService } from '../../common/mail.service';
 import { MARKETING_BOT_CONFIG_KEY } from '../marketing/marketing-bot.service';
 
 const SITE_URL = 'https://www.leorankgg.vn';
 const SUPPORT_HANDLE = '@leorankgg_vn';
+
+function maskEmail(email: string): string {
+  const [local, domain] = String(email || '').split('@');
+  if (!local || !domain) return '***';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
 
 function formatVnd(amount: number | undefined | null): string {
   return `${Math.round(Number(amount || 0)).toLocaleString('vi-VN')} đ`;
@@ -31,6 +39,7 @@ export class TelegramWebhookService {
     @InjectModel('User') private userModel: Model<IUser>,
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('Transaction') private transactionModel: Model<ITransaction>,
+    private mailService: MailService,
   ) {}
 
   private async getBotToken(): Promise<string> {
@@ -176,7 +185,7 @@ export class TelegramWebhookService {
           await this.sendMessage(
             token,
             chatId,
-            `Để liên kết tài khoản LEORANK GG, hãy gõ theo cú pháp:\n<code>/link email_hoac_username_cua_ban</code>\n\nVí dụ: <code>/link vixir22225</code>`,
+            `Để liên kết tài khoản LEORANK GG (xác thực chủ sở hữu qua Email), hãy gõ:\n<code>/link email_hoac_username_cua_ban</code>\n\nVí dụ: <code>/link vixir22225</code>`,
           );
           break;
         }
@@ -198,15 +207,95 @@ export class TelegramWebhookService {
           break;
         }
 
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
         await this.userModel.updateOne(
           { _id: user._id },
-          { $set: { 'profile.telegram_chat_id': String(chatId) } },
+          {
+            $set: {
+              'profile.telegram_link_otp': otp,
+              'profile.telegram_link_otp_expires': expiresAt,
+              'profile.telegram_pending_chat_id': String(chatId),
+            },
+          },
+        );
+
+        await this.mailService.sendEmail(
+          user.email,
+          '[LEORANK GG] Mã xác thực liên kết Telegram Bot',
+          `
+            <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0b0e17;color:#f4f4f5;border-radius:16px;">
+              <h2 style="color:#22d3ee;margin-top:0;">Xác thực liên kết Telegram Bot</h2>
+              <p>Xin chào <b>${escapeHtml(user.username)}</b>,</p>
+              <p>Có yêu cầu liên kết tài khoản LEORANK GG của bạn với <b>@leorankgg_bot</b> trên Telegram. Mã xác thực (hết hạn sau 10 phút) của bạn là:</p>
+              <div style="font-size:32px;font-weight:900;letter-spacing:6px;color:#34d399;padding:16px;text-align:center;background:#111827;border-radius:12px;margin:16px 0;">
+                ${otp}
+              </div>
+              <p style="font-size:13px;color:#a1a1aa;">Quay lại Telegram và gõ: <b>/verify ${otp}</b> để hoàn tất. Nếu không phải bạn thực hiện, vui lòng bỏ qua email này.</p>
+            </div>
+          `,
         );
 
         await this.sendMessage(
           token,
           chatId,
-          `Liên kết thành công tài khoản <b>${escapeHtml(user.username)}</b>!\nBây giờ bạn có thể dùng /profile, /orders và /transactions ngay tại đây.`,
+          `🔐 Để bảo mật (tránh người khác xem trộm tài khoản của bạn), hệ thống đã gửi <b>mã xác thực 6 số</b> tới email <b>${maskEmail(user.email)}</b>.\n\nHãy kiểm tra hộp thư và gõ:\n<code>/verify MÃ_6_SỐ</code>\n\n(Mã có hiệu lực trong 10 phút.)`,
+        );
+        break;
+      }
+
+      case '/verify': {
+        if (chatType !== 'private') {
+          await this.sendMessage(token, chatId, 'Vui lòng nhắn riêng với bot để xác thực OTP.');
+          break;
+        }
+        if (!arg || !/^\d{6}$/.test(arg)) {
+          await this.sendMessage(
+            token,
+            chatId,
+            'Vui lòng nhập đúng mã OTP 6 chữ số đã gửi về email của bạn.\nVí dụ: <code>/verify 123456</code>',
+          );
+          break;
+        }
+
+        const matchedUser = await this.userModel.findOne({
+          'profile.telegram_pending_chat_id': String(chatId),
+          'profile.telegram_link_otp': arg,
+          'profile.telegram_link_otp_expires': { $gt: new Date() },
+        });
+
+        if (!matchedUser) {
+          await this.sendMessage(
+            token,
+            chatId,
+            'Mã xác thực không đúng hoặc đã hết hạn. Vui lòng gõ lại <code>/link email_hoac_username</code> để nhận mã mới.',
+          );
+          break;
+        }
+
+        // Gỡ liên kết chatId này khỏi tài khoản cũ (nếu có) để mỗi Telegram chỉ gắn 1 tài khoản duy nhất
+        await this.userModel.updateMany(
+          { 'profile.telegram_chat_id': String(chatId), _id: { $ne: matchedUser._id } },
+          { $unset: { 'profile.telegram_chat_id': '' } },
+        );
+
+        await this.userModel.updateOne(
+          { _id: matchedUser._id },
+          {
+            $set: { 'profile.telegram_chat_id': String(chatId) },
+            $unset: {
+              'profile.telegram_link_otp': '',
+              'profile.telegram_link_otp_expires': '',
+              'profile.telegram_pending_chat_id': '',
+            },
+          },
+        );
+
+        await this.sendMessage(
+          token,
+          chatId,
+          `✅ Xác thực thành công! Tài khoản <b>${escapeHtml(matchedUser.username)}</b> đã được liên kết bảo mật với Telegram của bạn.\n\nBây giờ bạn có thể dùng /profile, /orders và /transactions ngay tại đây!`,
         );
         break;
       }
