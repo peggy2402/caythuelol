@@ -353,18 +353,18 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* 3. BỘ LỌC PHÂN TRANG NẰM TRÊN (TOP PAGINATION BAR - BẮT BUỘC NẰM TRÊN) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-zinc-900/60 border border-zinc-800/80 px-4 py-3 rounded-2xl">
-        <div className="flex items-center gap-3 text-xs text-zinc-400 w-full sm:w-auto justify-between sm:justify-start">
-          <div>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 bg-zinc-900/60 border border-zinc-800/80 px-3.5 sm:px-4 py-3 rounded-2xl">
+        <div className="flex items-center gap-2 sm:gap-3 text-xs text-zinc-400 w-full sm:w-auto justify-between sm:justify-start">
+          <div className="whitespace-nowrap">
             Tìm thấy <strong className="text-white font-mono text-sm">{totalOrders}</strong> đơn hàng
             {totalOrders > 0 && (
-              <span className="text-zinc-500 ml-1.5">
+              <span className="hidden sm:inline text-zinc-500 ml-1.5">
                 (Hiển thị {(page - 1) * limit + 1} - {Math.min(page * limit, totalOrders)})
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1.5 border-l border-zinc-800 pl-3">
-            <span>Hiển thị:</span>
+          <div className="flex items-center gap-1.5 sm:border-l sm:border-zinc-800 sm:pl-3 shrink-0">
+            <span className="hidden sm:inline whitespace-nowrap">Hiển thị:</span>
             <select 
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
@@ -405,8 +405,129 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {/* 4. Table Đơn Hàng (KHÔNG ĐẶT PHÂN TRANG Ở DƯỚI NỮA) */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+      {/* 4A. Mobile Card View (< md) — không cuộn ngang, đọc rõ mọi thông tin trên điện thoại */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          [...Array(3)].map((_, i) => (
+            <div key={i} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 animate-pulse space-y-3">
+              <div className="h-4 bg-zinc-800 rounded w-1/2" />
+              <div className="h-10 bg-zinc-800/60 rounded w-full" />
+              <div className="h-4 bg-zinc-800/50 rounded w-2/3" />
+            </div>
+          ))
+        ) : orders.length > 0 ? (
+          orders.map((order) => {
+            const gameCode = (
+              order.snapshot?.gameCode ||
+              order.details?.game ||
+              order.details?.gameCode ||
+              order.game ||
+              'LOL'
+            ).toUpperCase();
+            const gameBadge = getGameBadge(gameCode);
+            const serviceName = getOrderServiceName(order);
+            const objective = getOrderObjective(order);
+            const dateTime = formatOrderDateTime(order.createdAt);
+            const statusInfo = getOrderStatusInfo(order.status, !!order.boosterId);
+            const orderCodeDisplay = order.orderCode || `#${order._id?.toString()?.slice(-6) || '---'}`;
+            const totalAmount = order.pricing?.total_amount || order.pricing?.deposit_amount || 0;
+            const depositAmount = order.pricing?.deposit_amount;
+
+            return (
+              <div
+                key={order._id}
+                className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-3 shadow-lg"
+              >
+                {/* Row 1: Order Code + Status */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/orders/${order._id}`}
+                      className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-400 text-sm"
+                    >
+                      <span>{orderCodeDisplay}</span>
+                      <ExternalLink size={12} className="opacity-70 shrink-0" />
+                    </Link>
+                    <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1 font-mono whitespace-nowrap">
+                      <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
+                      <span>{dateTime.full}</span>
+                    </div>
+                  </div>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap shrink-0 ${statusInfo.style}`}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                    <span>{statusInfo.label}</span>
+                  </span>
+                </div>
+
+                {/* Row 2: Game + Service + Objective */}
+                <div className="flex items-start gap-2.5 bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5">
+                  <GameLogo game={gameCode} size="sm" className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-black border uppercase tracking-wider whitespace-nowrap ${gameBadge.badgeStyle}`}>
+                        {gameBadge.shortName}
+                      </span>
+                      <span className="text-white font-bold text-xs leading-snug">
+                        {serviceName}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-400 mt-1 break-words">
+                      {objective}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Row 3: Customer & Booster */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-4 h-4 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-[10px] font-bold shrink-0">C</span>
+                    <span className="text-white font-semibold truncate">
+                      {order.customerId?.username || 'N/A'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-[10px] font-bold shrink-0">B</span>
+                    {order.boosterId?.username ? (
+                      <span className="text-zinc-300 font-medium truncate">
+                        {order.boosterId.username}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-500 italic text-[11px] truncate">Chưa nhận đơn</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Row 4: Price + Action */}
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-zinc-800/80">
+                  <div className="min-w-0">
+                    <div className="font-mono text-emerald-400 font-extrabold text-sm whitespace-nowrap">
+                      {totalAmount.toLocaleString('vi-VN')} đ
+                    </div>
+                    {depositAmount && depositAmount < totalAmount && (
+                      <div className="text-[11px] text-zinc-500 font-mono whitespace-nowrap">
+                        Cọc: {depositAmount.toLocaleString('vi-VN')} đ
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    href={`/orders/${order._id}`}
+                    className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold border border-zinc-700 whitespace-nowrap shrink-0"
+                  >
+                    Xem chi tiết
+                  </Link>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
+            Không tìm thấy đơn hàng nào phù hợp.
+          </div>
+        )}
+      </div>
+
+      {/* 4B. Table Đơn Hàng Desktop (md+) */}
+      <div className="hidden md:block bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-zinc-950 text-zinc-400 uppercase text-[11px] font-bold tracking-wider border-b border-zinc-800">

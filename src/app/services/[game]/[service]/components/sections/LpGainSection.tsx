@@ -171,18 +171,18 @@ export function LpGainSection({
               : 'bg-cyan-950/20 border-cyan-500/30 text-cyan-100'
           }`}
         >
-          <div className="flex items-start justify-between gap-2.5 flex-wrap">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
             <div className="flex items-start gap-2 min-w-0 flex-1">
               {isHellEloDetected ? (
                 <AlertTriangle size={15} className="text-amber-400 shrink-0 mt-0.5" />
               ) : (
                 <ShieldCheck size={15} className="text-cyan-400 shrink-0 mt-0.5" />
               )}
-              <div className="space-y-0.5 min-w-0">
-                <div className="font-bold leading-snug text-white">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="font-bold leading-snug text-white break-words">
                   {gainAnalysis.summary}
                 </div>
-                <div className="text-[10.5px] text-zinc-400">
+                <div className="text-[10.5px] text-zinc-400 leading-relaxed">
                   {isStrictLocked
                     ? 'Mức RR Gain được khóa tự động theo dữ liệu trận đấu thực tế từ Riot Games.'
                     : 'Không thể chọn mức tốt hơn ước lượng MMR (bạn vẫn có thể chọn mức thấp hơn nếu nick bị Hell Elo nặng hơn).'}
@@ -193,12 +193,12 @@ export function LpGainSection({
             {isValorant &&
               Array.isArray(gainAnalysis.recentWinGains) &&
               gainAnalysis.recentWinGains.length > 0 && (
-                <div className="flex items-center gap-1 flex-wrap shrink-0">
+                <div className="flex items-center gap-1 flex-wrap pl-6 sm:pl-0 sm:shrink-0">
                   <Activity size={12} className="text-cyan-400 mr-0.5 shrink-0" />
                   {gainAnalysis.recentWinGains.map((g, idx) => (
                     <span
                       key={idx}
-                      className="px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 font-mono text-[10px] font-bold text-emerald-400"
+                      className="px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 font-mono text-[10px] font-bold text-emerald-400 whitespace-nowrap"
                     >
                       +{g}
                     </span>

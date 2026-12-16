@@ -145,10 +145,10 @@ export default function SmartSearchHistoryDropdown({
             type="button"
             onClick={onClearAll}
             title="Xóa toàn bộ lịch sử tìm kiếm"
-            className="px-2 py-1 rounded-lg text-[11px] text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            aria-label="Xóa toàn bộ lịch sử tìm kiếm"
+            className="p-1.5 sm:px-2 sm:py-1 rounded-lg text-[11px] text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Trash2 size={12} className="shrink-0" />
-            <span className="sm:hidden">Xóa hết</span>
+            <Trash2 size={13} className="shrink-0" />
             <span className="hidden sm:inline">Xóa tất cả</span>
           </button>
         )}
