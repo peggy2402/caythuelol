@@ -1,14 +1,22 @@
+import type { Connection } from 'mongoose';
 import SystemSetting from '../../../database/schemas/SystemSetting';
 
 const DEFAULT_ESCROW_HOLD_HOURS = 24;
 
 /**
- * Đọc cấu hình "Thời gian tạm giữ tiền (giờ)" (key: WITHDRAWAL_LOCK_HOURS) từ Admin Settings.
- * Fallback về 24 giờ nếu chưa cấu hình.
+ * Đọc cấu hình "Thời gian tạm giữ tiền (giờ)" (key: WITHDRAWAL_LOCK_HOURS) từ Admin Settings
+ * trên đúng MongoDB connection đang hoạt động của NestJS.
  */
-export async function getEscrowHoldHours(): Promise<number> {
+export async function getEscrowHoldHours(connection?: Connection): Promise<number> {
   try {
-    const doc = await SystemSetting.findOne({ key: 'WITHDRAWAL_LOCK_HOURS' }).lean<any>();
+    let doc: any = null;
+    if (connection?.db) {
+      doc = await connection.db
+        .collection('systemsettings')
+        .findOne({ key: 'WITHDRAWAL_LOCK_HOURS' });
+    } else {
+      doc = await SystemSetting.findOne({ key: 'WITHDRAWAL_LOCK_HOURS' }).lean<any>();
+    }
     const parsed = Number(doc?.value);
     if (Number.isFinite(parsed) && parsed >= 0) {
       return parsed;
@@ -19,7 +27,7 @@ export async function getEscrowHoldHours(): Promise<number> {
   return DEFAULT_ESCROW_HOLD_HOURS;
 }
 
-export async function getEscrowHoldMs(): Promise<number> {
-  const hours = await getEscrowHoldHours();
+export async function getEscrowHoldMs(connection?: Connection): Promise<number> {
+  const hours = await getEscrowHoldHours(connection);
   return hours * 60 * 60 * 1000;
 }

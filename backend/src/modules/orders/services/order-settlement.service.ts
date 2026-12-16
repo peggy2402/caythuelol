@@ -134,7 +134,7 @@ export class OrderSettlementService {
             (order.pricing.service_fee > 0
               ? Math.max(0, settledTotalAmount - order.pricing.service_fee)
               : settledTotalAmount);
-      const holdMs = await getEscrowHoldMs();
+      const holdMs = await getEscrowHoldMs(this.orderModel.db);
       const holdUntil = new Date(Date.now() + holdMs);
 
       if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
@@ -285,7 +285,7 @@ export class OrderSettlementService {
 
     if (order.boosterId && !order.payment?.booster_received_pending && baseBoosterValue > 0) {
       if (!order.payment) order.payment = {} as any;
-      const holdMs = await getEscrowHoldMs();
+      const holdMs = await getEscrowHoldMs(this.orderModel.db);
       const holdUntil = new Date(Date.now() + holdMs);
       order.payment.booster_received_pending = true;
       order.payment.booster_released = false;
