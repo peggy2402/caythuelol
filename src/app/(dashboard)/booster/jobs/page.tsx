@@ -34,6 +34,7 @@ import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
 import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
+import AutoDispatchPanel from '@/components/booster/AutoDispatchPanel';
 
 const formatServiceTypeVi = (serviceType?: string, details?: any, gameCode?: string): string => {
   const g = (gameCode || details?.game || '').toUpperCase();
@@ -701,7 +702,10 @@ export default function JobMarketPage() {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
+      {/* Tự Động Nhận Đơn (Auto-Dispatch kiểu Be) & KPI Thưởng */}
+      <AutoDispatchPanel />
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

@@ -51,7 +51,7 @@ interface SidebarProps {
 }
 
 const ADMIN_FOLDER_ROUTES: Record<string, string[]> = {
-  ops: ['/admin/orders', '/admin/boosters', '/admin/users', '/admin/disputes'],
+  ops: ['/admin/orders', '/admin/auto-dispatch', '/admin/boosters', '/admin/users', '/admin/disputes'],
   finance: ['/admin/transactions', '/admin/withdrawals', '/admin/deposits'],
   marketing: ['/admin/vip', '/admin/events', '/admin/blogs', '/admin/marketing'],
   system: ['/admin/staffs', '/admin/games', '/admin/cron', '/admin/security', '/admin/traffic', '/admin/settings', '/admin/audit-logs'],
@@ -599,6 +599,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               onToggle={toggleFolder}
             >
               <SidebarNavItem compact href="/admin/orders" icon={ClipboardList} label={t('manageOrders')} pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem compact href="/admin/auto-dispatch" icon={Zap} label="Điều Phối Tự Động" badge="Mới" pathname={pathname} onLinkClick={onLinkClick} />
               <SidebarNavItem
                 compact
                 href="/admin/boosters"
