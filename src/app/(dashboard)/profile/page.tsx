@@ -465,7 +465,7 @@ export default function ProfilePage() {
         setUser(parsedUser);
         setUsername(parsedUser.username || '');
         setEmail(parsedUser.email || '');
-        setAvatarUrl(parsedUser.profile?.avatar || '');
+        setAvatarUrl(parsedUser.profile?.avatar || '/default-avatar.png');
         setBio(parsedUser.booster_info?.bio || parsedUser.profile?.booster_info?.bio || '');
         setIsReady(parsedUser.isReady !== false && parsedUser.booster_info?.isReady !== false);
 
