@@ -539,7 +539,11 @@ export class OrderMatchesService {
       filter = { orderCode: orderId.trim().toUpperCase() };
     }
 
-    const order = await this.orderModel.findOne(filter);
+    // Chỉ lấy đúng các trường cần thiết (tránh tải hàng MB match_history.detail gây chậm & 500)
+    const order = await this.orderModel
+      .findOne(filter)
+      .select('_id boosterId details.start_lp')
+      .lean<any>();
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
 
     const isBooster = order.boosterId && String(order.boosterId) === String(userId);
@@ -548,25 +552,37 @@ export class OrderMatchesService {
       throw new ForbiddenException('Chỉ Booster phụ trách hoặc Quản trị viên mới được xóa trận đấu');
     }
 
-    if (Array.isArray(order.match_history)) {
-      if (String(matchId || '').trim().toUpperCase() === 'ALL') {
-        order.match_history = [];
-        if (order.details && order.details.start_lp !== undefined) {
-          order.details.current_lp = order.details.start_lp;
-          order.markModified('details');
-        }
-      } else {
-        order.match_history = order.match_history.filter(
-          (m: any) => String((m as any)._id) !== String(matchId) && m.match_id !== String(matchId),
-        );
+    const isDeleteAll = String(matchId || '').trim().toUpperCase() === 'ALL';
+    let updatedOrder: any;
+
+    if (isDeleteAll) {
+      const setDoc: Record<string, any> = { match_history: [] };
+      if (order.details?.start_lp !== undefined) {
+        setDoc['details.current_lp'] = order.details.start_lp;
       }
-      order.markModified('match_history');
-      await order.save();
+      updatedOrder = await this.orderModel
+        .findOneAndUpdate({ _id: order._id }, { $set: setDoc }, { new: true })
+        .select('-match_history.detail')
+        .lean<any>();
+    } else {
+      const pullOr: any[] = [{ match_id: String(matchId) }];
+      if (Types.ObjectId.isValid(matchId)) {
+        pullOr.push({ _id: new Types.ObjectId(matchId) });
+      }
+      updatedOrder = await this.orderModel
+        .findOneAndUpdate(
+          { _id: order._id },
+          { $pull: { match_history: { $or: pullOr } } },
+          { new: true },
+        )
+        .select('-match_history.detail')
+        .lean<any>();
     }
 
     return {
       success: true,
-      match_history: order.match_history,
+      match_history: updatedOrder?.match_history || [],
+      details: updatedOrder?.details,
     };
   }
 

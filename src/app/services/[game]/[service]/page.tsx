@@ -9,6 +9,7 @@ import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
 import ServerFlag from '@/components/ServerFlag';
+import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
 import { sanitizeLookupErrorMessage } from '@/lib/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import UserBadge from '@/components/UserBadge';
@@ -2789,8 +2790,10 @@ function ServiceBookingContent() {
           </div>
           <h1 className="text-xl sm:text-3xl font-extrabold text-white leading-tight">
             {isCoaching
-              ? 'Đặt Lịch Huấn Luyện Coaching 1-1'
-              : 'Bảng Tính Giá & Đặt Dịch Vụ Cày Rank'}
+              ? `Đặt Lịch Huấn Luyện Coaching ${game.shortName}`
+              : serviceDef.slug === 'rank-boost'
+                ? `Cày thuê rank ${game.shortName}`
+                : `${serviceDef.name} ${game.shortName}`}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
             {isCoaching
@@ -3145,6 +3148,9 @@ function ServiceBookingContent() {
             handlePlaceOrder={handlePlaceOrder}
           />
         </div>
+
+        {/* Hướng dẫn chi tiết & FAQ chuẩn SEO (có JSON-LD FAQPage) */}
+        <ServiceSeoGuideAndFaq gameId={game.id} gameName={game.name} />
 
         {/* ========================================================================= */}
         {/* MODALS: CHỌN RANK, SERVER, LOẠI TÀI KHOẢN, BOOSTER                     */}
