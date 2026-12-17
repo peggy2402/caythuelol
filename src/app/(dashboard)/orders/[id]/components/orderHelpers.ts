@@ -343,6 +343,44 @@ export function sanitizeMatchDetailClient(detail: any) {
         },
       };
     }
+
+    // Valorant (HenrikDev API): loại bỏ rounds, kills, economy, assets, behavior... giảm ~95% dung lượng payload
+    if (detail.metadata && detail.players && Array.isArray(detail.players.all_players)) {
+      return {
+        metadata: {
+          matchid: detail.metadata.matchid,
+          map: detail.metadata.map,
+          mode: detail.metadata.mode,
+          mode_id: detail.metadata.mode_id,
+          rounds_played: detail.metadata.rounds_played,
+          game_length: detail.metadata.game_length,
+          game_start: detail.metadata.game_start,
+          region: detail.metadata.region,
+        },
+        teams: detail.teams || null,
+        players: {
+          all_players: detail.players.all_players.map((p: any) => ({
+            puuid: p.puuid,
+            name: p.name,
+            tag: p.tag,
+            team: p.team,
+            character: p.character,
+            currenttier: p.currenttier,
+            currenttier_patched: p.currenttier_patched,
+            stats: p.stats
+              ? {
+                  score: p.stats.score,
+                  kills: p.stats.kills,
+                  deaths: p.stats.deaths,
+                  assists: p.stats.assists,
+                  headshots: p.stats.headshots,
+                }
+              : undefined,
+          })),
+        },
+      };
+    }
+
     return detail;
   } catch {
     return detail;
