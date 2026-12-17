@@ -1,8 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import BoosterAvatar from '@/components/BoosterAvatar';
+import { socket } from '@/lib/socket';
 
 export default function RelatedBoosters({
   relatedBoosters,
@@ -10,6 +12,43 @@ export default function RelatedBoosters({
   currentBooster: any;
   relatedBoosters: any[];
 }) {
+  const [onlineMap, setOnlineMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!relatedBoosters || relatedBoosters.length === 0) return;
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const targetIds = relatedBoosters
+      .slice(0, 4)
+      .map((b) => String(b._id || ''))
+      .filter(Boolean);
+
+    const handleUserStatus = (payload: { userId?: string; status?: string }) => {
+      if (!payload?.userId) return;
+      const uid = String(payload.userId);
+      if (!targetIds.includes(uid)) return;
+      setOnlineMap((prev) => ({
+        ...prev,
+        [uid]: payload.status === 'online',
+      }));
+    };
+
+    const queryAll = () => {
+      targetIds.forEach((uid) => socket.emit('check_online', uid));
+    };
+
+    socket.on('user_status', handleUserStatus);
+    socket.on('connect', queryAll);
+    queryAll();
+
+    return () => {
+      socket.off('user_status', handleUserStatus);
+      socket.off('connect', queryAll);
+    };
+  }, [relatedBoosters]);
+
   if (!relatedBoosters || relatedBoosters.length === 0) {
     return null;
   }
@@ -34,7 +73,7 @@ export default function RelatedBoosters({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {relatedBoosters.slice(0, 4).map((booster) => {
-          const isReady = booster.booster_info?.isReady ?? true;
+          const isOnline = Boolean(onlineMap[String(booster._id || '')]);
           const displayName = booster.displayName || booster.username;
           const rating = booster.booster_info?.rating
             ? Number(booster.booster_info.rating).toFixed(1)
@@ -54,7 +93,7 @@ export default function RelatedBoosters({
                 <div className="relative w-12 h-12 shrink-0">
                   <div
                     className={`w-full h-full rounded-full p-[2px] transition-colors ${
-                      isReady
+                      isOnline
                         ? 'bg-gradient-to-br from-[#CCFF00]/70 via-emerald-400/70 to-blue-500/70'
                         : 'bg-zinc-700'
                     }`}
@@ -64,12 +103,12 @@ export default function RelatedBoosters({
                     </div>
                   </div>
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#11131A] z-10 ${
-                      isReady
+                    className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#11131A] z-10 transition-colors ${
+                      isOnline
                         ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]'
-                        : 'bg-zinc-500'
+                        : 'bg-zinc-600'
                     }`}
-                    title={isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ'}
+                    title={isOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                   />
                 </div>
 
