@@ -5,11 +5,12 @@ import BackButton from '@/components/BackButton';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Điều Khoản Dịch Vụ | LEORANK',
-  description: 'Điều khoản và quy chế hoạt động của Sàn giao dịch cày thuê esports LEORANK. Quy định về quyền lợi khách hàng, trách nhiệm của booster và chính sách hoàn tiền an toàn.',
+  title: 'Điều Khoản Dịch Vụ & Quy Chế Sàn | LEORANK',
+  description: 'Điều khoản và quy chế hoạt động của nền tảng kết nối dịch vụ esports LEORANK. Quy định về vai trò trung gian, tạm giữ thanh toán, quyền và nghĩa vụ của Khách hàng và Booster.',
+  alternates: { canonical: '/terms' },
   openGraph: {
-    title: 'Điều Khoản Dịch Vụ | LEORANK',
-    description: 'Điều khoản và quy định sử dụng dịch vụ cày thuê, kéo rank tại LEORANK. Quy định về quyền lợi khách hàng, trách nhiệm của booster và chính sách hoàn tiền an toàn.',
+    title: 'Điều Khoản Dịch Vụ & Quy Chế Sàn | LEORANK',
+    description: 'Điều khoản và quy chế hoạt động của nền tảng kết nối dịch vụ esports LEORANK.',
     url: '/terms',
   },
 };
@@ -39,16 +40,17 @@ export default function TermsPage() {
     },
     {
       id: 'co-che-escrow',
-      title: '2. Cơ Chế Ký Quỹ & Bảo Chứng Tài Chính (Escrow Protocol)',
+      title: '2. Vai Trò Nền Tảng, Cơ Chế Tạm Giữ Thanh Toán & Giải Ngân',
       content: (
         <>
           <p className="leading-relaxed">
-            LEORANK vận hành dưới mô hình <strong>Bảo chứng Ký quỹ Độc lập (Smart Escrow)</strong> nhằm triệt tiêu hoàn toàn rủi ro lừa đảo (scam) cho cả hai phía:
+            LEORANK là nền tảng công nghệ trung gian kết nối Khách hàng với <strong>Booster (nhà cung cấp dịch vụ độc lập)</strong>. Cơ chế thanh toán và đối soát trên hệ thống vận hành theo 04 bước:
           </p>
           <ul className="list-disc pl-5 space-y-2 mt-3 text-zinc-300">
-            <li><strong>Khóa tiền cọc:</strong> Khi Khách hàng đặt đơn, 100% số tiền thanh toán sẽ được khóa an toàn trong quỹ Escrow của hệ thống. Booster không thể rút số tiền này trước khi hoàn thành công việc.</li>
-            <li><strong>Ký quỹ Booster:</strong> Booster muốn nhận đơn bắt buộc phải xác minh danh tính và đóng khoản tiền cọc bảo chứng tương ứng với giá trị đơn hàng nhận cày.</li>
-            <li><strong>Giải ngân minh bạch:</strong> Tiền công chỉ được tự động giải phóng cho Booster sau khi Khách hàng kiểm tra, xác nhận đạt mục tiêu hoặc sau 24h kể từ khi Booster nộp bằng chứng hợp lệ mà không có khiếu nại phát sinh.</li>
+            <li><strong>Nạp tiền & Ví nội bộ:</strong> Khách hàng nạp tiền vào ví tài khoản thông qua cổng chuyển khoản VietQR / SePay (tự động cộng số dư khi đúng cú pháp) hoặc sử dụng số dư khả dụng để đặt đơn.</li>
+            <li><strong>Tạm giữ thanh toán đơn hàng:</strong> Khi Khách hàng đặt đơn, khoản thanh toán (100% hoặc tỷ lệ đặt cọc tùy gói dịch vụ) được khấu trừ khỏi ví Khách hàng và hệ thống ghi nhận trạng thái tạm giữ để đối soát.</li>
+            <li><strong>Số dư chờ đối soát của Booster:</strong> Sau khi Booster hoàn tất và cập nhật kết quả, tiền công được ghi vào <strong>số dư chờ (Pending Balance)</strong> trong thời hạn chờ khiếu nại/nghiệm thu (mặc định 24 giờ hoặc theo cấu hình hệ thống, hoặc giải ngân ngay khi Khách hàng bấm xác nhận đánh giá nghiệm thu).</li>
+            <li><strong>Số dư khả dụng & Rút tiền:</strong> Hết thời hạn đối soát mà không có tranh chấp, tiền công chuyển sang <strong>số dư khả dụng</strong> để Booster tạo yêu cầu rút về tài khoản ngân hàng (được Admin kiểm tra và duyệt chuyển khoản).</li>
           </ul>
         </>
       ),
@@ -84,6 +86,7 @@ export default function TermsPage() {
             <li><strong>Nghiêm cấm Tool, Script, Hack:</strong> Tuyệt đối không sử dụng bất kỳ phần mềm can thiệp thứ ba nào. Booster vi phạm sẽ bị khóa tài khoản vĩnh viễn, tịch thu toàn bộ số dư và tiền cọc để bồi thường thiệt hại cho khách hàng.</li>
             <li><strong>Bảo mật tài sản ingame:</strong> Không được tiêu xài Tinh Hoa Lam, RP, Radianite, Điểm kinh nghiệm, Mảnh trang phục của khách hàng khi chưa có sự đồng ý bằng văn bản trong khung chat đơn hàng.</li>
             <li><strong>Ẩn danh & Giữ thái độ chuyên nghiệp:</strong> Không chat toxic, không kết bạn hoặc tiết lộ thân phận của chủ tài khoản khi đang thi đấu.</li>
+            <li><strong>Tư cách nhà cung cấp độc lập:</strong> Booster chủ động thiết lập bảng giá, dịch vụ hỗ trợ, chịu trách nhiệm về chất lượng thực hiện đơn hàng và tự thực hiện nghĩa vụ thuế thu nhập cá nhân (nếu có) theo quy định pháp luật.</li>
             <li><strong>Không bỏ đơn giữa chừng:</strong> Nhận đơn có trách nhiệm, đảm bảo hoàn thành đúng thời hạn cam kết.</li>
           </ul>
         </>
@@ -91,17 +94,20 @@ export default function TermsPage() {
     },
     {
       id: 'chinh-sach-hoan-tien',
-      title: '5. Chính Sách Hoàn Tiền & Giải Quyết Khiếu Nại (Dispute Resolution)',
+      title: '5. Quy Trình Đặt Hàng 04 Bước, Hoàn Tiền & Giải Quyết Khiếu Nại',
       content: (
         <>
           <p className="leading-relaxed">
-            Khách hàng được quyền tạo yêu cầu Khiếu nại và nhận <strong>hoàn tiền 100%</strong> trong các trường hợp sau:
+            <strong>Trình tự rà soát và xác lập đơn hàng:</strong> (1) Chọn tựa game, dịch vụ và Booster hoặc Sàn Việc Làm → (2) Nhập thông tin đơn và kiểm tra bảng kê chi tiết giá, phí nền tảng, ưu đãi → (3) Xác nhận đồng ý điều khoản dịch vụ → (4) Thanh toán và theo dõi tiến độ trực tiếp trên hệ thống.
           </p>
-          <ul className="list-disc pl-5 space-y-2 mt-3 text-zinc-300">
-            <li>Booster tự ý hủy đơn hoặc trễ hạn quá 24h mà không có lý do bất khả kháng được hai bên thỏa thuận.</li>
-            <li>Booster sử dụng phần mềm thứ ba hoặc để xảy ra sự cố khóa tài khoản do lỗi chủ quan của Booster.</li>
-            <li>Đơn cày Net Wins bị âm điểm nghiêm trọng hoặc rank bị tụt so với thời điểm bàn giao mà Booster không chịu khắc phục.</li>
-            <li><strong>Quy trình phân xử:</strong> Khi khiếu nại được tạo, hệ thống tạm dừng giải ngân. Đội ngũ Admin độc lập sẽ kiểm tra video/lịch sử trận đấu và đưa ra quyết định cuối cùng trong vòng 2 - 6 giờ.</li>
+          <p className="leading-relaxed mt-3">
+            Khách hàng được quyền gửi Khiếu nại tại trang chi tiết đơn để yêu cầu <strong>hoàn tiền toàn phần hoặc hoàn phần tiến độ chưa hoàn thành</strong> trong các trường hợp:
+          </p>
+          <ul className="list-disc pl-5 space-y-2 mt-2 text-zinc-300">
+            <li>Booster tự ý hủy đơn, bỏ dở hoặc trễ hạn cam kết mà không có thỏa thuận gia hạn.</li>
+            <li>Booster vi phạm nghiêm trọng quy chế (dùng phần mềm thứ ba, tiêu xài tài sản ingame trái phép).</li>
+            <li>Đơn hàng bị tụt điểm/rank so với lúc bàn giao và không được khắc phục đúng thỏa thuận.</li>
+            <li><strong>Quy trình & thời hạn xử lý (SLA):</strong> Khi khiếu nại được gửi, hệ thống tự động đóng băng giải ngân. Admin tiếp nhận phản hồi ban đầu trong vòng <strong>2 giờ</strong> và kiểm tra lịch sử trận đấu, log chat để ra quyết định trong vòng <strong>2 – 24 giờ</strong> tùy mức độ phức tạp.</li>
           </ul>
         </>
       ),

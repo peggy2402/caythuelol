@@ -216,7 +216,7 @@ export default function ContactPage() {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none transition-colors"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-base sm:text-sm text-white focus:border-cyan-500 outline-none transition-colors"
                     placeholder="VD: Lê Quang Duy"
                   />
                 </div>
@@ -227,7 +227,7 @@ export default function ContactPage() {
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none transition-colors"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-base sm:text-sm text-white focus:border-cyan-500 outline-none transition-colors"
                     placeholder="email@example.com"
                   />
                 </div>
@@ -239,7 +239,7 @@ export default function ContactPage() {
                   rows={5}
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none resize-none transition-colors placeholder:text-zinc-600"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-base sm:text-sm text-white focus:border-cyan-500 outline-none resize-none transition-colors placeholder:text-zinc-600"
                   placeholder="Mô tả chi tiết vấn đề bạn đang gặp phải hoặc thông tin cần khiếu nại/hỗ trợ..."
                 ></textarea>
               </div>
@@ -263,6 +263,44 @@ export default function ContactPage() {
             </form>
           </div>
         </div>
+
+        {/* SLA Response Matrix */}
+        <section className="mt-14 bg-zinc-900/70 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>Cam Kết Thời Hạn Tiếp Nhận &amp; Xử Lý Sự Cố (SLA)</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                Áp dụng thống nhất cho toàn bộ yêu cầu hỗ trợ, khiếu nại đơn hàng và bảo mật dữ liệu cá nhân.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+              <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Nạp / Rút tiền</div>
+              <div className="text-sm font-bold text-white">Phản hồi: 15 – 30 phút</div>
+              <p className="text-xs text-zinc-400 leading-relaxed">Đối soát giao dịch VietQR / SePay hoặc lệnh rút ngân hàng tối đa trong 2 giờ.</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+              <div className="text-xs font-bold text-amber-400 uppercase tracking-wider">Tranh chấp đơn hàng</div>
+              <div className="text-sm font-bold text-white">Phản hồi: Trong 2 giờ</div>
+              <p className="text-xs text-zinc-400 leading-relaxed">Tạm dừng giải ngân tức thì; kiểm tra chứng cứ &amp; giải quyết trong 2 – 24 giờ.</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+              <div className="text-xs font-bold text-purple-400 uppercase tracking-wider">Dữ liệu cá nhân</div>
+              <div className="text-sm font-bold text-white">Xác minh: Trong 24 giờ</div>
+              <p className="text-xs text-zinc-400 leading-relaxed">Hạn chế xử lý, xóa hoặc hủy dữ liệu theo quy trình 4 bước tối đa 72 giờ làm việc.</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-1.5">
+              <div className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Hỗ trợ chung</div>
+              <div className="text-sm font-bold text-white">Phản hồi: 4 – 12 giờ</div>
+              <p className="text-xs text-zinc-400 leading-relaxed">Tư vấn dịch vụ, góp ý tính năng và hỗ trợ tài khoản qua Email, Zalo hoặc Discord.</p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
