@@ -55,9 +55,6 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "LEORANK Team" }],
   creator: "LEORANK",
-  alternates: {
-    canonical: "https://www.leorankgg.vn",
-  },
   openGraph: {
     title: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
     description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%, hoàn tiền minh bạch.",

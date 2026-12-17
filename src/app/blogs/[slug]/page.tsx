@@ -11,10 +11,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     if (!res.ok) return { title: 'Bài viết không tồn tại' };
 
     const { blog } = await res.json();
+    const coverUrl =
+      blog.coverImage ||
+      `/api/og/blog?title=${encodeURIComponent(blog.title || '')}&game=${encodeURIComponent(blog.game || 'Esports')}`;
 
     return {
       title: `${blog.title} | LEORANK Blog`,
       description: blog.excerpt,
+      alternates: {
+        canonical: `/blogs/${slug}`,
+      },
+      robots: {
+        index: true,
+        follow: true,
+      },
+      openGraph: {
+        title: `${blog.title} | LEORANK Blog`,
+        description: blog.excerpt,
+        url: `/blogs/${slug}`,
+        type: 'article',
+        images: [{ url: coverUrl, width: 1200, height: 630, alt: blog.title }],
+      },
     };
   } catch (error) {
     return { title: 'Lỗi', description: 'Không thể tải nội dung bài viết.' };
