@@ -163,8 +163,9 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         {
-          source: '/api/:path*',
-          destination: `${apiUrl}/api/:path*`,
+          // Giữ lại /api/og/* (Next.js Edge OG Image routes) không bị proxy sang Backend Render
+          source: '/api/:path((?!og/).*)',
+          destination: `${apiUrl}/api/:path`,
         },
         {
           source: '/media/:path*',
