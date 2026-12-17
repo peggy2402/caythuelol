@@ -693,26 +693,51 @@ function ApplicationsTab() {
                 <h3 className="text-xs font-black text-emerald-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-emerald-400" /> 4. Phí Kích Hoạt Quyền Booster (Booster Registration Fee)
                 </h3>
-                <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <span className="block text-xs text-zinc-500 mb-0.5">Số tiền đăng ký</span>
-                    <span className="font-bold text-emerald-400 text-sm">
-                      {(selectedApp.depositAmount || 50000).toLocaleString('vi-VN')} đ
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-xs text-zinc-500 mb-0.5">Trạng thái thanh toán</span>
-                    <span className={`inline-flex items-center gap-1 font-bold text-sm ${selectedApp.depositStatus === 'paid' ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {selectedApp.depositStatus === 'paid' ? '✓ ĐÃ KHỚP TIỀN TỰ ĐỘNG' : selectedApp.billImageUrl ? '⚠️ Chưa khớp tiền (Chỉ có Bill ảnh)' : 'Chưa Thanh Toán'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-xs text-zinc-500 mb-0.5">Phương thức ghi nhận</span>
-                    <span className="text-zinc-300 text-xs">
-                      {selectedApp.depositStatus === 'paid' ? 'SePay tự động nhận diện biến động số dư ngân hàng' : selectedApp.billImageUrl ? 'Ứng viên tự tải ảnh bill (Cần đối soát sao kê)' : 'Chưa có giao dịch'}
-                    </span>
-                  </div>
-                </div>
+                {(() => {
+                  const isFreeApp = Number(selectedApp.depositAmount ?? 0) === 0;
+                  return (
+                    <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <span className="block text-xs text-zinc-500 mb-0.5">Số tiền đăng ký</span>
+                        <span className="font-bold text-emerald-400 text-sm">
+                          {isFreeApp
+                            ? '0 đ (Miễn phí)'
+                            : `${Number(selectedApp.depositAmount).toLocaleString('vi-VN')} đ`}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-xs text-zinc-500 mb-0.5">Trạng thái thanh toán</span>
+                        <span
+                          className={`inline-flex items-center gap-1 font-bold text-sm ${
+                            isFreeApp || selectedApp.depositStatus === 'paid'
+                              ? 'text-emerald-400'
+                              : 'text-amber-400'
+                          }`}
+                        >
+                          {isFreeApp
+                            ? 'Miễn phí kích hoạt'
+                            : selectedApp.depositStatus === 'paid'
+                            ? 'Đã khớp tiền tự động'
+                            : selectedApp.billImageUrl
+                            ? 'Chưa khớp tiền (Chỉ có Bill ảnh)'
+                            : 'Chưa thanh toán'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-xs text-zinc-500 mb-0.5">Phương thức ghi nhận</span>
+                        <span className="text-zinc-300 text-xs">
+                          {isFreeApp
+                            ? 'Hệ thống đang tắt thu phí đăng ký Booster'
+                            : selectedApp.depositStatus === 'paid'
+                            ? 'SePay tự động nhận diện biến động số dư ngân hàng'
+                            : selectedApp.billImageUrl
+                            ? 'Ứng viên tự tải ảnh bill (Cần đối soát sao kê)'
+                            : 'Chưa có giao dịch'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* 5. Proofs & Contract */}
