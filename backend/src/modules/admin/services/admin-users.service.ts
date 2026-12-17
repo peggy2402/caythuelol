@@ -509,6 +509,30 @@ export class AdminUsersService {
     };
   }
 
+  async toggleTestAccount(userId: string, isTestAccount: boolean) {
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new BadRequestException('ID người dùng không hợp lệ');
+    }
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    if (user.role === UserRole.ADMIN) {
+      throw new BadRequestException('Không thể gắn cờ Sandbox Test cho tài khoản Quản trị viên');
+    }
+
+    user.isTestAccount = Boolean(isTestAccount);
+    await user.save();
+
+    return {
+      success: true,
+      isTestAccount: user.isTestAccount,
+      message: user.isTestAccount
+        ? `Đã bật chế độ Tài khoản Test (Sandbox) cho ${user.email}. Đơn hàng & giao dịch sẽ không tính vào sổ cái doanh thu.`
+        : `Đã tắt chế độ Tài khoản Test cho ${user.email}.`,
+      user,
+    };
+  }
+
 
   async listBoosterApplications() {
     const apps = await this.boosterAppModel

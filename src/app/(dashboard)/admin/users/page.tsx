@@ -22,6 +22,7 @@ import {
   Clock,
   ShieldAlert,
   Info,
+  FlaskConical,
 } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
@@ -40,6 +41,7 @@ interface User {
   wallet_balance: number;
   createdAt: string;
   isBanned?: boolean;
+  isTestAccount?: boolean;
   banned_until?: string | null;
   ban_reason?: string | null;
   banned_at?: string | null;
@@ -89,6 +91,7 @@ export default function AdminUsersPage() {
   const [customBanDate, setCustomBanDate] = useState('');
   const [banReason, setBanReason] = useState('Gian lận sai lệch Rank');
   const [banSubmitting, setBanSubmitting] = useState(false);
+  const [testAccountSubmitting, setTestAccountSubmitting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 500);
@@ -286,6 +289,34 @@ export default function AdminUsersPage() {
     }
   };
 
+  // Bật / Tắt chế độ Tài khoản Test (Sandbox)
+  const handleToggleTestAccount = async () => {
+    if (!selectedUser) return;
+    setTestAccountSubmitting(true);
+    try {
+      const nextVal = !selectedUser.isTestAccount;
+      const res = await fetch(`/api/admin/users/${selectedUser._id}/test-account`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isTestAccount: nextVal }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message || (nextVal ? 'Đã bật chế độ Test (Sandbox)' : 'Đã tắt chế độ Test'));
+        setSelectedUser((prev) => (prev ? { ...prev, isTestAccount: nextVal } : prev));
+        setUsers((prev) =>
+          prev.map((u) => (u._id === selectedUser._id ? { ...u, isTestAccount: nextVal } : u)),
+        );
+      } else {
+        toast.error(data.message || 'Không thể cập nhật trạng thái Test');
+      }
+    } catch {
+      toast.error('Lỗi kết nối máy chủ');
+    } finally {
+      setTestAccountSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -412,8 +443,13 @@ export default function AdminUsersPage() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-white text-sm truncate">
-                      {user.username}
+                    <div className="font-bold text-white text-sm truncate flex items-center gap-1.5">
+                      <span className="truncate">{user.username}</span>
+                      {user.isTestAccount && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 text-[10px] font-bold shrink-0">
+                          <FlaskConical size={10} /> TEST
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-zinc-400 flex items-center gap-1 truncate mt-0.5">
                       <Mail size={11} className="shrink-0 text-zinc-500" />
@@ -558,6 +594,11 @@ export default function AdminUsersPage() {
                         <div className="min-w-0">
                           <div className="font-bold text-white flex items-center gap-1.5 truncate max-w-[170px]">
                             <span className="truncate">{user.username}</span>
+                            {user.isTestAccount && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 text-[10px] font-bold shrink-0">
+                                <FlaskConical size={10} /> TEST
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-zinc-500 flex items-center gap-1 truncate max-w-[180px]">
                             <Mail size={10} className="shrink-0" />
@@ -756,8 +797,30 @@ export default function AdminUsersPage() {
                 </div>
               </div>
 
-              {/* Actions: Nút Khóa hoặc Mở khóa chuyên nghiệp */}
-              <div className="pt-4 border-t border-zinc-800">
+              {/* Actions: Tài khoản Test (Sandbox) & Khóa / Mở khóa */}
+              <div className="pt-4 border-t border-zinc-800 space-y-2.5">
+                <button
+                  type="button"
+                  disabled={testAccountSubmitting}
+                  onClick={handleToggleTestAccount}
+                  className={`w-full py-2.5 px-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all border cursor-pointer disabled:opacity-60 ${
+                    selectedUser.isTestAccount
+                      ? 'bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border-violet-500/40'
+                      : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-700'
+                  }`}
+                >
+                  {testAccountSubmitting ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <FlaskConical size={16} />
+                  )}
+                  <span>
+                    {selectedUser.isTestAccount
+                      ? 'Đang bật Test Sandbox (Bấm để tắt)'
+                      : 'Đánh dấu Tài khoản Test (Sandbox)'}
+                  </span>
+                </button>
+
                 {selectedUser.isBanned ? (
                   <button
                     onClick={() => setShowUnbanModal(true)}

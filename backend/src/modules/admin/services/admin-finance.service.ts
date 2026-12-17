@@ -389,6 +389,7 @@ export class AdminFinanceService {
       amount: numAmount,
       balanceAfter: user.wallet_balance,
       status: TransactionStatus.SUCCESS,
+      isTest: Boolean((user as any).isTestAccount),
       description: desc,
       metadata: {
         adjustedBy: adminId || 'admin',

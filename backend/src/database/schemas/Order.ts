@@ -124,6 +124,7 @@ export interface IOrder {
     booster_released?: boolean; // Đã giải ngân từ ví chờ sang ví khả dụng chưa?
   };
   snapshot?: IOrderSnapshot; // Bất biến lưu toàn bộ giá & chính sách tại thời điểm đặt đơn
+  isTest?: boolean; // Đơn hàng test/sandbox (từ tài khoản isTestAccount) - không tính vào doanh thu/sổ cái
   details: any;
   options?: any;
   // Tracking cho Net Wins
@@ -262,6 +263,7 @@ const OrderSchema = new Schema<IOrder>(
       booster_released: { type: Boolean, default: false }
     },
     snapshot: { type: Schema.Types.Mixed },
+    isTest: { type: Boolean, default: false, index: true },
     details: { type: Schema.Types.Mixed },
     options: { type: Schema.Types.Mixed },
     match_history: [{

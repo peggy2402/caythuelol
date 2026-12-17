@@ -14,7 +14,7 @@ import Image from 'next/image';
 import UserSelectDropdown, { AdminUserItem } from '@/components/admin/UserSelectDropdown';
 import BoosterRecentForm from '@/components/BoosterRecentForm';
 import { apiFetch } from '@/lib/api';
-import { TrendingUp, TrendingDown, Minus, Activity } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus, Activity, FlaskConical } from 'lucide-react';
 
 // --- Types ---
 interface Application {
@@ -55,6 +55,7 @@ interface Booster {
   email: string;
   wallet_balance: number;
   isBanned?: boolean;
+  isTestAccount?: boolean;
   profile?: { avatar?: string; full_name?: string };
   boosterProfile?: {
     displayName?: string;
@@ -947,6 +948,7 @@ function ActiveBoostersTab() {
   const [editRating, setEditRating] = useState('5.0');
   const [editCompletedOrders, setEditCompletedOrders] = useState('0');
   const [editIsBanned, setEditIsBanned] = useState(false);
+  const [editIsTestAccount, setEditIsTestAccount] = useState(false);
 
   // Helper lấy token
   const getHeaders = () => {
@@ -988,6 +990,7 @@ function ActiveBoostersTab() {
     setEditRating(String(b.boosterProfile?.rating ?? b.booster_info?.rating ?? 5.0));
     setEditCompletedOrders(String(b.boosterProfile?.completedOrders ?? b.booster_info?.completed_orders ?? 0));
     setEditIsBanned(Boolean(b.isBanned));
+    setEditIsTestAccount(Boolean(b.isTestAccount));
   };
 
   const handleSaveEdit = async () => {
@@ -1007,6 +1010,13 @@ function ActiveBoostersTab() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
+        if (editIsTestAccount !== Boolean(editingBooster.isTestAccount)) {
+          await fetch(`/api/admin/users/${editingBooster._id}/test-account`, {
+            method: 'PATCH',
+            headers: getHeaders(),
+            body: JSON.stringify({ isTestAccount: editIsTestAccount }),
+          });
+        }
         toast.success('Cập nhật hồ sơ Booster thành công!');
         setEditingBooster(null);
         loadBoosters();
@@ -1216,15 +1226,22 @@ function ActiveBoostersTab() {
                           {booster.wallet_balance?.toLocaleString('vi-VN')} đ
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          {booster.isBanned ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 whitespace-nowrap">
-                              <Ban size={12} className="shrink-0" /> Tạm khóa
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
-                              <ShieldCheck size={12} className="shrink-0" /> Hoạt động
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {booster.isBanned ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 whitespace-nowrap">
+                                <Ban size={12} className="shrink-0" /> Tạm khóa
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap">
+                                <ShieldCheck size={12} className="shrink-0" /> Hoạt động
+                              </span>
+                            )}
+                            {booster.isTestAccount && (
+                              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30 whitespace-nowrap">
+                                <FlaskConical size={11} className="shrink-0" /> TEST
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-6 py-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2">
@@ -1654,7 +1671,7 @@ function ActiveBoostersTab() {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 space-y-2.5">
                 <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -1663,6 +1680,19 @@ function ActiveBoostersTab() {
                     className="w-4 h-4 rounded bg-zinc-950 border-zinc-700 text-red-600 focus:ring-0"
                   />
                   <span className="text-zinc-300 font-medium">Tạm khóa tài khoản Booster này (Không nhận đơn mới)</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer select-none p-2.5 rounded-xl bg-violet-500/10 border border-violet-500/20">
+                  <input
+                    type="checkbox"
+                    checked={editIsTestAccount}
+                    onChange={(e) => setEditIsTestAccount(e.target.checked)}
+                    className="w-4 h-4 rounded bg-zinc-950 border-violet-500 text-violet-500 focus:ring-0"
+                  />
+                  <FlaskConical size={15} className="text-violet-400 shrink-0" />
+                  <span className="text-violet-200 text-xs font-semibold">
+                    Tài khoản Test (Sandbox) — Cách ly khỏi Sổ cái doanh thu, Auto-Dispatch &amp; Danh sách Booster công khai
+                  </span>
                 </label>
               </div>
             </div>

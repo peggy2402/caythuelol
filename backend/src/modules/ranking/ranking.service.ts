@@ -457,7 +457,7 @@ export class RankingService {
   }
 
   private isExcludedTestOrInternalOrder(order: any): boolean {
-    if (order.details?.isTest || order.details?.isInternal || order.details?.is_test) return true;
+    if (order.isTest || order.details?.isTest || order.details?.isInternal || order.details?.is_test) return true;
     const code = String(order.orderCode || '').toUpperCase();
     return code.startsWith('TEST-') || code.startsWith('INTERNAL-');
   }

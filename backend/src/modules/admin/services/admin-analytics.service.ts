@@ -48,7 +48,26 @@ export class AdminAnalyticsService {
     private mailService: MailService,
   ) {}
 
+  private async getTestAccountFilter() {
+    const testUserIds = await this.userModel.find({ isTestAccount: true }).distinct('_id');
+    const orderNotTest: any = {
+      isTest: { $ne: true },
+      'details.isTest': { $ne: true },
+      'details.is_test': { $ne: true },
+    };
+    const txNotTest: any = { isTest: { $ne: true } };
+    const withdrawalNotTest: any = { isTest: { $ne: true } };
+    if (testUserIds.length > 0) {
+      orderNotTest.customerId = { $nin: testUserIds };
+      orderNotTest.boosterId = { $nin: testUserIds };
+      txNotTest.userId = { $nin: testUserIds };
+      withdrawalNotTest.userId = { $nin: testUserIds };
+    }
+    return { orderNotTest, txNotTest, withdrawalNotTest };
+  }
+
   async getStats(startDate?: string, endDate?: string): Promise<any> {
+    const { orderNotTest, txNotTest, withdrawalNotTest } = await this.getTestAccountFilter();
     const dateFilter: any = {};
     if (startDate) {
       dateFilter.$gte = new Date(startDate);
@@ -60,8 +79,9 @@ export class AdminAnalyticsService {
     }
     const hasDateFilter = Object.keys(dateFilter).length > 0;
 
-    // 1. TÁCH RÕ CÁC NHÓM SỐ DƯ & CÔNG NỢ THEO ĐỐI TƯỢNG (Nhà cung cấp Booster vs Khách hàng)
+    // 1. TÁCH RÕ CÁC NHÓM SỐ DƯ & CÔNG NỢ THEO ĐỐI TƯỢNG (Nhà cung cấp Booster vs Khách hàng) - Loại trừ tài khoản Test Sandbox
     const userWalletByRoleAgg = await this.userModel.aggregate([
+      { $match: { isTestAccount: { $ne: true } } },
       {
         $group: {
           _id: '$role',
@@ -131,7 +151,7 @@ export class AdminAnalyticsService {
       OrderStatus.DISPUTED,
     ];
     const escrowAgg = await this.orderModel.aggregate([
-      { $match: { status: { $in: activeEscrowStatuses } } },
+      { $match: { ...orderNotTest, status: { $in: activeEscrowStatuses } } },
       {
         $group: {
           _id: null,
@@ -147,7 +167,7 @@ export class AdminAnalyticsService {
 
     // 3. DÒNG TIỀN NGÂN HÀNG THẬT VS ADMIN CỘNG/TRỪ TAY (ALL-TIME cho Bảng cân đối thanh khoản)
     const allTimeTxAgg = await this.transactionModel.aggregate([
-      { $match: { status: TransactionStatus.SUCCESS } },
+      { $match: { ...txNotTest, status: TransactionStatus.SUCCESS } },
       {
         $project: {
           type: 1,
@@ -238,6 +258,7 @@ export class AdminAnalyticsService {
       this.transactionModel.aggregate([
         {
           $match: {
+            ...txNotTest,
             type: TransactionType.WITHDRAWAL,
             status: TransactionStatus.PENDING,
           },
@@ -275,7 +296,7 @@ export class AdminAnalyticsService {
     const ledgerSolvency = realBankNetCash + totalBoosterDebt - totalLiabilities;
 
     // 3b. DÒNG TIỀN TRONG KỲ LỌC (Period Cash Flow theo dateRange)
-    const periodTxMatch: any = { status: TransactionStatus.SUCCESS };
+    const periodTxMatch: any = { ...txNotTest, status: TransactionStatus.SUCCESS };
     if (hasDateFilter) {
       periodTxMatch.createdAt = dateFilter;
     }
@@ -340,6 +361,7 @@ export class AdminAnalyticsService {
 
     // 4. DOANH THU & LỢI NHUẬN RÒNG ADMIN TRONG KỲ (Period P&L)
     const completedOrdersMatch: any = {
+      ...orderNotTest,
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
     if (hasDateFilter) {
@@ -369,10 +391,12 @@ export class AdminAnalyticsService {
 
     // Doanh thu từ Gói Hội viên VIP & Phí kích hoạt Booster trong kỳ
     const vipMatch: any = {
+      ...txNotTest,
       type: TransactionType.VIP_PURCHASE,
       status: TransactionStatus.SUCCESS,
     };
     const boosterRegMatch: any = {
+      ...txNotTest,
       type: TransactionType.BOOSTER_REGISTRATION_FEE,
       status: TransactionStatus.SUCCESS,
     };
@@ -423,6 +447,7 @@ export class AdminAnalyticsService {
 
     // 5. Doanh thu theo tháng (Monthly Revenue - Platform Fee ròng sau voucher sàn tài trợ)
     const monthlyRevenueMatch: any = {
+      ...orderNotTest,
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
     if (hasDateFilter) {
@@ -451,7 +476,7 @@ export class AdminAnalyticsService {
     ]);
 
     // 6. Thống kê theo loại dịch vụ & Tựa game (Chuẩn Multi-Game All-to-All)
-    const ordersByServiceMatch: any = {};
+    const ordersByServiceMatch: any = { ...orderNotTest };
     if (hasDateFilter) {
       ordersByServiceMatch.createdAt = dateFilter;
     }
@@ -522,8 +547,11 @@ export class AdminAnalyticsService {
 
     // 7. Top Boosters by Earnings
     const topBoostersMatch: any = {
+      ...orderNotTest,
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
-      boosterId: { $exists: true, $ne: null },
+      boosterId: orderNotTest.boosterId
+        ? { ...orderNotTest.boosterId, $exists: true, $ne: null }
+        : { $exists: true, $ne: null },
     };
     if (hasDateFilter) {
       topBoostersMatch.createdAt = dateFilter;
@@ -562,6 +590,7 @@ export class AdminAnalyticsService {
 
     // 8. Top Users by Real Bank Deposit (không tính tiền Admin cộng tay hay thưởng sự kiện)
     const topDepositorsMatch: any = {
+      ...txNotTest,
       type: TransactionType.DEPOSIT,
       status: TransactionStatus.SUCCESS,
       'metadata.adjustedBy': { $exists: false },
@@ -596,6 +625,7 @@ export class AdminAnalyticsService {
 
     // 9. Top Users by Actual Spending (dùng final_amount thực chi, loại đơn tụt điểm hoàn 100%)
     const topSpendersMatch: any = {
+      ...orderNotTest,
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
     };
     if (hasDateFilter) {
@@ -647,6 +677,7 @@ export class AdminAnalyticsService {
       topCustomerPayables,
     ] = await Promise.all([
       this.orderModel.countDocuments({
+        ...orderNotTest,
         status: {
           $in: [
             OrderStatus.PAID,
@@ -655,12 +686,13 @@ export class AdminAnalyticsService {
           ],
         },
       }),
-      this.orderModel.countDocuments({ status: OrderStatus.DISPUTED }),
-      this.withdrawalModel.countDocuments({ status: 'PENDING' }),
-      this.userModel.countDocuments({ role: UserRole.CUSTOMER }),
-      this.userModel.countDocuments({ role: UserRole.BOOSTER }),
+      this.orderModel.countDocuments({ ...orderNotTest, status: OrderStatus.DISPUTED }),
+      this.withdrawalModel.countDocuments({ ...withdrawalNotTest, status: 'PENDING' }),
+      this.userModel.countDocuments({ role: UserRole.CUSTOMER, isTestAccount: { $ne: true } }),
+      this.userModel.countDocuments({ role: UserRole.BOOSTER, isTestAccount: { $ne: true } }),
       this.userModel
         .find({
+          isTestAccount: { $ne: true },
           $or: [{ wallet_balance: { $lt: 0 } }, { 'debt_info.is_in_debt': true }],
         })
         .select('username email role wallet_balance pending_balance debt_info profile.avatar')
@@ -670,6 +702,7 @@ export class AdminAnalyticsService {
       this.userModel
         .find({
           role: UserRole.BOOSTER,
+          isTestAccount: { $ne: true },
           $or: [{ wallet_balance: { $gt: 0 } }, { pending_balance: { $gt: 0 } }],
         })
         .select('username email wallet_balance pending_balance profile.avatar')
@@ -679,6 +712,7 @@ export class AdminAnalyticsService {
       this.userModel
         .find({
           role: UserRole.CUSTOMER,
+          isTestAccount: { $ne: true },
           wallet_balance: { $gt: 0 },
         })
         .select('username email wallet_balance profile.avatar')
@@ -775,6 +809,7 @@ export class AdminAnalyticsService {
     startDate?: string,
     endDate?: string,
   ) {
+    const { orderNotTest, txNotTest } = await this.getTestAccountFilter();
     const dateFilter: any = {};
     if (startDate) dateFilter.$gte = new Date(startDate);
     if (endDate) {
@@ -787,6 +822,7 @@ export class AdminAnalyticsService {
     if (type === 'customers') {
       if (sortBy === 'deposits') {
         const match: any = {
+          ...txNotTest,
           type: TransactionType.DEPOSIT,
           status: TransactionStatus.SUCCESS,
           'metadata.adjustedBy': { $exists: false },
@@ -829,7 +865,7 @@ export class AdminAnalyticsService {
       }
 
       // spent | orders
-      const match: any = { status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] } };
+      const match: any = { ...orderNotTest, status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] } };
       if (hasDateFilter) match.createdAt = dateFilter;
 
       const sortStage: Record<string, 1 | -1> =
@@ -875,8 +911,11 @@ export class AdminAnalyticsService {
 
     // type === 'boosters': rating | orders | earnings
     const match: any = {
+      ...orderNotTest,
       status: { $in: [OrderStatus.COMPLETED, 'SETTLED'] },
-      boosterId: { $exists: true, $ne: null },
+      boosterId: orderNotTest.boosterId
+        ? { ...orderNotTest.boosterId, $exists: true, $ne: null }
+        : { $exists: true, $ne: null },
     };
     if (hasDateFilter) match.createdAt = dateFilter;
 
@@ -947,10 +986,12 @@ export class AdminAnalyticsService {
 
 
   async getGameMetrics(): Promise<Record<string, any>> {
+    const { orderNotTest } = await this.getTestAccountFilter();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
     // 1. Thống kê đơn hàng và đánh giá thực tế từ Order collection
     const orderAgg = await this.orderModel.aggregate([
+      { $match: orderNotTest },
       {
         $project: {
           gameCode: {

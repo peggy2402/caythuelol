@@ -343,8 +343,12 @@ export default function Navbar() {
 
     // Listen for balance updates from other components
     const handleUserUpdate = () => {
-      const updated = localStorage.getItem('user');
-      if (updated) setUser(JSON.parse(updated));
+      try {
+        const updated = localStorage.getItem('user');
+        if (updated) setUser(JSON.parse(updated));
+      } catch {
+        // Bỏ qua nếu localStorage bị chặn hoặc JSON không hợp lệ
+      }
     };
 
     window.addEventListener('user-updated', handleUserUpdate);

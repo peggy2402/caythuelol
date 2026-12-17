@@ -622,7 +622,7 @@ export class BoosterMarketplaceService {
     const skip = (page - 1) * limit;
 
     const pipeline: any[] = [
-      { $match: { role: UserRole.BOOSTER } },
+      { $match: { role: UserRole.BOOSTER, isTestAccount: { $ne: true } } },
       {
         $lookup: {
           from: 'boosterprofiles',

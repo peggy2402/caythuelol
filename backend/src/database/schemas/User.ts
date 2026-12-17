@@ -19,6 +19,7 @@ export interface IUser extends Document {
   loyalty_points?: number;
   total_points_earned?: number;
   isBanned?: boolean;
+  isTestAccount?: boolean;
   banned_until?: Date | null;
   ban_reason?: string | null;
   banned_at?: Date | null;
@@ -116,6 +117,7 @@ const UserSchema: Schema = new Schema(
     loyalty_points: { type: Number, default: 0 },
     total_points_earned: { type: Number, default: 0 },
     isBanned: { type: Boolean, default: false },
+    isTestAccount: { type: Boolean, default: false, index: true },
     banned_until: { type: Date, default: null },
     ban_reason: { type: String, default: null },
     banned_at: { type: Date, default: null },

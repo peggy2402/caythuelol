@@ -80,7 +80,12 @@ export default function PromotionalEventModal() {
       return;
     }
 
-    const hideDate = localStorage.getItem('hide_promotional_modal_date');
+    let hideDate: string | null = null;
+    try {
+      hideDate = localStorage.getItem('hide_promotional_modal_date');
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
     const today = new Date().toDateString();
 
     if (hideDate !== today) {
@@ -120,7 +125,11 @@ export default function PromotionalEventModal() {
 
   const handleClose = () => {
     if (dontShowToday) {
-      localStorage.setItem('hide_promotional_modal_date', new Date().toDateString());
+      try {
+        localStorage.setItem('hide_promotional_modal_date', new Date().toDateString());
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn localStorage
+      }
     }
     setIsOpen(false);
   };

@@ -135,6 +135,10 @@ export class AdminService {
     return this.usersService.toggleBanUser(...args);
   }
 
+  toggleTestAccount(...args: Parameters<AdminUsersService['toggleTestAccount']>) {
+    return this.usersService.toggleTestAccount(...args);
+  }
+
   listBoosterApplications(...args: Parameters<AdminUsersService['listBoosterApplications']>) {
     return this.usersService.listBoosterApplications(...args);
   }

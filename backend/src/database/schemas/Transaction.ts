@@ -32,6 +32,7 @@ export interface ITransaction extends Document {
   depositCode?: string; // Mã nạp tiền định danh (vd: ZT7K9A2P)
   metadata: Record<string, any>; // Lưu trữ dữ liệu bổ sung từ SePay/Payment Gateway
   status: TransactionStatus;
+  isTest?: boolean; // Giao dịch của tài khoản Test/Sandbox - không tính vào sổ cái
   createdAt: Date;
 }
 
@@ -58,6 +59,7 @@ const TransactionSchema = new Schema<ITransaction>(
       enum: Object.values(TransactionStatus), 
       default: TransactionStatus.SUCCESS 
     },
+    isTest: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );
