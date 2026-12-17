@@ -1687,6 +1687,21 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
     setLoadingDetailMatchId(match.match_id || matchIdToFetch);
     try {
+      // 1. Ưu tiên đọc chi tiết đã lưu sẵn trong DB (< 30ms) thay vì gọi API Riot/HenrikDev bên ngoài
+      const dbKey = encodeURIComponent(String(match.match_id || match._id || matchIdToFetch));
+      const dbRes = await fetch(`/api/orders/${order._id}/matches/${dbKey}`, {
+        credentials: 'include',
+      });
+      if (dbRes.ok) {
+        const dbData = await dbRes.json().catch(() => ({}));
+        if (dbData?.detail) {
+          match.detail = dbData.detail;
+          setSelectedMatchDetail(dbData.detail);
+          return;
+        }
+      }
+
+      // 2. Fallback: Gọi API Riot/HenrikDev nếu trận chưa lưu detail trong DB
       const orderGame = (order?.snapshot?.gameCode || order?.details?.game || order?.details?.gameCode || 'LOL').toUpperCase();
       const isValorant = orderGame.includes('VAL');
       const server = order.details?.server || (isValorant ? 'ap' : 'VN');

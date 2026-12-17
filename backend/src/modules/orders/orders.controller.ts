@@ -213,6 +213,16 @@ export class OrdersController {
     return this.ordersService.updateOrderDetails(id, user.userId, body, user.role);
   }
 
+  @Get(':id/matches/:matchId')
+  @ApiOperation({ summary: 'Get single match detail from order history' })
+  async getOrderMatchDetail(
+    @Param('id') id: string,
+    @Param('matchId') matchId: string,
+    @ReqUser() user: any,
+  ) {
+    return this.ordersService.getOrderMatchDetail(id, matchId, user.userId, user.role);
+  }
+
   @Post(':id/matches')
   @ApiOperation({ summary: 'Add match record to order' })
   async addOrderMatch(
