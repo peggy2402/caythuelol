@@ -12,6 +12,7 @@ export interface IWithdrawal extends Document {
   };
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
   note?: string;
+  isTest?: boolean; // Lệnh rút tiền của tài khoản Test/Sandbox
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,6 +34,7 @@ const WithdrawalSchema = new Schema<IWithdrawal>(
       default: 'PENDING',
     },
     note: { type: String },
+    isTest: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );

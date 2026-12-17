@@ -259,6 +259,20 @@ export class OrderCheckoutService {
           ? new Types.ObjectId(boosterId)
           : undefined;
 
+      const selectedBoosterDoc = validBoosterId
+        ? await this.userModel
+            .findById(validBoosterId)
+            .select('isTestAccount')
+            .session(session)
+            .lean()
+        : null;
+      const isTestOrder = Boolean(
+        (user as any).isTestAccount ||
+          (selectedBoosterDoc as any)?.isTestAccount ||
+          details?.isTest ||
+          details?.is_test,
+      );
+
       const basePrice = Number(pricing.basePrice || pricing.base_price || 0);
       const optionFees = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
       const listedPrice = Number(pricing.listed_price || pricing.original_price || (basePrice + optionFees) || totalAmount);
@@ -331,6 +345,7 @@ export class OrderCheckoutService {
         boosterId: validBoosterId,
         serviceType,
         status: OrderStatus.PAID,
+        isTest: isTestOrder,
         pricing: {
           ...pricing,
           base_price: basePrice,
@@ -403,6 +418,7 @@ export class OrderCheckoutService {
             amount: -amountToDeduct,
             balanceAfter: user.wallet_balance,
             status: TransactionStatus.SUCCESS,
+            isTest: isTestOrder,
             description: amountToDeduct >= totalAmount
               ? `Thanh toán trọn gói đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (100% Escrow)`
               : `Đặt cọc đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (${orderSnapshot.depositPercent}% Escrow)`,
@@ -420,11 +436,13 @@ export class OrderCheckoutService {
       await session.commitTransaction();
 
       // Loại 1 (Realtime): Bắn thông báo đơn hàng mới ngay lập tức qua Marketing Bot (Telegram)
-      void this.marketingBotService.notifyNewOrderRealtime({
-        gameCode: (orderSnapshot.gameCode || 'LOL').toUpperCase(),
-        customerUsername: user.username,
-        serviceName: String(body.serviceName || serviceType || 'Cày Rank Cấp Bậc'),
-      });
+      if (!isTestOrder) {
+        void this.marketingBotService.notifyNewOrderRealtime({
+          gameCode: (orderSnapshot.gameCode || 'LOL').toUpperCase(),
+          customerUsername: user.username,
+          serviceName: String(body.serviceName || serviceType || 'Cày Rank Cấp Bậc'),
+        });
+      }
 
       // Gửi thông báo In-App + Realtime cho cả Booster & Customer khi có đơn mới cần cày
       const orderCodeDisplay = newOrder.orderCode || newOrder._id.toString().slice(-6).toUpperCase();
@@ -517,6 +535,7 @@ export class OrderCheckoutService {
             role: UserRole.BOOSTER,
             _id: { $ne: user._id },
             'booster_info.isReady': { $ne: false },
+            isTestAccount: isTestOrder ? true : { $ne: true },
           })
           .select('_id booster_info.service_settings.selectedGames')
           .lean()
@@ -548,15 +567,17 @@ export class OrderCheckoutService {
           .catch(() => {});
       }
 
-      // Bắn thông báo đơn mới về Discord Admin
-      this.discordService.notifyNewOrder({
-        orderCode: orderCodeDisplay,
-        customerName: user.username,
-        game: gameDisplay,
-        serviceName: serviceType + routeText,
-        totalAmount,
-        depositAmount: amountToDeduct,
-      }).catch(() => {});
+      // Bắn thông báo đơn mới về Discord Admin (bỏ qua nếu là đơn Test/Sandbox)
+      if (!isTestOrder) {
+        this.discordService.notifyNewOrder({
+          orderCode: orderCodeDisplay,
+          customerName: user.username,
+          game: gameDisplay,
+          serviceName: serviceType + routeText,
+          totalAmount,
+          depositAmount: amountToDeduct,
+        }).catch(() => {});
+      }
 
       return {
         success: true,

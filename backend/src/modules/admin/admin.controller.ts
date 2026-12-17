@@ -153,6 +153,16 @@ export class AdminController {
   }
 
   @Roles(UserRole.ADMIN)
+  @Patch('users/:id/test-account')
+  @ApiOperation({ summary: 'Toggle Sandbox Test Account flag for a user (isolates from ledger & public bots)' })
+  async toggleTestAccount(
+    @Param('id') userId: string,
+    @Body('isTestAccount') isTestAccount: boolean,
+  ) {
+    return this.adminService.toggleTestAccount(userId, isTestAccount);
+  }
+
+  @Roles(UserRole.ADMIN)
   @Post('users/:id/balance')
   @ApiOperation({ summary: 'Admin manually adjust wallet balance' })
   async adjustBalance(

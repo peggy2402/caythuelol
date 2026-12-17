@@ -317,7 +317,10 @@ export class AutoDispatchService {
     if (!user) throw new NotFoundException('Không tìm thấy tài khoản Booster.');
 
     const candidate = await this.buildBoosterCandidate(user, profile, config);
+    const isTestBooster = Boolean((user as any).isTestAccount);
     const eligibleOrders = openOrders.filter((o) => {
+      const isTestOrder = Boolean(o.isTest || o.details?.isTest || o.details?.is_test);
+      if (isTestOrder !== isTestBooster) return false;
       const check = isBoosterEligibleForOrder(
         candidate,
         this.toOrderCandidate(o),
@@ -340,6 +343,12 @@ export class AutoDispatchService {
 
     if (!user) throw new NotFoundException('Không tìm thấy tài khoản Booster.');
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+
+    const isTestBooster = Boolean((user as any).isTestAccount);
+    const isTestOrder = Boolean(order.isTest || order.details?.isTest || order.details?.is_test);
+    if (isTestBooster !== isTestOrder) {
+      throw new BadRequestException('Đơn hàng không thuộc môi trường hợp lệ của tài khoản này.');
+    }
 
     const candidate = await this.buildBoosterCandidate(user, profile, config);
     const check = isBoosterEligibleForOrder(
@@ -396,10 +405,12 @@ export class AutoDispatchService {
       return { dispatched: false, reason: 'ORDER_NOT_DISPATCHABLE' };
     }
 
+    const isTestOrder = Boolean(order.isTest || order.details?.isTest || order.details?.is_test);
     const boosterUsers = await this.userModel.find({
       role: 'BOOSTER',
       isBanned: { $ne: true },
       'booster_info.autoAcceptEnabled': true,
+      isTestAccount: isTestOrder ? true : { $ne: true },
     }).lean();
 
     const profiles = await this.boosterProfileModel.find({
