@@ -1991,29 +1991,70 @@ export class MarketingService {
 
     const token = decryptSecret(ig.accessTokenEnc);
     const igUserId = ig.igUserId;
+    const allMedia = (
+      Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0
+        ? post.mediaUrls
+        : post.mediaUrl
+        ? [post.mediaUrl]
+        : []
+    ).filter((u: any) => typeof u === 'string' && u.startsWith('http'));
 
-    // Bước 1: Khởi tạo Container (REELS cho Video, IMAGE cho Ảnh)
-    const createPayload: Record<string, any> =
-      post.mediaType === 'VIDEO'
-        ? {
-            media_type: 'REELS',
-            video_url: post.mediaUrl,
-            caption: post.caption,
-            share_to_feed: true,
-            access_token: token,
-          }
-        : {
-            image_url: post.mediaUrl,
-            caption: post.caption,
-            access_token: token,
-          };
+    let creationId: string | undefined;
 
-    const createRes = await axios.post(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
-      createPayload,
-      { timeout: 30000 },
-    );
-    const creationId = createRes.data?.id;
+    // Nhánh 1: Instagram Carousel (2–10 ảnh)
+    if (post.mediaType === 'IMAGE' && allMedia.length >= 2) {
+      const childIds: string[] = [];
+      for (const imgUrl of allMedia.slice(0, 10)) {
+        const childRes = await axios.post(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+          {
+            image_url: imgUrl,
+            is_carousel_item: true,
+            access_token: token,
+          },
+          { timeout: 30000 },
+        );
+        if (childRes.data?.id) childIds.push(childRes.data.id);
+      }
+      if (childIds.length < 2) {
+        throw new Error('Không tạo đủ ảnh con cho Instagram Carousel.');
+      }
+      const carouselRes = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+        {
+          media_type: 'CAROUSEL',
+          children: childIds.join(','),
+          caption: post.caption,
+          access_token: token,
+        },
+        { timeout: 30000 },
+      );
+      creationId = carouselRes.data?.id;
+    } else {
+      // Nhánh 2: Ảnh đơn hoặc Video/Reels
+      const createPayload: Record<string, any> =
+        post.mediaType === 'VIDEO'
+          ? {
+              media_type: 'REELS',
+              video_url: post.mediaUrl,
+              caption: post.caption,
+              share_to_feed: true,
+              access_token: token,
+            }
+          : {
+              image_url: post.mediaUrl,
+              caption: post.caption,
+              access_token: token,
+            };
+
+      const createRes = await axios.post(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media`,
+        createPayload,
+        { timeout: 30000 },
+      );
+      creationId = createRes.data?.id;
+    }
+
     if (!creationId) {
       throw new Error('Instagram không trả về creation_id.');
     }
@@ -2297,10 +2338,12 @@ export class MarketingService {
         .slice(0, 35);
 
       const photoImages = rawPhotoImages.map((u: string) =>
-        u.replace(
-          /^https?:\/\/res\.cloudinary\.com\/dgepbbgpb\//i,
-          'https://www.leorankgg.vn/media/',
-        ),
+        u
+          .replace('/image/upload/', '/image/upload/f_jpg,q_auto/')
+          .replace(
+            /^https?:\/\/res\.cloudinary\.com\/dgepbbgpb\//i,
+            'https://www.leorankgg.vn/media/',
+          ),
       );
 
       if (photoImages.length === 0) {
@@ -2450,31 +2493,79 @@ export class MarketingService {
     const token = decryptSecret(th.accessTokenEnc);
     const userId = th.threadsUserId;
     const text = post.caption.length > 500 ? `${post.caption.slice(0, 497)}...` : post.caption;
+    const allMedia = (
+      Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0
+        ? post.mediaUrls
+        : post.mediaUrl
+        ? [post.mediaUrl]
+        : []
+    ).filter((u: any) => typeof u === 'string' && u.startsWith('http'));
 
-    // Bước 1: Tạo Threads Media Container (VIDEO / IMAGE / TEXT)
-    const createParams: Record<string, string> = {
-      text,
-      access_token: token,
-    };
-    if (post.mediaType === 'VIDEO' && post.mediaUrl) {
-      createParams.media_type = 'VIDEO';
-      createParams.video_url = post.mediaUrl;
-    } else if (post.mediaType === 'IMAGE' && post.mediaUrl) {
-      createParams.media_type = 'IMAGE';
-      createParams.image_url = post.mediaUrl;
+    let creationId: string | undefined;
+
+    // Nhánh 1: Threads Carousel (2–20 ảnh)
+    if (post.mediaType === 'IMAGE' && allMedia.length >= 2) {
+      const childIds: string[] = [];
+      for (const imgUrl of allMedia.slice(0, 20)) {
+        const childRes = await axios.post(
+          `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
+          new URLSearchParams({
+            media_type: 'IMAGE',
+            image_url: imgUrl,
+            is_carousel_item: 'true',
+            access_token: token,
+          }).toString(),
+          {
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            timeout: 30000,
+          },
+        );
+        if (childRes.data?.id) childIds.push(childRes.data.id);
+      }
+      if (childIds.length < 2) {
+        throw new Error('Không tạo đủ ảnh con cho Threads Carousel.');
+      }
+      const carouselRes = await axios.post(
+        `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
+        new URLSearchParams({
+          media_type: 'CAROUSEL',
+          children: childIds.join(','),
+          text,
+          access_token: token,
+        }).toString(),
+        {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          timeout: 30000,
+        },
+      );
+      creationId = carouselRes.data?.id;
     } else {
-      createParams.media_type = 'TEXT';
+      // Nhánh 2: Threads Ảnh đơn / Video / Text
+      const createParams: Record<string, string> = {
+        text,
+        access_token: token,
+      };
+      if (post.mediaType === 'VIDEO' && post.mediaUrl) {
+        createParams.media_type = 'VIDEO';
+        createParams.video_url = post.mediaUrl;
+      } else if (post.mediaType === 'IMAGE' && post.mediaUrl) {
+        createParams.media_type = 'IMAGE';
+        createParams.image_url = post.mediaUrl;
+      } else {
+        createParams.media_type = 'TEXT';
+      }
+
+      const createRes = await axios.post(
+        `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
+        new URLSearchParams(createParams).toString(),
+        {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          timeout: 30000,
+        },
+      );
+      creationId = createRes.data?.id;
     }
 
-    const createRes = await axios.post(
-      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads`,
-      new URLSearchParams(createParams).toString(),
-      {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        timeout: 30000,
-      },
-    );
-    const creationId = createRes.data?.id;
     if (!creationId) {
       throw new Error('Threads API không trả về creation_id.');
     }
