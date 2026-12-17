@@ -6,7 +6,8 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Chính Sách Bảo Mật | LEORANK',
-  description: 'Chính sách bảo vệ dữ liệu cá nhân, cam kết mã hóa mật khẩu AES-256 và an toàn thông tin người dùng tại LEORANK.',
+  description: 'Chính sách bảo vệ dữ liệu cá nhân, cam kết mã hóa mật khẩu AES-256, quy trình 04 bước xóa/hạn chế xử lý dữ liệu và an toàn thông tin người dùng tại LEORANK.',
+  alternates: { canonical: '/privacy' },
   openGraph: {
     title: 'Chính Sách Bảo Mật | LEORANK',
     description: 'Chính sách bảo vệ dữ liệu cá nhân, cam kết mã hóa mật khẩu AES-256 và an toàn thông tin người dùng tại LEORANK.',
@@ -87,20 +88,24 @@ export default function PrivacyPage() {
     },
     {
       id: 'quyen-nguoi-dung',
-      title: '4. Quyền Của Bạn Đối Với Dữ Liệu (Quyền Được Lãng Quên)',
+      title: '4. Quy Trình 04 Bước Hạn Chế Xử Lý, Xóa & Hủy Dữ Liệu Cá Nhân',
       icon: Server,
       color: 'text-purple-400',
       bg: 'bg-purple-500/10 border-purple-500/20',
       content: (
         <>
           <p className="leading-relaxed">
-            Bạn có toàn quyền kiểm soát dữ liệu cá nhân của mình tại LEORANK:
+            Bạn có toàn quyền kiểm soát, chỉnh sửa, yêu cầu hạn chế xử lý hoặc xóa/hủy dữ liệu cá nhân tại LEORANK theo quy trình <strong>04 bước</strong> minh bạch:
           </p>
-          <ul className="list-disc pl-5 space-y-2 mt-3 text-zinc-300">
-            <li><strong>Quyền chỉnh sửa & đổi mật khẩu:</strong> Bạn có thể cập nhật thông tin cá nhân và đổi mật khẩu bất kỳ lúc nào tại mục Cài đặt Tài khoản.</li>
-            <li><strong>Quyền xóa tài khoản & dữ liệu:</strong> Bạn có quyền yêu cầu xóa vĩnh viễn tài khoản và toàn bộ lịch sử thông tin game liên quan khỏi hệ thống máy chủ bằng cách liên hệ Ban Quản Trị hoặc sử dụng tính năng Xóa tài khoản trong trang hồ sơ cá nhân.</li>
-            <li><strong>Quyền thu hồi quyền truy cập:</strong> Ngay khi đơn hàng hoàn thành, quyền truy cập mật khẩu game của Booster lập tức bị đóng băng vĩnh viễn.</li>
-          </ul>
+          <ol className="list-decimal pl-5 space-y-2 mt-3 text-zinc-300">
+            <li><strong>Bước 1 — Gửi yêu cầu:</strong> Gửi yêu cầu qua trang <Link href="/contact" className="text-emerald-400 hover:underline font-semibold">Liên hệ</Link> hoặc email <code className="text-cyan-400 bg-zinc-950 px-1.5 py-0.5 rounded">support@leorankgg.vn</code> nêu rõ tài khoản và phạm vi dữ liệu cần hạn chế xử lý hoặc xóa.</li>
+            <li><strong>Bước 2 — Tiếp nhận & xác minh (trong 24 giờ):</strong> Bộ phận vận hành xác thực quyền sở hữu tài khoản để tránh giả mạo hoặc xóa nhầm dữ liệu.</li>
+            <li><strong>Bước 3 — Kiểm tra nghĩa vụ đang mở & hạn chế xử lý:</strong> Hệ thống tạm ngừng xử lý dữ liệu tiếp thị/hồ sơ công khai và kiểm tra xem tài khoản còn đơn hàng đang chạy hoặc khiếu nại chờ đối soát hay không.</li>
+            <li><strong>Bước 4 — Xóa / hủy dữ liệu & phản hồi (tối đa 72 giờ làm việc):</strong> Xóa hoặc ẩn danh toàn bộ thông tin tài khoản game và hồ sơ cá nhân liên quan, trừ nhật ký giao dịch bắt buộc lưu giữ để đối soát kế toán hoặc giải quyết tranh chấp theo quy định pháp luật.</li>
+          </ol>
+          <p className="text-xs text-zinc-400 mt-3 leading-relaxed">
+            Ngoài ra, ngay khi đơn hàng hoàn thành hoặc bị hủy, quyền truy cập thông tin tài khoản game phía Booster sẽ tự động bị khóa trên hệ thống.
+          </p>
         </>
       ),
     },

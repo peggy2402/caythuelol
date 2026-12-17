@@ -18,12 +18,12 @@ const FAQ_CATEGORIES = [
     bg: 'bg-emerald-500/10 border-emerald-500/20',
     items: [
       {
-        q: 'Tài khoản game của tôi có an toàn tuyệt đối khi giao cho Booster không?',
-        a: 'Hoàn toàn an toàn. Mật khẩu game của bạn được mã hóa một chiều bằng chuẩn AES-256 trên server và chỉ được giải mã cấp phép duy nhất cho Booster nhận đơn. Hệ thống tuyệt đối cấm Booster đổi mật khẩu, không tiêu xài tài nguyên ingame (Tinh Hoa Lam, RP, Radianite, Điểm...). Mọi Booster đều phải ký hợp đồng điện tử và ký quỹ bảo chứng trước khi nhận việc.'
+        q: 'Tài khoản game của tôi được bảo vệ như thế nào khi đặt đơn?',
+        a: 'Thông tin nhạy cảm được mã hóa AES-256 trên máy chủ và chỉ hiển thị cho Booster đang phụ trách đơn; quyền truy cập tự động đóng khi đơn kết thúc. Hệ thống nghiêm cấm Booster đổi mật khẩu hoặc tiêu xài tài nguyên ingame (Tinh Hoa Lam, RP, Radianite...). Bạn cũng nên đổi sang mật khẩu tạm và bật 2FA trước khi giao đơn.'
       },
       {
-        q: 'Cơ chế giữ tiền thông minh (Escrow) hoạt động như thế nào?',
-        a: 'Khi bạn thanh toán đơn hàng, tiền được giữ tạm khóa trong ví Escrow an toàn của LEORANK. Booster sẽ ứng trước trách nhiệm cày đủ mục tiêu. Chỉ sau khi Booster nộp bằng chứng hoàn thành (ảnh chụp màn hình, lịch sử trận đấu) và bạn kiểm tra xác nhận hài lòng, tiền công mới được hệ thống giải ngân cho Booster.'
+        q: 'Cơ chế tạm giữ thanh toán & đối soát hoạt động như thế nào?',
+        a: 'Khi bạn đặt đơn, khoản thanh toán (100% hoặc đặt cọc tùy gói) được khấu trừ từ ví và giữ ở trạng thái tạm giữ trên hệ thống. Sau khi Booster hoàn thành, tiền công chuyển vào số dư chờ đối soát (mặc định 24 giờ hoặc theo cấu hình hệ thống, hoặc giải ngân sớm khi bạn bấm xác nhận nghiệm thu) rồi mới chuyển sang số dư khả dụng của Booster.'
       },
       {
         q: 'Tôi có thể chơi game khi Booster đang cày không?',
@@ -65,11 +65,11 @@ const FAQ_CATEGORIES = [
       },
       {
         q: 'Nếu xảy ra tranh chấp giữa Khách hàng và Booster thì giải quyết thế nào?',
-        a: 'Bạn chỉ cần bấm nút "Khiếu nại đơn hàng" tại trang chi tiết đơn. Đội ngũ Trọng tài Admin LEORANK sẽ lập tức can thiệp, khóa tiến trình giải ngân, trích xuất log chat, lịch sử trận đấu và đưa ra phán quyết công bằng trong vòng tối đa 2 đến 6 giờ làm việc.'
+        a: 'Bạn chỉ cần bấm nút "Khiếu nại đơn hàng" tại trang chi tiết đơn. Hệ thống sẽ lập tức tạm dừng giải ngân, Admin tiếp nhận phản hồi ban đầu trong vòng 2 giờ, kiểm tra log chat và lịch sử trận đấu (LMHT / Valorant) để đưa ra quyết định trong vòng 2 – 24 giờ.'
       },
       {
         q: 'Nạp tiền vào ví LEORANK mất bao lâu?',
-        a: 'Hệ thống tích hợp cổng thanh toán VietQR tự động khớp lệnh qua SePay. Tiền sẽ vào ví của bạn trong vòng 3 đến 10 giây ngay sau khi ngân hàng báo chuyển khoản thành công với đúng cú pháp mã nạp.'
+        a: 'Hệ thống tích hợp chuyển khoản VietQR tự động đối soát qua SePay. Khi bạn chuyển khoản đúng số tiền và nội dung/mã nạp hiển thị trên màn hình, số dư sẽ được cộng tự động vào ví chỉ sau vài giây đến vài phút tùy tốc độ ngân hàng.'
       }
     ]
   },
@@ -81,12 +81,12 @@ const FAQ_CATEGORIES = [
     bg: 'bg-purple-500/10 border-purple-500/20',
     items: [
       {
-        q: 'Điều kiện để trở thành Booster chính thức tại LEORANK là gì?',
-        a: 'Bạn cần đạt mức Rank tối thiểu từ Cao Thủ trở lên (đối với LMHT, Tốc Chiến, ĐTCL) hoặc Immortal trở lên (đối với Valorant), vượt qua bài phỏng vấn test kỹ năng, ký hợp đồng điện tử cam kết tuân thủ quy chế và thanh toán phí kích hoạt quyền đối tác.'
+        q: 'Điều kiện để trở thành Booster tại LEORANK là gì?',
+        a: 'Bạn cần đạt mức Rank tối thiểu theo từng tựa game (Cao Thủ+ với LMHT/ĐTCL/Liên Quân, Immortal+ với Valorant), cung cấp thông tin xác minh hồ sơ, liên kết tài khoản ngân hàng chính chủ và hoàn tất quy trình duyệt hồ sơ từ Ban Quản Trị.'
       },
       {
-        q: 'Booster nhận tỷ lệ chia sẻ doanh thu bao nhiêu và rút tiền như thế nào?',
-        a: 'Booster tại LEORANK nhận mức chiết khấu cực cao lên đến 85% giá trị đơn hàng. Tiền công hoàn thành được cộng vào ví ngay khi khách nghiệm thu và có thể thực hiện lệnh rút tiền về bất kỳ tài khoản ngân hàng Việt Nam nào 24/7.'
+        q: 'Booster nhận thu nhập và rút tiền về ngân hàng như thế nào?',
+        a: 'Thu nhập từng đơn được tính minh bạch theo bảng giá bạn tự cấu hình (sau khi trừ phí nền tảng). Sau khi hết thời hạn chờ đối soát (hoặc khách đánh giá nghiệm thu), tiền chuyển sang số dư khả dụng để bạn tạo lệnh rút về tài khoản ngân hàng đã liên kết và được Admin duyệt chuyển khoản.'
       }
     ]
   }
