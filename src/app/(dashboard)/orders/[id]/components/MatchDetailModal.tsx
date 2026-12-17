@@ -201,6 +201,7 @@ export default function MatchDetailModal({
 }: MatchDetailModalProps) {
   const isOpen = Boolean(selectedMatchDetail) || isLoading;
   const [assetsReady, setAssetsReady] = useState(false);
+  const [mobileTeamTab, setMobileTeamTab] = useState<'BLUE' | 'RED'>('BLUE');
 
   // Pre-warm all champion/agent/item images for existing match_history details in the background
   useEffect(() => {
@@ -358,19 +359,19 @@ export default function MatchDetailModal({
                         return (
                           <div
                             key={idx}
-                            className={`flex gap-3 p-3 rounded-xl border transition-colors ${
+                            className={`flex items-center gap-2.5 sm:gap-3 p-2 sm:p-3 rounded-xl border transition-colors ${
                               isMe
                                 ? 'bg-yellow-500/10 border-yellow-500/50'
                                 : 'bg-zinc-900/50 border-zinc-800/50 hover:bg-zinc-900'
                             }`}
                           >
-                            <div className="relative w-12 h-12 sm:w-14 sm:h-14 shrink-0 bg-zinc-800 rounded-lg overflow-hidden border border-zinc-700 flex items-center justify-center">
+                            <div className="relative w-9 h-9 sm:w-12 sm:h-12 shrink-0 bg-zinc-800 rounded-lg overflow-hidden border border-zinc-700 flex items-center justify-center">
                               {agentIcon ? (
                                 <FastGameImage src={agentIcon} alt={p.character} className="w-full h-full object-cover" />
                               ) : (
-                                <span className="text-xs font-bold text-zinc-400">{p.character?.slice(0, 2)}</span>
+                                <span className="text-[11px] sm:text-xs font-bold text-zinc-400">{p.character?.slice(0, 2)}</span>
                               )}
-                              <div className="absolute bottom-0 right-0 bg-black/80 text-[9px] text-white px-1 rounded-tl font-mono">
+                              <div className="hidden sm:block absolute bottom-0 right-0 bg-black/80 text-[9px] text-white px-1 rounded-tl font-mono">
                                 {p.level || p.character}
                               </div>
                             </div>
@@ -419,21 +420,76 @@ export default function MatchDetailModal({
                 );
 
                 return (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between text-xs text-zinc-400 bg-zinc-900/60 p-3 rounded-xl border border-zinc-800">
-                      <div>
-                        Map: <span className="text-white font-bold">{selectedMatchDetail.metadata?.map}</span> •
-                        Mode:{' '}
+                  <div className="space-y-3.5 sm:space-y-4">
+                    {/* Compact Scoreboard Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400 bg-zinc-900/60 px-3 py-2.5 rounded-xl border border-zinc-800">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-white font-bold">{selectedMatchDetail.metadata?.map}</span>
+                        <span>•</span>
                         <span className="text-cyan-400 font-bold">{selectedMatchDetail.metadata?.mode}</span>
-                      </div>
-                      <div>
-                        Thời gian:{' '}
-                        <span className="text-white font-mono">
-                          {Math.floor((selectedMatchDetail.metadata?.game_length || 0) / 60)} phút
+                        <span>•</span>
+                        <span className="text-zinc-300 font-mono whitespace-nowrap">
+                          {Math.floor((selectedMatchDetail.metadata?.game_length || 0) / 60)}p
                         </span>
                       </div>
+                      <div className="flex items-center gap-1.5 font-mono font-extrabold text-sm whitespace-nowrap">
+                        <span className="text-blue-400">{blueRounds}</span>
+                        <span className="text-zinc-600">:</span>
+                        <span className="text-red-400">{redRounds}</span>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                    {/* Mobile (< md) Segmented Team Switcher — 1 tap switch, zero endless scrolling */}
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900 border border-zinc-800 md:hidden">
+                      <button
+                        type="button"
+                        onClick={() => setMobileTeamTab('BLUE')}
+                        className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          mobileTeamTab === 'BLUE'
+                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-sm'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        <span>Blue Team</span>
+                        <span className="font-mono text-[11px] opacity-85">({blueRounds})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileTeamTab('RED')}
+                        className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          mobileTeamTab === 'RED'
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        <span>Red Team</span>
+                        <span className="font-mono text-[11px] opacity-85">({redRounds})</span>
+                      </button>
+                    </div>
+
+                    {/* Mobile Single-Team View */}
+                    <div className="md:hidden">
+                      {mobileTeamTab === 'BLUE' ? (
+                        <ValTeamBlock
+                          players={bluePlayers}
+                          color="blue"
+                          title="Blue Team"
+                          won={blueWon}
+                          rounds={blueRounds}
+                        />
+                      ) : (
+                        <ValTeamBlock
+                          players={redPlayers}
+                          color="red"
+                          title="Red Team"
+                          won={redWon}
+                          rounds={redRounds}
+                        />
+                      )}
+                    </div>
+
+                    {/* Desktop 2-Column Side-by-Side View */}
+                    <div className="hidden md:grid md:grid-cols-2 md:gap-8">
                       <ValTeamBlock
                         players={bluePlayers}
                         color="blue"
@@ -588,9 +644,45 @@ export default function MatchDetailModal({
                 };
 
                 return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <TeamBlock teamId={100} players={blueTeam} color="blue" title="Blue Team" />
-                    <TeamBlock teamId={200} players={redTeam} color="red" title="Red Team" />
+                  <div className="space-y-3.5 sm:space-y-4">
+                    {/* Mobile (< md) Segmented Team Switcher for LOL */}
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900 border border-zinc-800 md:hidden">
+                      <button
+                        type="button"
+                        onClick={() => setMobileTeamTab('BLUE')}
+                        className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          mobileTeamTab === 'BLUE'
+                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-sm'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        Blue Team ({teams[100]?.kills ?? 0} kills)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileTeamTab('RED')}
+                        className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                          mobileTeamTab === 'RED'
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
+                            : 'text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        Red Team ({teams[200]?.kills ?? 0} kills)
+                      </button>
+                    </div>
+
+                    <div className="md:hidden">
+                      {mobileTeamTab === 'BLUE' ? (
+                        <TeamBlock teamId={100} players={blueTeam} color="blue" title="Blue Team" />
+                      ) : (
+                        <TeamBlock teamId={200} players={redTeam} color="red" title="Red Team" />
+                      )}
+                    </div>
+
+                    <div className="hidden md:grid md:grid-cols-2 md:gap-8">
+                      <TeamBlock teamId={100} players={blueTeam} color="blue" title="Blue Team" />
+                      <TeamBlock teamId={200} players={redTeam} color="red" title="Red Team" />
+                    </div>
                   </div>
                 );
               }

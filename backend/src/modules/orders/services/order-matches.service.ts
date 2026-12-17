@@ -135,6 +135,40 @@ export class OrderMatchesService {
     };
   }
 
+  async getOrderMatchDetail(orderId: string, matchId: string, userId: string, userRole?: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel
+      .findOne(filter)
+      .select('customerId boosterId status match_history')
+      .lean<any>();
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    const isCustomer = String(order.customerId) === String(userId);
+    const isBooster = order.boosterId && String(order.boosterId) === String(userId);
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+    if (!isCustomer && !isBooster && !isAdmin) {
+      throw new ForbiddenException('Bạn không có quyền xem chi tiết trận đấu của đơn hàng này');
+    }
+
+    const target = String(matchId || '').trim().toLowerCase();
+    const found = (order.match_history || []).find((m: any) =>
+      [m?._id, m?.match_id, m?.riotMatchId, m?.matchId]
+        .filter(Boolean)
+        .some((v) => String(v).trim().toLowerCase() === target),
+    );
+
+    return {
+      success: true,
+      detail: found?.detail || null,
+    };
+  }
+
   async addOrderMatch(orderId: string, userId: string, body: any, userRole?: string) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {

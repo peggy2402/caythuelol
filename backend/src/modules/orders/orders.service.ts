@@ -117,6 +117,10 @@ export class OrdersService {
     return this.matchesService.updateOrderDetails(orderId, userId, updateData, userRole);
   }
 
+  getOrderMatchDetail(orderId: string, matchId: string, userId: string, userRole?: string) {
+    return this.matchesService.getOrderMatchDetail(orderId, matchId, userId, userRole);
+  }
+
   addOrderMatch(orderId: string, userId: string, body: any, userRole?: string) {
     return this.matchesService.addOrderMatch(orderId, userId, body, userRole);
   }
