@@ -129,10 +129,18 @@ export default function OrderPaymentCard({
                 </span>
               </div>
               <div className="flex justify-between items-center gap-2 text-xs text-emerald-400">
-                <span className="min-w-0">Voucher giảm giá (Khách dùng):</span>
+                <span className="min-w-0">
+                  {order.pricing.funding_source === 'BOOSTER'
+                    ? 'Mã giảm giá riêng của Booster:'
+                    : 'Voucher giảm giá (Khách dùng):'}
+                </span>
                 <span className="font-mono whitespace-nowrap shrink-0">
                   -{Number(order.pricing.discount_amount).toLocaleString()} đ{' '}
-                  {order.pricing.funding_source === 'PLATFORM' ? '(Sàn bù 100%)' : ''}
+                  {order.pricing.funding_source === 'PLATFORM'
+                    ? '(Sàn bù 100%)'
+                    : order.pricing.funding_source === 'BOOSTER'
+                    ? '(Trừ vào thu nhập Booster)'
+                    : ''}
                 </span>
               </div>
             </>

@@ -755,7 +755,7 @@ function ServiceBookingContent() {
 
           const boosterCoupon = picked.boosterProfile?.service_settings?.coupon || picked.service_settings?.coupon;
           if (boosterCoupon?.isActive && boosterCoupon?.code) {
-            setAppliedCoupon(boosterCoupon);
+            setAppliedCoupon({ ...boosterCoupon, isBooster: true });
             setCouponCode(boosterCoupon.code);
           }
         }
@@ -775,7 +775,7 @@ function ServiceBookingContent() {
           setIsManualSelectBooster(true);
           const boosterCoupon = data.boosterData?.service_settings?.coupon;
           if (boosterCoupon?.isActive && boosterCoupon?.code) {
-            setAppliedCoupon(boosterCoupon);
+            setAppliedCoupon({ ...boosterCoupon, isBooster: true });
             setCouponCode(boosterCoupon.code);
           }
         }
@@ -828,7 +828,7 @@ function ServiceBookingContent() {
     setIsManualSelectBooster(true);
     const boosterCoupon = booster.boosterProfile?.service_settings?.coupon || booster.service_settings?.coupon;
     if (boosterCoupon?.isActive && boosterCoupon?.code) {
-      setAppliedCoupon(boosterCoupon);
+      setAppliedCoupon({ ...boosterCoupon, isBooster: true });
       setCouponCode(boosterCoupon.code);
       toast.success(`Đã chọn Booster @${booster.username} & áp dụng mã giảm ${boosterCoupon.discountPercent}%!`);
     } else {
@@ -2169,7 +2169,7 @@ function ServiceBookingContent() {
       // 2. Nếu là coupon riêng của Booster được chỉ định
       const boosterCoupon = assignedBooster?.boosterData?.service_settings?.coupon;
       if (boosterCoupon && boosterCoupon.isActive && boosterCoupon.code.toUpperCase() === cleanCode) {
-        setAppliedCoupon(boosterCoupon);
+        setAppliedCoupon({ ...boosterCoupon, isBooster: true });
         toast.success(`Đã áp dụng mã giảm giá ${boosterCoupon.discountPercent}% của Booster!`);
         return;
       }
