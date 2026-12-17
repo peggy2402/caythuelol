@@ -2284,7 +2284,9 @@ export class MarketingService {
 
     // Hỗ trợ đăng Ảnh / Carousel (Photo Mode) lên TikTok qua Content Posting API v2
     if (post.mediaType === 'IMAGE') {
-      const photoImages = (
+      // Đổi URL Cloudinary sang proxy domain chính chủ (https://www.leorankgg.vn/media/...)
+      // để vượt qua kiểm tra URL ownership verification của TikTok PULL_FROM_URL
+      const rawPhotoImages = (
         Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0
           ? post.mediaUrls
           : post.mediaUrl
@@ -2293,6 +2295,13 @@ export class MarketingService {
       )
         .filter((u: any) => typeof u === 'string' && u.startsWith('http'))
         .slice(0, 35);
+
+      const photoImages = rawPhotoImages.map((u: string) =>
+        u.replace(
+          /^https?:\/\/res\.cloudinary\.com\/dgepbbgpb\//i,
+          'https://www.leorankgg.vn/media/',
+        ),
+      );
 
       if (photoImages.length === 0) {
         return {
