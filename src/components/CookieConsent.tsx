@@ -31,12 +31,16 @@ export default function CookieConsent() {
   useEffect(() => {
     if (typeof window === 'undefined' || isExcludedRoute) return;
 
-    const consent = localStorage.getItem('cookie_consent');
-    if (!consent) {
-      const timer = setTimeout(() => {
-        setIsVisible(true);
-      }, 2200);
-      return () => clearTimeout(timer);
+    try {
+      const consent = localStorage.getItem('cookie_consent');
+      if (!consent) {
+        const timer = setTimeout(() => {
+          setIsVisible(true);
+        }, 2200);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage (chế độ ẩn danh / in-app browser)
     }
   }, [isExcludedRoute]);
 
