@@ -22,6 +22,7 @@ import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
+import { partitionBatchMatches } from './batch-matches.util';
 import { buildCoachingIcsContent } from '../../../common/utils/ics.util';
 import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import {
@@ -330,35 +331,31 @@ export class OrderMatchesService {
     const orderGameCode = (order.details?.game || order.snapshot?.gameCode || '').toUpperCase();
     const pointUnit = orderGameCode.includes('VAL') ? 'RR' : 'LP';
 
-    const existingRiotIds = new Set(
-      order.match_history
-        .flatMap((m: any) => [
-          m?.riotMatchId,
-          m?.matchId,
-          m?.detail?.metadata?.matchid,
-          m?.detail?.metadata?.matchId,
-        ])
-        .filter(Boolean)
-        .map((v: any) => String(v).trim()),
-    );
+    const { toInsert, addedIds, skipped } = partitionBatchMatches(order.match_history, matches);
+
+    if (toInsert.length === 0) {
+      const dupInOrder = skipped
+        .filter((s) => s.reason === 'DUPLICATE_IN_ORDER')
+        .map((s) => s.matchId);
+      const dupInPayload = skipped
+        .filter((s) => s.reason === 'DUPLICATE_IN_PAYLOAD')
+        .map((s) => s.matchId);
+      const detailParts: string[] = [];
+      if (dupInOrder.length > 0) {
+        detailParts.push(`đã tồn tại trong đơn hàng (${dupInOrder.slice(0, 3).join(', ')}${dupInOrder.length > 3 ? '...' : ''})`);
+      }
+      if (dupInPayload.length > 0) {
+        detailParts.push(`bị lặp trong danh sách gửi lên (${dupInPayload.slice(0, 3).join(', ')}${dupInPayload.length > 3 ? '...' : ''})`);
+      }
+      throw new BadRequestException(
+        `Tất cả ${skipped.length} trận đấu đều bị trùng lặp: ${detailParts.join('; ')}. Không có trận mới nào để thêm!`,
+      );
+    }
 
     const newMatchesToAdd: any[] = [];
-    const seenBatchRiotIds = new Set<string>();
     let netLpChange = 0;
 
-    for (const m of matches) {
-      const riotId = String(
-        m.riotMatchId || m.matchId || m.detail?.metadata?.matchid || m.detail?.metadata?.matchId || '',
-      ).trim();
-      if (riotId) {
-        if (existingRiotIds.has(riotId) || seenBatchRiotIds.has(riotId)) {
-          throw new BadRequestException(
-            `Trận đấu ${riotId} bị trùng lặp với danh sách hiện có. Không thể thêm 2 trận trùng nhau!`,
-          );
-        }
-        seenBatchRiotIds.add(riotId);
-      }
-
+    for (const { item: m, rawId: riotId } of toInsert) {
       if (!isLevelingService && m.detail?.info?.queueId) {
         const qId = Number(m.detail.info.queueId);
         if (isSoloDuo && qId !== 420) {
@@ -391,15 +388,6 @@ export class OrderMatchesService {
       };
 
       newMatchesToAdd.push(newMatch);
-    }
-
-    if (newMatchesToAdd.length === 0) {
-      return {
-        success: true,
-        message: 'Các trận đấu này đã có sẵn trong lịch sử đơn hàng',
-        match_history: order.match_history,
-        addedCount: 0,
-      };
     }
 
     if (isMatchesService || isPlacementsService) {
@@ -440,25 +428,52 @@ export class OrderMatchesService {
       }
     }
 
-    order.match_history.unshift(...newMatchesToAdd);
+    // Atomic update để chống race condition khi 2 request gửi đồng thời
+    const newRiotIds = newMatchesToAdd.map((m) => m.riotMatchId).filter(Boolean);
+    const atomicFilter: any = { _id: order._id };
+    if (newRiotIds.length > 0) {
+      atomicFilter['match_history.riotMatchId'] = { $nin: newRiotIds };
+    }
+
+    const updateDoc: any = {
+      $push: {
+        match_history: {
+          $each: newMatchesToAdd,
+          $position: 0,
+        },
+      },
+    };
 
     if (order.details && typeof order.details === 'object') {
       const currentLp = parseInt(order.details.current_lp || '0', 10);
       if (!isNaN(currentLp)) {
-        order.details.current_lp = Math.max(0, currentLp + netLpChange);
-        order.markModified('details');
+        updateDoc.$set = { 'details.current_lp': Math.max(0, currentLp + netLpChange) };
       }
     }
 
-    order.markModified('match_history');
-    await order.save();
+    const updatedOrder = await this.orderModel
+      .findOneAndUpdate(atomicFilter, updateDoc, { new: true })
+      .lean<any>();
+
+    if (!updatedOrder) {
+      throw new BadRequestException(
+        'Một hoặc nhiều trận đấu vừa được thêm bởi yêu cầu khác cùng lúc. Vui lòng tải lại và thử lại.',
+      );
+    }
+
+    const summaryMsg =
+      skipped.length > 0
+        ? `Đã thêm ${newMatchesToAdd.length} trận mới (bỏ qua ${skipped.length} trận trùng lặp)`
+        : `Đã thêm thành công ${newMatchesToAdd.length} trận đấu`;
 
     return {
       success: true,
-      message: `Đã thêm thành công ${newMatchesToAdd.length} trận đấu`,
-      match_history: order.match_history,
+      message: summaryMsg,
+      match_history: updatedOrder.match_history,
       addedCount: newMatchesToAdd.length,
-      details: order.details,
+      added: addedIds,
+      skipped,
+      details: updatedOrder.details,
     };
   }
 

@@ -1336,14 +1336,25 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         })
       );
 
+      // Dedupe theo matchId phía client trước khi gửi
+      const seenClientIds = new Set<string>();
+      const dedupedHydrated = hydrated.filter((item: any) => {
+        const key = String(item.riotMatchId || item.matchId || '').trim().toLowerCase();
+        if (!key) return true;
+        if (seenClientIds.has(key)) return false;
+        seenClientIds.add(key);
+        return true;
+      });
+
       const res = await fetch(`/api/orders/${order._id}/matches/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matches: hydrated }),
+        body: JSON.stringify({ matches: dedupedHydrated }),
       });
 
       if (res.ok) {
-        toast.success(`Đã thêm thành công ${hydrated.length} trận đấu!`);
+        const data = await res.json().catch(() => ({}));
+        toast.success(data.message || `Đã thêm thành công ${data.addedCount ?? dedupedHydrated.length} trận đấu!`);
         setIsMatchModalOpen(false);
         fetchOrder();
       } else {
@@ -1508,10 +1519,20 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         }
       }
 
+      // Dedupe theo matchId phía client trước khi gửi
+      const seenBatchClientIds = new Set<string>();
+      const dedupedMatchesToSave = matchesToSave.filter((item: any) => {
+        const key = String(item.riotMatchId || item.matchId || '').trim().toLowerCase();
+        if (!key) return true;
+        if (seenBatchClientIds.has(key)) return false;
+        seenBatchClientIds.add(key);
+        return true;
+      });
+
       const res = await fetch(`/api/orders/${order._id}/matches/batch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matches: matchesToSave }),
+        body: JSON.stringify({ matches: dedupedMatchesToSave }),
       });
       const data = await res.json();
       if (res.ok) {
