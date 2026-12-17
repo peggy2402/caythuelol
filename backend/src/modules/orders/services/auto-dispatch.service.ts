@@ -6,12 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import mongoose from 'mongoose';
-import Order, { OrderStatus } from '../../../database/schemas/Order';
-import UserModelRaw from '../../../database/schemas/User';
-const User = UserModelRaw as any;
-import BoosterProfile from '../../../database/schemas/BoosterProfile';
-import SystemSetting from '../../../database/schemas/SystemSetting';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import mongoose, { Connection, Model } from 'mongoose';
+import { IOrder, OrderStatus } from '../../../database/schemas/Order';
+import { IUser } from '../../../database/schemas/User';
+import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import {
   AutoDispatchConfig,
   DEFAULT_AUTO_DISPATCH_CONFIG,
@@ -30,8 +29,17 @@ const CONFIG_KEY = 'auto_dispatch_config';
 export class AutoDispatchService {
   private readonly logger = new Logger(AutoDispatchService.name);
 
+  constructor(
+    @InjectModel('Order') private readonly orderModel: Model<IOrder>,
+    @InjectModel('User') private readonly userModel: Model<IUser>,
+    @InjectModel('BoosterProfile') private readonly boosterProfileModel: Model<IBoosterProfile>,
+    @InjectConnection() private readonly connection: Connection,
+  ) {}
+
   async getConfig(): Promise<AutoDispatchConfig> {
-    const doc = await SystemSetting.findOne({ key: CONFIG_KEY }).lean<any>();
+    const doc = await this.connection.db
+      ?.collection('systemsettings')
+      .findOne({ key: CONFIG_KEY });
     if (!doc?.value) return { ...DEFAULT_AUTO_DISPATCH_CONFIG };
     return {
       ...DEFAULT_AUTO_DISPATCH_CONFIG,
@@ -68,16 +76,17 @@ export class AutoDispatchService {
       maxQueuedOrders: 1,
     };
 
-    await SystemSetting.findOneAndUpdate(
+    await this.connection.db?.collection('systemsettings').updateOne(
       { key: CONFIG_KEY },
       {
         $set: {
           key: CONFIG_KEY,
           value: next,
           description: 'Cấu hình hệ thống Tự Động Nhận Đơn (Auto-Dispatch) & KPI Thưởng Booster',
+          updatedAt: new Date(),
         },
       },
-      { upsert: true, new: true },
+      { upsert: true },
     );
 
     return next;
@@ -89,7 +98,7 @@ export class AutoDispatchService {
     config: AutoDispatchConfig,
   ): Promise<DispatchBoosterCandidate> {
     const boosterId = String(user._id);
-    const activeDocs = await Order.find({
+    const activeDocs = await this.orderModel.find({
       boosterId: user._id,
       status: { $in: [OrderStatus.IN_PROGRESS, OrderStatus.APPROVED] },
       'details.dispatchSlot': { $ne: 'QUEUED' },
@@ -97,7 +106,7 @@ export class AutoDispatchService {
       .select('_id details')
       .lean<any[]>();
 
-    const queuedDocs = await Order.find({
+    const queuedDocs = await this.orderModel.find({
       boosterId: user._id,
       status: { $in: [OrderStatus.APPROVED, OrderStatus.PAID] },
       'details.dispatchSlot': 'QUEUED',
@@ -133,7 +142,7 @@ export class AutoDispatchService {
       boosterId,
       isOnline,
       isBanned: Boolean(user.isBanned),
-      autoAcceptEnabled: Boolean(user.booster_info?.autoAcceptEnabled),
+      autoAcceptEnabled: Boolean((user.booster_info as any)?.autoAcceptEnabled),
       capabilities,
       activeOrders: activeDocs.map((o) => ({
         id: String(o._id),
@@ -168,13 +177,13 @@ export class AutoDispatchService {
   async getBoosterDashboard(boosterUserId: string) {
     const config = await this.getConfig();
     const [user, profile] = await Promise.all([
-      User.findById(boosterUserId).lean(),
-      BoosterProfile.findOne({ userId: boosterUserId }).lean<any>(),
+      this.userModel.findById(boosterUserId).lean(),
+      this.boosterProfileModel.findOne({ userId: boosterUserId }).lean<any>(),
     ]);
     if (!user) throw new NotFoundException('Không tìm thấy tài khoản Booster.');
 
     const [activeOrder, queuedOrder, pendingOffer, recentHistoryOrders] = await Promise.all([
-      Order.findOne({
+      this.orderModel.findOne({
         boosterId: boosterUserId,
         status: { $in: [OrderStatus.IN_PROGRESS, OrderStatus.APPROVED] },
         'details.dispatchSlot': { $ne: 'QUEUED' },
@@ -182,20 +191,20 @@ export class AutoDispatchService {
       })
         .sort({ updatedAt: -1 })
         .lean<any>(),
-      Order.findOne({
+      this.orderModel.findOne({
         boosterId: boosterUserId,
         status: { $in: [OrderStatus.APPROVED, OrderStatus.PAID] },
         'details.dispatchSlot': 'QUEUED',
       })
         .sort({ createdAt: 1 })
         .lean<any>(),
-      Order.findOne({
+      this.orderModel.findOne({
         boosterId: boosterUserId,
         'details.offerStatus': 'PENDING_CONFIRM',
       })
         .sort({ updatedAt: -1 })
         .lean<any>(),
-      Order.find({
+      this.orderModel.find({
         $or: [
           { boosterId: boosterUserId },
           { 'details.dispatchHistory.boosterId': boosterUserId },
@@ -238,7 +247,7 @@ export class AutoDispatchService {
     const kpi = calculateRejectionKpi(kpiEvents, config);
 
     return {
-      autoAcceptEnabled: Boolean(user.booster_info?.autoAcceptEnabled),
+      autoAcceptEnabled: Boolean((user.booster_info as any)?.autoAcceptEnabled),
       config,
       activeOrder: activeOrder
         ? {
@@ -276,7 +285,7 @@ export class AutoDispatchService {
   }
 
   async toggleAutoAccept(boosterUserId: string, enabled: boolean) {
-    await User.findByIdAndUpdate(boosterUserId, {
+    await this.userModel.findByIdAndUpdate(boosterUserId, {
       $set: {
         'booster_info.autoAcceptEnabled': Boolean(enabled),
         'booster_info.lastOnlineAt': new Date(),
@@ -286,7 +295,7 @@ export class AutoDispatchService {
   }
 
   async recordHeartbeat(boosterUserId: string) {
-    await User.findByIdAndUpdate(boosterUserId, {
+    await this.userModel.findByIdAndUpdate(boosterUserId, {
       $set: { 'booster_info.lastOnlineAt': new Date() },
     });
     return { success: true, timestamp: new Date().toISOString() };
@@ -295,9 +304,9 @@ export class AutoDispatchService {
   async getManualEligibleOrders(boosterUserId: string) {
     const config = await this.getConfig();
     const [user, profile, openOrders] = await Promise.all([
-      User.findById(boosterUserId).lean(),
-      BoosterProfile.findOne({ userId: boosterUserId }).lean<any>(),
-      Order.find({
+      this.userModel.findById(boosterUserId).lean(),
+      this.boosterProfileModel.findOne({ userId: boosterUserId }).lean<any>(),
+      this.orderModel.find({
         status: OrderStatus.PAID,
         boosterId: { $exists: false },
       })
@@ -324,9 +333,9 @@ export class AutoDispatchService {
   async claimOrderManually(boosterUserId: string, orderId: string) {
     const config = await this.getConfig();
     const [user, profile, order] = await Promise.all([
-      User.findById(boosterUserId).lean(),
-      BoosterProfile.findOne({ userId: boosterUserId }).lean<any>(),
-      Order.findById(orderId).lean<any>(),
+      this.userModel.findById(boosterUserId).lean(),
+      this.boosterProfileModel.findOne({ userId: boosterUserId }).lean<any>(),
+      this.orderModel.findById(orderId).lean<any>(),
     ]);
 
     if (!user) throw new NotFoundException('Không tìm thấy tài khoản Booster.');
@@ -344,7 +353,7 @@ export class AutoDispatchService {
     }
 
     // Atomic claim: đảm bảo không bao giờ 2 Booster nhận cùng 1 đơn
-    const claimed = await Order.findOneAndUpdate(
+    const claimed = await this.orderModel.findOneAndUpdate(
       {
         _id: orderId,
         status: OrderStatus.PAID,
@@ -373,7 +382,7 @@ export class AutoDispatchService {
       throw new ConflictException('Đơn hàng này vừa được Booster khác nhận.');
     }
 
-    await User.findByIdAndUpdate(boosterUserId, {
+    await this.userModel.findByIdAndUpdate(boosterUserId, {
       $set: { 'booster_info.lastOrderAssignedAt': new Date() },
     });
 
@@ -382,18 +391,18 @@ export class AutoDispatchService {
 
   async dispatchOrderAutomatically(orderId: string) {
     const config = await this.getConfig();
-    const order = await Order.findById(orderId).lean<any>();
+    const order = await this.orderModel.findById(orderId).lean<any>();
     if (!order || order.status !== OrderStatus.PAID || order.boosterId) {
       return { dispatched: false, reason: 'ORDER_NOT_DISPATCHABLE' };
     }
 
-    const boosterUsers = await User.find({
+    const boosterUsers = await this.userModel.find({
       role: 'BOOSTER',
       isBanned: { $ne: true },
       'booster_info.autoAcceptEnabled': true,
     }).lean();
 
-    const profiles = await BoosterProfile.find({
+    const profiles = await this.boosterProfileModel.find({
       userId: { $in: boosterUsers.map((u) => u._id) },
     }).lean();
     const profileMap = new Map(profiles.map((p) => [String(p.userId), p]));
@@ -411,14 +420,14 @@ export class AutoDispatchService {
       config,
     );
     if (!selected) {
-      await Order.findByIdAndUpdate(orderId, {
+      await this.orderModel.findByIdAndUpdate(orderId, {
         $set: { 'details.waitingAdminQueue': true },
       });
       return { dispatched: false, reason: 'NO_ELIGIBLE_BOOSTER_QUEUED_FOR_ADMIN' };
     }
 
     const expiresAt = new Date(Date.now() + config.offerCountdownSeconds * 1000);
-    const assigned = await Order.findOneAndUpdate(
+    const assigned = await this.orderModel.findOneAndUpdate(
       {
         _id: orderId,
         status: OrderStatus.PAID,
@@ -442,7 +451,7 @@ export class AutoDispatchService {
       return { dispatched: false, reason: 'CONCURRENT_CLAIM_DETECTED' };
     }
 
-    await User.findByIdAndUpdate(selected.booster.boosterId, {
+    await this.userModel.findByIdAndUpdate(selected.booster.boosterId, {
       $set: { 'booster_info.lastOrderAssignedAt': new Date() },
     });
 
@@ -460,7 +469,7 @@ export class AutoDispatchService {
     action: 'ACCEPT' | 'REJECT',
     reason?: string,
   ) {
-    const order = await Order.findOne({
+    const order = await this.orderModel.findOne({
       _id: orderId,
       boosterId: boosterUserId,
       'details.offerStatus': 'PENDING_CONFIRM',
@@ -471,7 +480,7 @@ export class AutoDispatchService {
 
     if (action === 'ACCEPT') {
       const slot = order.details?.dispatchSlot || 'ACTIVE';
-      await Order.findByIdAndUpdate(orderId, {
+      await this.orderModel.findByIdAndUpdate(orderId, {
         $set: {
           status: slot === 'ACTIVE' ? OrderStatus.IN_PROGRESS : OrderStatus.APPROVED,
           'details.offerStatus': 'ACCEPTED',
@@ -488,7 +497,7 @@ export class AutoDispatchService {
     }
 
     // REJECT: trả đơn về hàng chờ, lưu boosterId vào danh sách không nổ lại, và nổ ngay cho người tiếp theo
-    await Order.findByIdAndUpdate(orderId, {
+    await this.orderModel.findByIdAndUpdate(orderId, {
       $unset: { boosterId: '' },
       $set: {
         status: OrderStatus.PAID,
@@ -515,14 +524,14 @@ export class AutoDispatchService {
   async getAdminOverview() {
     const config = await this.getConfig();
     const [waitingQueue, recentDispatched] = await Promise.all([
-      Order.find({
+      this.orderModel.find({
         status: OrderStatus.PAID,
         $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
       })
         .sort({ createdAt: 1 })
         .limit(50)
         .lean<any[]>(),
-      Order.find({
+      this.orderModel.find({
         'details.dispatchHistory.0': { $exists: true },
       })
         .sort({ updatedAt: -1 })
@@ -558,7 +567,7 @@ export class AutoDispatchService {
   }
 
   async adminManualAssign(orderId: string, boosterUserId: string) {
-    const updated = await Order.findOneAndUpdate(
+    const updated = await this.orderModel.findOneAndUpdate(
       { _id: orderId, status: OrderStatus.PAID },
       {
         $set: {
@@ -585,7 +594,7 @@ export class AutoDispatchService {
   }
 
   async adminApproveExcuse(orderId: string, boosterUserId: string, adminUserId: string) {
-    const order = await Order.findById(orderId);
+    const order = await this.orderModel.findById(orderId);
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
 
     const hist = Array.isArray(order.details?.dispatchHistory)
@@ -621,7 +630,7 @@ export class AutoDispatchService {
   async processExpiredOffers() {
     try {
       const now = new Date();
-      const expired = await Order.find({
+      const expired = await this.orderModel.find({
         'details.offerStatus': 'PENDING_CONFIRM',
         'details.offerExpiresAt': { $lte: now },
       })
@@ -630,7 +639,7 @@ export class AutoDispatchService {
 
       for (const o of expired) {
         const slot = o.details?.dispatchSlot || 'ACTIVE';
-        await Order.findOneAndUpdate(
+        await this.orderModel.findOneAndUpdate(
           { _id: o._id, 'details.offerStatus': 'PENDING_CONFIRM' },
           {
             $set: {
