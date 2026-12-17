@@ -265,48 +265,45 @@ export class OrderCheckoutService {
       const discountAmount = Number(pricing.discount_amount || 0) + totalPlatformAutoDiscount;
       let serviceFee = Number(pricing.service_fee || 0);
 
-      // Phân bổ tài chính và nguồn tài trợ Voucher / Sự kiện / Hội viên VIP hệ thống
+      // Phân bổ tài chính & chống lỗ hổng tài trợ Voucher (SERVER-AUTHORITATIVE):
+      // TUYỆT ĐỐI không tin pricing.funding_source từ client.
+      // Chỉ các nguồn do Sàn xác thực trên server (LRV-* tích điểm, Sự kiện/Voucher sàn, VIP) mới được tính là PLATFORM.
+      // Mọi mã giảm giá riêng của Booster (VD: VIXIBTRH) BẮT BUỘC trừ trực tiếp vào thu nhập của Booster!
       const rawCoupon = String(pricing.coupon_code || body.coupon_applied || '').trim().toUpperCase();
-      let fundingSource: 'PLATFORM' | 'BOOSTER' | 'SHARED' | null = pricing.funding_source || null;
-      let platformSubsidy = Number(pricing.platform_subsidy || 0);
-      let boosterDiscount = Number(pricing.booster_discount || 0);
+      const clientCouponDiscount = Math.max(0, Math.round(Number(pricing.discount_amount || 0)));
+      const isServerVerifiedPlatformCoupon =
+        Boolean(rawCoupon && rawCoupon.startsWith('LRV-')) ||
+        Boolean(eventBenefit.voucherEventId);
+
+      let fundingSource: 'PLATFORM' | 'BOOSTER' | 'SHARED' | null = null;
+      let platformSubsidy = 0;
+      let boosterDiscount = 0;
       let boosterEarnings = 0;
 
       if (discountAmount > 0 || rawCoupon) {
-        if (!fundingSource) {
-          if (totalPlatformAutoDiscount > 0 && Number(pricing.discount_amount || 0) === 0) {
-            fundingSource = 'PLATFORM';
-          } else if (rawCoupon.startsWith('LRV-')) {
-            fundingSource = 'PLATFORM';
-          } else if (pricing.is_booster_coupon || body.is_booster_coupon) {
-            fundingSource = totalPlatformAutoDiscount > 0 ? 'SHARED' : 'BOOSTER';
-          } else {
-            fundingSource = 'PLATFORM'; // Mặc định voucher/sự kiện/VIP hệ thống do Sàn tài trợ
-          }
-        } else if (fundingSource === 'BOOSTER' && totalPlatformAutoDiscount > 0) {
-          fundingSource = 'SHARED';
-        }
-
-        if (fundingSource === 'PLATFORM') {
+        if (isServerVerifiedPlatformCoupon) {
           platformSubsidy = discountAmount;
           boosterDiscount = 0;
-          // Sàn tài trợ 100% -> Thu nhập Booster được bảo toàn nguyên vẹn theo giá niêm yết!
-          boosterEarnings = listedPrice > 0 ? listedPrice : Math.max(0, effectiveTotalAmount - serviceFee + discountAmount);
-        } else if (fundingSource === 'BOOSTER') {
-          platformSubsidy = 0;
-          boosterDiscount = discountAmount;
-          // Booster tự tài trợ -> Khấu trừ vào thu nhập của Booster
-          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
-        } else {
-          // SHARED (VD: kết hợp mã Booster + Trợ giá Sự kiện/VIP Sàn)
-          // Đảm bảo bất biến kế toán: platformSubsidy + boosterDiscount === discountAmount
-          platformSubsidy = Math.min(
-            discountAmount,
-            Math.max(0, Math.round(Number(pricing.platform_subsidy || 0)) + totalPlatformAutoDiscount),
-          );
-          boosterDiscount = Math.max(0, discountAmount - platformSubsidy);
-          boosterEarnings = Math.max(0, (listedPrice > 0 ? listedPrice : effectiveTotalAmount) - boosterDiscount);
+          fundingSource = 'PLATFORM';
+        } else if (clientCouponDiscount > 0) {
+          // Mã giảm giá riêng của Booster -> Booster tự chịu 100% khoản giảm giá này
+          boosterDiscount = clientCouponDiscount;
+          platformSubsidy = totalPlatformAutoDiscount;
+          fundingSource = platformSubsidy > 0 ? 'SHARED' : 'BOOSTER';
+        } else if (totalPlatformAutoDiscount > 0) {
+          platformSubsidy = totalPlatformAutoDiscount;
+          boosterDiscount = 0;
+          fundingSource = 'PLATFORM';
         }
+
+        // Bất biến kế toán:
+        // - Sàn bù 100% (PLATFORM): Booster nhận đủ giá niêm yết (listedPrice)
+        // - Booster tự giảm (BOOSTER / SHARED): Khấu trừ boosterDiscount trực tiếp vào thu nhập Booster
+        boosterEarnings = Math.max(
+          0,
+          (listedPrice > 0 ? listedPrice : Math.max(0, effectiveTotalAmount - serviceFee + discountAmount)) -
+            boosterDiscount,
+        );
       } else {
         // Đơn không áp voucher / sự kiện
         fundingSource = null;
