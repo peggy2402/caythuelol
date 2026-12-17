@@ -537,21 +537,20 @@ export class OrderCheckoutService {
             'booster_info.isReady': { $ne: false },
             isTestAccount: isTestOrder ? true : { $ne: true },
           })
-          .select('_id booster_info.service_settings.selectedGames')
+          .select('_id username email booster_info.service_settings.selectedGames')
           .lean()
           .then(async (boosters) => {
             const normTarget = gameCodeUpper === 'LMHT' ? 'LOL' : gameCodeUpper === 'LIENQUAN' ? 'AOV' : gameCodeUpper;
-            const eligibleIds = boosters
-              .filter((b: any) => {
-                const selected: string[] = b.booster_info?.service_settings?.selectedGames || [];
-                if (!Array.isArray(selected) || selected.length === 0) return true;
-                return selected.some((g: any) => {
-                  const c = (typeof g === 'string' ? g : g?.gameCode || '').toUpperCase().trim();
-                  const nc = c === 'LMHT' ? 'LOL' : c === 'LIENQUAN' ? 'AOV' : c;
-                  return nc === normTarget;
-                });
-              })
-              .map((b: any) => b._id);
+            const eligibleBoosters = boosters.filter((b: any) => {
+              const selected: string[] = b.booster_info?.service_settings?.selectedGames || [];
+              if (!Array.isArray(selected) || selected.length === 0) return true;
+              return selected.some((g: any) => {
+                const c = (typeof g === 'string' ? g : g?.gameCode || '').toUpperCase().trim();
+                const nc = c === 'LMHT' ? 'LOL' : c === 'LIENQUAN' ? 'AOV' : c;
+                return nc === normTarget;
+              });
+            });
+            const eligibleIds = eligibleBoosters.map((b: any) => b._id);
 
             if (eligibleIds.length > 0) {
               await this.notificationsService.notifyUsers(eligibleIds, {
@@ -561,6 +560,29 @@ export class OrderCheckoutService {
                 variant: 'info',
                 link: '/booster/jobs',
               });
+
+              // Gửi Email bất đồng bộ theo từng batch 5 Booster để không nghẽn SMTP và không làm chậm checkout
+              const emailTargets = eligibleBoosters.filter((b: any) => Boolean(b.email));
+              const serviceDisplay = String(body.serviceName || serviceType || 'Cày thuê')
+                .replace(/_/g, ' ')
+                .replace(/-/g, ' ');
+              const earningsAmount = newOrder.pricing?.booster_earnings || 0;
+              for (let i = 0; i < emailTargets.length; i += 5) {
+                const chunk = emailTargets.slice(i, i + 5);
+                await Promise.allSettled(
+                  chunk.map((b: any) =>
+                    this.mailService.sendMarketplaceOrderNotification({
+                      boosterEmail: b.email,
+                      boosterName: b.username || 'Booster',
+                      orderCode: orderCodeDisplay,
+                      gameName: gameDisplay,
+                      serviceName: serviceDisplay,
+                      routeText,
+                      earnings: earningsAmount,
+                    }),
+                  ),
+                );
+              }
             }
             this.chatGateway.broadcastBoosterJobsUpdated();
           })
