@@ -514,6 +514,103 @@ export class MailService {
     return this.sendEmail(boosterEmail, subject, html);
   }
 
+  /**
+   * Email thông báo có Đơn Hàng Mới trên Sàn Việc Làm gửi tới các Booster phù hợp
+   */
+  async sendMarketplaceOrderNotification(params: {
+    boosterEmail: string;
+    boosterName: string;
+    orderCode: string;
+    gameName: string;
+    serviceName: string;
+    routeText?: string;
+    earnings: number;
+  }): Promise<boolean> {
+    const safeOrderCode = this.escapeHtml(params.orderCode);
+    const safeBoosterName = this.escapeHtml(params.boosterName || 'Booster');
+    const safeGameName = this.escapeHtml(params.gameName || 'LOL');
+    const safeServiceName = this.escapeHtml(params.serviceName || 'Cày thuê');
+    const safeRouteText = params.routeText ? this.escapeHtml(params.routeText) : '';
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
+    const subject = `[LEORANK] Sàn Việc Làm có đơn ${params.gameName} mới #${params.orderCode}`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Đơn Hàng Mới Trên Sàn Việc Làm</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #064e3b 100%); padding: 32px 30px; text-align: center; border-bottom: 2px solid #10b981;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(16,185,129,0.2); border: 1px solid #10b981; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #6ee7b7; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">JOB MARKETPLACE</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">Đơn Hàng Mới Trên Sàn Việc Làm!</h1>
+                    <p style="margin: 8px 0 0; color: #a7f3d0; font-size: 14px;">Đơn phù hợp với tựa game bạn đang kích hoạt nhận việc</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 28px 30px;">
+                    <p style="margin: 0 0 14px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào Booster <strong style="color: #34d399;">${safeBoosterName}</strong>,
+                    </p>
+                    <p style="margin: 0 0 20px; color: #94a3b8; font-size: 14px; line-height: 1.6;">
+                      Một đơn hàng mới vừa được đăng lên <strong>Sàn Việc Làm</strong>. Hãy vào kiểm tra và nhận đơn sớm trước khi Booster khác nhận mất!
+                    </p>
+                    <div style="background-color: #161c28; border: 1px solid #283347; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px;">
+                      <table width="100%" cellspacing="0" cellpadding="8" border="0" style="font-size: 13.5px;">
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8; width: 40%;">Mã đơn:</td>
+                          <td style="color: #34d399; font-weight: 700; text-align: right; font-family: monospace; font-size: 15px;">#${safeOrderCode}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Tựa game:</td>
+                          <td style="color: #ffffff; font-weight: 600; text-align: right;">${safeGameName}</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #202a3c;">
+                          <td style="color: #94a3b8;">Dịch vụ:</td>
+                          <td style="color: #ffffff; font-weight: 600; text-align: right;">${safeServiceName}${safeRouteText}</td>
+                        </tr>
+                        <tr>
+                          <td style="color: #94a3b8; font-size: 14px; font-weight: 600;">Thu nhập dự kiến:</td>
+                          <td style="color: #34d399; font-weight: 800; font-size: 18px; text-align: right;">
+                            ${Math.round(Number(params.earnings || 0)).toLocaleString('vi-VN')} đ
+                          </td>
+                        </tr>
+                      </table>
+                    </div>
+                    <div style="text-align: center; margin: 26px 0 18px;">
+                      <a href="${frontendUrl}/booster/jobs" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #ffffff; text-decoration: none; font-size: 14.5px; font-weight: 800; padding: 14px 34px; border-radius: 12px; box-shadow: 0 4px 20px rgba(16,185,129,0.35); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Mở Sàn Việc Làm →
+                      </a>
+                    </div>
+                    <p style="margin: 0; color: #64748b; font-size: 12px; text-align: center;">
+                      Ai nhận trước sẽ được giao đơn trước. Bạn có thể tắt trạng thái Sẵn sàng trong hồ sơ Booster nếu muốn tạm nghỉ.
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 18px 30px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0; color: #64748b; font-size: 12px;">LEORANK Booster Network</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(params.boosterEmail, subject, html);
+  }
+
   private escapeHtml(raw: string): string {
     return String(raw ?? '')
       .replace(/&/g, '&amp;')

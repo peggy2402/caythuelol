@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-17 16:59 (GMT+7)
+Last updated: 2026-12-17 19:33 (GMT+7)
 
 Purpose:
 
@@ -1723,3 +1723,10 @@ caythuelol/
   - Tạo `src/components/ClientErrorRecovery.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`: tự động reload 1 lần khi gặp `ChunkLoadError` (chống lặp bằng `sessionStorage` 15s), hiển thị UI Dark Gaming với nút **Tải lại trang**, **Về trang chủ** và chi tiết kỹ thuật.
   - Bọc `try/catch` an toàn cho `localStorage` và `JSON.parse` trong `src/components/Navbar.tsx`, `src/components/CookieConsent.tsx`, `src/components/home/PromotionalEventModal.tsx`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-17 19:33 (GMT+7) — Gửi Email thông báo cho các Booster phù hợp khi có đơn mới lên Sàn Việc Làm
+
+- **Thay đổi:**
+  - `backend/src/common/mail.service.ts`: Thêm `sendMarketplaceOrderNotification(...)` (HTML template tối giản, có `escapeHtml(...)` chống HTML injection, link thẳng tới `/booster/jobs`).
+  - `backend/src/modules/orders/services/order-checkout.service.ts`: Khi đơn công khai (`!validBoosterId`) được đăng lên Sàn Việc Làm, ngoài thông báo In-App + Socket Realtime, hệ thống gửi email bất đồng bộ theo từng batch 5 Booster tới các Booster đủ điều kiện (đúng game, `isReady !== false`, đúng môi trường `isTestAccount`).
+- **Kiểm thử:** `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
