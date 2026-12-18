@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 16:40 (GMT+7)
+Last updated: 2026-12-18 16:56 (GMT+7)
 
 Purpose:
 
@@ -1931,3 +1931,19 @@ caythuelol/
 
 - **Thay đổi:** Cập nhật `frameImageUrl` cho đủ 10 khung (`cyber_cyan`, `golden_warlord`, `mythic_thunder`, `crimson_dragon`, `frost_diamond`, `emerald_master`, `radiant_prism`, `shadow_assassin`, `mecha_neon`, `imperial_crown`) từ `https://ik.imagekit.io/dvigw8k6mw/...` trong `src/lib/booster-cosmetics.ts`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 17:01 (GMT+7) — Nâng cấp `BoosterCard` (`/boosters`) với Khung Avatar & Khối Game/Rank đồng bộ
+
+- **Thay đổi:**
+  - `backend/src/modules/boosters/services/booster-marketplace.service.ts`: Bổ sung `cosmetics` vào `$addFields` của `listBoosters` để `/boosters` nhận được Khung Avatar & Danh hiệu của Booster.
+  - `src/components/BoosterCard.tsx`: Dùng `<BoosterAvatarFrame shape="circle" />` đồng bộ 10 khung ImageKit lên thẻ Booster; gộp khu vực Game + Rank thành khung `rounded-xl` cân đối chiều cao giữa mọi thẻ và loại bỏ tiền tố thừa `RANK VIỆT:` gây cắt chữ `...` xấu.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi). Browser audit xác nhận các điểm responsive trên `1440px`, `1280px`, `768px`, `390px`, `360px` trước khi sửa.
+
+### 2026-12-18 16:56 (GMT+7) — Sửa lỗi khung avatar đè huy hiệu `ShieldCheck` & bo tròn avatar trên `/booster/dashboard`
+
+- **Nguyên nhân:** Ảnh khung `frameImageUrl` (`z-10`, `-inset-[16%]`) đè lên các badge con (`ShieldCheck` ở `/booster/dashboard`, `ONLINE` ở `/b/[username]`) chưa có `z-20`, đồng thời `dashboard/page.tsx` truyền `shape="rounded"` khiến avatar bên trong vẫn là hình vuông bo góc khi gắn khung tròn ImageKit.
+- **Thay đổi:**
+  - `src/components/BoosterAvatarFrame.tsx`: Tự động ép `effectiveShape = frame.frameImageUrl ? 'circle' : shape` khi dùng khung ảnh tròn.
+  - `src/app/(dashboard)/booster/dashboard/page.tsx`: Thêm `z-20` cho badge `<ShieldCheck />` và tăng khoảng cách `gap-5 sm:gap-7` + `ml-1` để khung không chạm mép/tên.
+  - `src/app/b/[username]/page.tsx`: Thêm `z-20` cho badge `ONLINE` / `TẠM NGHỈ` để luôn nổi trên khung avatar.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

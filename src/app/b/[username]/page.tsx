@@ -503,7 +503,7 @@ export default async function ShortProfilePage({ params }: Props) {
                       sizeClass="w-[76px] h-[76px] sm:w-[84px] sm:h-[84px]"
                     >
                       <span
-                        className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full font-mono text-[9px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
+                        className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-full font-mono text-[9px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap shadow-md ${
                           isReady ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-700 text-zinc-200'
                         }`}
                       >
