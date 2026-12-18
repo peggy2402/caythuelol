@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-17 21:30 (GMT+7)
+Last updated: 2026-12-18 08:24 (GMT+7)
 
 Purpose:
 
@@ -1724,6 +1724,14 @@ caythuelol/
   - Bọc `try/catch` an toàn cho `localStorage` và `JSON.parse` trong `src/components/Navbar.tsx`, `src/components/CookieConsent.tsx`, `src/components/home/PromotionalEventModal.tsx`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-18 08:24 (GMT+7) — Bỏ tự động điền mã giảm giá riêng của Booster trên trang đặt đơn
+
+- **Nguyên nhân:** `src/app/services/[game]/[service]/page.tsx` trước đó tự động lấy `service_settings.coupon.code` của Booster gán thẳng vào ô `MÃ GIẢM GIÁ (NẾU CÓ)` ở 4 nơi (random mặc định, query `?booster=`, reroll Booster, chọn Booster từ Modal), làm mã riêng do Booster phát hành bị công khai/áp tự động cho mọi khách.
+- **Thay đổi (`src/app/services/[game]/[service]/page.tsx`):**
+  - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
+  - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-17 19:33 (GMT+7) — Gửi Email thông báo cho các Booster phù hợp khi có đơn mới lên Sàn Việc Làm
 
 - **Thay đổi:**
@@ -1738,4 +1746,12 @@ caythuelol/
   - `src/app/terms/page.tsx`: Chuẩn hóa lại vai trò trung gian kết nối Booster độc lập, mô tả đúng luồng **Nạp VietQR/SePay → Tạm giữ thanh toán đơn → Số dư chờ đối soát (`pending_balance`) → Số dư khả dụng & Rút tiền**, trình tự đặt hàng 04 bước và thời hạn SLA khiếu nại (phản hồi 2h, xử lý 2–24h).
   - `src/app/help/page.tsx`: Đồng bộ câu trả lời FAQ với luồng thực tế trong codebase (bỏ thông tin cũ không khớp về phí kích hoạt/cọc Booster cố định, làm rõ luồng ví SePay & đối soát).
   - `src/app/contact/page.tsx`: Bổ sung bảng **Cam kết thời hạn tiếp nhận & xử lý sự cố (SLA)** và chuẩn hóa `text-base sm:text-sm` chống iOS auto-zoom trên form liên hệ.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 08:24 (GMT+7) — Bỏ tự động điền mã giảm giá riêng của Booster trên trang đặt đơn
+
+- **Nguyên nhân:** `src/app/services/[game]/[service]/page.tsx` trước đó tự động lấy `service_settings.coupon.code` của Booster gán thẳng vào ô `MÃ GIẢM GIÁ (NẾU CÓ)` ở 4 nơi (random mặc định, query `?booster=`, reroll Booster, chọn Booster từ Modal), làm mã riêng do Booster phát hành bị công khai/áp tự động cho mọi khách.
+- **Thay đổi (`src/app/services/[game]/[service]/page.tsx`):**
+  - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
+  - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
