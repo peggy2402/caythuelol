@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 08:24 (GMT+7)
+Last updated: 2026-12-18 09:02 (GMT+7)
 
 Purpose:
 
@@ -1779,3 +1779,20 @@ caythuelol/
   - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 09:02 (GMT+7) — Xây dựng cơ chế Cảnh báo & Khóa tạm thời Booster không hoạt động trong `/admin/auto-dispatch` (mặc định TẮT)
+
+- **Backend:**
+  - `backend/src/database/schemas/BoosterProfile.ts`: Bổ sung sub-document `inactivityWarning` (`status: 'NONE' | 'WARNED' | 'TEMP_LOCKED'`, `daysInactive`, `lastOrderAt`, `warnedAt`, `responseDeadlineAt`, `warnCount`, `acknowledgedAt`, `lockedAt`, `lockReason`).
+  - `backend/src/common/mail.service.ts`: Thêm 3 mẫu email Dark Gaming chống HTML injection (`sendBoosterInactivityWarningEmail` kèm hạn phản hồi, `sendBoosterTempLockedEmail` khi bị khóa tạm thời, và `sendBoosterUnlockedEmail` khi Admin mở khóa).
+  - `backend/src/modules/admin/services/admin-booster-inactivity.service.ts`:
+    - **Mặc định TẮT (`enabled: false`):** Không tự động cảnh báo hay khóa bất kỳ tài khoản nào khi Admin chưa bật công tắc kích hoạt.
+    - **Cấu hình linh hoạt:** Khoảng thời gian không hoạt động theo **Tháng (`1–12`)** hoặc **Ngày (`1–365`)** (mặc định `1 tháng = 30 ngày`), thời gian chờ phản hồi sau cảnh báo (`responseWindowDays: 1–30`, mặc định `3 ngày`), thời hạn khóa tạm thời (`tempLockDurationDays: 0–365`, `0 = đến khi Admin mở`), bật/tắt gửi Email, In-App/Push, tự khóa tạm & báo Admin.
+    - **Máy trạng thái 2 giai đoạn (`ACTIVE` → `OVERDUE` → `WARNED` → `LOCK_DUE` → `TEMP_LOCKED`):** Miễn trừ Booster đang cày đơn; mốc hoạt động tính theo `max(lastOrderAt, acknowledgedAt, profileCreatedAt)` nên Booster phản hồi hoặc nhận đơn mới sẽ lập tức gỡ cảnh báo. Quá `responseWindowDays` không phản hồi → tự động khóa tạm (`isBanned: true`, `isReady: false`, thu hồi `active_session_id` + đá socket qua `ChatGateway`, gửi Email & báo Admin).
+    - Cron chạy mỗi giờ (`@Cron('0 * * * *')`, chỉ chạy khi `enabled === true`, `ENABLE_CRON !== 'false'` và `!isSandboxedAppEnv()`).
+  - `backend/src/modules/admin/admin.controller.ts` & `admin.module.ts`: Mở 6 API (`GET /admin/boosters/inactivity`, `PUT /admin/boosters/inactivity/config`, `POST /admin/boosters/inactivity/scan`, `POST /admin/boosters/inactivity/:boosterId/warn`, `POST /admin/boosters/inactivity/:boosterId/lock`, `POST /admin/boosters/inactivity/:boosterId/unlock`) kèm `AuditLog`; import `ChatModule` vào `AdminModule`.
+  - `backend/src/modules/boosters/boosters.controller.ts` & `boosters.module.ts`: Mở 2 API cho Booster (`GET /boosters/inactivity-status`, `POST /boosters/inactivity-status/acknowledge`) đặt trước `@Get(':id')` và dùng chung instance service từ `AdminModule`.
+- **Frontend:**
+  - `src/app/(dashboard)/admin/auto-dispatch/page.tsx` & `components/BoosterInactivityPanel.tsx`: Tích hợp tab **Cảnh báo & Khóa tạm Booster** ngay trong trang **Điều phối Tự động & KPI Thưởng** (`/admin/auto-dispatch`, hỗ trợ `?tab=inactivity`), hiển thị badge **BẬT/TẮT**, nút công tắc kích hoạt, chọn ngưỡng **Tháng/Ngày**, thời gian phản hồi, thời hạn khóa tạm, 5 thẻ KPI, bộ lọc đa tựa game, bảng Desktop / thẻ Mobile responsive, modal gửi cảnh báo + Email và `ConfirmModal` cho Quét / Khóa tạm / Mở khóa (100% `lucide-react`, không native dialog). Tự động lưu cấu hình trước khi chạy Quét thủ công để tránh lệch trạng thái Bật/Tắt.
+  - `src/components/booster/BoosterInactivityBanner.tsx` & `src/app/(dashboard)/booster/jobs/page.tsx`: Banner đếm ngược hạn phản hồi trên Sàn Việc Làm (chỉ hiện khi Admin đã bật tính năng và Booster đang quá hạn/bị cảnh báo) kèm nút 1 chạm **Xác nhận vẫn hoạt động**.
+- **Kiểm thử & Debug:** `backend/scripts/verify-booster-inactivity.ts` (**7/7 suites PASS** — kiểm chứng mặc định TẮT không cảnh báo/khóa, validate tháng/ngày/hạn phản hồi, máy trạng thái 5 bước, gửi Email cảnh báo + Email khóa tạm + đá phiên Socket + Email mở khóa, và Booster phản hồi gỡ cảnh báo), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi), Frontend `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 3 file frontend liên quan (0 lỗi). Chưa chạy live trên trình duyệt Chrome do remote debugging đang tắt.

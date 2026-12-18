@@ -35,6 +35,7 @@ import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
 import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 import AutoDispatchPanel from '@/components/booster/AutoDispatchPanel';
+import BoosterInactivityBanner from '@/components/booster/BoosterInactivityBanner';
 
 const formatServiceTypeVi = (serviceType?: string, details?: any, gameCode?: string): string => {
   const g = (gameCode || details?.game || '').toUpperCase();
@@ -703,6 +704,9 @@ export default function JobMarketPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Cảnh báo khi Booster lâu ngày chưa nhận đơn */}
+      <BoosterInactivityBanner />
+
       {/* Tự Động Nhận Đơn (Auto-Dispatch kiểu Be) & KPI Thưởng */}
       <AutoDispatchPanel />
 

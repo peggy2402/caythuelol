@@ -15,6 +15,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { AiBlogResearchService } from '../blogs/ai-blog-research.service';
 import { AdminSecurityService } from './services/admin-security.service';
+import { AdminBoosterInactivityService } from './services/admin-booster-inactivity.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -32,6 +33,7 @@ export class AdminController {
     private adminService: AdminService,
     private aiBlogResearchService: AiBlogResearchService,
     private adminSecurityService: AdminSecurityService,
+    private adminBoosterInactivityService: AdminBoosterInactivityService,
   ) {}
 
   @Roles(UserRole.ADMIN)
@@ -752,6 +754,140 @@ export class AdminController {
         description: `Gửi email & thông báo LeoRank cho sự kiện "${body.title}" (${body.eventStatus || 'ACTIVE'})`,
         ipAddress: getClientIp(req),
       });
+    }
+    return res;
+  }
+
+  // 19. Cảnh báo & Khóa tạm thời Booster lâu ngày không hoạt động (quản lý trong /admin/auto-dispatch)
+  @Get('boosters/inactivity')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'Danh sách Booster & cấu hình cảnh báo / khóa tạm thời khi không hoạt động' })
+  async getBoosterInactivityOverview(
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('game') game?: string,
+    @Query('includeTest') includeTest?: string,
+  ): Promise<any> {
+    return this.adminBoosterInactivityService.getOverview({
+      status,
+      search,
+      game,
+      includeTest,
+    });
+  }
+
+  @Put('boosters/inactivity/config')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bật/Tắt & cập nhật thời gian không hoạt động, thời gian chờ phản hồi và quy tắc khóa tạm' })
+  async updateBoosterInactivityConfig(
+    @Body() body: any,
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminBoosterInactivityService.updateConfig(body);
+    if (admin?.userId) {
+      this.adminService
+        .createAuditLog({
+          actorId: admin.userId,
+          action: 'UPDATE_BOOSTER_INACTIVITY_CONFIG',
+          description: `${res.config.enabled ? 'BẬT' : 'TẮT'} cảnh báo Booster không hoạt động (${res.config.inactivityValue} ${res.config.inactivityUnit === 'MONTHS' ? 'tháng' : 'ngày'}, chờ phản hồi ${res.config.responseWindowDays} ngày)`,
+          ipAddress: getClientIp(req),
+        })
+        .catch(() => {});
+    }
+    return res;
+  }
+
+  @Post('boosters/inactivity/scan')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Quét toàn bộ Booster: gửi cảnh báo quá hạn và khóa tạm tài khoản quá hạn phản hồi' })
+  async scanBoosterInactivity(
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminBoosterInactivityService.runInactivityScan('MANUAL');
+    if (admin?.userId) {
+      this.adminService
+        .createAuditLog({
+          actorId: admin.userId,
+          action: 'SCAN_BOOSTER_INACTIVITY',
+          description: `Quét Booster không hoạt động: cảnh báo ${res.warnedCount || 0}, khóa tạm ${res.lockedCount || 0}`,
+          ipAddress: getClientIp(req),
+        })
+        .catch(() => {});
+    }
+    return res;
+  }
+
+  @Post('boosters/inactivity/:boosterId/warn')
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @ApiOperation({ summary: 'Gửi cảnh báo (In-App & Email) cho 1 Booster và bắt đầu đếm ngược phản hồi' })
+  async warnSingleBooster(
+    @Param('boosterId') boosterId: string,
+    @Body() body?: { customNote?: string },
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminBoosterInactivityService.warnSingleBooster(boosterId, {
+      force: true,
+      customNote: body?.customNote,
+    });
+    if (admin?.userId) {
+      this.adminService
+        .createAuditLog({
+          actorId: admin.userId,
+          action: 'WARN_INACTIVE_BOOSTER',
+          description: res.message,
+          ipAddress: getClientIp(req),
+        })
+        .catch(() => {});
+    }
+    return { success: res.sent, ...res };
+  }
+
+  @Post('boosters/inactivity/:boosterId/lock')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Khóa tạm thời thủ công 1 tài khoản Booster quá hạn phản hồi' })
+  async lockInactiveBooster(
+    @Param('boosterId') boosterId: string,
+    @Body() body?: { customReason?: string },
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminBoosterInactivityService.lockBoosterTemporarily(boosterId, {
+      customReason: body?.customReason,
+    });
+    if (admin?.userId) {
+      this.adminService
+        .createAuditLog({
+          actorId: admin.userId,
+          action: 'TEMP_LOCK_INACTIVE_BOOSTER',
+          description: res.message,
+          ipAddress: getClientIp(req),
+        })
+        .catch(() => {});
+    }
+    return { success: res.locked, ...res };
+  }
+
+  @Post('boosters/inactivity/:boosterId/unlock')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Mở khóa tạm thời tài khoản Booster' })
+  async unlockInactiveBooster(
+    @Param('boosterId') boosterId: string,
+    @ReqUser() admin?: any,
+    @Req() req?: any,
+  ): Promise<any> {
+    const res = await this.adminBoosterInactivityService.unlockBooster(boosterId);
+    if (admin?.userId) {
+      this.adminService
+        .createAuditLog({
+          actorId: admin.userId,
+          action: 'UNLOCK_INACTIVE_BOOSTER',
+          description: res.message,
+          ipAddress: getClientIp(req),
+        })
+        .catch(() => {});
     }
     return res;
   }
