@@ -1,7 +1,8 @@
 // src/app/(dashboard)/booster/services/components/ServiceUpsertModal.tsx
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   AlertTriangle,
@@ -9,23 +10,21 @@ import {
   ArrowLeft,
   Shield,
   ShieldCheck,
-  Trophy,
   Crown,
   Target,
   Swords,
   Users,
   Medal,
   Sparkles,
-  Gamepad2,
   Zap,
   Save,
+  RotateCcw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   GAMES_CATALOG,
   LOL_MASTERY_STEPS,
   LOL_PROMOTION_SERIES,
-  LOL_PLACEMENT_TIERS,
   getPlacementTiers,
 } from '@/lib/games';
 import { getRankSteps, getRankImage, getPointBoostTiers } from '@/lib/rank-calculator';
@@ -36,6 +35,7 @@ import {
   resolveAovStarRate,
 } from '@/lib/aov';
 import { renderWithStarIcon } from '@/app/services/[game]/[service]/components/StarIcon';
+import { GameLogo } from '@/components/GameLogo';
 import { CustomService } from './servicesTypes';
 
 interface ServiceUpsertModalProps {
@@ -47,7 +47,11 @@ interface ServiceUpsertModalProps {
   formData: CustomService;
   setFormData: React.Dispatch<React.SetStateAction<CustomService>>;
   activeGameCode: string;
-  availableServiceTypes: any[];
+  availableServiceTypes: Array<{
+    serviceType?: string;
+    slug?: string;
+    name?: string;
+  }>;
   customServices: CustomService[];
   placementQuickPrice: number;
   setPlacementQuickPrice: (price: number) => void;
@@ -61,6 +65,40 @@ interface ServiceUpsertModalProps {
     excludeId?: string | null
   ) => boolean;
 }
+
+const getTierChipLabel = (label: string, tier: string) => {
+  const cleaned = label
+    .replace(/\s+(?:IV|III|II|I|V|\d+★?|\(\d+.*?\))$/i, '')
+    .replace(/\s+\d+\s*★.*$/i, '')
+    .trim();
+  return cleaned || tier;
+};
+
+const resolvePointTierImage = (
+  tier: { id: string; label: string; image?: string },
+  gameCode: string
+): string | undefined => {
+  if (tier.image) return tier.image;
+  const code = gameCode.toUpperCase();
+  const hay = `${tier.id} ${tier.label}`;
+  if (code === 'VALORANT') {
+    if (/radiant/i.test(hay) || /immortal\s*3/i.test(hay)) return '/images/valorant/Radiant_Rank.png';
+    if (/immortal\s*2/i.test(hay)) return '/images/valorant/Immortal_2_Rank.png';
+    if (/immortal\s*1/i.test(hay)) return '/images/valorant/Immortal_1_Rank.png';
+    return '/images/valorant/Immortal_1_Rank.png';
+  }
+  if (/challenger|thách đấu/i.test(hay)) return '/images/ranks/challenger.png';
+  if (/grandmaster|đại cao thủ/i.test(hay)) return '/images/ranks/grandmaster.png';
+  if (/master|cao thủ/i.test(hay)) return '/images/ranks/master.png';
+  if (/diamond|kim cương/i.test(hay)) return '/images/ranks/diamond.png';
+  if (/emerald|lục bảo/i.test(hay)) return '/images/ranks/emerald.png';
+  if (/platinum|bạch kim/i.test(hay)) return '/images/ranks/platinum.png';
+  if (/gold|vàng/i.test(hay)) return '/images/ranks/gold.png';
+  if (/silver|bạc/i.test(hay)) return '/images/ranks/silver.png';
+  if (/bronze|đồng/i.test(hay)) return '/images/ranks/bronze.png';
+  if (/iron|sắt/i.test(hay)) return '/images/ranks/iron.png';
+  return undefined;
+};
 
 export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
   isOpen,
@@ -81,39 +119,136 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
   onFinalSubmit,
   isServiceDuplicate,
 }) => {
-  if (!isOpen) return null;
+  const [selectedRankTier, setSelectedRankTier] = useState<string>('ALL');
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6 animate-in fade-in duration-200">
+  const modalGameCode = (formData.gameCode || activeGameCode || 'LOL').toUpperCase();
+  const modalGameDef = useMemo(
+    () => GAMES_CATALOG.find((g) => g.id.toUpperCase() === modalGameCode),
+    [modalGameCode]
+  );
+
+  // Reset bộ lọc bậc rank khi mở modal / chuyển bước / đổi game
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedRankTier('ALL');
+    }
+  }, [isOpen, modalStep, modalGameCode]);
+
+  // Đóng bằng ESC & khóa cuộn nền khi mở modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  const currentRankSteps = useMemo(() => getRankSteps(modalGameCode), [modalGameCode]);
+  const rankStepPairs = useMemo(
+    () =>
+      currentRankSteps.slice(0, -1).map((step, idx) => ({
+        step,
+        nextStep: currentRankSteps[idx + 1],
+      })),
+    [currentRankSteps]
+  );
+
+  const rankTierGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      { tier: string; label: string; image: string; count: number; customCount: number }
+    >();
+    const overrides = formData.stepOverrides || {};
+    rankStepPairs.forEach(({ step }) => {
+      const key = step.tier || step.id;
+      const isCustomized = typeof overrides[step.id] === 'number' && overrides[step.id] > 0;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+        if (isCustomized) existing.customCount += 1;
+      } else {
+        map.set(key, {
+          tier: key,
+          label: getTierChipLabel(step.label, key),
+          image: getRankImage(modalGameCode, step),
+          count: 1,
+          customCount: isCustomized ? 1 : 0,
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [rankStepPairs, formData.stepOverrides, modalGameCode]);
+
+  const visibleRankStepPairs = useMemo(
+    () =>
+      selectedRankTier === 'ALL'
+        ? rankStepPairs
+        : rankStepPairs.filter(({ step }) => (step.tier || step.id) === selectedRankTier),
+    [rankStepPairs, selectedRankTier]
+  );
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  const isDuplicate = isServiceDuplicate(formData, customServices, editingServiceId);
+  const isWideStep2 =
+    modalStep === 2 &&
+    ['rank-boost', 'net-wins', 'mastery', 'promotion', 'placements'].includes(
+      formData.serviceType || ''
+    );
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-5 animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingServiceId ? 'Sửa Gói Dịch Vụ' : 'Thêm Dịch Vụ Mới'}
+      onClick={onClose}
+    >
       <div
-        className={`bg-[#0e1017] border border-white/10 rounded-3xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[92vh] transition-all duration-200 ${
-          modalStep === 2 &&
-          ['rank-boost', 'net-wins', 'mastery', 'promotion'].includes(formData.serviceType || '')
-            ? 'max-w-5xl'
-            : 'max-w-2xl'
+        className={`bg-[#0e1017] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl w-full shadow-[0_25px_80px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[min(860px,calc(100dvh-2.5rem))] transition-all duration-200 ${
+          isWideStep2 ? 'sm:max-w-5xl' : 'sm:max-w-2xl'
         }`}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-zinc-800/90 flex justify-between items-center bg-zinc-950/90 shrink-0">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-black text-sm shrink-0">
-              {modalStep}/2
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-extrabold text-white">
-                {editingServiceId ? 'Sửa Gói Dịch Vụ' : 'Thêm Dịch Vụ Mới'}
-              </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                {modalStep === 1
-                  ? 'Bước 1: Cấu hình thông tin dịch vụ cơ bản'
-                  : 'Bước 2: Cấu hình bảng giá chi tiết cho từng bậc'}
+        {/* Mobile grabber bar */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-zinc-950/95 shrink-0">
+          <span className="w-10 h-1 rounded-full bg-zinc-700/80" />
+        </div>
+
+        {/* Modal Header với GameLogo nhận diện trực quan */}
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-zinc-800/90 flex justify-between items-center gap-3 bg-zinc-950/95 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <GameLogo
+              game={modalGameCode}
+              size="sm"
+              className="border border-cyan-500/30 shadow-md shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm sm:text-lg font-extrabold text-white leading-tight truncate">
+                  {editingServiceId ? 'Sửa Gói Dịch Vụ' : 'Thêm Dịch Vụ Mới'}
+                </h3>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono whitespace-nowrap shrink-0">
+                  Bước {modalStep}/2
+                </span>
+              </div>
+              <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5 truncate">
+                {modalGameDef?.shortName || modalGameCode} ·{' '}
+                {modalStep === 1 ? 'Thông tin cơ bản' : 'Cấu hình bảng giá chi tiết'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            aria-label="Đóng cửa sổ"
+            className="w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X size={18} />
           </button>
@@ -121,149 +256,146 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
         {/* BƯỚC 1: CẤU HÌNH DỊCH VỤ CƠ BẢN */}
         {modalStep === 1 && (
-          <form
-            onSubmit={onProceedToStep2}
-            className="p-6 space-y-5 text-xs overflow-y-auto custom-dark-scrollbar"
-          >
-            {/* 1. Tựa Game áp dụng */}
-            <div>
-              <label className="text-zinc-300 font-bold uppercase block mb-1.5">
-                Tựa Game Áp Dụng{' '}
-                <span className="text-cyan-400 font-normal normal-case">
-                  (*Mẫu dịch vụ sẽ tự động thích ứng)
-                </span>
-              </label>
-              <select
-                value={formData.gameCode || activeGameCode}
-                onChange={(e) => onGameChangeInModal(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white font-bold outline-none focus:border-cyan-500 shadow-inner"
-              >
-                {GAMES_CATALOG.map((g) => (
-                  <option key={g.id} value={g.id.toUpperCase()}>
-                    {g.name} ({g.shortName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Chọn loại hình dịch vụ */}
-            <div>
-              <label className="text-zinc-300 font-bold uppercase mb-1.5 flex items-center justify-between">
-                <span>Chọn Loại Hình Dịch Vụ</span>
-                {isServiceDuplicate(formData, customServices, editingServiceId) && (
-                  <span className="text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-md">
-                    Đã tồn tại trong game này
-                  </span>
-                )}
-              </label>
-              <select
-                value={formData.serviceType || 'rank-boost'}
-                onChange={(e) => onSelectTemplate(e.target.value)}
-                className={`w-full bg-zinc-950 border rounded-xl px-4 py-3 text-sm text-white font-bold outline-none shadow-inner transition-colors ${
-                  isServiceDuplicate(formData, customServices, editingServiceId)
-                    ? 'border-red-500/70 focus:border-red-500 text-red-200'
-                    : 'border-cyan-500/40 focus:border-cyan-400'
-                }`}
-              >
-                <optgroup
-                  label={`Danh mục dịch vụ chuẩn (${
-                    GAMES_CATALOG.find(
-                      (g) =>
-                        g.id.toUpperCase() ===
-                        (formData.gameCode || activeGameCode).toUpperCase()
-                    )?.shortName || (formData.gameCode || activeGameCode)
-                  })`}
-                >
-                  {availableServiceTypes.map((tpl) => {
-                    const tplKey = (tpl.serviceType || tpl.slug || '').toLowerCase().trim();
-                    const isConfigured = customServices.some((s) => {
-                      if (editingServiceId && s.id === editingServiceId) return false;
-                      const sGame = (s.gameCode || 'LOL').toUpperCase().trim();
-                      const curGame = (formData.gameCode || activeGameCode).toUpperCase().trim();
-                      if (sGame !== curGame) return false;
-                      const sType = (s.serviceType || s.slug || '').toLowerCase().trim();
-                      return sType === tplKey;
-                    });
-
-                    return (
-                      <option
-                        key={tpl.serviceType || tpl.slug}
-                        value={tpl.serviceType || tpl.slug}
-                        disabled={isConfigured}
-                        className={
-                          isConfigured
-                            ? 'text-zinc-500 bg-zinc-900/90 font-normal italic'
-                            : 'text-white font-bold'
-                        }
-                      >
-                        {tpl.name} {isConfigured ? '✓ (Đã cấu hình)' : ''}
+          <form onSubmit={onProceedToStep2} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex-1 overflow-y-auto custom-dark-scrollbar p-4 sm:p-6 space-y-4 sm:space-y-5 text-xs">
+              {/* 1. Tựa Game áp dụng */}
+              <div>
+                <label className="text-zinc-300 font-bold uppercase block mb-1.5 text-[11px] sm:text-xs">
+                  Tựa Game Áp Dụng
+                </label>
+                <div className="flex items-center gap-2.5">
+                  <GameLogo
+                    game={modalGameCode}
+                    size="sm"
+                    className="border border-white/10 shrink-0"
+                  />
+                  <select
+                    value={formData.gameCode || activeGameCode}
+                    onChange={(e) => onGameChangeInModal(e.target.value)}
+                    className="flex-1 min-w-0 min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-bold outline-none focus:border-cyan-500 shadow-inner"
+                  >
+                    {GAMES_CATALOG.map((g) => (
+                      <option key={g.id} value={g.id.toUpperCase()}>
+                        {g.name} ({g.shortName})
                       </option>
-                    );
-                  })}
-                </optgroup>
-                <option value="custom">-- Gói Dịch Vụ Tùy Chỉnh Khác --</option>
-              </select>
-
-              {isServiceDuplicate(formData, customServices, editingServiceId) && (
-                <div className="mt-2.5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
-                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-bold text-red-200">
-                      Dịch vụ này đã tồn tại trong tựa game{' '}
-                      {(formData.gameCode || activeGameCode).toUpperCase()}!
-                    </p>
-                    <p className="text-zinc-400 text-[11px] mt-0.5 leading-relaxed">
-                      Mỗi tựa game chỉ được cấu hình duy nhất 1 gói của từng loại dịch vụ để tránh trùng lặp. Vui lòng chọn loại dịch vụ khác hoặc quay lại chỉnh sửa gói đã có.
-                    </p>
-                  </div>
+                    ))}
+                  </select>
                 </div>
-              )}
+              </div>
+
+              {/* 2. Chọn loại hình dịch vụ */}
+              <div>
+                <label className="text-zinc-300 font-bold uppercase mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs">
+                  <span>Loại Hình Dịch Vụ</span>
+                  {isDuplicate && (
+                    <span className="text-[10px] sm:text-[11px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      Đã tồn tại trong game này
+                    </span>
+                  )}
+                </label>
+                <select
+                  value={formData.serviceType || 'rank-boost'}
+                  onChange={(e) => onSelectTemplate(e.target.value)}
+                  className={`w-full min-h-[44px] bg-zinc-950 border rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-bold outline-none shadow-inner transition-colors ${
+                    isDuplicate
+                      ? 'border-red-500/70 focus:border-red-500 text-red-200'
+                      : 'border-cyan-500/40 focus:border-cyan-400'
+                  }`}
+                >
+                  <optgroup
+                    label={`Danh mục chuẩn (${modalGameDef?.shortName || modalGameCode})`}
+                  >
+                    {availableServiceTypes.map((tpl) => {
+                      const tplKey = (tpl.serviceType || tpl.slug || '').toLowerCase().trim();
+                      const isConfigured = customServices.some((s) => {
+                        if (editingServiceId && s.id === editingServiceId) return false;
+                        const sGame = (s.gameCode || 'LOL').toUpperCase().trim();
+                        if (sGame !== modalGameCode) return false;
+                        const sType = (s.serviceType || s.slug || '').toLowerCase().trim();
+                        return sType === tplKey;
+                      });
+
+                      return (
+                        <option
+                          key={tpl.serviceType || tpl.slug}
+                          value={tpl.serviceType || tpl.slug}
+                          disabled={isConfigured}
+                          className={
+                            isConfigured
+                              ? 'text-zinc-500 bg-zinc-900/90 font-normal italic'
+                              : 'text-white font-bold'
+                          }
+                        >
+                          {tpl.name} {isConfigured ? '(Đã cấu hình)' : ''}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                  <option value="custom">-- Gói Dịch Vụ Tùy Chỉnh Khác --</option>
+                </select>
+
+                {isDuplicate && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2.5 animate-in fade-in duration-200">
+                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-red-200">
+                        Dịch vụ này đã tồn tại trong {modalGameDef?.shortName || modalGameCode}!
+                      </p>
+                      <p className="text-zinc-400 text-[11px] mt-0.5 leading-relaxed">
+                        Mỗi tựa game chỉ cấu hình 1 gói cho từng loại dịch vụ. Vui lòng chọn loại khác hoặc sửa gói đã có.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Tên Dịch Vụ (*) */}
+              <div>
+                <label className="text-zinc-300 font-bold uppercase block mb-1.5 text-[11px] sm:text-xs">
+                  Tên Dịch Vụ <span className="text-red-500 font-black">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="VD: Cày Rank Siêu Tốc, Cày Điểm, Phân Hạng..."
+                  value={formData.name || ''}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              {/* Mô Tả */}
+              <div>
+                <label className="text-zinc-300 font-bold uppercase block mb-1.5 text-[11px] sm:text-xs">
+                  Mô Tả Gói Cày
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Mô tả cam kết thời gian hoàn thành, chất lượng và hỗ trợ..."
+                  value={formData.desc || ''}
+                  onChange={(e) => setFormData({ ...formData, desc: e.target.value })}
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white outline-none focus:border-cyan-500 resize-y"
+                />
+              </div>
             </div>
 
-            {/* Tên Dịch Vụ (*) */}
-            <div>
-              <label className="text-zinc-300 font-bold uppercase block mb-1.5">
-                Tên Dịch Vụ <span className="text-red-500 font-black">*</span>
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="VD: Cày Rank Liên Quân, Cày Theo Số Sao..."
-                value={formData.name || ''}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white font-semibold outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            {/* Mô Tả */}
-            <div>
-              <label className="text-zinc-300 font-bold uppercase block mb-1.5">
-                Mô Tả Gói Cày
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Mô tả cam kết thời gian hoàn thành, chất lượng và hỗ trợ..."
-                value={formData.desc || ''}
-                onChange={(e) => setFormData({ ...formData, desc: e.target.value })}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-cyan-500"
-              />
-            </div>
-
-            <div className="pt-4 border-t border-zinc-800 flex justify-end gap-3">
+            {/* Sticky Footer Bước 1 */}
+            <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-4 bg-zinc-950/95 border-t border-zinc-800/90 flex items-center justify-between sm:justify-end gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 sm:px-5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Hủy Bỏ
+                Hủy
               </button>
               <button
                 type="submit"
-                disabled={isServiceDuplicate(formData, customServices, editingServiceId)}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
+                disabled={isDuplicate}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] px-5 sm:px-6 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
-                <span>Tiếp tục: Cấu hình giá</span>
-                <ArrowRight size={15} />
+                <span className="sm:hidden">Tiếp: Cấu hình giá</span>
+                <span className="hidden sm:inline">Tiếp tục: Cấu hình giá</span>
+                <ArrowRight size={15} className="shrink-0" />
               </button>
             </div>
           </form>
@@ -271,57 +403,52 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
         {/* BƯỚC 2: CẤU HÌNH GIÁ CHO TỪNG BẬC CỦA DỊCH VỤ */}
         {modalStep === 2 && (
-          <form
-            onSubmit={onFinalSubmit}
-            className="flex-1 flex flex-col min-h-0 overflow-hidden"
-          >
-            <div className="flex-1 overflow-y-auto custom-dark-scrollbar p-6 space-y-5 text-xs">
-              {/* Banner Thông tin gói + Escrow */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950/30 via-zinc-950 to-zinc-950 border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-extrabold text-white text-sm sm:text-base">
+          <form onSubmit={onFinalSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex-1 overflow-y-auto custom-dark-scrollbar p-3.5 sm:p-6 space-y-4 sm:space-y-5 text-xs">
+              {/* Thanh tóm tắt gói siêu gọn (không chiếm màn hình mobile, không cứng chữ AOV trên game khác) */}
+              <div className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-950/30 via-zinc-950 to-zinc-950 border border-cyan-500/25 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <GameLogo game={modalGameCode} size="2xs" className="shrink-0" />
+                  <span className="font-extrabold text-white text-xs sm:text-sm truncate">
                     {formData.name}
-                  </div>
-                  <div className="text-xs text-zinc-400 mt-0.5">
-                    {formData.serviceType === 'leveling'
-                      ? 'Thiết lập đơn giá cho mỗi cấp độ (Level) của gói dịch vụ này.'
-                      : 'Thiết lập mức giá cụ thể cho từng bậc rank hoặc đơn giá sao của gói dịch vụ này.'}
-                  </div>
+                  </span>
                 </div>
-                {formData.serviceType === 'rank-boost' && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold shrink-0 self-start sm:self-auto">
-                    <ShieldCheck size={14} />
-                    <span>Trọn gói 100% Escrow</span>
-                  </div>
+                {formData.serviceType === 'rank-boost' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap">
+                    <ShieldCheck size={13} className="shrink-0" />
+                    <span>100% Escrow</span>
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-[10px] sm:text-xs font-bold shrink-0 whitespace-nowrap">
+                    {modalGameDef?.shortName || modalGameCode}
+                  </span>
                 )}
               </div>
 
               {/* TRƯỜNG HỢP 1: CÀY RANK / ELO SIÊU TỐC */}
               {formData.serviceType === 'rank-boost' && (() => {
-                const modalGameCode = (formData.gameCode || activeGameCode || 'LOL').toUpperCase();
                 const isAovModal = modalGameCode === 'AOV' || modalGameCode === 'LIENQUAN';
-                const currentRankSteps = getRankSteps(modalGameCode);
 
                 return (
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-5">
                     {isAovModal && (
-                      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-950/25 via-zinc-950/90 to-zinc-950 border border-amber-500/30 space-y-4">
+                      <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-950/25 via-zinc-950/90 to-zinc-950 border border-amber-500/30 space-y-3.5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <div className="text-xs sm:text-sm font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-2">
-                              <Sparkles size={15} className="text-amber-400" />
-                              <span>Cấu hình nhanh theo Bậc lớn (Đồng → Cao Thủ &amp; Cao Thủ trở lên)</span>
+                              <Sparkles size={14} className="text-amber-400 shrink-0" />
+                              <span>Cấu hình nhanh theo Bậc lớn (Liên Quân)</span>
                             </div>
-                            <p className="text-xs text-zinc-400 mt-0.5">
-                              Nhập giá trọn bậc, hệ thống tự động chia đều xuống từng đoàn bên dưới. Từ Cao Thủ trở lên tự do tùy chỉnh.
+                            <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                              Nhập giá trọn bậc, hệ thống tự chia đều xuống từng đoàn bên dưới. Từ Cao Thủ trở lên tự do tùy chỉnh.
                             </p>
                           </div>
-                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 w-fit shrink-0">
+                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 w-fit shrink-0 whitespace-nowrap">
                             {AOV_TIER_PACKAGES.length} mốc bậc lớn
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                           {AOV_TIER_PACKAGES.map((pkg) => {
                             const currentTotal = getAovTierPackageCurrentTotal(
                               pkg,
@@ -335,7 +462,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             return (
                               <div
                                 key={pkg.id}
-                                className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
+                                className={`p-3 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${
                                   pkg.isHighRank
                                     ? 'bg-purple-950/20 border-purple-500/30 hover:border-purple-400/50'
                                     : 'bg-zinc-900/70 border-zinc-800 hover:border-amber-500/40'
@@ -369,7 +496,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                     </div>
                                   </div>
                                   {pkg.isHighRank && (
-                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0">
+                                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0 whitespace-nowrap">
                                       Cao Thủ+
                                     </span>
                                   )}
@@ -396,7 +523,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                         ),
                                       }));
                                     }}
-                                    className={`w-full bg-zinc-950 border rounded-xl pr-7 pl-3 py-2 text-sm font-mono font-extrabold text-right outline-none transition-colors ${
+                                    className={`w-full min-h-[42px] sm:min-h-[38px] bg-zinc-950 border rounded-xl pr-7 pl-3 py-2 text-base sm:text-sm font-mono font-extrabold text-right tabular-nums outline-none transition-colors ${
                                       hasCustom
                                         ? 'border-amber-400/70 text-amber-300 focus:border-amber-400'
                                         : 'border-zinc-700/80 text-amber-300 placeholder:text-amber-300/60 focus:border-amber-400'
@@ -415,26 +542,76 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs sm:text-sm text-zinc-200 font-extrabold uppercase tracking-wide flex items-center gap-2">
-                          <Trophy size={15} className="text-cyan-400" />
-                          <span>
-                            Bảng Giá Chi Tiết {currentRankSteps.length} Bậc Rank (
-                            {currentRankSteps[0]?.label} →{' '}
+                        <label className="text-[11px] sm:text-sm text-zinc-200 font-extrabold uppercase tracking-wide flex items-center gap-2 min-w-0">
+                          <GameLogo game={modalGameCode} size="2xs" className="shrink-0" />
+                          <span className="truncate">
+                            Bảng Giá ({currentRankSteps[0]?.label} →{' '}
                             {currentRankSteps[currentRankSteps.length - 1]?.label})
                           </span>
                         </label>
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, stepOverrides: {} })}
-                          className="text-xs font-bold text-cyan-400 hover:text-cyan-300 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          Dùng giá sàn mặc định
+                          <RotateCcw size={12} />
+                          <span>Giá sàn mặc định</span>
                         </button>
                       </div>
 
+                      {/* Thanh lọc nhanh theo bậc rank */}
+                      {rankTierGroups.length > 2 && (
+                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRankTier('ALL')}
+                            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                              selectedRankTier === 'ALL'
+                                ? 'bg-cyan-500 text-black border-cyan-400'
+                                : 'bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:border-zinc-700 hover:text-white'
+                            }`}
+                          >
+                            <span>Tất cả</span>
+                            <span
+                              className={`text-[10px] px-1.5 rounded-full font-mono ${
+                                selectedRankTier === 'ALL'
+                                  ? 'bg-black/20 text-black'
+                                  : 'bg-zinc-800 text-zinc-400'
+                              }`}
+                            >
+                              {rankStepPairs.length}
+                            </span>
+                          </button>
+                          {rankTierGroups.map((group) => {
+                            const isActive = selectedRankTier === group.tier;
+                            return (
+                              <button
+                                key={group.tier}
+                                type="button"
+                                onClick={() => setSelectedRankTier(group.tier)}
+                                className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                                  isActive
+                                    ? 'bg-cyan-500/15 text-cyan-200 border-cyan-400/70'
+                                    : 'bg-zinc-900/80 text-zinc-300 border-zinc-800 hover:border-zinc-700 hover:text-white'
+                                }`}
+                              >
+                                <img
+                                  src={group.image}
+                                  alt={group.label}
+                                  className="w-4 h-4 object-contain shrink-0"
+                                />
+                                <span>{group.label}</span>
+                                {group.customCount > 0 && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                        {currentRankSteps.slice(0, -1).map((step, idx) => {
-                          const nextStep = currentRankSteps[idx + 1];
+                        {visibleRankStepPairs.map(({ step, nextStep }) => {
                           const overrideVal = formData.stepOverrides?.[step.id];
                           const stepImg = getRankImage(modalGameCode, step);
                           const nextImg = getRankImage(modalGameCode, nextStep);
@@ -442,28 +619,40 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           return (
                             <div
                               key={step.id}
-                              className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 transition-colors ${
+                              className={`p-3 sm:px-3.5 sm:py-2.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 transition-colors ${
                                 overrideVal
                                   ? 'bg-cyan-950/15 border-cyan-500/40'
                                   : 'bg-zinc-950/90 border-zinc-800/90 hover:border-zinc-700'
                               }`}
                             >
-                              <div className="flex items-center gap-2 text-xs sm:text-[13px] font-bold text-zinc-200 min-w-0">
-                                <img
-                                  src={stepImg}
-                                  alt={step.label}
-                                  className="w-7 h-7 object-contain shrink-0 drop-shadow"
-                                />
-                                <span className="truncate">{step.label}</span>
-                                <ArrowRight size={13} className="text-zinc-500 shrink-0" />
-                                <img
-                                  src={nextImg}
-                                  alt={nextStep.label}
-                                  className="w-7 h-7 object-contain shrink-0 drop-shadow"
-                                />
-                                <span className="truncate">{nextStep.label}</span>
+                              <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 sm:gap-2 text-[13px] font-bold text-zinc-100 min-w-0 flex-wrap">
+                                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                    <img
+                                      src={stepImg}
+                                      alt={step.label}
+                                      className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 drop-shadow"
+                                    />
+                                    <span>{step.label}</span>
+                                  </span>
+                                  <ArrowRight size={13} className="text-zinc-500 shrink-0" />
+                                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                    <img
+                                      src={nextImg}
+                                      alt={nextStep.label}
+                                      className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0 drop-shadow"
+                                    />
+                                    <span>{nextStep.label}</span>
+                                  </span>
+                                </div>
+                                {!overrideVal && (
+                                  <span className="sm:hidden text-[10px] text-zinc-500 font-mono whitespace-nowrap shrink-0">
+                                    Sàn {step.stepPrice.toLocaleString('vi-VN')}đ
+                                  </span>
+                                )}
                               </div>
-                              <div className="relative w-32 shrink-0">
+
+                              <div className="relative w-full sm:w-36 shrink-0">
                                 <input
                                   type="text"
                                   inputMode="numeric"
@@ -483,9 +672,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                     }
                                     setFormData({ ...formData, stepOverrides: steps });
                                   }}
-                                  className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-7 pl-3 py-1.5 text-xs sm:text-[13px] text-white placeholder:text-zinc-500 font-mono font-bold text-right outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700/90 rounded-xl pr-8 pl-3 py-2 sm:py-1.5 text-base sm:text-sm text-white placeholder:text-zinc-500 font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                 />
-                                <span className="text-[11px] font-bold text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                                <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                   đ
                                 </span>
                               </div>
@@ -500,7 +689,6 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
               {/* TRƯỜNG HỢP 2: CÀY ĐIỂM (LP HOẶC RR HOẶC SAO LIÊN QUÂN + CỌC) */}
               {formData.serviceType === 'net-wins' && (() => {
-                const modalGameCode = (formData.gameCode || activeGameCode || 'LOL').toUpperCase();
                 const isVal = modalGameCode === 'VALORANT';
                 const isAov = modalGameCode === 'AOV' || modalGameCode === 'LIENQUAN';
                 const pointTiers = getPointBoostTiers(modalGameCode);
@@ -516,17 +704,8 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     ? (formData.tierRates?.[tier.id] ??
                       resolveAovStarRate(tier.id, formData.tierRates))
                     : (formData.tierRates?.[tier.id] ?? tier.defaultPrice);
-                  const resolvedImage =
-                    tier.image ||
-                    (isVal
-                      ? /radiant/i.test(tier.label) || /immortal\s*3/i.test(tier.label)
-                        ? '/images/valorant/Radiant_Rank.png'
-                        : /immortal\s*2/i.test(tier.label)
-                        ? '/images/valorant/Immortal_2_Rank.png'
-                        : /immortal\s*1/i.test(tier.label)
-                        ? '/images/valorant/Immortal_1_Rank.png'
-                        : '/images/valorant/Immortal_1_Rank.png'
-                      : undefined);
+                  const resolvedImage = resolvePointTierImage(tier, modalGameCode);
+
                   return (
                     <div
                       key={tier.id}
@@ -553,7 +732,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+
+                      {/* Full-width input trên mobile (không để khoảng trống chết bên phải) */}
+                      <div className="relative w-full sm:w-40 shrink-0">
                         <input
                           type="text"
                           inputMode="numeric"
@@ -571,9 +752,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               },
                             }));
                           }}
-                          className="w-28 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-amber-300 font-mono font-extrabold text-right outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700 rounded-xl pl-3 pr-14 py-2 text-base sm:text-sm text-amber-300 font-mono font-extrabold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         />
-                        <span className="text-zinc-400 text-xs font-bold whitespace-nowrap">
+                        <span className="text-zinc-400 text-[11px] font-bold whitespace-nowrap absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                           đ/{tier.unit}
                         </span>
                       </div>
@@ -582,51 +763,59 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 };
 
                 return (
-                  <div className="space-y-5">
-                    <div className="space-y-4">
+                  <div className="space-y-4 sm:space-y-5">
+                    <div className="space-y-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-zinc-200 font-extrabold uppercase block text-xs sm:text-sm">
-                          Đơn Giá Cày {isVal ? 'Điểm RR Valorant' : isAov ? 'Sao Liên Quân' : 'Điểm LP Liên Minh'} Từng Mức Rank
+                        <label className="text-zinc-200 font-extrabold uppercase flex items-center gap-2 text-[11px] sm:text-sm">
+                          <GameLogo game={modalGameCode} size="2xs" className="shrink-0" />
+                          <span>
+                            Đơn Giá Cày{' '}
+                            {isVal
+                              ? 'Điểm RR Valorant'
+                              : isAov
+                              ? 'Sao Liên Quân'
+                              : `Điểm ${pointTiers[0]?.unit || 'LP'}`}
+                          </span>
                         </label>
-                        <span className="text-xs text-cyan-400 font-bold">
-                          Đơn vị: {isVal ? 'đ / RR' : isAov ? 'đ / Sao' : 'đ / LP'}
+                        <span className="text-[11px] sm:text-xs text-cyan-300 font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 whitespace-nowrap">
+                          Đơn vị: đ / {isVal ? 'RR' : isAov ? 'Sao' : pointTiers[0]?.unit || 'LP'}
                         </span>
                       </div>
 
                       {isAov ? (
-                        <div className="space-y-6">
+                        <div className="space-y-5">
                           {/* NHÓM 1: SAO LẺ DƯỚI CAO THỦ */}
                           <div className="space-y-2.5">
-                            <div className="flex items-center justify-between pb-1.5 border-b border-zinc-800">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-zinc-800">
                               <div className="flex items-center gap-2">
-                                <Sparkles size={15} className="text-cyan-400" />
+                                <Sparkles size={14} className="text-cyan-400 shrink-0" />
                                 <span className="text-xs font-extrabold text-cyan-300 uppercase tracking-wide">
-                                  1. Phân Khúc Cày Sao Lẻ (Bậc Dưới Cao Thủ)
+                                  1. Cày Sao Lẻ (Dưới Cao Thủ)
                                 </span>
                               </div>
-                              <span className="text-[10px] text-cyan-300 font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20">
-                                Áp dụng khách cày 1 – 5 sao lẻ/đoàn
+                              <span className="text-[10px] text-cyan-300 font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 whitespace-nowrap">
+                                1 – 5 sao lẻ/đoàn
                               </span>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
                               {oddStarTiers.map(renderTierItem)}
                             </div>
                           </div>
 
                           {/* NHÓM 2: SAO TÍCH LŨY CAO THỦ+ */}
                           <div className="space-y-2.5">
-                            <div className="flex items-center justify-between pb-1.5 border-b border-zinc-800">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-zinc-800">
                               <div className="flex items-center gap-2">
-                                <Crown size={15} className="text-amber-400" />
+                                <Crown size={14} className="text-amber-400 shrink-0" />
                                 <span className="text-xs font-extrabold text-amber-300 uppercase tracking-wide">
-                                  2. Phân Khúc Cày Sao Tích Lũy (Cao Thủ Trở Lên)
+                                  2. Cày Sao Tích Lũy (Cao Thủ+)
                                 </span>
                               </div>
-                              <span className="text-[10px] text-amber-300 font-bold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center gap-0.5">
-                                {renderWithStarIcon('Áp dụng khách cày 0★ ➔ 100★+', 11)}
+                              <span className="text-[10px] text-amber-300 font-bold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 inline-flex items-center gap-0.5 whitespace-nowrap">
+                                {renderWithStarIcon('0★ ➔ 100★+', 11)}
                               </span>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
                               {highEloTiers.map(renderTierItem)}
                             </div>
                           </div>
@@ -636,7 +825,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           className={
                             pointTiers.length <= 4
                               ? 'grid grid-cols-1 gap-2.5'
-                              : 'grid grid-cols-1 md:grid-cols-2 gap-3'
+                              : 'grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3'
                           }
                         >
                           {pointTiers.map(renderTierItem)}
@@ -645,21 +834,21 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </div>
 
                     {/* Tỷ lệ cọc */}
-                    <div className="p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="text-zinc-300 font-bold uppercase block text-xs">
+                    <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-zinc-300 font-bold uppercase block text-[11px] sm:text-xs">
                           Tỷ Lệ Cọc Escrow Giữ Chỗ
                         </label>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 border border-rose-500/30 text-rose-400 font-mono">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 border border-rose-500/30 text-rose-400 font-mono whitespace-nowrap">
                           Khuyên dùng
                         </span>
                       </div>
                       <select
                         value={formData.depositPercent ?? (isVal || isAov ? 40 : 30)}
                         onChange={(e) =>
-                          setFormData({ ...formData, depositPercent: parseInt(e.target.value) })
+                          setFormData({ ...formData, depositPercent: parseInt(e.target.value, 10) })
                         }
-                        className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-2.5 text-white font-semibold outline-none focus:border-cyan-500 text-xs sm:text-sm"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
                       >
                         <option value="30">Cọc 30% giữ chỗ</option>
                         <option value="40">Cọc 40% giữ chỗ (Khuyên dùng)</option>
@@ -674,9 +863,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               {/* TRƯỜNG HỢP 3: HUẤN LUYỆN COACHING */}
               {formData.serviceType === 'coaching' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/20 text-xs text-zinc-300">
+                  <div className="p-3.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/20 text-xs text-zinc-300">
                     <div className="flex items-center gap-2 font-bold text-emerald-300 mb-1">
-                      <Target size={15} />
+                      <Target size={15} className="shrink-0" />
                       <span>Huấn Luyện Coaching 1-1</span>
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
@@ -684,13 +873,15 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">Đơn Vị Tính</label>
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                        Đơn Vị Tính
+                      </label>
                       <select
                         value={formData.unitName || 'Giờ'}
                         onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs cursor-pointer"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500 cursor-pointer"
                       >
                         <option value="Giờ">Giờ (Khuyên dùng)</option>
                         <option value="Ngày">Ngày</option>
@@ -700,34 +891,39 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Đơn Giá (VNĐ / {formData.unitName || 'Giờ'})
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.,]*"
-                        placeholder="VD: 100000"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.,]*"
+                          placeholder="VD: 100000"
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          đ
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-zinc-400 font-bold uppercase block mb-1">
+                    <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                       Tỷ Lệ Cọc Escrow
                     </label>
                     <select
                       value={formData.depositPercent ?? 100}
                       onChange={(e) =>
-                        setFormData({ ...formData, depositPercent: parseInt(e.target.value) })
+                        setFormData({ ...formData, depositPercent: parseInt(e.target.value, 10) })
                       }
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                      className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
                     >
                       <option value="50">Cọc 50% giữ chỗ</option>
                       <option value="100">Thanh toán trọn gói 100% (Khuyên dùng)</option>
@@ -739,78 +935,86 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               {/* TRƯỜNG HỢP 4: CÀY THÔNG THẠO TƯỚNG */}
               {formData.serviceType === 'mastery' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs text-zinc-300">
+                  <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-amber-500/20 text-xs text-zinc-300">
                     <div className="flex items-center gap-2 font-bold text-amber-300 mb-1">
-                      <Swords size={15} />
-                      <span>Cơ Chế Thông Thạo Riot Games Mới (Cấp 1 ➔ Cấp 10+)</span>
+                      <Swords size={15} className="shrink-0" />
+                      <span>Thông Thạo Riot Mới (Cấp 1 ➔ Cấp 10+)</span>
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
                       Cày điểm thông thạo và tích lũy dấu ấn từ Cấp 1 đến Cấp 10+ (mở khóa vĩnh viễn Danh hiệu tướng).
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">Đơn Vị Tính</label>
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                        Đơn Vị Tính
+                      </label>
                       <input
                         type="text"
                         value={formData.unitName || 'Cấp thông thạo'}
                         onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
                       />
                     </div>
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Đơn Giá Bình Quân / Cấp (VNĐ)
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.,]*"
-                        placeholder="VD: 50000"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.,]*"
+                          placeholder="VD: 50000"
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          đ
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-zinc-200 font-extrabold uppercase block text-xs sm:text-sm">
-                        Bảng Giá Chi Tiết Theo Nấc Thông Thạo (Cấp 1 ➔ Cấp 10+)
+                      <label className="text-zinc-200 font-extrabold uppercase block text-[11px] sm:text-sm">
+                        Bảng Giá Theo Nấc Thông Thạo (Cấp 1 ➔ 10+)
                       </label>
                       <button
                         type="button"
                         onClick={() => setFormData({ ...formData, stepOverrides: {} })}
-                        className="text-xs font-bold text-cyan-400 hover:text-cyan-300 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        Dùng giá mặc định
+                        <RotateCcw size={12} />
+                        <span>Giá mặc định</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {LOL_MASTERY_STEPS.map((mStep) => {
                         const overrideVal =
                           formData.stepOverrides?.[mStep.id] ?? mStep.defaultPrice;
                         return (
                           <div
                             key={mStep.id}
-                            className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-cyan-500/40 transition-colors gap-3"
+                            className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-cyan-500/40 transition-colors gap-2.5"
                           >
                             <div className="min-w-0">
                               <div className="font-extrabold text-white text-xs sm:text-sm">
                                 {mStep.label}
                               </div>
-                              <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
                                 {mStep.pointsReq}{' '}
                                 {mStep.marksReq !== 'Không có' ? `+ ${mStep.marksReq}` : ''}
                               </div>
                             </div>
-                            <div className="relative w-32 shrink-0">
+                            <div className="relative w-full sm:w-36 shrink-0">
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -830,9 +1034,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                   }
                                   setFormData({ ...formData, stepOverrides: steps });
                                 }}
-                                className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-7 pl-3 py-2 text-xs sm:text-sm text-white font-mono font-bold text-right outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700/90 rounded-xl pr-8 pl-3 py-2 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
-                              <span className="text-xs font-bold text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                              <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                 đ
                               </span>
                             </div>
@@ -846,7 +1050,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
               {/* TRƯỜNG HỢP 5: CÀY CẤP ĐỘ (LEVELING — ĐA TỰA GAME: LMHT 1-30 / VALORANT 1-20) */}
               {formData.serviceType === 'leveling' && (() => {
-                const isValLeveling = (formData.gameCode || '').toUpperCase() === 'VALORANT';
+                const isValLeveling = modalGameCode === 'VALORANT';
                 const maxLv = isValLeveling ? 20 : 30;
                 const defaultSuggested = isValLeveling ? 15000 : 10000;
                 const quickPrices = isValLeveling
@@ -865,27 +1069,27 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
 
                 return (
                   <div className="space-y-4">
-                    <div className="p-3.5 rounded-xl bg-blue-950/20 border border-blue-500/20 text-xs text-zinc-300">
+                    <div className="p-3.5 rounded-2xl bg-blue-950/20 border border-blue-500/20 text-xs text-zinc-300">
                       <div className="flex items-center gap-2 font-bold text-blue-300 mb-1">
-                        <Users size={15} />
+                        <Users size={15} className="shrink-0" />
                         <span>
                           {isValLeveling
-                            ? 'Cày Cấp Độ 1–20 Mở Khóa Competitive (Valorant)'
-                            : 'Cày Cấp Độ 1–30 Mở Khóa Đấu Xếp Hạng (LMHT)'}
+                            ? 'Cày Cấp Độ 1–20 Mở Khóa Competitive'
+                            : 'Cày Cấp Độ 1–30 Mở Khóa Xếp Hạng'}
                         </span>
                       </div>
                       <p className="text-[11px] text-zinc-400 leading-relaxed">
-                        Hệ thống tự động kiểm tra Level thực tế từ Riot API (chỉ nhận tài khoản dưới{' '}
-                        <strong className="text-white">Level {maxLv}</strong>). Giá được tính tự động theo số cấp chênh lệch (Level hiện tại → Level mục tiêu).
+                        Hệ thống kiểm tra Level thực tế từ Riot API (nhận tài khoản dưới{' '}
+                        <strong className="text-white">Level {maxLv}</strong>) và tính tiền theo số cấp chênh lệch.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                           Đơn Vị Tính
                         </label>
-                        <div className="w-full bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 text-cyan-300 font-bold text-xs flex items-center justify-between">
+                        <div className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950/70 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-cyan-300 font-bold text-sm flex items-center justify-between">
                           <span>Cấp độ (Level)</span>
                           <span className="text-[10px] font-semibold text-zinc-500 bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800">
                             Cố định
@@ -893,31 +1097,38 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         </div>
                       </div>
                       <div>
-                        <label className="text-zinc-400 font-bold uppercase block mb-1 text-[11px]">
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                           Đơn Giá / 1 Cấp Độ (VNĐ)
                         </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9.,]*"
-                          placeholder={`VD: ${defaultSuggested}`}
-                          value={formData.price || ''}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                            setFormData({
-                              ...formData,
-                              unitName: 'Cấp độ',
-                              price: clean ? parseInt(clean, 10) : 0,
-                            });
-                          }}
-                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs"
-                        />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9.,]*"
+                            placeholder={`VD: ${defaultSuggested}`}
+                            value={formData.price || ''}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                              setFormData({
+                                ...formData,
+                                unitName: 'Cấp độ',
+                                price: clean ? parseInt(clean, 10) : 0,
+                              });
+                            }}
+                            className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500"
+                          />
+                          <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            đ
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     {/* Mức giá gợi ý nhanh */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-zinc-500 mr-1">Gợi ý nhanh:</span>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      <span className="text-[11px] text-zinc-500 mr-1 whitespace-nowrap shrink-0">
+                        Gợi ý:
+                      </span>
                       {quickPrices.map((p) => (
                         <button
                           key={p}
@@ -929,7 +1140,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                               price: p,
                             })
                           }
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+                          className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-mono font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                             formData.price === p
                               ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                               : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
@@ -941,15 +1152,15 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </div>
 
                     {formData.price > 0 && (
-                      <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-[11px]">
+                      <div className="p-3.5 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs">
                         <div className="text-zinc-500 font-bold uppercase tracking-wider text-[10px]">
                           Bảng giá ước tính theo mốc cấp độ
                         </div>
                         {sampleRanges.map((r) => (
-                          <div key={r.label} className="flex items-center justify-between text-zinc-300">
-                            <span>{r.label}:</span>
-                            <span className="font-mono font-bold text-emerald-400 text-xs">
-                              {new Intl.NumberFormat('vi-VN').format((formData.price || 0) * r.levels)} đ
+                          <div key={r.label} className="flex items-center justify-between text-zinc-300 gap-2">
+                            <span>{r.label}</span>
+                            <span className="font-mono font-bold text-emerald-400 whitespace-nowrap tabular-nums">
+                              {new Intl.NumberFormat('vi-VN').format((formData.price || 0) * r.levels)}đ
                             </span>
                           </div>
                         ))}
@@ -960,262 +1171,287 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               })()}
 
               {/* TRƯỜNG HỢP 6: PHÂN HẠNG ĐẦU MÙA (PLACEMENTS) */}
-              {formData.serviceType === 'placements' && (
-                <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-purple-950/20 border border-purple-500/20 text-xs text-zinc-300">
-                    <div className="flex items-center gap-2 font-bold text-purple-300 mb-1">
-                      <Medal size={16} />
-                      <span>Phân Hạng Đầu Mùa (Tối Đa 5 Trận · 8 Mốc Rank Mùa Trước)</span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Tương ứng với góc nhìn khách hàng (chọn Rank mùa trước từ <strong>Sắt đến Cao Thủ</strong> và chọn từ <strong>1 đến 5 trận</strong>). Thiết lập đơn giá / 1 trận phân hạng cho từng bậc rank dưới đây:
-                    </p>
-                  </div>
+              {formData.serviceType === 'placements' && (() => {
+                const activePlacementTiers = getPlacementTiers(modalGameCode);
 
-                  {/* Thanh công cụ áp dụng giá nhanh */}
-                  <div className="p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                        <Sparkles size={13} className="text-purple-400" />
-                        <span>Công Cụ Thiết Lập Giá Nhanh</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const defaultSteps: Record<string, number> = {};
-                          LOL_PLACEMENT_TIERS.forEach((t) => {
-                            defaultSteps[t.id] = t.defaultPrice;
-                          });
-                          setFormData({
-                            ...formData,
-                            price: 30000,
-                            unitName: 'Trận',
-                            stepOverrides: defaultSteps,
-                          });
-                          toast.success('Đã khôi phục bảng giá mặc định theo hệ thống');
-                        }}
-                        className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 transition-colors cursor-pointer"
-                      >
-                        Dùng giá mặc định hệ thống
-                      </button>
+                return (
+                  <div className="space-y-4">
+                    <div className="p-3.5 rounded-2xl bg-purple-950/20 border border-purple-500/20 text-xs text-zinc-300">
+                      <div className="flex items-center gap-2 font-bold text-purple-300 mb-1">
+                        <Medal size={15} className="shrink-0" />
+                        <span>
+                          Phân Hạng Đầu Mùa (1–5 trận · {activePlacementTiers.length} mốc)
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 leading-relaxed">
+                        Thiết lập đơn giá cho <strong className="text-white">1 trận phân hạng</strong> tương ứng từng mức rank mùa trước của{' '}
+                        <strong className="text-zinc-200">{modalGameDef?.shortName || modalGameCode}</strong>.
+                      </p>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <div className="relative flex-1">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9.,]*"
-                          placeholder="VD: 30000"
-                          value={placementQuickPrice || ''}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                            setPlacementQuickPrice(clean ? parseInt(clean, 10) : 0);
+                    {/* Thanh công cụ áp dụng giá nhanh */}
+                    <div className="p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+                          <Sparkles size={13} className="text-purple-400 shrink-0" />
+                          <span>Thiết Lập Giá Nhanh</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const defaultSteps: Record<string, number> = {};
+                            activePlacementTiers.forEach((t) => {
+                              defaultSteps[t.id] = t.defaultPrice;
+                            });
+                            setFormData({
+                              ...formData,
+                              price: activePlacementTiers[0]?.defaultPrice || 30000,
+                              unitName: 'Trận',
+                              stepOverrides: defaultSteps,
+                            });
+                            toast.success('Đã khôi phục bảng giá mặc định theo hệ thống');
                           }}
-                          className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white font-mono font-bold outline-none focus:border-purple-500"
-                        />
-                        <span className="text-xs text-zinc-500 font-mono absolute right-3 top-1/2 -translate-y-1/2">
-                          đ / trận
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <RotateCcw size={11} />
+                          <span>Giá mặc định</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9.,]*"
+                            placeholder="VD: 30000"
+                            value={placementQuickPrice || ''}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                              setPlacementQuickPrice(clean ? parseInt(clean, 10) : 0);
+                            }}
+                            className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700/80 rounded-xl pl-3.5 pr-16 py-2 text-base sm:text-sm text-white font-mono font-bold tabular-nums outline-none focus:border-purple-500"
+                          />
+                          <span className="text-[11px] text-zinc-500 font-mono absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            đ/trận
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (placementQuickPrice <= 0) {
+                                toast.error('Vui lòng nhập số tiền hợp lệ');
+                                return;
+                              }
+                              const newSteps: Record<string, number> = {};
+                              activePlacementTiers.forEach((t) => {
+                                newSteps[t.id] = Math.round(placementQuickPrice * t.multiplier);
+                              });
+                              setFormData({
+                                ...formData,
+                                price: placementQuickPrice,
+                                unitName: 'Trận',
+                                stepOverrides: newSteps,
+                              });
+                              toast.success(
+                                `Đã tự động tính giá theo hệ số rank cho ${activePlacementTiers.length} mốc`
+                              );
+                            }}
+                            className="min-h-[42px] sm:min-h-[38px] px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-colors flex items-center justify-center cursor-pointer whitespace-nowrap"
+                          >
+                            <span className="sm:hidden">Nhân hệ số</span>
+                            <span className="hidden sm:inline">Nhân hệ số Rank</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (placementQuickPrice <= 0) {
+                                toast.error('Vui lòng nhập số tiền hợp lệ');
+                                return;
+                              }
+                              const newSteps: Record<string, number> = {};
+                              activePlacementTiers.forEach((t) => {
+                                newSteps[t.id] = placementQuickPrice;
+                              });
+                              setFormData({
+                                ...formData,
+                                price: placementQuickPrice,
+                                unitName: 'Trận',
+                                stepOverrides: newSteps,
+                              });
+                              toast.success(
+                                `Đã áp dụng ${placementQuickPrice.toLocaleString('vi-VN')}đ cho tất cả ${activePlacementTiers.length} mốc`
+                              );
+                            }}
+                            className="min-h-[42px] sm:min-h-[38px] px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-colors flex items-center justify-center cursor-pointer whitespace-nowrap"
+                          >
+                            <span className="sm:hidden">Đồng giá</span>
+                            <span className="hidden sm:inline">Áp dụng tất cả</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bảng giá chi tiết theo từng mức Rank mùa trước - KHÔNG tràn/cắt chữ/rớt đơn vị đ */}
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <label className="text-zinc-200 font-extrabold uppercase text-[11px] sm:text-sm">
+                          Giá Theo Rank Mùa Trước ({activePlacementTiers.length} mốc)
+                        </label>
+                        <span className="text-[11px] text-purple-300 font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/20 whitespace-nowrap">
+                          VNĐ / 1 trận
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (placementQuickPrice <= 0) {
-                            toast.error('Vui lòng nhập số tiền hợp lệ');
-                            return;
-                          }
-                          const activePlacementTiers = getPlacementTiers(formData.gameCode || activeGameCode || 'LOL');
-                          const newSteps: Record<string, number> = {};
-                          activePlacementTiers.forEach((t) => {
-                            newSteps[t.id] = Math.round(placementQuickPrice * t.multiplier);
-                          });
-                          setFormData({
-                            ...formData,
-                            price: placementQuickPrice,
-                            unitName: 'Trận',
-                            stepOverrides: newSteps,
-                          });
-                          toast.success(`Đã tự động tính giá theo hệ số rank cho ${activePlacementTiers.length} mốc`);
-                        }}
-                        className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <span>Tự động nhân hệ số Rank</span>
-                      </button>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {activePlacementTiers.map((tier) => {
+                          const overrideVal =
+                            formData.stepOverrides?.[tier.id] ?? tier.defaultPrice;
+                          const tierTitle =
+                            tier.id === 'UNRANKED' ? tier.name : `Rank ${tier.name}`;
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (placementQuickPrice <= 0) {
-                            toast.error('Vui lòng nhập số tiền hợp lệ');
-                            return;
-                          }
-                          const activePlacementTiers = getPlacementTiers(formData.gameCode || activeGameCode || 'LOL');
-                          const newSteps: Record<string, number> = {};
-                          activePlacementTiers.forEach((t) => {
-                            newSteps[t.id] = placementQuickPrice;
-                          });
-                          setFormData({
-                            ...formData,
-                            price: placementQuickPrice,
-                            unitName: 'Trận',
-                            stepOverrides: newSteps,
-                          });
-                          toast.success(
-                            `Đã áp dụng ${placementQuickPrice.toLocaleString('vi-VN')} đ cho tất cả ${activePlacementTiers.length} mốc`
+                          return (
+                            <div
+                              key={tier.id}
+                              className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:px-3.5 sm:py-2.5 rounded-2xl bg-zinc-950/90 border border-zinc-800/90 hover:border-purple-500/40 transition-colors gap-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-2.5 min-w-0 flex-1">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-9 h-9 rounded-xl bg-black/50 border border-white/5 flex items-center justify-center p-1 shrink-0">
+                                    {tier.icon ? (
+                                      <img
+                                        src={tier.icon}
+                                        alt={tier.name}
+                                        className="w-full h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.5)]"
+                                      />
+                                    ) : (
+                                      <Shield className="w-4 h-4 text-cyan-400" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="font-extrabold text-white text-[13px] sm:text-sm leading-snug">
+                                      {tierTitle}
+                                    </div>
+                                    <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5 whitespace-nowrap">
+                                      <span>Gói 5 trận:</span>
+                                      <span className="text-purple-400 font-bold font-mono tabular-nums">
+                                        {(overrideVal * 5).toLocaleString('vi-VN')}đ
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Hiển thị tổng gói 5 trận gọn trên 1 dòng bên phải ở Mobile - đ không bao giờ rớt dòng */}
+                                <span className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-500/10 border border-purple-500/25 text-[11px] text-purple-300 font-mono font-bold whitespace-nowrap tabular-nums shrink-0">
+                                  5 trận: {(overrideVal * 5).toLocaleString('vi-VN')}đ
+                                </span>
+                              </div>
+
+                              <div className="relative w-full sm:w-40 shrink-0">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9.,]*"
+                                  value={overrideVal ? overrideVal.toLocaleString('vi-VN') : ''}
+                                  placeholder="30.000"
+                                  onChange={(e) => {
+                                    const clean = e.target.value
+                                      .replace(/\D/g, '')
+                                      .replace(/^0+/, '');
+                                    const val = clean ? parseInt(clean, 10) : 0;
+                                    const steps = { ...(formData.stepOverrides || {}) };
+                                    if (val <= 0) {
+                                      delete steps[tier.id];
+                                    } else {
+                                      steps[tier.id] = val;
+                                    }
+                                    setFormData({
+                                      ...formData,
+                                      unitName: 'Trận',
+                                      price: steps['IRON'] || formData.price || tier.defaultPrice,
+                                      stepOverrides: steps,
+                                    });
+                                  }}
+                                  className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700/90 rounded-xl pr-16 pl-3 py-2 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-purple-500 transition-colors"
+                                />
+                                <span className="text-[11px] font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                                  đ/trận
+                                </span>
+                              </div>
+                            </div>
                           );
-                        }}
-                        className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <span>Áp dụng giá này cho tất cả</span>
-                      </button>
+                        })}
+                      </div>
                     </div>
                   </div>
-
-                  {/* Bảng giá chi tiết theo từng mức Rank mùa trước */}
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-zinc-200 font-extrabold uppercase block text-xs sm:text-sm">
-                        Bảng Giá Theo Từng Mức Rank Mùa Trước ({getPlacementTiers(formData.gameCode || activeGameCode || 'LOL').length} Mốc)
-                      </label>
-                      <span className="text-[11px] text-zinc-400">
-                        Đơn vị: <strong>VNĐ / 1 trận</strong>
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {getPlacementTiers(formData.gameCode || activeGameCode || 'LOL').map((tier) => {
-                        const overrideVal =
-                          formData.stepOverrides?.[tier.id] ?? tier.defaultPrice;
-                        return (
-                          <div
-                            key={tier.id}
-                            className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800/90 hover:border-purple-500/40 transition-colors gap-3"
-                          >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <div className="w-9 h-9 rounded-xl bg-black/50 border border-white/5 flex items-center justify-center p-1 shrink-0">
-                                {tier.icon ? (
-                                  <img
-                                    src={tier.icon}
-                                    alt={tier.name}
-                                    className="w-full h-full object-contain filter drop-shadow-[0_2px_5px_rgba(0,0,0,0.5)]"
-                                  />
-                                ) : (
-                                  <Shield className="w-4 h-4 text-cyan-400" />
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="font-extrabold text-white text-xs sm:text-sm leading-snug truncate">
-                                  {tier.id === 'UNRANKED' ? tier.name : `Rank ${tier.name}`}
-                                </div>
-                                <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1.5">
-                                  <span>Gói 5 trận:</span>
-                                  <span className="text-purple-400 font-bold font-mono">
-                                    {(overrideVal * 5).toLocaleString('vi-VN')} đ
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="relative w-36 sm:w-40 shrink-0">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9.,]*"
-                                value={overrideVal ? overrideVal.toLocaleString('vi-VN') : ''}
-                                placeholder="30.000"
-                                onChange={(e) => {
-                                  const clean = e.target.value
-                                    .replace(/\D/g, '')
-                                    .replace(/^0+/, '');
-                                  const val = clean ? parseInt(clean, 10) : 0;
-                                  const steps = { ...(formData.stepOverrides || {}) };
-                                  if (val <= 0) {
-                                    delete steps[tier.id];
-                                  } else {
-                                    steps[tier.id] = val;
-                                  }
-                                  setFormData({
-                                    ...formData,
-                                    unitName: 'Trận',
-                                    price: steps['IRON'] || formData.price || tier.defaultPrice,
-                                    stepOverrides: steps,
-                                  });
-                                }}
-                                className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-14 pl-3 py-2 text-xs sm:text-sm text-white font-mono font-bold text-right outline-none focus:border-purple-500 transition-colors"
-                              />
-                              <span className="text-[11px] font-bold text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                                đ/trận
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* TRƯỜNG HỢP 7: CÀY THEO SỐ TRẬN THẮNG (MATCHES) */}
               {formData.serviceType === 'matches' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-emerald-950/25 border border-emerald-500/25 text-xs text-zinc-300 space-y-1.5">
+                  <div className="p-3.5 rounded-2xl bg-emerald-950/25 border border-emerald-500/25 text-xs text-zinc-300 space-y-1">
                     <div className="flex items-center gap-2 font-bold text-emerald-300">
-                      <Gamepad2 size={15} />
-                      <span>Cày Theo Số Trận Thắng (1 – 10 trận thắng)</span>
+                      <GameLogo game={modalGameCode} size="2xs" className="shrink-0" />
+                      <span>Cày Theo Số Trận Thắng (1 – 10 trận)</span>
                     </div>
                     <p className="text-[11px] text-zinc-300 leading-relaxed">
-                      Khách hàng chọn số lượng trận thắng mong muốn (1–10 trận). Tiến độ đơn hàng chỉ tính theo{' '}
-                      <strong className="text-white">số trận Thắng đạt được</strong>.
-                    </p>
-                    <p className="text-[11px] text-emerald-300/90 leading-relaxed">
-                      • Trường hợp phát sinh trận thua, Booster{' '}
-                      <strong>chủ động đánh bù miễn phí</strong> để hoàn thành đủ số trận thắng cam kết cho khách.
+                      Tiến độ chỉ tính theo <strong className="text-white">số trận Thắng</strong>. Nếu thua, Booster{' '}
+                      <strong className="text-emerald-300">đánh bù miễn phí</strong> đủ số trận cam kết.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">Đơn Vị Tính</label>
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                        Đơn Vị Tính
+                      </label>
                       <input
                         type="text"
                         value={formData.unitName || 'Trận thắng'}
                         onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-emerald-500 text-xs"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Đơn Giá / 1 Trận Thắng (VNĐ)
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.,]*"
-                        placeholder="VD: 35000"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-emerald-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.,]*"
+                          placeholder="VD: 35000"
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-emerald-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          đ
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {Number(formData.price || 0) > 0 && (
-                    <div className="grid grid-cols-3 gap-2 pt-1">
+                    <div className="grid grid-cols-3 gap-2 pt-0.5">
                       {[3, 5, 10].map((qty) => (
                         <div
                           key={qty}
-                          className="p-2.5 rounded-xl bg-zinc-950/80 border border-white/5 text-center"
+                          className="p-2.5 sm:p-3 rounded-xl bg-zinc-950/80 border border-white/10 text-center"
                         >
-                          <div className="text-[10px] text-zinc-500 font-semibold uppercase">
-                            Gói {qty} trận thắng
+                          <div className="text-[10px] sm:text-[11px] text-zinc-400 font-bold uppercase whitespace-nowrap">
+                            Gói {qty} trận
                           </div>
-                          <div className="text-xs font-extrabold text-emerald-400 font-mono mt-0.5">
-                            {(Number(formData.price || 0) * qty).toLocaleString('vi-VN')} đ
+                          <div className="text-xs sm:text-sm font-extrabold text-emerald-400 font-mono mt-1 whitespace-nowrap tabular-nums">
+                            {(Number(formData.price || 0) * qty).toLocaleString('vi-VN')}đ
                           </div>
                         </div>
                       ))}
@@ -1227,20 +1463,20 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               {/* TRƯỜNG HỢP: CHUỖI THĂNG HẠNG (PROMOTION) */}
               {formData.serviceType === 'promotion' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs text-zinc-300">
+                  <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-amber-500/20 text-xs text-zinc-300">
                     <div className="flex items-center gap-2 font-bold text-amber-300 mb-1">
-                      <Zap size={15} />
-                      <span>Cấu Hình Giá Cho Từng Chuỗi Thăng Hạng (Bậc I ➔ Bậc Tiếp Theo)</span>
+                      <Zap size={15} className="shrink-0" />
+                      <span>Chuỗi Thăng Hạng (Bậc I ➔ Bậc Kế Tiếp)</span>
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Khách hàng sẽ chọn rank hiện tại để bạn cày thăng hạng lên bậc kế tiếp. Bạn có thể tùy chỉnh đơn giá cho từng chuỗi dưới đây.
+                      Khách hàng chọn rank hiện tại để bạn cày chuỗi lên bậc kế tiếp. Tùy chỉnh đơn giá cho từng chuỗi bên dưới.
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="text-zinc-200 font-extrabold uppercase block text-xs sm:text-sm">
-                        Bảng Giá Chi Tiết Theo Từng Chuỗi (7 Nấc)
+                      <label className="text-zinc-200 font-extrabold uppercase block text-[11px] sm:text-sm">
+                        Bảng Giá Theo Từng Chuỗi ({LOL_PROMOTION_SERIES.length} nấc)
                       </label>
                       <button
                         type="button"
@@ -1251,45 +1487,46 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             stepOverrides: {},
                           });
                         }}
-                        className="text-xs font-bold text-cyan-400 hover:text-cyan-300 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        Dùng giá mặc định
+                        <RotateCcw size={12} />
+                        <span>Giá mặc định</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {LOL_PROMOTION_SERIES.map((promoStep) => {
                         const overrideVal =
                           formData.stepOverrides?.[promoStep.id] ?? promoStep.defaultPrice;
                         return (
                           <div
                             key={promoStep.id}
-                            className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-amber-500/40 transition-colors gap-3"
+                            className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-3.5 rounded-2xl bg-zinc-950/90 border border-zinc-800 hover:border-amber-500/40 transition-colors gap-2.5"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <div className="flex items-center gap-1.5 bg-black/40 border border-white/5 rounded-xl px-2 py-1.5 shrink-0">
                                 <img
                                   src={promoStep.icon}
                                   alt={promoStep.fromLabel}
-                                  className="w-7 h-7 object-contain"
+                                  className="w-6 h-6 sm:w-7 sm:h-7 object-contain"
                                 />
                                 <ArrowRight size={12} className="text-zinc-500" />
                                 <img
                                   src={promoStep.targetIcon}
                                   alt={promoStep.toLabel}
-                                  className="w-7 h-7 object-contain"
+                                  className="w-6 h-6 sm:w-7 sm:h-7 object-contain"
                                 />
                               </div>
                               <div className="min-w-0">
-                                <div className="font-extrabold text-white text-xs sm:text-sm truncate">
-                                  {promoStep.fromLabel} ➔ {promoStep.toLabel}
+                                <div className="font-extrabold text-white text-[13px] sm:text-sm">
+                                  {promoStep.fromLabel} → {promoStep.toLabel}
                                 </div>
-                                <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                                <div className="text-[11px] text-zinc-400 mt-0.5">
                                   Chuỗi BO3/BO5 · Cam kết thăng hạng
                                 </div>
                               </div>
                             </div>
-                            <div className="relative w-32 shrink-0">
+                            <div className="relative w-full sm:w-36 shrink-0">
                               <input
                                 type="text"
                                 inputMode="numeric"
@@ -1313,9 +1550,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                                     stepOverrides: steps,
                                   });
                                 }}
-                                className="w-full bg-zinc-900 border border-zinc-700/90 rounded-xl pr-7 pl-3 py-2 text-xs sm:text-sm text-white font-mono font-bold text-right outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                className="w-full min-h-[42px] sm:min-h-[38px] bg-zinc-900 border border-zinc-700/90 rounded-xl pr-8 pl-3 py-2 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                               />
-                              <span className="text-xs font-bold text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                              <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                 đ
                               </span>
                             </div>
@@ -1330,17 +1567,17 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               {/* TRƯỜNG HỢP 8: GÓI TÙY CHỈNH (CUSTOM) */}
               {formData.serviceType === 'custom' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">
+                  <div className="p-3.5 rounded-2xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">
                     <div className="font-bold text-white text-xs mb-1">
-                      Cấu Hình Mô Hình Giá Gói Tùy Chỉnh
+                      Mô Hình Giá Gói Tùy Chỉnh
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Chọn rõ hình thức tính giá cho gói dịch vụ riêng của bạn để khách hàng hiểu chính xác khi đặt hàng.
+                      Chọn hình thức tính giá rõ ràng để khách hàng dễ đặt đơn.
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-zinc-400 font-bold uppercase block mb-1.5">
+                    <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                       Hình Thức Tính Giá
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -1353,47 +1590,52 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                             unitName: 'Trận thắng',
                           })
                         }
-                        className={`p-2.5 rounded-xl border text-center transition-all ${
+                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
                           formData.pricingType === 'PER_UNIT' &&
                           (formData.unitName === 'Trận' || formData.unitName === 'Trận thắng')
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        Theo Số Trận Thắng
+                        <span className="sm:hidden">Số trận</span>
+                        <span className="hidden sm:inline">Theo Số Trận Thắng</span>
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           setFormData({ ...formData, pricingType: 'PER_UNIT', unitName: 'Giờ' })
                         }
-                        className={`p-2.5 rounded-xl border text-center transition-all ${
-                          formData.pricingType === 'PER_UNIT' && formData.unitName !== 'Trận'
+                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
+                          formData.pricingType === 'PER_UNIT' &&
+                          formData.unitName !== 'Trận' &&
+                          formData.unitName !== 'Trận thắng'
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        Theo Thời Gian
+                        <span className="sm:hidden">Thời gian</span>
+                        <span className="hidden sm:inline">Theo Thời Gian</span>
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           setFormData({ ...formData, pricingType: 'FIXED', unitName: 'Gói' })
                         }
-                        className={`p-2.5 rounded-xl border text-center transition-all ${
+                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
                           formData.pricingType === 'FIXED'
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        Trọn Gói Cố Định
+                        <span className="sm:hidden">Trọn gói</span>
+                        <span className="hidden sm:inline">Trọn Gói Cố Định</span>
                       </button>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Đơn Vị Tính
                       </label>
                       <input
@@ -1401,25 +1643,30 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         placeholder="VD: Trận, Giờ, Nhiệm vụ"
                         value={formData.unitName || ''}
                         onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
                       />
                     </div>
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Đơn Giá (VNĐ)
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.,]*"
-                        placeholder="Nhập giá VNĐ"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.,]*"
+                          placeholder="Nhập giá VNĐ"
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          đ
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1438,25 +1685,32 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 formData.pricingType === 'FIXED' && (
                   <div className="space-y-3">
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Giá Trọn Gói Dịch Vụ (VNĐ)
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.,]*"
-                        placeholder="Nhập đơn giá (VNĐ)"
-                        value={formData.price || ''}
-                        onChange={(e) => {
-                          const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                          setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                        }}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      />
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.,]*"
+                          placeholder="Nhập đơn giá (VNĐ)"
+                          value={formData.price || ''}
+                          onChange={(e) => {
+                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                          }}
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                          đ
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-[11px] text-zinc-400">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400">
                       <span>Hình thức thanh toán:</span>
-                      <span className="text-emerald-400 font-bold">Trọn gói 100% Escrow</span>
+                      <span className="text-emerald-400 font-bold whitespace-nowrap">
+                        Trọn gói 100% Escrow
+                      </span>
                     </div>
                   </div>
                 )}
@@ -1473,9 +1727,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 formData.serviceType !== 'custom' &&
                 formData.pricingType === 'PER_UNIT' && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-zinc-400 font-bold uppercase block mb-1">
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                           Đơn Vị Tính
                         </label>
                         <input
@@ -1483,38 +1737,43 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           placeholder="VD: Trận, Giờ"
                           value={formData.unitName || ''}
                           onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
                         />
                       </div>
                       <div>
-                        <label className="text-zinc-400 font-bold uppercase block mb-1">
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                           Đơn Giá (VNĐ)
                         </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9.,]*"
-                          placeholder="Nhập đơn giá (VNĐ)"
-                          value={formData.price || ''}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                          }}
-                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-mono font-bold outline-none focus:border-cyan-500 text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9.,]*"
+                            placeholder="Nhập đơn giá (VNĐ)"
+                            value={formData.price || ''}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                              setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
+                            }}
+                            className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                          <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            đ
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1">
+                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
                         Tỷ Lệ Cọc Escrow
                       </label>
                       <select
                         value={formData.depositPercent ?? 100}
                         onChange={(e) =>
-                          setFormData({ ...formData, depositPercent: parseInt(e.target.value) })
+                          setFormData({ ...formData, depositPercent: parseInt(e.target.value, 10) })
                         }
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-white font-medium outline-none focus:border-cyan-500 text-xs"
+                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
                       >
                         <option value="30">Cọc 30% giữ chỗ</option>
                         <option value="50">Cọc 50%</option>
@@ -1525,28 +1784,35 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 )}
             </div>
 
-            {/* Sticky Footer */}
-            <div className="shrink-0 px-6 py-4 bg-zinc-950/95 border-t border-zinc-800/90 flex justify-between items-center gap-3">
+            {/* Sticky Footer Bước 2 - nút ngắn gọn 1 dòng, safe-area iOS */}
+            <div className="shrink-0 px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-4 bg-zinc-950/95 border-t border-zinc-800/90 flex justify-between items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setModalStep(1)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 sm:px-5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <ArrowLeft size={15} />
-                <span>Quay lại Bước 1</span>
+                <ArrowLeft size={15} className="shrink-0" />
+                <span className="sm:hidden">Quay lại</span>
+                <span className="hidden sm:inline">Quay lại Bước 1</span>
               </button>
 
               <button
                 type="submit"
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 sm:px-6 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
               >
-                <Save size={16} />
-                <span>{editingServiceId ? 'Lưu Thay Đổi' : 'Lưu & Kích Hoạt Dịch Vụ'}</span>
+                <Save size={15} className="shrink-0" />
+                <span className="sm:hidden">
+                  {editingServiceId ? 'Lưu thay đổi' : 'Lưu & Kích hoạt'}
+                </span>
+                <span className="hidden sm:inline">
+                  {editingServiceId ? 'Lưu Thay Đổi' : 'Lưu & Kích Hoạt Dịch Vụ'}
+                </span>
               </button>
             </div>
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

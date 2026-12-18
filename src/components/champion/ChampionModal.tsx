@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Search, SlidersHorizontal, Loader2, AlertCircle, Check, Sparkles, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/lib/i18n';
@@ -233,7 +234,7 @@ export default function ChampionModal({
 
       return true;
     });
-  }, [champions, search, filters, onlyBoosterFavs, boosterChampions]);
+  }, [champions, search, filters, onlyBoosterFavs, boosterChampions, isValorant]);
 
   const handleConfirm = () => {
     if (multiSelect) {
@@ -249,10 +250,15 @@ export default function ChampionModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || (isValorant ? 'Chọn Đặc vụ' : 'Chọn tướng')}
+    >
       <div 
         className="absolute inset-0 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
         onClick={onClose}
@@ -260,24 +266,32 @@ export default function ChampionModal({
 
       <div 
         ref={modalRef}
-        className="relative w-full max-w-5xl h-[88vh] bg-zinc-950 border border-white/10 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="relative w-full sm:max-w-5xl h-[90dvh] sm:h-[min(860px,calc(100dvh-2.5rem))] bg-zinc-950 border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
       >
+        {/* Mobile grabber bar */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-zinc-900/60 shrink-0">
+          <span className="w-10 h-1 rounded-full bg-zinc-700/80" />
+        </div>
         
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-white/10 bg-zinc-900/60 gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 sm:py-4 border-b border-white/10 bg-zinc-900/60 gap-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
             <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
               <input
                 type="text"
                 placeholder={isValorant ? 'Tìm kiếm Đặc vụ...' : (title ? 'Tìm kiếm tướng...' : t('searchChamp'))}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all outline-none placeholder:text-zinc-500"
-                autoFocus
+                className="w-full min-h-[42px] bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-9 py-2 text-base sm:text-sm text-white focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all outline-none placeholder:text-zinc-500"
               />
               {search && (
-                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white">
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Xóa tìm kiếm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-white cursor-pointer"
+                >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -322,7 +336,7 @@ export default function ChampionModal({
         {/* Body */}
         <div className="flex flex-1 overflow-hidden relative">
           {/* Sidebar Filters (Desktop) */}
-          <div className="hidden md:block w-60 border-r border-white/10 bg-zinc-900/40 p-4 overflow-y-auto custom-scrollbar shrink-0">
+          <div className="hidden md:block w-60 border-r border-white/10 bg-zinc-900/40 p-4 overflow-y-auto custom-dark-scrollbar shrink-0">
             <ChampionFilters 
               filters={filters} 
               setFilters={setFilters} 
@@ -382,7 +396,7 @@ export default function ChampionModal({
           <div 
             onScroll={() => setHoveredData(null)}
             onMouseLeave={() => setHoveredData(null)}
-            className="flex-1 overflow-y-auto p-4 sm:p-5 bg-zinc-950 custom-scrollbar"
+            className="flex-1 overflow-y-auto p-3.5 sm:p-5 bg-zinc-950 custom-dark-scrollbar"
           >
             {/* Banner trạng thái bộ lọc vai trò đang bật (VD: tự đồng bộ từ Tùy chọn vai trò Valorant) */}
             {filters.roles.length > 0 && (
@@ -467,18 +481,18 @@ export default function ChampionModal({
         )}
 
         {/* Footer */}
-        <div className="p-3.5 sm:p-4 border-t border-white/10 bg-zinc-900/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto max-w-full w-full sm:w-auto py-1">
+        <div className="px-3.5 sm:px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-4 border-t border-white/10 bg-zinc-900/80 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full w-full sm:w-auto py-0.5">
             {multiSelect ? (
               tempSelectedList.length > 0 ? (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-zinc-300 mr-1">
-                    Đã chọn ({tempSelectedList.length}/{maxSelect}):
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap">
+                  <span className="text-xs font-bold text-zinc-300 mr-0.5 whitespace-nowrap shrink-0">
+                    ({tempSelectedList.length}/{maxSelect})
                   </span>
-                  {tempSelectedList.map((champ, idx) => (
+                  {tempSelectedList.map((champ) => (
                     <div
                       key={champ.id}
-                      className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 text-xs shadow-sm"
+                      className="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 text-xs shadow-sm whitespace-nowrap shrink-0"
                     >
                       <div className="w-5 h-5 rounded-full overflow-hidden shrink-0 border border-cyan-400/50">
                         <img src={champ.imageUrl} alt={champ.name} className="w-full h-full object-cover" />
@@ -500,17 +514,17 @@ export default function ChampionModal({
                 </div>
               ) : (
                 <span className="text-xs text-zinc-500 italic">
-                  Chưa chọn {isValorant ? 'Đặc vụ' : 'tướng'} nào (Chọn tối đa {maxSelect} {isValorant ? 'Đặc vụ' : 'tướng'} ưu tiên)
+                  Chưa chọn {isValorant ? 'Đặc vụ' : 'tướng'} nào (Tối đa {maxSelect})
                 </span>
               )
             ) : tempSelected ? (
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full border-2 border-cyan-400 overflow-hidden relative shadow-md">
+                <div className="w-9 h-9 rounded-full border-2 border-cyan-400 overflow-hidden relative shadow-md shrink-0">
                   <img src={tempSelected.imageUrl} alt="" className="object-cover w-full h-full" />
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-white">{tempSelected.name}</p>
-                  <p className="text-[10px] text-zinc-400">{tempSelected.tags.join(', ')}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white truncate">{tempSelected.name}</p>
+                  <p className="text-[10px] text-zinc-400 truncate">{tempSelected.tags.join(', ')}</p>
                 </div>
               </div>
             ) : (
@@ -524,7 +538,7 @@ export default function ChampionModal({
             <button 
               type="button"
               onClick={onClose}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Hủy
             </button>
@@ -532,19 +546,20 @@ export default function ChampionModal({
               type="button"
               onClick={handleConfirm}
               disabled={multiSelect ? tempSelectedList.length === 0 : !tempSelected}
-              className={`flex-1 sm:flex-initial px-6 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg transition-all cursor-pointer ${
+              className={`flex-1 sm:flex-initial min-h-[42px] px-5 sm:px-6 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg transition-all cursor-pointer whitespace-nowrap ${
                 (multiSelect ? tempSelectedList.length > 0 : tempSelected)
                   ? 'bg-cyan-600 hover:bg-cyan-500 shadow-cyan-600/20 active:scale-95' 
                   : 'bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50'
               }`}
             >
               {multiSelect
-                ? `Xác nhận (${tempSelectedList.length} ${isValorant ? 'Đặc vụ' : 'tướng'})`
+                ? `Xác nhận (${tempSelectedList.length})`
                 : t('confirmSelection')}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

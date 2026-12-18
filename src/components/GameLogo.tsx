@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Gamepad2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -69,11 +69,15 @@ export function getGameLogoMeta(game?: string) {
   return GAME_LOGO_MAP[normalizeGameLogoCode(game)];
 }
 
-export default function GameLogo({ game, size = 'lg', className }: GameLogoProps) {
+export function GameLogo({ game, size = 'lg', className }: GameLogoProps) {
   const [imgError, setImgError] = useState(false);
   const code = normalizeGameLogoCode(game);
   const dim = SIZE_MAP[size];
   const logoMeta = GAME_LOGO_MAP[code];
+
+  useEffect(() => {
+    setImgError(false);
+  }, [code]);
 
   if (logoMeta && !imgError) {
     return (
@@ -113,3 +117,5 @@ export default function GameLogo({ game, size = 'lg', className }: GameLogoProps
     </div>
   );
 }
+
+export default GameLogo;

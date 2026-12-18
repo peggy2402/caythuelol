@@ -441,7 +441,7 @@ export default function BoosterOrdersPage() {
             placeholder="Tìm mã đơn (#BK-...) hoặc tên khách..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-9 bg-zinc-950/80 border border-zinc-800 focus:border-blue-500/70 focus:ring-1 focus:ring-blue-500/30 rounded-xl pl-9 pr-8 text-xs text-white placeholder:text-zinc-500 outline-none transition-all font-medium"
+            className="w-full h-10 sm:h-9 bg-zinc-950/80 border border-zinc-800 focus:border-blue-500/70 focus:ring-1 focus:ring-blue-500/30 rounded-xl pl-9 pr-8 text-base sm:text-xs text-white placeholder:text-zinc-500 outline-none transition-all font-medium"
           />
           {search && (
             <button
@@ -455,17 +455,17 @@ export default function BoosterOrdersPage() {
         </div>
       </div>
 
-      {/* Bộ lọc đa tựa game (chỉ hiển thị khi Booster có đơn của >= 2 tựa game) */}
+      {/* Bộ lọc đa tựa game (Logo trực quan trên Mobile, Logo + tên trên Desktop) */}
       {availableGames.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 shrink-0">
             <Gamepad2 className="w-3.5 h-3.5 text-cyan-400" />
             <span>Tựa game:</span>
           </span>
           <button
             type="button"
             onClick={() => setGameFilter('ALL')}
-            className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer ${
+            className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               gameFilter === 'ALL'
                 ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
                 : 'bg-zinc-900/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
@@ -478,13 +478,23 @@ export default function BoosterOrdersPage() {
               key={g.code}
               type="button"
               onClick={() => setGameFilter(g.code)}
-              className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap cursor-pointer ${
+              title={`${g.shortName} (${g.count} đơn)`}
+              aria-label={`Lọc theo ${g.shortName} (${g.count} đơn)`}
+              className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 gameFilter === g.code
                   ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
                   : 'bg-zinc-900/70 text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-700'
               }`}
             >
-              {g.shortName} ({g.count})
+              <GameLogo game={g.code} size="2xs" className="shrink-0" />
+              <span className="hidden sm:inline">{g.shortName}</span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
+                  gameFilter === g.code ? 'bg-cyan-500/25 text-cyan-200' : 'bg-zinc-800 text-zinc-400'
+                }`}
+              >
+                {g.count}
+              </span>
             </button>
           ))}
         </div>

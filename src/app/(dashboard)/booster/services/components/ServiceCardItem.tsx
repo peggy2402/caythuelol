@@ -6,7 +6,22 @@ import { Edit2, Trash2, ChevronDown, Trophy, Sparkles, ArrowRight } from 'lucide
 import { getRankSteps, getPointBoostTiers } from '@/lib/rank-calculator';
 import { resolveAovStarRate } from '@/lib/aov';
 import { renderWithStarIcon } from '@/app/services/[game]/[service]/components/StarIcon';
+import { GameLogo } from '@/components/GameLogo';
 import { CustomService } from './servicesTypes';
+
+const resolveTierEmblem = (tier: { id: string; label: string; image?: string }, gameCode: string) => {
+  if (tier.image) return tier.image;
+  const hay = `${tier.id} ${tier.label}`;
+  if (gameCode === 'VALORANT') {
+    if (/radiant|immortal\s*3/i.test(hay)) return '/images/valorant/Radiant_Rank.png';
+    if (/immortal\s*2/i.test(hay)) return '/images/valorant/Immortal_2_Rank.png';
+    return '/images/valorant/Immortal_1_Rank.png';
+  }
+  if (/challenger|thách đấu/i.test(hay)) return '/images/ranks/challenger.png';
+  if (/grandmaster|đại cao thủ/i.test(hay)) return '/images/ranks/grandmaster.png';
+  if (/master|cao thủ/i.test(hay)) return '/images/ranks/master.png';
+  return undefined;
+};
 
 interface ServiceCardItemProps {
   svc: CustomService;
@@ -95,18 +110,23 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
 
   return (
     <div
-      className={`p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${
+      className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${
         isEnabled
           ? 'bg-zinc-950/80 border-zinc-700/80 hover:border-zinc-600 shadow-lg shadow-black/40'
           : 'bg-zinc-950/40 border-zinc-800 opacity-60'
       }`}
     >
       <div>
-        {/* HÀNG 1: BADGE LOẠI HÌNH + TRẠNG THÁI (BÊN TRÁI) | HÀNG NÚT THAO TÁC + SWITCH (BÊN PHẢI) */}
-        <div className="flex items-center justify-between gap-2 mb-3.5">
+        {/* HÀNG 1: LOGO GAME + BADGE LOẠI HÌNH + TRẠNG THÁI | HÀNG NÚT THAO TÁC + SWITCH */}
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <GameLogo
+              game={svcGame}
+              size="2xs"
+              className="border border-white/10 shrink-0"
+            />
             <span
-              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full border shadow-sm flex items-center gap-1.5 shrink-0 ${
+              className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border shadow-sm inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                 isRankBoost
                   ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
                   : isPointBoost
@@ -121,21 +141,22 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
             </span>
 
             <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap ${
                 isEnabled ? 'text-emerald-400 bg-emerald-500/10' : 'text-zinc-500 bg-zinc-800/60'
               }`}
             >
-              {isEnabled ? 'Đang bật' : 'Tạm tắt'}
+              {isEnabled ? 'Bật' : 'Tắt'}
             </span>
           </div>
 
-          {/* Nhóm nút thao tác: Sửa, Xóa, Bật/Tắt */}
+          {/* Nhóm nút thao tác: Sửa, Xóa, Bật/Tắt (touch target chuẩn mobile) */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onOpenEditModal(svc)}
               title="Chỉnh sửa dịch vụ & giá"
-              className="p-1.5 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition-colors shadow-sm cursor-pointer"
+              aria-label="Chỉnh sửa dịch vụ"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 flex items-center justify-center transition-colors shadow-sm cursor-pointer"
             >
               <Edit2 size={13} />
             </button>
@@ -144,7 +165,8 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
               type="button"
               onClick={() => onDeleteService(svc.id, svc.name)}
               title="Xóa dịch vụ khỏi danh mục của bạn"
-              className="p-1.5 rounded-lg bg-zinc-900/90 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/30 transition-colors shadow-sm cursor-pointer"
+              aria-label="Xóa dịch vụ"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-zinc-900/90 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 border border-zinc-800 hover:border-red-500/30 flex items-center justify-center transition-colors shadow-sm cursor-pointer"
             >
               <Trash2 size={13} />
             </button>
@@ -153,6 +175,7 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
               type="button"
               role="switch"
               aria-checked={isEnabled}
+              aria-label={isEnabled ? 'Tắt dịch vụ' : 'Bật dịch vụ'}
               onClick={() => onToggleService(svc.id)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                 isEnabled ? 'bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,0.4)]' : 'bg-zinc-800'
@@ -223,11 +246,11 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
                     />
                   </button>
                 </div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-base sm:text-lg font-black font-mono text-amber-400">
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="text-base sm:text-lg font-black font-mono text-amber-400 whitespace-nowrap tabular-nums">
                     {minRate.toLocaleString('vi-VN')} – {maxRate.toLocaleString('vi-VN')}
                   </span>
-                  <span className="text-xs text-zinc-400 font-medium font-sans">
+                  <span className="text-xs text-zinc-400 font-medium font-sans whitespace-nowrap">
                     đ / {pointUnit}
                   </span>
                 </div>
@@ -238,17 +261,18 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
 
               {/* Danh sách các mốc rank nếu người dùng bấm mở rộng */}
               {isExpanded && (
-                <div className="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1.5 text-xs max-h-48 overflow-y-auto scrollbar-thin animate-in fade-in duration-200">
+                <div className="p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-1.5 text-xs max-h-48 overflow-y-auto custom-dark-scrollbar animate-in fade-in duration-200">
                   {pointTiers.map((tier) => {
                     const rate = isAov
                       ? resolveAovStarRate(tier.id, svc.tierRates)
                       : (svc.tierRates?.[tier.id] ?? tier.defaultPrice);
+                    const tierImg = resolveTierEmblem(tier, svcGame);
                     return (
                       <div key={tier.id} className="flex justify-between items-center gap-2 py-0.5">
                         <span className="text-zinc-300 font-medium flex items-center gap-1.5 min-w-0 truncate">
-                          {tier.image && (
+                          {tierImg && (
                             <img
-                              src={tier.image}
+                              src={tierImg}
                               alt={tier.shortLabel}
                               className="w-4 h-4 object-contain shrink-0"
                             />
@@ -261,11 +285,10 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
                                   : ''),
                               11
                             )}
-                            :
                           </span>
                         </span>
-                        <span className="text-amber-400 font-mono font-bold shrink-0">
-                          {rate.toLocaleString('vi-VN')} đ / {tier.unit}
+                        <span className="text-amber-400 font-mono font-bold shrink-0 whitespace-nowrap tabular-nums">
+                          {rate.toLocaleString('vi-VN')}đ/{tier.unit}
                         </span>
                       </div>
                     );
@@ -283,14 +306,14 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
               <span className="text-zinc-400 font-medium">Hình thức tính giá:</span>
               <span className="text-purple-300 font-bold">Theo từng {svc.unitName || 'Trận'}</span>
             </div>
-            <div className="flex items-baseline justify-between pt-0.5">
+            <div className="flex items-baseline justify-between gap-2 pt-0.5">
               <span className="text-[11px] text-zinc-400">Đơn giá niêm yết:</span>
-              <div className="flex items-baseline gap-1">
-                <span className="text-base sm:text-lg font-black font-mono text-purple-400">
+              <div className="flex items-baseline gap-1 whitespace-nowrap">
+                <span className="text-base sm:text-lg font-black font-mono text-purple-400 tabular-nums">
                   {(svc.price || 0).toLocaleString('vi-VN')}
                 </span>
                 <span className="text-xs text-zinc-400 font-medium font-sans">
-                  đ / {svc.unitName || 'Trận'}
+                  đ/{svc.unitName || 'Trận'}
                 </span>
               </div>
             </div>
@@ -300,13 +323,13 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
         {/* TRƯỜNG HỢP 4: TRỌN GÓI CỐ ĐỊNH */}
         {isFixedPrice && (
           <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/80 space-y-1.5 mb-3">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-xs gap-2">
               <span className="text-zinc-400 font-medium">Hình thức cày:</span>
-              <span className="text-emerald-300 font-bold">Trọn gói hoàn thành</span>
+              <span className="text-emerald-300 font-bold whitespace-nowrap">Trọn gói hoàn thành</span>
             </div>
-            <div className="flex items-baseline justify-between pt-0.5">
+            <div className="flex items-baseline justify-between gap-2 pt-0.5">
               <span className="text-[11px] text-zinc-400">Chi phí trọn gói:</span>
-              <span className="text-base sm:text-lg font-black font-mono text-emerald-400">
+              <span className="text-base sm:text-lg font-black font-mono text-emerald-400 whitespace-nowrap tabular-nums">
                 {(svc.price || 0).toLocaleString('vi-VN')} VNĐ
               </span>
             </div>
