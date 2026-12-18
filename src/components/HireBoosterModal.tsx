@@ -129,6 +129,7 @@ interface HireBoosterModalProps {
   boosterName: string;
   boosterAvatar?: string;
   boosterId?: string;
+  initialGameId?: string;
   boosterGames?: BoosterGameItem[];
   customServices?: any[];
 }
@@ -151,6 +152,7 @@ export default function HireBoosterModal({
   boosterName,
   boosterAvatar,
   boosterId,
+  initialGameId,
   boosterGames = [],
   customServices = [],
 }: HireBoosterModalProps) {
@@ -180,12 +182,25 @@ export default function HireBoosterModal({
     setMounted(true);
   }, []);
 
-  // Đồng bộ lại game đang chọn khi mở modal hoặc danh sách game booster thay đổi
+  // Đồng bộ game đang chọn MỖI KHI MỞ modal theo đúng tựa game khách vừa bấm (không ghi đè khi khách tự đổi tab bên trong modal)
   useEffect(() => {
-    if (!availableGames.some((g) => g.id === selectedGameId)) {
-      setSelectedGameId(availableGames[0]?.id || 'lol');
+    if (!isOpen) return;
+    if (initialGameId) {
+      const targetNorm = normalizeGameCode(initialGameId);
+      const matched = availableGames.find(
+        (g) =>
+          normalizeGameCode(g.id) === targetNorm ||
+          normalizeGameCode(g.shortName) === targetNorm,
+      );
+      if (matched) {
+        setSelectedGameId(matched.id);
+        return;
+      }
     }
-  }, [availableGames, selectedGameId]);
+    setSelectedGameId((prev) =>
+      availableGames.some((g) => g.id === prev) ? prev : availableGames[0]?.id || 'lol',
+    );
+  }, [isOpen, initialGameId, availableGames]);
 
   // Đóng modal bằng phím Escape & khóa cuộn nền khi mở
   useEffect(() => {

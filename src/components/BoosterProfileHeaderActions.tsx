@@ -9,6 +9,7 @@ interface BoosterProfileHeaderActionsProps {
   boosterId: string;
   boosterUsername: string;
   boosterName: string;
+  defaultGameId?: string;
   initialLikesCount?: number;
   rating?: number;
   reviewsCount?: number;
@@ -21,6 +22,7 @@ export default function BoosterProfileHeaderActions({
   boosterId,
   boosterUsername,
   boosterName,
+  defaultGameId = 'LOL',
   initialLikesCount = 0,
   rating = 0,
   reviewsCount = 0,
@@ -42,10 +44,10 @@ export default function BoosterProfileHeaderActions({
         });
         if (res.ok) {
           const data = await res.json();
-          const list = Array.isArray(data) ? data : (data.bookmarks || []);
+          const list = Array.isArray(data) ? data : data.bookmarks || [];
           const hasBookmarked = list.some(
             (b: any) =>
-              (b?._id || b)?.toString() === boosterId || b?.username === boosterUsername
+              (b?._id || b)?.toString() === boosterId || b?.username === boosterUsername,
           );
           setIsBookmarked(hasBookmarked);
         }
@@ -58,7 +60,10 @@ export default function BoosterProfileHeaderActions({
   }, [boosterId, boosterUsername]);
 
   const handleToggleBookmark = async () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    let token: string | null = null;
+    try {
+      token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    } catch {}
     if (!token) {
       toast.error('Vui lòng đăng nhập để lưu Booster vào danh sách yêu thích');
       return;
@@ -97,7 +102,11 @@ export default function BoosterProfileHeaderActions({
   };
 
   const handleOpenHireModal = () => {
-    window.dispatchEvent(new CustomEvent('open-hire-booster-modal', { detail: { gameId: 'LOL' } }));
+    window.dispatchEvent(
+      new CustomEvent('open-hire-booster-modal', {
+        detail: { gameId: defaultGameId || 'LOL' },
+      }),
+    );
   };
 
   const displayRating = reviewsCount > 0 ? rating.toFixed(1) : '5.0';
@@ -108,56 +117,76 @@ export default function BoosterProfileHeaderActions({
       <button
         type="button"
         onClick={handleOpenHireModal}
-        className="w-full py-3.5 px-5 bg-[#CCFF00] hover:bg-[#d8ff33] active:scale-[0.99] text-[#090A0F] font-extrabold text-sm sm:text-base tracking-wide rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_25px_rgba(204,255,0,0.22)] cursor-pointer whitespace-nowrap"
+        className="w-full min-h-[44px] py-3 px-5 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 active:scale-[0.99] text-white font-extrabold text-sm sm:text-[15px] tracking-wide rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 border border-cyan-400/30 cursor-pointer whitespace-nowrap"
       >
         <span>THUÊ NGAY</span>
-        <ArrowRight size={17} className="shrink-0 stroke-[2.5]" />
+        <ArrowRight size={16} className="shrink-0 stroke-[2.5]" />
       </button>
 
-      <ShareProfileButton
-        username={boosterUsername}
-        displayName={boosterName}
-        className="w-full py-3 px-4 bg-[#181B24] hover:bg-[#232734] text-zinc-200 hover:text-white font-semibold text-sm rounded-xl border border-[#232734] flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-      />
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleToggleBookmark}
+          className={`min-h-[40px] py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            isBookmarked
+              ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/20'
+              : 'bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800 text-zinc-200 hover:text-white'
+          }`}
+        >
+          <Heart
+            size={15}
+            className={`shrink-0 ${
+              isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-rose-400'
+            }`}
+          />
+          <span>{isBookmarked ? 'Đã lưu' : 'Yêu thích'}</span>
+        </button>
+
+        <ShareProfileButton
+          username={boosterUsername}
+          displayName={boosterName}
+          className="w-full min-h-[40px] py-2.5 px-3 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 hover:text-white font-semibold text-xs sm:text-sm rounded-xl border border-zinc-800 flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+        />
+      </div>
     </div>
   );
 
   const statStrip = (
     <div className="grid grid-cols-2 gap-2.5 w-full">
       {/* 1. Đánh giá */}
-      <div className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0">
-        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
-          <span>ĐÁNH GIÁ</span>
-          <Star size={14} className="text-amber-400 fill-amber-400 shrink-0" />
+      <div className="bg-[#0B0D14] border border-zinc-800/90 px-3 py-2.5 rounded-xl min-w-0 flex flex-col justify-between gap-1">
+        <div className="flex items-center justify-between gap-1 text-zinc-400 text-[10px] font-bold uppercase tracking-wider">
+          <span className="truncate">Đánh giá</span>
+          <Star size={13} className="text-amber-400 fill-amber-400 shrink-0" />
         </div>
-        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+        <div className="font-mono text-base sm:text-lg font-extrabold text-white flex items-baseline gap-1 whitespace-nowrap">
           <span>{displayRating}</span>
-          <span className="text-xs font-normal text-zinc-500">({reviewsCount})</span>
+          <span className="text-[11px] font-medium text-zinc-500">({reviewsCount})</span>
         </div>
       </div>
 
       {/* 2. Hoàn thành */}
-      <div className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0">
-        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
-          <span>HOÀN THÀNH</span>
-          <CheckCircle2 size={14} className="text-blue-400 shrink-0" />
+      <div className="bg-[#0B0D14] border border-zinc-800/90 px-3 py-2.5 rounded-xl min-w-0 flex flex-col justify-between gap-1">
+        <div className="flex items-center justify-between gap-1 text-zinc-400 text-[10px] font-bold uppercase tracking-wider">
+          <span className="truncate">Hoàn thành</span>
+          <CheckCircle2 size={13} className="text-cyan-400 shrink-0" />
         </div>
-        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+        <div className="font-mono text-base sm:text-lg font-extrabold text-white flex items-baseline gap-1 whitespace-nowrap">
           <span>{completedOrders}</span>
-          <span className="text-xs font-normal text-zinc-500">đơn</span>
+          <span className="text-[11px] font-medium text-zinc-500">đơn</span>
         </div>
       </div>
 
       {/* 3. Peak Rank */}
       <div
-        className="bg-[#090A0F]/80 border border-[#232734] p-3 rounded-xl min-w-0"
+        className="bg-[#0B0D14] border border-zinc-800/90 px-3 py-2.5 rounded-xl min-w-0 flex flex-col justify-between gap-1"
         title={`Rank cao nhất: ${displayPeak}`}
       >
-        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
-          <span>PEAK RANK</span>
-          <Trophy size={14} className="text-purple-400 shrink-0" />
+        <div className="flex items-center justify-between gap-1 text-zinc-400 text-[10px] font-bold uppercase tracking-wider">
+          <span className="truncate">Peak Rank</span>
+          <Trophy size={13} className="text-violet-400 shrink-0" />
         </div>
-        <div className="text-sm sm:text-base font-bold text-purple-400 truncate">
+        <div className="text-sm sm:text-[15px] font-extrabold text-violet-300 truncate leading-tight">
           {displayPeak}
         </div>
       </div>
@@ -166,23 +195,21 @@ export default function BoosterProfileHeaderActions({
       <button
         type="button"
         onClick={handleToggleBookmark}
-        className="bg-[#090A0F]/80 hover:bg-[#181B24]/90 border border-[#232734] hover:border-rose-500/40 p-3 rounded-xl min-w-0 text-left transition-colors group cursor-pointer"
-        title={isBookmarked ? 'Bỏ yêu thích' : 'Thả tim yêu thích'}
+        className="bg-[#0B0D14] hover:bg-zinc-900/90 border border-zinc-800/90 hover:border-rose-500/40 px-3 py-2.5 rounded-xl min-w-0 text-left flex flex-col justify-between gap-1 transition-colors group cursor-pointer"
+        title={isBookmarked ? 'Bỏ yêu thích' : 'Lưu Booster yêu thích'}
       >
-        <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold mb-1.5">
-          <span>YÊU THÍCH</span>
+        <div className="flex items-center justify-between gap-1 text-zinc-400 text-[10px] font-bold uppercase tracking-wider">
+          <span className="truncate">Yêu thích</span>
           <Heart
-            size={14}
+            size={13}
             className={`shrink-0 transition-colors ${
               isBookmarked ? 'fill-rose-500 text-rose-500' : 'text-rose-400 group-hover:text-rose-300'
             }`}
           />
         </div>
-        <div className="font-mono text-lg font-bold text-white flex items-baseline gap-1.5">
+        <div className="font-mono text-base sm:text-lg font-extrabold text-white flex items-baseline gap-1 whitespace-nowrap">
           <span>{likesCount}</span>
-          <span className="text-xs font-normal text-zinc-500 truncate">
-            {isBookmarked ? 'đã lưu' : 'lượt'}
-          </span>
+          <span className="text-[11px] font-medium text-zinc-500">lượt</span>
         </div>
       </button>
     </div>
@@ -192,9 +219,9 @@ export default function BoosterProfileHeaderActions({
   if (mode === 'stats') return statStrip;
 
   return (
-    <div className="space-y-4 w-full">
-      {actionButtons}
+    <div className="space-y-3.5 w-full">
       {statStrip}
+      {actionButtons}
     </div>
   );
 }
