@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 09:02 (GMT+7)
+Last updated: 2026-12-18 09:10 (GMT+7)
 
 Purpose:
 
@@ -1732,6 +1732,13 @@ caythuelol/
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-18 09:10 (GMT+7) — Bổ sung khối Nội dung SEO SSR (Server-Rendered) cho trang Dịch vụ từng tựa game
+
+- **Thay đổi:**
+  - `src/components/seo/ServiceSeoContent.tsx`: Component Server Component đọc động từ `GAMES_CATALOG` (`getGameById`) để render trực tiếp HTML bảng giá tham khảo, tổng quan dịch vụ uy tín, hệ thống bậc Rank/máy chủ và internal links giữa các dịch vụ/tựa game ngay trong SSR HTML đầu tiên cho Googlebot.
+  - `src/app/services/[game]/layout.tsx` & `src/app/services/[game]/[service]/layout.tsx`: Gắn `<ServiceSeoContent gameId={game} />` cho toàn bộ `/services/[game]` và `/services/[game]/[service]` và bổ sung bộ từ khóa tìm kiếm (`cày thuê [game] giá rẻ`, `cày thuê [game] uy tín`, `cày thuê chất lượng`).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-17 19:33 (GMT+7) — Gửi Email thông báo cho các Booster phù hợp khi có đơn mới lên Sàn Việc Làm
 
 - **Thay đổi:**
@@ -1780,6 +1787,7 @@ caythuelol/
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
+<<<<<<< HEAD
 ### 2026-12-18 09:02 (GMT+7) — Xây dựng cơ chế Cảnh báo & Khóa tạm thời Booster không hoạt động trong `/admin/auto-dispatch` (mặc định TẮT)
 
 - **Backend:**
@@ -1796,3 +1804,10 @@ caythuelol/
   - `src/app/(dashboard)/admin/auto-dispatch/page.tsx` & `components/BoosterInactivityPanel.tsx`: Tích hợp tab **Cảnh báo & Khóa tạm Booster** ngay trong trang **Điều phối Tự động & KPI Thưởng** (`/admin/auto-dispatch`, hỗ trợ `?tab=inactivity`), hiển thị badge **BẬT/TẮT**, nút công tắc kích hoạt, chọn ngưỡng **Tháng/Ngày**, thời gian phản hồi, thời hạn khóa tạm, 5 thẻ KPI, bộ lọc đa tựa game, bảng Desktop / thẻ Mobile responsive, modal gửi cảnh báo + Email và `ConfirmModal` cho Quét / Khóa tạm / Mở khóa (100% `lucide-react`, không native dialog). Tự động lưu cấu hình trước khi chạy Quét thủ công để tránh lệch trạng thái Bật/Tắt.
   - `src/components/booster/BoosterInactivityBanner.tsx` & `src/app/(dashboard)/booster/jobs/page.tsx`: Banner đếm ngược hạn phản hồi trên Sàn Việc Làm (chỉ hiện khi Admin đã bật tính năng và Booster đang quá hạn/bị cảnh báo) kèm nút 1 chạm **Xác nhận vẫn hoạt động**.
 - **Kiểm thử & Debug:** `backend/scripts/verify-booster-inactivity.ts` (**7/7 suites PASS** — kiểm chứng mặc định TẮT không cảnh báo/khóa, validate tháng/ngày/hạn phản hồi, máy trạng thái 5 bước, gửi Email cảnh báo + Email khóa tạm + đá phiên Socket + Email mở khóa, và Booster phản hồi gỡ cảnh báo), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi), Frontend `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 3 file frontend liên quan (0 lỗi). Chưa chạy live trên trình duyệt Chrome do remote debugging đang tắt.
+
+### 2026-12-18 09:10 (GMT+7) — Bổ sung khối Nội dung SEO SSR (Server-Rendered) cho trang Dịch vụ từng tựa game
+
+- **Thay đổi:**
+  - `src/components/seo/ServiceSeoContent.tsx`: Component Server Component đọc động từ `GAMES_CATALOG` (`getGameById`) để render trực tiếp HTML bảng giá tham khảo, tổng quan dịch vụ uy tín, hệ thống bậc Rank/máy chủ và internal links giữa các dịch vụ/tựa game ngay trong SSR HTML đầu tiên cho Googlebot.
+  - `src/app/services/[game]/layout.tsx` & `src/app/services/[game]/[service]/layout.tsx`: Gắn `<ServiceSeoContent gameId={game} />` cho toàn bộ `/services/[game]` và `/services/[game]/[service]` và bổ sung bộ từ khóa tìm kiếm (`cày thuê [game] giá rẻ`, `cày thuê [game] uy tín`, `cày thuê chất lượng`).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
