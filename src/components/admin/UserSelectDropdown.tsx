@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, User as UserIcon, Check, X, Shield, UserCheck } from 'lucide-react';
+import { Search, Loader2, User as UserIcon, X } from 'lucide-react';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -46,10 +46,13 @@ export default function UserSelectDropdown({
     };
   };
 
+  const excludeRolesKey = excludeRoles.join(',');
+
   // Search users API
   useEffect(() => {
     if (selectedUser) return; // Nếu đã chọn thì không search
 
+    const excluded = excludeRolesKey ? excludeRolesKey.split(',') : [];
     const timer = setTimeout(() => {
       setLoading(true);
       fetch(`/api/admin/users?limit=15&search=${encodeURIComponent(query)}`, {
@@ -58,8 +61,8 @@ export default function UserSelectDropdown({
         .then((res) => res.json())
         .then((data) => {
           let list: AdminUserItem[] = data.users || [];
-          if (excludeRoles.length > 0) {
-            list = list.filter((u) => !excludeRoles.includes(u.role));
+          if (excluded.length > 0) {
+            list = list.filter((u) => !excluded.includes(u.role));
           }
           setUsers(list);
         })
@@ -68,18 +71,31 @@ export default function UserSelectDropdown({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [query, selectedUser]);
+  }, [query, selectedUser, excludeRolesKey]);
 
-  // Click outside để đóng dropdown
+  // Click / touch outside & ESC để đóng dropdown (hỗ trợ PC, Mac, iOS, Android)
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
+  }, [isOpen]);
 
   const handleSelect = (user: AdminUserItem) => {
     onSelect(user);
@@ -150,7 +166,7 @@ export default function UserSelectDropdown({
           }}
           onFocus={() => setIsOpen(true)}
           placeholder={placeholder}
-          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-zinc-200 placeholder-zinc-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-inner"
+          className="w-full min-h-[42px] bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-10 py-2.5 text-base sm:text-sm text-zinc-200 placeholder-zinc-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-inner"
         />
         {loading ? (
           <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-blue-500 w-4 h-4 animate-spin pointer-events-none" />
@@ -173,7 +189,7 @@ export default function UserSelectDropdown({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto custom-dark-scrollbar divide-y divide-zinc-800/60 origin-top"
+            className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 rounded-xl shadow-2xl overflow-hidden max-h-[min(15rem,calc(100dvh-16rem))] overflow-y-auto overscroll-contain custom-dark-scrollbar divide-y divide-zinc-800/60 origin-top"
           >
             {loading && users.length === 0 ? (
               <div className="p-4 flex items-center justify-center gap-2 text-xs text-zinc-400">

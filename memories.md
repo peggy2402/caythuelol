@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 09:16 (GMT+7)
+Last updated: 2026-12-18 09:40 (GMT+7)
 
 Purpose:
 
@@ -1787,7 +1787,6 @@ caythuelol/
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
-<<<<<<< HEAD
 ### 2026-12-18 09:02 (GMT+7) — Xây dựng cơ chế Cảnh báo & Khóa tạm thời Booster không hoạt động trong `/admin/auto-dispatch` (mặc định TẮT)
 
 - **Backend:**
@@ -1825,3 +1824,32 @@ caythuelol/
   - `src/components/BoosterReviewList.tsx`: Bỏ `min-h-[460px]` cố định gây khoảng trống khổng lồ khi chưa có đánh giá, chuyển sang empty state gọn gàng & cuộn mượt khi có nhiều nhận xét.
   - `src/components/BoosterProfileRightSection.tsx` & `src/components/HireBoosterModal.tsx`: Sửa bug bấm vào thẻ tựa game thứ 2 (VD: Valorant) nhưng Modal thuê vẫn luôn mở game đầu tiên bằng prop `initialGameId`, đồng thời sửa `useEffect` deps để người dùng vẫn tự do chuyển tab game bên trong Modal.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx eslint` trên cả 6 file đã sửa (0 lỗi, 1 warning `<img>` giữ cho banner `.gif` động). Chưa test trực tiếp trên Chrome thật do remote debugging đang tắt.
+
+### 2026-12-18 09:40 (GMT+7) — Nâng cấp toàn diện UI/UX trang Quản lý Boosters (`/admin/boosters`) cho cả 3 tab & chuẩn hóa đa thiết bị/đa hệ điều hành (PC, Laptop, Tablet, Mobile — Windows, macOS, Android, iOS)
+
+- **Tách kiến trúc module sạch (thay file monolithic 1.940 dòng):**
+  - `src/app/(dashboard)/admin/boosters/types.ts`: Chuẩn hóa types dùng chung, bộ helper Multi-Game All-to-All cho cả 8 tựa game (`LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`, `CS2`, `DOTA2`, `OVERWATCH2`), chống XSS `isSafeHttpUrl` / `isSafeImageSrc`, `formatVnd`, `formatSafeDate`, `isApplicationPaid`.
+  - `src/app/(dashboard)/admin/boosters/components/AdminModalShell.tsx`: Portal Modal dùng chung (`createPortal` vào `document.body`), hỗ trợ bottom-sheet trên Mobile (`rounded-t-3xl`, `92dvh`, `pb-[max(0.875rem,env(safe-area-inset-bottom))]`), dialog giữa màn hình trên Laptop/PC (`max-h-[min(860px,calc(100dvh-2rem))]`), khóa cuộn nền iOS/Android, thanh cuộn `custom-dark-scrollbar`, và stack phím `ESC` đa tầng (đóng đúng modal trên cùng khi mở Lightbox / PDF / Confirm đè lên Detail Modal).
+  - `src/app/(dashboard)/admin/boosters/page.tsx`: Bỏ padding lồng nhau gây chật màn 360px, đồng bộ tab qua URL `?tab=applications|list|recent-form`, thanh 3 tab `grid-cols-3` vừa khít 360px không cắt chữ (nhãn gọn trên mobile, đầy đủ trên `sm+`), sửa bug nút **Làm mới** trước đây chỉ gọi `router.refresh()` không tải lại dữ liệu, và sửa bug trùng request badge counts.
+- **Tab 1 — Đơn đăng ký (`components/ApplicationsTab.tsx`):**
+  - Chuyển sang gọi đúng endpoint `GET /api/admin/boosters/applications` để nhận đủ `totalRegistrationRevenue` & `activeBoostersCount`, đồng bộ logic `isApplicationPaid` (cả `paymentStatus === 'PAID'` lẫn `depositStatus === 'paid'`).
+  - Lưới 3 thẻ KPI responsive (`grid-cols-2 lg:grid-cols-3`, Doanh thu chiếm 2 cột trên mobile, `whitespace-nowrap tabular-nums` không gãy chữ `đ`), bổ sung bộ lọc tựa game đa game, tìm kiếm rộng hơn (tên, `@user`, email, SĐT, Discord, rank, mã thanh toán) và bỏ trùng lặp thông tin thanh toán trên thẻ đơn.
+  - Khắc phục dead space 2/3 trên mobile khi đơn đã xử lý, thay mở tab thô ảnh Rank/Bill bằng `<ImageLightbox />` có phóng to/tải ảnh + thanh gợi ý mở toàn màn hình PDF cho iOS Safari, dùng `<ConfirmModal />` chuẩn Dark Gaming, bổ sung nút Copy 1 chạm trong Modal chi tiết và chống XSS cho `facebookUrl`/`opggLink`.
+- **Tab 2 — Danh sách hoạt động (`components/ActiveBoostersTab.tsx`):**
+  - **Sửa bug nghiêm trọng trên Mobile:** nút Hủy tư cách Booster trước đây gọi `setDemotingBooster;` thiếu `(booster)` nên bấm hoàn toàn vô tác dụng.
+  - Sửa bug không reset về `page = 1` khi tìm kiếm/đổi sắp xếp; bổ sung bộ chọn sắp xếp theo backend (`newest`, `orders`, `rating`, `oldest`); dùng `limit=12` chia hết cho lưới 2 cột.
+  - Thiết kế 2 chế độ hiển thị chuẩn từng màn hình: Bảng Desktop `xl+` (`>=1280px` khớp MacBook/PC không tràn ngang) & lưới thẻ Mobile/Tablet/Laptop nhỏ (`grid-cols-1 md:grid-cols-2 xl:hidden`) đầy đủ thông tin (Avatar, link `/b/[username]`, đa tựa game + rank thật thay vì hardcode LOL/CHALLENGER, badge `TEST`, số dư ví nguyên hàng không bị cắt `...` ở 360px).
+  - Chuyển toàn bộ 3 modal Tạo/Thăng cấp, Chỉnh sửa hồ sơ (có switch cảm ứng cho Tạm khóa & Sandbox Test, kiểm tra lỗi API `test-account`), và Hủy tư cách sang `AdminModalShell` với `text-base sm:text-sm` chống iOS Safari auto-zoom.
+- **Tab 3 — Phong độ (30 ngày) (`components/RecentFormOverviewTab.tsx`):**
+  - Thêm 4 thẻ KPI xu hướng bấm lọc nhanh (`Tổng theo dõi`, `Cải thiện`, `Ổn định`, `Suy giảm`), thanh tìm kiếm Booster, bộ sắp xếp đa tiêu chí và bộ chọn chu kỳ `7 / 30 / 90 ngày` kèm guard chống race-condition khi chuyển nhanh.
+  - Xây mới hoàn toàn giao diện thẻ Mobile/Tablet (`grid-cols-1 md:grid-cols-2 xl:hidden`) song song bảng Desktop (`xl+`), thay ký tự `★` thô bằng vector SVG `<Star />`, và bọc Modal chi tiết `<BoosterRecentForm />` trong `AdminModalShell` với header dính cố định & không lặp padding.
+- **Nâng cấp component dùng chung & quy tắc dự án:**
+  - `src/components/BoosterRecentForm.tsx`: Thêm prop `initialDays` & `embedded`, thay `★` hiển thị bằng `<Star />`, chuẩn hóa padding & responsive chart.
+  - `src/components/admin/UserSelectDropdown.tsx`: Dùng `text-base sm:text-sm` chống zoom iOS, bổ sung đóng bằng `touchstart` & `Escape` (capture-phase không đóng nhầm modal cha), dọn 4 cảnh báo ESLint.
+  - `AGENTS.md`: Ghi rõ quy tắc bắt buộc mọi chỉnh sửa UI/UX phải đồng bộ từ PC đến Mobile trên cả 4 hệ điều hành **Windows, macOS, Android, iOS** và kiểm thử + debug triệt để trước khi bàn giao.
+- **Kiểm thử & Debug:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npx eslint` trên toàn bộ 8 file mới/sửa: **0 lỗi, 0 cảnh báo**.
+  - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, route `/admin/boosters` `27 kB`).
+  - Script QA tự động (`qa-admin-boosters.mjs`): **10/10 suite PASS** (0 native dialog, 0 emoji UI, 0 `scrollbar-none`, 100% form controls dùng `text-base` chống iOS zoom, 100% modal dùng Portal + `dvh` + `safe-area-inset-bottom`, regression guard cho bug nút hủy quyền mobile, XSS URL guard, multi-game 8 game).
+  - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.

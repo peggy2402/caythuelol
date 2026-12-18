@@ -101,8 +101,8 @@ LeoRank là nền tảng đa tựa game (**Multi-Game Boosting Platform**), **KH
 Sau khi hoàn tất bất kỳ tính năng mới hoặc bản sửa lỗi nào, AI Agent **BẮT BUỘC** phải đóng vai các chuyên môn liên quan để rà soát và kiểm thử triệt để, không để sót lỗi dù nhỏ nhất:
 - **Tài chính / Kế toán (CPA):** Đối chiếu công thức tiền, làm tròn VND, hoàn/hủy giao dịch, tách bạch tiền thật và khuyến mãi, đảm bảo sai lệch `0 đ`.
 - **Bảo mật (Security Auditor):** Kiểm tra phân quyền RBAC, lọc dữ liệu nội bộ khỏi Public API, chống XSS/HTML Injection (email & UI), chống sửa tay số liệu tự tính từ client, chống gửi trùng/double-submit.
-- **Trải nghiệm đa thiết bị (iOS / Android / Tablet / Laptop / Desktop):** Tuân thủ chuẩn `responsive-design-system` (`360px`–`1440px+`), `viewportFit: 'cover'`, `env(safe-area-inset-bottom)`, `text-base` (`16px`) cho input mobile tránh iOS auto-zoom, React Portal cho modal & sticky bar.
-- **Kỹ thuật & Biên dịch:** Chạy đầy đủ kiểm thử tự động liên quan, `npx tsc --noEmit` (Frontend & Backend), `nest build` (khi sửa Backend) và `eslint` trên file đã sửa trước khi báo cáo kết quả. Báo cáo trung thực phạm vi đã kiểm thử và phần nào chưa thể chạy thực tế (nếu có).
+- **Trải nghiệm đa thiết bị & đa hệ điều hành (BẮT BUỘC — PC Desktop / Laptop / Tablet / Mobile trên Windows, macOS, Android, iOS):** Mọi lần chỉnh sửa hoặc xây dựng UI/UX đều **bắt buộc** phải xử lý đồng bộ toàn bộ từ PC (`1440px+`), Laptop/MacBook (`1024px–1280px`), Tablet (`768px`) đến Mobile (`360px–430px`) trên đủ 4 hệ điều hành **Windows, macOS, Android, iOS**. Tuân thủ chuẩn `responsive-design-system`: `viewportFit: 'cover'`, `100dvh`, `env(safe-area-inset-bottom)`, `text-base` (`16px`) cho toàn bộ `<input>`/`<select>`/`<textarea>` mobile tránh iOS Safari auto-zoom, React Portal cho modal & sticky bar, `custom-dark-scrollbar` / `no-scrollbar` (tránh thanh cuộn trắng thô trên Windows), touch target tối thiểu `40–44px` và không phụ thuộc hoàn toàn vào `:hover` trên màn hình cảm ứng.
+- **Kỹ thuật, Biên dịch & Debug triệt để:** Sau khi code xong bắt buộc chạy kiểm thử tự động liên quan, rà soát lỗi UI/UX & logic biên, debug đến khi đạt chuẩn mới bàn giao; chạy `npx tsc --noEmit` (Frontend & Backend), `nest build` (khi sửa Backend) và `eslint` trên file đã sửa trước khi báo cáo kết quả. Báo cáo trung thực phạm vi đã kiểm thử và phần nào chưa thể chạy thực tế (nếu có).
 
 ---
 
@@ -117,10 +117,11 @@ Mỗi khi thêm tính năng, nâng cấp kiến trúc hoặc sửa lỗi xong, A
 
 Nhánh `main` đang kết nối Auto-Deploy trực tiếp tới **Production (Vercel & Render)**. Tất cả AI Agent và thành viên trong team **BẮT BUỘC** tuân thủ:
 
-1. **Tuyệt đối không tự ý `git push origin main`:**
+1. **Tự động đẩy lên nhánh `dev` sau khi hoàn thiện & tuyệt đối không tự ý `git push origin main`:**
    - Mọi hoạt động lập trình, sửa lỗi, nâng cấp tính năng mặc định thực hiện trên nhánh **`dev`** hoặc nhánh tính năng tách từ `dev` (`feat/<tên>-<tính-năng>`, `fix/<tên>-<lỗi>`).
    - Nếu đang đứng ở nhánh `main` trước khi bắt đầu sửa code, AI Agent phải chủ động chuyển sang `dev` (hoặc tạo nhánh `feat/...`) trước khi commit/push.
-   - **Chỉ được phép merge/push lên `main` khi người dùng yêu cầu rõ ràng bằng lời** (ví dụ: *"deploy lên production"*, *"merge vào main"*, *"đẩy lên main"*).
+   - **Mỗi khi hoàn thiện tính năng/bản sửa lỗi và kiểm thử đạt chuẩn:** AI Agent **BẮT BUỘC** tự động commit, đồng bộ (`git pull --rebase origin dev` / merge sạch) và **đẩy code lên `origin/dev`**, sau đó **luôn hỏi lại người dùng đúng câu:** *"Bạn có muốn tôi merge dev ➔ main lên Production luôn không?"*
+   - **Chỉ được phép merge/push lên `main` khi người dùng xác nhận rõ ràng bằng lời** (ví dụ: *"có"*, *"deploy lên production"*, *"merge vào main"*, *"đẩy lên main"*).
 2. **Tách biệt Database:**
    - Môi trường Local luôn dùng DB staging (`caythuelol_staging`). Không chạy script xóa/sửa dữ liệu trên DB Production (`caythuelol`) trừ khi người dùng yêu cầu và xác nhận rõ ràng.
 3. **Chống xung đột khi làm việc nhóm (Team Workflow):**
