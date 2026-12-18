@@ -59,10 +59,13 @@ export async function generateMetadata({
     description,
     keywords: [
       `cày thuê ${gameName.toLowerCase()}`,
+      `cày thuê ${shortName.toLowerCase()} giá rẻ`,
+      `cày thuê ${shortName.toLowerCase()} uy tín`,
       `cày rank ${gameName.toLowerCase()}`,
       `kéo rank ${gameName.toLowerCase()}`,
       `bảng giá ${serviceName.toLowerCase()}`,
       'cày thuê uy tín',
+      'cày thuê chất lượng',
       'leorank',
       'thuê booster',
     ],

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 08:24 (GMT+7)
+Last updated: 2026-12-18 09:10 (GMT+7)
 
 Purpose:
 
@@ -1732,6 +1732,13 @@ caythuelol/
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-18 09:10 (GMT+7) — Bổ sung khối Nội dung SEO SSR (Server-Rendered) cho trang Dịch vụ từng tựa game
+
+- **Thay đổi:**
+  - `src/components/seo/ServiceSeoContent.tsx`: Component Server Component đọc động từ `GAMES_CATALOG` (`getGameById`) để render trực tiếp HTML bảng giá tham khảo, tổng quan dịch vụ uy tín, hệ thống bậc Rank/máy chủ và internal links giữa các dịch vụ/tựa game ngay trong SSR HTML đầu tiên cho Googlebot.
+  - `src/app/services/[game]/layout.tsx` & `src/app/services/[game]/[service]/layout.tsx`: Gắn `<ServiceSeoContent gameId={game} />` cho toàn bộ `/services/[game]` và `/services/[game]/[service]` và bổ sung bộ từ khóa tìm kiếm (`cày thuê [game] giá rẻ`, `cày thuê [game] uy tín`, `cày thuê chất lượng`).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-17 19:33 (GMT+7) — Gửi Email thông báo cho các Booster phù hợp khi có đơn mới lên Sàn Việc Làm
 
 - **Thay đổi:**
@@ -1778,4 +1785,11 @@ caythuelol/
 - **Thay đổi (`src/app/services/[game]/[service]/page.tsx`):**
   - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
   - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 09:10 (GMT+7) — Bổ sung khối Nội dung SEO SSR (Server-Rendered) cho trang Dịch vụ từng tựa game
+
+- **Thay đổi:**
+  - `src/components/seo/ServiceSeoContent.tsx`: Component Server Component đọc động từ `GAMES_CATALOG` (`getGameById`) để render trực tiếp HTML bảng giá tham khảo, tổng quan dịch vụ uy tín, hệ thống bậc Rank/máy chủ và internal links giữa các dịch vụ/tựa game ngay trong SSR HTML đầu tiên cho Googlebot.
+  - `src/app/services/[game]/layout.tsx` & `src/app/services/[game]/[service]/layout.tsx`: Gắn `<ServiceSeoContent gameId={game} />` cho toàn bộ `/services/[game]` và `/services/[game]/[service]` và bổ sung bộ từ khóa tìm kiếm (`cày thuê [game] giá rẻ`, `cày thuê [game] uy tín`, `cày thuê chất lượng`).
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).

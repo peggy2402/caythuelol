@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getGameById } from '@/lib/games';
+import ServiceSeoContent from '@/components/seo/ServiceSeoContent';
 
 const GAME_HUB_SEO: Record<string, { title: string; description: string }> = {
   aov: {
@@ -49,6 +50,15 @@ export async function generateMetadata({
   return {
     title,
     description,
+    keywords: [
+      `cày thuê ${gameName.toLowerCase()}`,
+      `cày thuê ${gameDef?.shortName?.toLowerCase() || key}`,
+      `cày thuê ${gameDef?.shortName?.toLowerCase() || key} giá rẻ`,
+      `cày thuê ${gameDef?.shortName?.toLowerCase() || key} uy tín`,
+      `bảng giá cày thuê ${gameDef?.shortName?.toLowerCase() || key}`,
+      'cày thuê uy tín',
+      'kéo rank giá rẻ',
+    ],
     alternates: {
       canonical: `/services/${game}`,
     },
@@ -65,6 +75,18 @@ export async function generateMetadata({
   };
 }
 
-export default function GameHubLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+export default async function GameHubLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ game: string }>;
+}) {
+  const { game } = await params;
+  return (
+    <>
+      {children}
+      <ServiceSeoContent gameId={game} />
+    </>
+  );
 }
