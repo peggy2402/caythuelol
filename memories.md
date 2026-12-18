@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 16:56 (GMT+7)
+Last updated: 2026-12-18 17:14 (GMT+7)
 
 Purpose:
 
@@ -1946,4 +1946,10 @@ caythuelol/
   - `src/components/BoosterAvatarFrame.tsx`: Tự động ép `effectiveShape = frame.frameImageUrl ? 'circle' : shape` khi dùng khung ảnh tròn.
   - `src/app/(dashboard)/booster/dashboard/page.tsx`: Thêm `z-20` cho badge `<ShieldCheck />` và tăng khoảng cách `gap-5 sm:gap-7` + `ml-1` để khung không chạm mép/tên.
   - `src/app/b/[username]/page.tsx`: Thêm `z-20` cho badge `ONLINE` / `TẠM NGHỈ` để luôn nổi trên khung avatar.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
+
+- **Thay đổi:**
+  - `src/components/RelatedBoosters.tsx`: Thay thế vòng tròn `<BoosterAvatar />` tĩnh bằng `<BoosterAvatarFrame shape="circle" />` đọc `cosmetics.avatarFrame` / `booster_info.cosmetics.avatarFrame` và nâng chấm trạng thái online/offline lên `z-20` để không bị khung ảnh che khuất.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

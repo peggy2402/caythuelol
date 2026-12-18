@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Star, ArrowUpRight, CheckCircle2 } from 'lucide-react';
-import BoosterAvatar from '@/components/BoosterAvatar';
+import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
 import { socket } from '@/lib/socket';
 
 export default function RelatedBoosters({
@@ -89,28 +89,27 @@ export default function RelatedBoosters({
               {/* Subtle top accent glow on hover */}
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#CCFF00]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-12 h-12 shrink-0">
-                  <div
-                    className={`w-full h-full rounded-full p-[2px] transition-colors ${
-                      isOnline
-                        ? 'bg-gradient-to-br from-[#CCFF00]/70 via-emerald-400/70 to-blue-500/70'
-                        : 'bg-zinc-700'
-                    }`}
-                  >
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#090A0F]">
-                      <BoosterAvatar src={booster.profile?.avatar} alt={displayName} />
-                    </div>
-                  </div>
+              <div className="flex items-center gap-4 min-w-0">
+                <BoosterAvatarFrame
+                  src={booster.profile?.avatar || booster.avatar}
+                  alt={displayName}
+                  fallbackInitial={displayName?.charAt(0)?.toUpperCase() || 'B'}
+                  frameId={
+                    booster.cosmetics?.avatarFrame ||
+                    booster.booster_info?.cosmetics?.avatarFrame
+                  }
+                  shape="circle"
+                  sizeClass="w-12 h-12 ml-0.5 group-hover:scale-105 transition-transform duration-300"
+                >
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#11131A] z-10 transition-colors ${
+                    className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-[#11131A] z-20 transition-colors ${
                       isOnline
                         ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]'
                         : 'bg-zinc-600'
                     }`}
                     title={isOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                   />
-                </div>
+                </BoosterAvatarFrame>
 
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm font-bold text-white group-hover:text-[#CCFF00] transition-colors truncate">
