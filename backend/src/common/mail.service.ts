@@ -809,5 +809,236 @@ export class MailService {
     `;
     return this.sendEmail(to, subject, html);
   }
+
+  /**
+   * Gửi email cảnh báo Booster khi lâu ngày không hoạt động, kèm hạn phản hồi trước khi khóa tạm thời.
+   */
+  async sendBoosterInactivityWarningEmail(params: {
+    to: string;
+    username: string;
+    daysInactive: number;
+    inactivityThresholdLabel: string;
+    responseWindowDays: number;
+    responseDeadlineAt: Date;
+    lastOrderAt?: Date | null;
+    customNote?: string;
+  }): Promise<boolean> {
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+    const jobsLink = `${frontendUrl}/booster/jobs`;
+    const safeUsername = this.escapeHtml(params.username || 'Booster');
+    const safeThreshold = this.escapeHtml(params.inactivityThresholdLabel);
+    const safeCustomNote = params.customNote ? this.escapeHtml(params.customNote.trim()) : '';
+    const lastOrderStr = params.lastOrderAt
+      ? new Date(params.lastOrderAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+      : 'Chưa từng nhận đơn';
+    const deadlineStr = new Date(params.responseDeadlineAt).toLocaleString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+
+    const subject = `[LEORANK] Cảnh báo tài khoản Booster không hoạt động — Vui lòng phản hồi trong ${params.responseWindowDays} ngày`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${this.escapeHtml(subject)}</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 28px 12px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden;">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #271a07 0%, #11141d 100%); padding: 28px 28px 22px; text-align: center; border-bottom: 2px solid #f59e0b;">
+                    <div style="display: inline-block; padding: 5px 14px; background-color: rgba(245,158,11,0.16); border: 1px solid #f59e0b; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #fbbf24; font-size: 11px; font-weight: 800; letter-spacing: 1.4px;">CẢNH BÁO TÀI KHOẢN BOOSTER</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800;">
+                      Tài khoản Booster của bạn đã ${params.daysInactive} ngày không hoạt động
+                    </h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 26px 28px;">
+                    <p style="margin: 0 0 14px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào <strong style="color: #38bdf8;">${safeUsername}</strong>,
+                    </p>
+                    <p style="margin: 0 0 18px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+                      Hệ thống LEORANK ghi nhận tài khoản Booster của bạn đã không phát sinh hoạt động nhận đơn trong <strong style="color: #fbbf24;">${params.daysInactive} ngày</strong> (vượt mốc quy định <strong>${safeThreshold}</strong>, đơn gần nhất: <strong>${this.escapeHtml(lastOrderStr)}</strong>).
+                    </p>
+                    <div style="background-color: #1c1412; border: 1px solid #7f1d1d; border-left: 4px solid #ef4444; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; font-size: 13px; color: #fecaca; line-height: 1.6;">
+                      <div style="font-weight: 800; color: #fca5a5; margin-bottom: 4px;">Yêu cầu phản hồi bắt buộc</div>
+                      <div>Vui lòng đăng nhập và bấm <strong>Xác nhận vẫn hoạt động</strong> hoặc nhận đơn mới trước <strong style="color: #ffffff;">${this.escapeHtml(deadlineStr)}</strong> (trong vòng <strong>${params.responseWindowDays} ngày</strong>).</div>
+                      <div style="margin-top: 6px;">Nếu quá thời hạn trên mà không có phản hồi, hệ thống sẽ <strong>tự động khóa tạm thời</strong> tài khoản Booster của bạn.</div>
+                    </div>
+                    ${
+                      safeCustomNote
+                        ? `<div style="background-color: #161c28; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 13px; color: #fde68a;">
+                            <strong>Lời nhắn từ Quản trị viên:</strong> ${safeCustomNote}
+                           </div>`
+                        : ''
+                    }
+                    <div style="text-align: center; margin: 24px 0 8px;">
+                      <a href="${this.escapeHtml(jobsLink)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(90deg, #f59e0b, #ea580c); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 13px 32px; border-radius: 12px;">
+                        Xác Nhận Vẫn Hoạt Động Ngay
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 16px 28px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0; color: #64748b; font-size: 11.5px;">LEORANK — Nền Tảng Cày Thuê Đa Tựa Game Chuyên Nghiệp</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(params.to, subject, html);
+  }
+
+  /**
+   * Gửi email thông báo khi tài khoản Booster bị khóa tạm thời do quá hạn phản hồi cảnh báo.
+   */
+  async sendBoosterTempLockedEmail(params: {
+    to: string;
+    username: string;
+    daysInactive: number;
+    responseWindowDays: number;
+    bannedUntil?: Date | null;
+    reason: string;
+  }): Promise<boolean> {
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+    const contactLink = `${frontendUrl}/contact`;
+    const safeUsername = this.escapeHtml(params.username || 'Booster');
+    const safeReason = this.escapeHtml(params.reason);
+    const unlockStr = params.bannedUntil
+      ? `đến ${new Date(params.bannedUntil).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
+      : 'cho đến khi Quản trị viên xét duyệt mở khóa lại';
+
+    const subject = '[LEORANK] Tài khoản Booster của bạn đã bị khóa tạm thời do quá hạn phản hồi';
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${this.escapeHtml(subject)}</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 28px 12px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #11141d; border-radius: 20px; border: 1px solid #3f1d28; overflow: hidden;">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #2b0f18 0%, #11141d 100%); padding: 28px 28px 22px; text-align: center; border-bottom: 2px solid #ef4444;">
+                    <div style="display: inline-block; padding: 5px 14px; background-color: rgba(239,68,68,0.16); border: 1px solid #ef4444; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #fca5a5; font-size: 11px; font-weight: 800; letter-spacing: 1.4px;">KHÓA TẠM THỜI TÀI KHOẢN BOOSTER</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800;">
+                      Tài khoản đã được chuyển sang trạng thái khóa tạm thời
+                    </h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 26px 28px;">
+                    <p style="margin: 0 0 14px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào <strong style="color: #38bdf8;">${safeUsername}</strong>,
+                    </p>
+                    <p style="margin: 0 0 16px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+                      Sau <strong>${params.responseWindowDays} ngày</strong> kể từ thời điểm gửi cảnh báo không hoạt động (${params.daysInactive} ngày), hệ thống chưa nhận được phản hồi từ bạn nên đã áp dụng <strong>khóa tạm thời</strong> tài khoản ${this.escapeHtml(unlockStr)}.
+                    </p>
+                    <div style="background-color: #18181b; border: 1px solid #27272a; border-left: 4px solid #ef4444; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #e4e4e7; line-height: 1.55;">
+                      <strong>Lý do:</strong> ${safeReason}
+                    </div>
+                    <p style="margin: 0 0 22px; color: #94a3b8; font-size: 13px; line-height: 1.6;">
+                      Số dư ví và lịch sử đơn hàng của bạn vẫn được bảo toàn nguyên vẹn. Nếu bạn muốn quay trở lại làm việc, hãy liên hệ Admin để được mở khóa lại tài khoản.
+                    </p>
+                    <div style="text-align: center; margin: 18px 0 8px;">
+                      <a href="${this.escapeHtml(contactLink)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(90deg, #2563eb, #06b6d4); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 13px 32px; border-radius: 12px;">
+                        Liên Hệ Admin Mở Khóa
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background-color: #0b0e14; padding: 16px 28px; text-align: center; border-top: 1px solid #1a2233;">
+                    <p style="margin: 0; color: #64748b; font-size: 11.5px;">LEORANK — Nền Tảng Cày Thuê Đa Tựa Game Chuyên Nghiệp</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(params.to, subject, html);
+  }
+
+  /**
+   * Gửi email thông báo khi Admin mở khóa lại tài khoản Booster.
+   */
+  async sendBoosterUnlockedEmail(params: { to: string; username: string }): Promise<boolean> {
+    const frontendUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+    const loginLink = `${frontendUrl}/login`;
+    const safeUsername = this.escapeHtml(params.username || 'Booster');
+    const subject = '[LEORANK] Tài khoản Booster của bạn đã được mở khóa trở lại';
+
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${this.escapeHtml(subject)}</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 28px 12px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #11141d; border-radius: 20px; border: 1px solid #14532d; overflow: hidden;">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #06281c 0%, #11141d 100%); padding: 26px 28px 20px; text-align: center; border-bottom: 2px solid #10b981;">
+                    <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800;">
+                      Tài khoản Booster đã được mở khóa
+                    </h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 26px 28px;">
+                    <p style="margin: 0 0 14px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào <strong style="color: #34d399;">${safeUsername}</strong>,
+                    </p>
+                    <p style="margin: 0 0 22px; color: #cbd5e1; font-size: 14px; line-height: 1.6;">
+                      Quản trị viên đã mở khóa tạm thời tài khoản Booster của bạn. Bạn có thể đăng nhập lại và tiếp tục nhận đơn trên Sàn Việc Làm LEORANK ngay bây giờ.
+                    </p>
+                    <div style="text-align: center;">
+                      <a href="${this.escapeHtml(loginLink)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: linear-gradient(90deg, #059669, #10b981); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 13px 32px; border-radius: 12px;">
+                        Đăng Nhập Ngay
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(params.to, subject, html);
+  }
 }
 

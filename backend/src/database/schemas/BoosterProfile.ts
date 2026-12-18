@@ -46,6 +46,19 @@ export interface IBoosterProfile extends Document {
   };
   lastCalculatedAt?: Date;
 
+  // Theo dõi cảnh báo & khóa tạm Booster lâu ngày không hoạt động
+  inactivityWarning?: {
+    status: 'NONE' | 'WARNED' | 'TEMP_LOCKED';
+    daysInactive: number;
+    lastOrderAt?: Date | null;
+    warnedAt?: Date | null;
+    responseDeadlineAt?: Date | null;
+    warnCount: number;
+    acknowledgedAt?: Date | null;
+    lockedAt?: Date | null;
+    lockReason?: string | null;
+  };
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -92,6 +105,17 @@ const BoosterProfileSchema = new Schema<IBoosterProfile>(
       activityScore: { type: Number, default: 50 },
     },
     lastCalculatedAt: { type: Date, default: Date.now },
+    inactivityWarning: {
+      status: { type: String, enum: ['NONE', 'WARNED', 'TEMP_LOCKED'], default: 'NONE' },
+      daysInactive: { type: Number, default: 0 },
+      lastOrderAt: { type: Date, default: null },
+      warnedAt: { type: Date, default: null },
+      responseDeadlineAt: { type: Date, default: null },
+      warnCount: { type: Number, default: 0 },
+      acknowledgedAt: { type: Date, default: null },
+      lockedAt: { type: Date, default: null },
+      lockReason: { type: String, default: null },
+    },
   },
   { timestamps: true }
 );

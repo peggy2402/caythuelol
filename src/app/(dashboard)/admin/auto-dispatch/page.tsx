@@ -9,8 +9,10 @@ import {
   Clock,
   ShieldAlert,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import BoosterInactivityPanel from './components/BoosterInactivityPanel';
 
 interface AdminDispatchConfig {
   queueProgressThresholdPercent: number;
@@ -39,19 +41,54 @@ interface AdminOverview {
 }
 
 export default function AdminAutoDispatchPage() {
+  const [activeTab, setActiveTab] = useState<'dispatch' | 'inactivity'>('dispatch');
+  const [inactivityBadge, setInactivityBadge] = useState<{ enabled: boolean; atRiskCount: number }>({
+    enabled: false,
+    atRiskCount: 0,
+  });
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [config, setConfig] = useState<AdminDispatchConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // Đọc ?tab=inactivity từ URL khi bấm từ thông báo Admin
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'inactivity') {
+        setActiveTab('inactivity');
+      }
+    } catch {}
+  }, []);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/auto-dispatch/overview', { credentials: 'include' });
-      if (!res.ok) throw new Error('Không thể tải dữ liệu');
-      const json: AdminOverview = await res.json();
+      const [dispatchRes, inactivityRes] = await Promise.all([
+        fetch('/api/admin/auto-dispatch/overview', { credentials: 'include' }),
+        fetch('/api/admin/boosters/inactivity?status=AT_RISK', { credentials: 'include' }).catch(
+          () => null,
+        ),
+      ]);
+      if (!dispatchRes.ok) throw new Error('Không thể tải dữ liệu');
+      const json: AdminOverview = await dispatchRes.json();
       setOverview(json);
       setConfig(json.config);
+
+      if (inactivityRes && inactivityRes.ok) {
+        const inactJson = await inactivityRes.json().catch(() => null);
+        if (inactJson?.summary) {
+          const s = inactJson.summary;
+          setInactivityBadge({
+            enabled: Boolean(inactJson.config?.enabled),
+            atRiskCount:
+              (s.overdueCount || 0) +
+              (s.warnedCount || 0) +
+              (s.lockDueCount || 0) +
+              (s.tempLockedCount || 0),
+          });
+        }
+      }
     } catch {
       toast.error('Không thể tải cấu hình Tự động nhận đơn.');
     } finally {
@@ -118,10 +155,10 @@ export default function AdminAutoDispatchPage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-white">
-              Điều Phối Tự Động & KPI Thưởng
+              Điều Phối Tự Động &amp; KPI Thưởng
             </h1>
             <p className="text-xs text-zinc-400">
-              Chỉnh thông số nổ đơn trực tiếp không cần sửa code, duyệt lý do từ chối & theo dõi hàng chờ.
+              Cấu hình nổ đơn tự động, duyệt lý do từ chối và quản lý cảnh báo / khóa tạm Booster không hoạt động.
             </p>
           </div>
         </div>
@@ -135,7 +172,68 @@ export default function AdminAutoDispatchPage() {
         </button>
       </div>
 
-      {/* Live Config Form */}
+      {/* Section Tabs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2 p-1.5 rounded-2xl bg-zinc-900/90 border border-zinc-800">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('dispatch');
+            try {
+              window.history.replaceState(null, '', '/admin/auto-dispatch');
+            } catch {}
+          }}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer whitespace-nowrap ${
+            activeTab === 'dispatch'
+              ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white border-cyan-400/50 shadow-md shadow-cyan-500/20'
+              : 'bg-transparent border-transparent text-zinc-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Zap size={15} className="shrink-0" />
+          <span>Điều phối Tự động &amp; KPI Thưởng</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('inactivity');
+            try {
+              window.history.replaceState(null, '', '/admin/auto-dispatch?tab=inactivity');
+            } catch {}
+          }}
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition cursor-pointer whitespace-nowrap ${
+            activeTab === 'inactivity'
+              ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-black border-amber-400/60 shadow-md shadow-amber-500/20'
+              : 'bg-transparent border-transparent text-zinc-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <AlertTriangle size={15} className="shrink-0" />
+          <span>Cảnh báo &amp; Khóa tạm Booster</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              inactivityBadge.enabled
+                ? activeTab === 'inactivity'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : activeTab === 'inactivity'
+                  ? 'bg-black/20 text-black'
+                  : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
+            }`}
+          >
+            {inactivityBadge.enabled ? 'BẬT' : 'TẮT'}
+          </span>
+          {inactivityBadge.atRiskCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white">
+              {inactivityBadge.atRiskCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === 'inactivity' ? (
+        <BoosterInactivityPanel onStatusSummaryChange={setInactivityBadge} />
+      ) : (
+        <>
+          {/* Live Config Form */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
@@ -280,6 +378,8 @@ export default function AdminAutoDispatchPage() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { BoostersService } from './boosters.service';
+import { AdminBoosterInactivityService } from '../admin/services/admin-booster-inactivity.service';
 import { IOrder } from '../../database/schemas/Order';
 import {
   COACHING_BUFFER_MINUTES,
@@ -29,6 +30,7 @@ import { IUser, UserRole } from '../../database/schemas/User';
 export class BoostersController {
   constructor(
     private boostersService: BoostersService,
+    private boosterInactivityService: AdminBoosterInactivityService,
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('User') private userModel: Model<IUser>,
   ) {}
@@ -141,6 +143,27 @@ export class BoostersController {
   @ApiOperation({ summary: 'Get booster earnings and order stats' })
   async getStats(@ReqUser() user: any) {
     return this.boostersService.getStats(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @ApiBearerAuth()
+  @Get('inactivity-status')
+  @ApiOperation({ summary: 'Kiểm tra trạng thái cảnh báo lâu ngày không nhận đơn của Booster hiện tại' })
+  async getMyInactivityStatus(@ReqUser() user: any) {
+    return this.boosterInactivityService.getMyInactivityStatus(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @ApiBearerAuth()
+  @Post('inactivity-status/acknowledge')
+  @ApiOperation({ summary: 'Booster xác nhận đã đọc cảnh báo (tùy chọn bật lại Sẵn sàng nhận đơn)' })
+  async acknowledgeInactivityWarning(
+    @ReqUser() user: any,
+    @Body('resumeReady') resumeReady?: boolean,
+  ) {
+    return this.boosterInactivityService.acknowledgeWarning(user.userId, Boolean(resumeReady));
   }
 
   @UseGuards(JwtAuthGuard)
