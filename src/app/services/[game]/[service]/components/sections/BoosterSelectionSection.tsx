@@ -168,18 +168,21 @@ export function BoosterSelectionSection({
               const pool = others.length > 0 ? others : boosterList;
               const randomIndex = Math.floor(Math.random() * pool.length);
               const picked = pool[randomIndex];
+              const nextBoosterData = picked.boosterProfile || picked.booster_info || picked;
               setAssignedBooster({
                 user: picked,
-                boosterData: picked.boosterProfile || picked.booster_info || picked,
+                boosterData: nextBoosterData,
               });
-              const bCoupon = picked.boosterProfile?.service_settings?.coupon || picked.service_settings?.coupon;
-              if (bCoupon?.isActive && bCoupon?.code) {
-                setAppliedCoupon(bCoupon);
-                setCouponCode(bCoupon.code);
-              } else {
-                setAppliedCoupon(null);
+              setAppliedCoupon((prev: any) => {
+                if (!prev?.isBooster) return prev;
+                const nextCoupon = nextBoosterData?.service_settings?.coupon;
+                const currentCode = String(prev?.code || '').toUpperCase();
+                if (nextCoupon?.isActive && String(nextCoupon?.code || '').toUpperCase() === currentCode) {
+                  return prev;
+                }
                 setCouponCode('');
-              }
+                return null;
+              });
               toast.info(`Hệ thống ghép tự động Booster: @${picked.username}`);
             }
           }}

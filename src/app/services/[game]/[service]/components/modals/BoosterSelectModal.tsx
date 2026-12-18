@@ -119,7 +119,6 @@ export function BoosterSelectModal({
                 filteredBoosters.map((b) => {
                   const isSelected = assignedBooster?.user?._id === b._id;
                   const bProfile = b.boosterProfile || b.booster_info || b;
-                  const bCoupon = bProfile?.service_settings?.coupon;
                   const bMultiplier = bProfile?.service_settings?.standardConfig?.rankPriceMultiplier;
                   const bSchedule = bProfile?.service_settings?.addonsConfig?.schedule;
 
@@ -206,13 +205,6 @@ export function BoosterSelectModal({
                         {bMultiplier && bMultiplier !== 1.0 && (
                           <span className="text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md text-[10.5px] font-semibold whitespace-nowrap">
                             Hệ số giá: {(bMultiplier * 100).toFixed(0)}%
-                          </span>
-                        )}
-
-                        {/* Voucher giảm giá nếu có */}
-                        {bCoupon?.isActive && (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold text-[10.5px] whitespace-nowrap">
-                            Voucher -{bCoupon.discountPercent}%
                           </span>
                         )}
 
