@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 13:36 (GMT+7)
+Last updated: 2026-12-18 17:14 (GMT+7)
 
 Purpose:
 
@@ -1883,3 +1883,22 @@ caythuelol/
     - Tinh gọn nhãn `Link tra cứu & Ảnh bằng chứng` và phụ đề tiêu đề game để không bị cắt `...` trên mobile.
   - `src/app/(dashboard)/orders/[id]/components/orderHelpers.ts`: Bổ sung nhận diện các ký hiệu viết tắt Valorant phổ biến (`Imt` / `Immo` / `Imm` ➔ `Immortal`, `Asc` ➔ `Ascendant`, `Dia` ➔ `Diamond`, `Plat` ➔ `Platinum`, `Rad` ➔ `Radiant`) giúp rank kiểu `Imt 3` hiển thị đúng huy hiệu `Immortal_3_Rank.png` thay vì rơi nhầm về `Iron_3_Rank.png`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 2 file đã sửa (0 lỗi, 0 cảnh báo), `qa-booster-rank-config.mjs` (**9/9 PASS**), xác minh file badge `Immortal_3_Rank.png` tồn tại trong `public/images/valorant/`. Chưa test trực tiếp trên Chrome thật do remote debugging đang tắt.
+
+### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
+
+- **Nguyên tắc thiết kế & nâng cấp cốt lõi:**
+  - **Nhận diện tựa game bằng Logo thật (`<GameLogo />`) thay vì chữ lặp lại / icon chung:** Hiển thị logo chuẩn của từng game tại thanh chuyển game nhanh, header Phần 2, danh mục dịch vụ, thẻ dịch vụ (`ServiceCardItem`), modal bảng giá (`RankTableModal`), modal thêm/sửa dịch vụ (`ServiceUpsertModal`), phụ phí Add-ons (`AddonsConfigSection`), sở trường tướng/đặc vụ (`BoosterChampionPoolSection`) và bộ lọc đa tựa game tại `/booster/my-orders`.
+  - `src/components/GameLogo.tsx`: Tự động reset `imgError` khi prop `game` thay đổi (tránh dính fallback cũ khi chuyển game nhanh) và bổ sung named export song song default export.
+- **Khắc phục triệt để từng vùng lỗi Mobile & nâng cấp đa hệ điều hành (`360px–1440px+`):**
+  - `BoosterScheduleSection.tsx`: Chuyển 7 nút chọn nhanh ca xếp dọc tốn ~330px sang lưới 2 cột gọn (`grid-cols-2 sm:grid-cols-3 lg:grid-cols-4`, giảm >55% chiều cao, hết khoảng trống chết bên phải), đưa `Giờ bắt đầu` / `Giờ kết thúc` lên 2 cột song song, thanh chọn nhanh ngày cuộn ngang 1 hàng `no-scrollbar`, textarea `text-base sm:text-xs` chống zoom iOS.
+  - `GameSelectorPopover.tsx` & `GameSelectorSection.tsx`: Thay icon `<Gamepad2 />` bằng `<GameLogo />`, sửa tiêu đề bị bóp vỡ 2 cột thành 1 hàng gọn (`Logo + Tên game + Badge số dịch vụ`), ẩn dropdown chọn game thừa khi `<= 4` game (chỉ hiện nút `Tìm (N)` mở Portal bottom-sheet khi `> 4` game), thanh chuyển game nhanh trên mobile hiển thị **Logo + số dịch vụ** gọn 1 hàng không cần viết chữ `LMHT`/`ĐTCL` lặp lại.
+  - `FloatingSaveButton.tsx`: Render qua `createPortal(..., document.body)` (`z-30`, có `safe-area-inset-bottom`), thu gọn thành pill `"Lưu"` trên `< sm` để **không còn che đè** nút `+ Thêm Dịch Vụ Mới` và ô ghi chú phía dưới.
+  - `RankTableModal.tsx`: Render Portal bottom-sheet mobile (`92dvh`, `ESC` + click nền đóng, khóa cuộn nền, `safe-area-inset-bottom`), thay `<Trophy />` bằng `<GameLogo />`, bổ sung **thanh lọc nhanh theo từng bậc rank** (kèm huy hiệu bậc + chấm cyan báo bậc đã tùy chỉnh), chuyển mỗi nấc rank sang **thẻ 2 dòng trên mobile** hiển thị đầy đủ tên rank (`Sắt IV → Sắt III`, chấm dứt hoàn toàn lỗi cắt chữ `S... → S...`), nút footer 1 dòng `whitespace-nowrap`.
+  - `ServiceUpsertModal.tsx`: Render Portal bottom-sheet mobile + header có `<GameLogo />`; xóa banner mô tả dài thừa ở Bước 2 (và xóa lỗi cứng chữ `"đơn giá sao"` của AOV trên LMHT); sửa `net-wins` (LP/RR) hiển thị đúng huy hiệu rank thật (`/images/ranks/master.png`, `grandmaster.png`, `challenger.png`) thay vì 3 icon `<Crown />` giống nhau & mở rộng ô nhập giá full-width trên mobile; sửa `placements` hết va chạm tiêu đề, hết cắt tên rank (`Chưa có Ra...`), hết rớt chữ `đ` xuống dòng riêng (`whitespace-nowrap tabular-nums`) và **fix bug nút khôi phục giá mặc định hardcode `LOL_PLACEMENT_TIERS`** chuyển sang `getPlacementTiers(modalGameCode)`; tinh gọn thẻ xem trước `matches` (`Gói 3/5/10 trận`); **fix bug chọn `"Theo Số Trận Thắng"` trong `custom` làm sáng đồng thời cả nút `"Theo Thời Gian"`**; toàn bộ input/select/textarea nâng lên `text-base sm:text-sm` chống zoom iOS Safari.
+  - **Các component liên quan:** `ServiceCardItem.tsx` (thêm `<GameLogo />`, đổi `scrollbar-thin` ➔ `custom-dark-scrollbar`, nút Sửa/Xóa chuẩn touch target, hiện huy hiệu rank thật trong dropdown điểm LP/RR), `AddonsConfigSection.tsx` (dùng `<GameLogo />`, 6 input số `text-base sm:text-xs`, sửa chữ `Mục 3`), `BoosterChampionPoolSection.tsx` (logo game trong header & thanh chuyển game `< >`, giới hạn chiều cao lưới 25+ Đặc vụ Valorant trên mobile `max-h-[340px]`), `BoosterCouponSection.tsx` (xóa emoji thô `💡` thay bằng `<Sparkles />`, đánh số mục 3 khớp Phần 1, input `text-base`), `ChampionModal.tsx` (render Portal, `90dvh`, `safe-area-inset-bottom`, đổi `custom-scrollbar` ➔ `custom-dark-scrollbar`, input tìm kiếm `text-base`, bỏ `autoFocus` gây bật bàn phím che màn hình mobile), `booster/my-orders/page.tsx` (thêm `<GameLogo />` cho bộ lọc đa tựa game + input tìm kiếm `text-base sm:text-xs`).
+- **Kiểm thử & Debug đa vai trò:**
+  - `npx tsc --noEmit`: **0 lỗi**.
+  - `npx eslint` trên toàn bộ 14 file đã sửa: **0 lỗi**.
+  - Script QA tự động (`qa-booster-services.mjs`): **123/123 assertions PASS** (0 native dialog, 0 emoji UI, 0 class scrollbar không tồn tại, 100% input/select/textarea có `text-base`, 100% modal dùng `createPortal` + `dvh` + `safe-area-inset-bottom` + `Escape`, `<GameLogo />` đồng bộ, xác minh đủ file ảnh huy hiệu rank trong `public/images/` và toàn bộ regression guard).
+  - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, `/booster/services` `40.6 kB`, `/booster/my-orders` `15.2 kB`).
+  - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.

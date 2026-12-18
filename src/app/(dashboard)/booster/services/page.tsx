@@ -2,9 +2,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Trophy, Plus, Sparkles } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import BarLoader from '@/components/ui/BarLoader';
+import { GameLogo } from '@/components/GameLogo';
 import ChampionModal from '@/components/champion/ChampionModal';
 import {
   GAMES_CATALOG,
@@ -1013,30 +1014,30 @@ export default function BoosterServicesStudio() {
   }
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-32">
+    <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto pb-36 sm:pb-28 overflow-x-clip">
       {/* HEADER SECTION */}
-      <div className="pb-4 border-b border-zinc-800">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+      <div className="pb-3.5 sm:pb-4 border-b border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
             Cấu Hình Dịch Vụ &amp; Bảng Giá
           </h1>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 font-bold border border-cyan-500/20">
+          <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 font-bold border border-cyan-500/20 whitespace-nowrap">
             Booster Studio
           </span>
         </div>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-          Tự do cấu hình từng dịch vụ nhận cày, bảng giá chi tiết từng bậc rank và mức phụ phí tiện ích riêng.
+        <p className="text-xs sm:text-sm text-zinc-400 mt-1 leading-relaxed">
+          Cấu hình tựa game nhận cày, bảng giá từng bậc rank và mức phụ phí tiện ích riêng.
         </p>
       </div>
 
       {/* ========================================================================= */}
       {/* PHẦN 1: CÀI ĐẶT CHUNG (ÁP DỤNG CHO TOÀN TÀI KHOẢN BOOSTER)                */}
       {/* ========================================================================= */}
-      <div className="space-y-4">
+      <div className="space-y-3.5 sm:space-y-4">
         <div className="flex items-center gap-2.5 px-1">
           <span className="w-1.5 h-5 rounded-full bg-amber-400 shrink-0" />
           <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-300">
-            Phần 1 • Cài Đặt Chung (Áp dụng toàn tài khoản)
+            Phần 1 • Cài Đặt Chung (Toàn tài khoản)
           </h2>
         </div>
 
@@ -1050,13 +1051,13 @@ export default function BoosterServicesStudio() {
           onToggleGame={handleToggleGame}
         />
 
-        {/* LỊCH TRỰC & THỜI GIAN LÀM VIỆC (CÀI ĐẶT CHUNG) */}
+        {/* 2. LỊCH TRỰC & THỜI GIAN LÀM VIỆC (CÀI ĐẶT CHUNG) */}
         <BoosterScheduleSection
           workingSchedule={workingSchedule}
           onUpdateWorkingSchedule={handleUpdateWorkingSchedule}
         />
 
-        {/* MÃ GIẢM GIÁ RIÊNG (CÀI ĐẶT CHUNG) */}
+        {/* 3. MÃ GIẢM GIÁ RIÊNG (CÀI ĐẶT CHUNG) */}
         <BoosterCouponSection
           coupon={coupon}
           isGeneratingCoupon={isGeneratingCoupon}
@@ -1071,20 +1072,24 @@ export default function BoosterServicesStudio() {
       {/* ========================================================================= */}
       {/* PHẦN 2: CẤU HÌNH RIÊNG TỪNG TỰA GAME (HIỂN THỊ TRỰC TIẾP CHO KHÁCH HÀNG)  */}
       {/* ========================================================================= */}
-      <div className="space-y-4 pt-2">
+      <div className="space-y-3.5 sm:space-y-4 pt-1 sm:pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="w-1.5 h-5 rounded-full bg-cyan-400 shrink-0" />
-            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-cyan-300">
-              Phần 2 • Cấu Hình Riêng Theo Tựa Game ({currentGameDef.name})
+            <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-cyan-300 truncate">
+              Phần 2 • Cấu Hình Riêng Theo Game
             </h2>
+            <span className="inline-flex items-center gap-1.5 p-1 sm:pl-1 sm:pr-2 sm:py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-[11px] font-bold text-cyan-200 whitespace-nowrap shrink-0">
+              <GameLogo game={activeGameCode} size="2xs" />
+              <span className="hidden sm:inline">{currentGameDef.shortName}</span>
+            </span>
           </div>
-          <span className="text-[11px] text-zinc-400">
+          <span className="text-[11px] text-zinc-400 hidden sm:inline">
             Dịch vụ, Phụ phí Add-ons &amp; Sở trường thay đổi riêng theo từng game bạn chọn
           </span>
         </div>
 
-        <div className="bg-zinc-900/60 border border-cyan-500/20 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-6">
+        <div className="bg-zinc-900/60 border border-cyan-500/20 rounded-3xl p-3.5 sm:p-6 shadow-xl backdrop-blur-md space-y-5 sm:space-y-6">
           {/* THANH CHỌN TỰA GAME ĐANG CẤU HÌNH */}
           <GameSelectorPopover
             selectedGames={selectedGames}
@@ -1100,24 +1105,34 @@ export default function BoosterServicesStudio() {
           />
 
           {/* A. DANH MỤC DỊCH VỤ & BẢNG GIÁ CỦA GAME ĐANG CHỌN */}
-          <div className="space-y-4">
+          <div className="space-y-3.5 sm:space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
-              <div>
-                <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2 flex-wrap">
-                  <Trophy size={18} className="text-amber-400 shrink-0" />
-                  <span>Danh mục dịch vụ bạn cung cấp</span>
-                  <span className="text-cyan-400 font-bold">({currentGameDef.name})</span>
-                </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Bật/Tắt và tự do cấu hình bảng giá, tỷ lệ cọc cho từng dịch vụ bạn nhận cày.
-                </p>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <GameLogo
+                  game={activeGameCode}
+                  size="sm"
+                  className="border border-white/10 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm sm:text-lg font-black text-white leading-tight">
+                      Danh mục dịch vụ
+                    </h3>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-cyan-300 border border-zinc-700/80 whitespace-nowrap">
+                      {currentGameDef.shortName} · {currentServices.length}
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
+                    Bật/Tắt và tùy chỉnh bảng giá, tỷ lệ cọc cho từng dịch vụ.
+                  </p>
+                </div>
               </div>
 
               {currentServices.length > 0 && (
                 <button
                   type="button"
                   onClick={handleOpenAddModal}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 transition-all active:scale-95 shrink-0 cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={15} className="stroke-[3]" />
                   <span>Thêm Dịch Vụ Mới</span>
@@ -1126,34 +1141,36 @@ export default function BoosterServicesStudio() {
             </div>
 
             {currentServices.length === 0 ? (
-              <div className="p-8 sm:p-12 rounded-3xl border-2 border-dashed border-zinc-800/80 bg-zinc-950/40 text-center flex flex-col items-center justify-center gap-4">
-                <div className="w-16 h-16 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shadow-inner">
-                  <Sparkles size={28} />
-                </div>
+              <div className="p-6 sm:p-12 rounded-3xl border-2 border-dashed border-zinc-800/80 bg-zinc-950/40 text-center flex flex-col items-center justify-center gap-3.5">
+                <GameLogo
+                  game={activeGameCode}
+                  size="lg"
+                  className="border border-cyan-500/30 shadow-lg"
+                />
                 <div className="max-w-md">
-                  <h4 className="text-base font-bold text-white mb-1">
+                  <h4 className="text-sm sm:text-base font-bold text-white mb-1">
                     Chưa có dịch vụ nào cho {currentGameDef.name}
                   </h4>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Bạn chưa cấu hình gói dịch vụ nào cho tựa game này. Bấm nút bên dưới để chọn loại dịch vụ và cấu hình giá chi tiết!
+                    Bấm nút bên dưới để thêm gói dịch vụ và cấu hình giá chi tiết cho tựa game này.
                   </p>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
                   {(activeGameCode.toUpperCase() === 'AOV' ||
                     activeGameCode.toUpperCase() === 'LIENQUAN') && (
                     <button
                       type="button"
                       onClick={handleInitDefaultAovServices}
-                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 transition-all active:scale-95 cursor-pointer"
+                      className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 transition-all active:scale-95 cursor-pointer"
                     >
-                      <Sparkles size={15} />
-                      <span>Khởi tạo bảng giá Liên Quân mặc định (Theo Bậc &amp; Theo Sao)</span>
+                      <Sparkles size={15} className="shrink-0" />
+                      <span>Khởi tạo bảng giá Liên Quân mặc định</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={handleOpenAddModal}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
+                    className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/20 transition-all active:scale-95 cursor-pointer"
                   >
                     <Plus size={16} />
                     <span>Thêm Dịch Vụ Mới Ngay</span>
@@ -1161,7 +1178,7 @@ export default function BoosterServicesStudio() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
                 {currentServices.map((svc) => (
                   <ServiceCardItem
                     key={svc.id}
@@ -1182,16 +1199,16 @@ export default function BoosterServicesStudio() {
                 <button
                   type="button"
                   onClick={handleOpenAddModal}
-                  className="p-5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all flex flex-col items-center justify-center gap-2.5 text-zinc-400 hover:text-cyan-400 min-h-[220px] group cursor-pointer"
+                  className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-zinc-800 hover:border-cyan-500/50 hover:bg-cyan-500/5 transition-all flex flex-col items-center justify-center gap-2 text-zinc-400 hover:text-cyan-400 min-h-[140px] sm:min-h-[220px] group cursor-pointer"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-zinc-900 group-hover:bg-cyan-500/20 border border-zinc-800 group-hover:border-cyan-500/40 flex items-center justify-center text-zinc-400 group-hover:text-cyan-400 transition-colors shadow-inner">
-                    <Plus size={22} />
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-zinc-900 group-hover:bg-cyan-500/20 border border-zinc-800 group-hover:border-cyan-500/40 flex items-center justify-center text-zinc-400 group-hover:text-cyan-400 transition-colors shadow-inner">
+                    <Plus size={20} />
                   </div>
-                  <span className="font-extrabold text-sm text-white group-hover:text-cyan-300">
+                  <span className="font-extrabold text-xs sm:text-sm text-white group-hover:text-cyan-300">
                     Thêm Dịch Vụ Mới
                   </span>
-                  <span className="text-xs text-zinc-500 text-center max-w-[200px] leading-relaxed">
-                    Tạo gói cày đặc thù mang dấu ấn riêng của bạn
+                  <span className="text-[11px] sm:text-xs text-zinc-500 text-center max-w-[210px] leading-relaxed">
+                    Tạo gói cày đặc thù cho {currentGameDef.shortName}
                   </span>
                 </button>
               </div>

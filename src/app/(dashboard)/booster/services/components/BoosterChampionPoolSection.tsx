@@ -6,14 +6,13 @@ import {
   Shield,
   Plus,
   X,
-  Crosshair,
-  Layers,
-  Gamepad2,
   Check,
   ChevronLeft,
   ChevronRight,
   Loader2,
 } from 'lucide-react';
+import { GameLogo } from '@/components/GameLogo';
+import { GAMES_CATALOG } from '@/lib/games';
 
 interface ValorantAgent {
   uuid: string;
@@ -179,24 +178,36 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
     onSelectGame(selectedGames[nextIdx]);
   };
 
+  const activeGameMeta = GAMES_CATALOG.find(
+    (g) => g.id.toUpperCase() === (activeGameCode || '').toUpperCase()
+  );
+
   const gameSwitcherControl = canSwitchGames ? (
-    <div className="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl p-1 shrink-0">
+    <div className="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-xl p-1 shrink-0">
       <button
         type="button"
         onClick={handlePrevGame}
-        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer"
+        className="w-8 h-8 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 flex items-center justify-center transition cursor-pointer"
         title="Tựa game trước"
+        aria-label="Tựa game trước"
       >
         <ChevronLeft size={14} />
       </button>
-      <span className="text-[11px] font-mono font-bold text-cyan-300 px-1.5 whitespace-nowrap">
-        {activeGameCode} ({activeIdx >= 0 ? activeIdx + 1 : 1}/{selectedGames.length})
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-cyan-300 px-1.5 whitespace-nowrap">
+        <GameLogo game={activeGameCode} size="xs" />
+        <span className="hidden sm:inline">
+          {activeGameMeta?.shortName || activeGameCode}
+        </span>
+        <span className="text-zinc-500">
+          {activeIdx >= 0 ? activeIdx + 1 : 1}/{selectedGames.length}
+        </span>
       </span>
       <button
         type="button"
         onClick={handleNextGame}
-        className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer"
+        className="w-8 h-8 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 flex items-center justify-center transition cursor-pointer"
         title="Tựa game tiếp theo"
+        aria-label="Tựa game tiếp theo"
       >
         <ChevronRight size={14} />
       </button>
@@ -213,18 +224,24 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
           );
 
     return (
-      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-5">
+      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-4 sm:space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
-          <div>
-            <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-              <Crosshair size={18} className="text-rose-400 shrink-0" />
-              <span>5. Đặc Vụ &amp; Vai Trò Sở Trường (Valorant)</span>
-            </h3>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Chọn Vai trò chính và danh sách Đặc vụ (Agent) bạn bắn tự tin nhất (tối đa 10 mục).
-            </p>
+          <div className="flex items-start gap-2.5 min-w-0">
+            <GameLogo
+              game={activeGameCode}
+              size="sm"
+              className="border border-rose-500/30 shrink-0 mt-0.5"
+            />
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-lg font-black text-white leading-tight">
+                Đặc Vụ &amp; Vai Trò Sở Trường
+              </h3>
+              <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
+                Chọn Vai trò và Đặc vụ bạn bắn tự tin nhất (tối đa 10 mục).
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap">
             {gameSwitcherControl}
             <span className="text-xs font-mono text-zinc-400 whitespace-nowrap">
               Đã chọn: <strong className="text-white">{playingChampions.length}/10</strong>
@@ -289,7 +306,7 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
               <span>Đang tải danh sách Đặc vụ Valorant từ Riot API...</span>
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-2 max-h-[340px] sm:max-h-none overflow-y-auto sm:overflow-visible custom-dark-scrollbar pr-1 sm:pr-0">
               {visibleAgents.map((agent) => {
                 const active = playingChampions.includes(agent.displayName);
                 return (
@@ -351,26 +368,23 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
       ],
     };
 
-    const IconComp =
-      cfg.icon === 'fps'
-        ? Crosshair
-        : cfg.icon === 'chess'
-        ? Layers
-        : cfg.icon === 'moba'
-        ? Shield
-        : Gamepad2;
-
     return (
-      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-2">
-          <div>
-            <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-              <IconComp size={18} className={`${cfg.accent} shrink-0`} />
-              <span>{cfg.title}</span>
-            </h3>
-            <p className="text-xs text-zinc-400 mt-0.5">{cfg.subtitle}</p>
+      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <GameLogo
+              game={activeGameCode}
+              size="sm"
+              className="border border-white/10 shrink-0 mt-0.5"
+            />
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-lg font-black text-white leading-tight">
+                {cfg.title.replace(/^5\.\s*/, '')}
+              </h3>
+              <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">{cfg.subtitle}</p>
+            </div>
           </div>
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap">
             {gameSwitcherControl}
             <span className="text-xs font-mono text-zinc-400 whitespace-nowrap shrink-0">
               Đã chọn: <strong className="text-white">{playingChampions.length}/10</strong> {cfg.unitLabel}
@@ -404,27 +418,33 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
 
   // 3. LIÊN MINH HUYỀN THOẠI (LOL)
   return (
-    <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-5 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
+    <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800 gap-3">
-        <div>
-          <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-            <Shield size={18} className="text-cyan-400 shrink-0" />
-            <span>5. Bể Tướng Tủ Sở Trường (Champion Pool • LMHT)</span>
-          </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Chọn các tướng bạn tự tin đạt tỷ lệ thắng cao nhất (3 – 10 tướng). Khách hàng sẽ nhìn thấy danh sách này trên hồ sơ cá nhân và được gợi ý ưu tiên chọn khi đặt gói &quot;Tùy chọn tướng (+30%)&quot;.
-          </p>
+        <div className="flex items-start gap-2.5 min-w-0">
+          <GameLogo
+            game={activeGameCode}
+            size="sm"
+            className="border border-cyan-500/30 shrink-0 mt-0.5"
+          />
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-lg font-black text-white leading-tight">
+              Bể Tướng Tủ Sở Trường (Champion Pool)
+            </h3>
+            <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5 leading-relaxed">
+              Chọn 3 – 10 tướng bạn tự tin nhất để hiển thị trên hồ sơ và gợi ý khi khách đặt gói &quot;Tùy chọn tướng&quot;.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap shrink-0">
           {gameSwitcherControl}
           <button
             type="button"
             onClick={onOpenModal}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-600/20 transition-all cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-lg shadow-cyan-600/20 transition-all cursor-pointer shrink-0 active:scale-95 whitespace-nowrap"
           >
             <Plus size={15} className="shrink-0" />
-            <span>{playingChampions.length > 0 ? 'Thêm / Đổi tướng tủ' : 'Chọn tướng tủ'}</span>
+            <span>{playingChampions.length > 0 ? 'Đổi tướng tủ' : 'Chọn tướng tủ'}</span>
           </button>
         </div>
       </div>
@@ -477,10 +497,11 @@ export const BoosterChampionPoolSection: React.FC<BoosterChampionPoolSectionProp
                   <button
                     type="button"
                     onClick={() => onRemoveChampion(champName)}
-                    className="p-1 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition-colors cursor-pointer"
+                    aria-label={`Xóa tướng ${champName}`}
+                    className="w-8 h-8 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                     title="Xóa tướng này"
                   >
-                    <X size={13} />
+                    <X size={14} />
                   </button>
                 </div>
               );
