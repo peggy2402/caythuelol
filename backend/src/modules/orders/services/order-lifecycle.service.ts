@@ -512,6 +512,14 @@ export class OrderLifecycleService implements OnModuleInit {
         }
       }
 
+      // Chống lỗ hổng chốt hoàn thành 0 tiến độ (Booster quên cập nhật trận đấu / chỉ số thực tế):
+      // Tuyệt đối không cho phép đánh dấu COMPLETED và tự động hoàn 100% tiền cọc về ví khách khi actualTotal <= 0!
+      if (actualTotal <= 0) {
+        throw new BadRequestException(
+          'Đơn hàng hiện đang ở 0 tiến độ (chưa có trận đấu hoặc chỉ số hoàn thành nào được ghi nhận). Vui lòng cập nhật lịch sử trận đấu / chỉ số thực tế trước khi báo cáo hoàn thành, hoặc dùng chức năng Trả đơn / Báo sự cố nếu không thể thực hiện.',
+        );
+      }
+
       // Thu nhập thực tế của Booster (tính theo giá trị thực tế sau quyết toán, hỗ trợ cả cày thiếu lẫn vượt RR trong trần)
       const baseBoosterValue = Number(order.pricing.booster_order_value)
         || (order.pricing.service_fee > 0 ? Math.max(0, order.pricing.total_amount - order.pricing.service_fee) : 0)

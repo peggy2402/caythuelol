@@ -739,6 +739,21 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   }, [order?._id]);
 
   const handleUpdateStatus = (status: string) => {
+    if (status === 'COMPLETED' && order) {
+      const pricingModel = String(order.snapshot?.pricingModel || '').toUpperCase();
+      const isProgressOrder =
+        pricingModel === 'UNIT_BASED' || order.serviceType === 'NET_WINS';
+      const matchCount = Array.isArray(order.match_history) ? order.match_history.length : 0;
+      const startLp = Number(order.snapshot?.initialState?.lp ?? order.details?.start_lp ?? 0);
+      const currentLp = Number(order.details?.current_lp ?? startLp);
+      if (isProgressOrder && matchCount === 0 && currentLp <= startLp) {
+        toast.error(
+          'Đơn hàng hiện đang ở 0 tiến độ (chưa có trận đấu nào được cập nhật). Vui lòng thêm trận đấu hoặc cập nhật tiến độ trước khi báo cáo hoàn thành!',
+        );
+        return;
+      }
+    }
+
     setStatusModal({
       isOpen: true,
       targetStatus: status,
@@ -802,7 +817,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         setStatusModal({ isOpen: false, targetStatus: '', loading: false });
       } else {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.error || err.message || 'Lỗi cập nhật');
+        toast.error(err.message || err.error || 'Lỗi cập nhật');
         setStatusModal((prev) => ({ ...prev, loading: false }));
       }
     } catch (e) {

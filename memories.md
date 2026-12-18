@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 13:36 (GMT+7)
+Last updated: 2026-12-18 14:34 (GMT+7)
 
 Purpose:
 
@@ -1899,3 +1899,11 @@ caythuelol/
     - Tinh gọn nhãn `Link tra cứu & Ảnh bằng chứng` và phụ đề tiêu đề game để không bị cắt `...` trên mobile.
   - `src/app/(dashboard)/orders/[id]/components/orderHelpers.ts`: Bổ sung nhận diện các ký hiệu viết tắt Valorant phổ biến (`Imt` / `Immo` / `Imm` ➔ `Immortal`, `Asc` ➔ `Ascendant`, `Dia` ➔ `Diamond`, `Plat` ➔ `Platinum`, `Rad` ➔ `Radiant`) giúp rank kiểu `Imt 3` hiển thị đúng huy hiệu `Immortal_3_Rank.png` thay vì rơi nhầm về `Iron_3_Rank.png`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 2 file đã sửa (0 lỗi, 0 cảnh báo), `qa-booster-rank-config.mjs` (**9/9 PASS**), xác minh file badge `Immortal_3_Rank.png` tồn tại trong `public/images/valorant/`. Chưa test trực tiếp trên Chrome thật do remote debugging đang tắt.
+
+### 2026-12-18 14:34 (GMT+7) — Vá lỗ hổng chốt Hoàn thành đơn hàng khi ở 0 tiến độ (`completeOrder`)
+
+- **Nguyên nhân:** Khi Booster quên chưa cập nhật trận đấu / chỉ số thực tế (`0 tiến độ`) mà bấm **Hoàn thành đơn hàng** (`POST /api/orders/:id/complete`), `calculateSettlement` trả về `actualTotal = 0 đ` và `refundAmount = 100% tiền cọc`, khiến hệ thống tự động hoàn sạch cọc về ví khách và đánh dấu đơn `COMPLETED` với `0 đ` (mất phí sàn & công cày nếu đã cày ngoài game).
+- **Thay đổi:**
+  - `backend/src/modules/orders/services/order-lifecycle.service.ts`: Chặn `completeOrder` ném `400 Bad Request` nếu `actualTotal <= 0`, tuyệt đối không cho đánh dấu `COMPLETED` và hoàn cọc ở trạng thái `0 tiến độ`.
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Chặn ngay tại `handleUpdateStatus('COMPLETED')` với đơn `UNIT_BASED`/`NET_WINS` khi `match_history` rỗng và `current_lp <= start_lp`, đồng thời ưu tiên hiển thị `err.message` từ API khi có lỗi.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi).
