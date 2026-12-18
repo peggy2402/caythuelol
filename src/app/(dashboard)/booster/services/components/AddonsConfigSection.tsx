@@ -2,9 +2,10 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Clock, Gamepad2 } from 'lucide-react';
+import { Sparkles, Clock } from 'lucide-react';
 import { formatWorkingDays, BoosterWorkingSchedule } from '@/lib/booster-helpers';
 import { VALORANT_ROLES } from '@/lib/lanes';
+import { GameLogo } from '@/components/GameLogo';
 import { AddonsConfig } from './servicesTypes';
 
 interface AddonsConfigSectionProps {
@@ -95,32 +96,32 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
   const isMultiGame = selectedGames.length > 1;
 
   return (
-    <div className="pt-6 border-t border-zinc-800 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div className="pt-5 sm:pt-6 border-t border-zinc-800 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
           <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
             <Sparkles className="text-amber-400 w-4 h-4 shrink-0" />
-            <span>4. Cấu hình mức phụ phí mở rộng (Addons)</span>
+            <span>Phụ phí mở rộng (Add-ons)</span>
           </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
             Bật / Tắt tiện ích bạn hỗ trợ và tùy chỉnh tỷ lệ % phụ phí khi khách đặt cày.
-            {isMultiGame && ' Hệ thống tự động hiển thị đúng thuật ngữ cho từng tựa game bạn nhận.'}
+            {isMultiGame && ' Tự động đổi thuật ngữ theo từng tựa game.'}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 font-bold bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/25 w-fit">
-            <Gamepad2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-cyan-300 font-bold bg-cyan-500/10 pl-1.5 pr-2.5 py-1 rounded-full border border-cyan-500/25 w-fit whitespace-nowrap">
+            <GameLogo game={activeGameCode} size="2xs" />
             <span>{meta.gameLabel}</span>
           </span>
-          <span className="text-[11px] text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 w-fit">
+          <span className="hidden sm:inline-flex text-[11px] text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 w-fit whitespace-nowrap">
             Tự động áp dụng cho khách hàng
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {/* 1. Tùy chọn vị trí / đường hoặc Vai trò (Role) tùy game */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="text-xs font-bold text-white block">{meta.roleTitle}</span>
@@ -185,7 +186,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="text-xs text-cyan-400 font-bold">%</span>
             </div>
@@ -193,7 +194,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
         </div>
 
         {/* 2. Đặt lịch cày (Giờ chơi) */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-white block">Đặt lịch cày (Giờ chơi)</span>
@@ -245,16 +246,16 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="text-xs text-cyan-400 font-bold">%</span>
             </div>
           </div>
 
-          {/* Thông tin lịch áp dụng từ Mục 3 */}
+          {/* Thông tin lịch áp dụng */}
           <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
             <span className="text-[10px] text-zinc-400 uppercase font-semibold block">
-              Lịch áp dụng (từ Mục 3):
+              Lịch trực đang áp dụng:
             </span>
             <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-cyan-300 font-medium">
               <Clock size={12} className="text-cyan-400 shrink-0" />
@@ -267,7 +268,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
         </div>
 
         {/* 3. Tùy chọn tướng / Đặc vụ / Đội hình theo game */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold text-white block">{meta.champsTitle}</span>
@@ -319,7 +320,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="text-xs text-cyan-400 font-bold">%</span>
             </div>
@@ -327,7 +328,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
         </div>
 
         {/* 4. Xem trực tiếp (Livestream) */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-white block">Xem trực tiếp</span>
@@ -379,7 +380,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 text-[11px] font-bold">
                 đ
@@ -389,7 +390,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
         </div>
 
         {/* 5. Cày siêu tốc */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-white block">Cày siêu tốc</span>
@@ -441,7 +442,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="text-xs text-cyan-400 font-bold">%</span>
             </div>
@@ -449,7 +450,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
         </div>
 
         {/* 6. Chơi cùng Booster (Duo) theo game */}
-        <div className="p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-xs font-bold text-white block">{meta.duoTitle}</span>
@@ -501,7 +502,7 @@ export const AddonsConfigSection: React.FC<AddonsConfigSectionProps> = ({
                     },
                   });
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-1.5 text-xs text-white font-bold font-mono outline-none focus:border-cyan-500"
+                className="w-full min-h-[42px] sm:min-h-[36px] bg-zinc-900 border border-zinc-700 disabled:opacity-40 rounded-xl px-3 py-2 sm:py-1.5 text-base sm:text-xs text-white font-bold font-mono tabular-nums outline-none focus:border-cyan-500"
               />
               <span className="text-xs text-cyan-400 font-bold">%</span>
             </div>

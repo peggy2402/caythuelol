@@ -24,25 +24,25 @@ export const GameSelectorSection: React.FC<GameSelectorSectionProps> = ({
   onToggleGame,
 }) => {
   return (
-    <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-4 sm:p-6 shadow-xl backdrop-blur-md space-y-3.5">
+    <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-3xl p-3.5 sm:p-6 shadow-xl backdrop-blur-md space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-zinc-800">
         <div>
-          <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-            <Gamepad2 size={20} className="text-cyan-400" />
+          <h2 className="text-sm sm:text-lg font-black text-white flex items-center gap-2">
+            <Gamepad2 size={18} className="text-cyan-400 shrink-0" />
             <span>1. Tựa game bạn có thể cày</span>
           </h2>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Bật các game bạn nhận đơn. Khách hàng sẽ thấy bạn trong danh sách Booster của tựa game đó.
+            Bật các game bạn nhận đơn để cấu hình bảng giá bên dưới.
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-xs text-zinc-400 font-semibold bg-zinc-950 px-2.5 py-1 rounded-xl border border-zinc-800">
+          <span className="text-xs text-zinc-400 font-semibold bg-zinc-950 px-2.5 py-1.5 rounded-xl border border-zinc-800 whitespace-nowrap">
             Đã chọn: <b className="text-cyan-400">{selectedGames.length}</b> game
           </span>
           <button
             type="button"
             onClick={() => setIsSection1Collapsed(!isSection1Collapsed)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 transition-all cursor-pointer active:scale-95"
+            className="min-h-[34px] flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-xs font-bold text-zinc-300 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
           >
             <span>{isSection1Collapsed ? 'Mở rộng' : 'Thu gọn'}</span>
             <ChevronDown
@@ -53,46 +53,48 @@ export const GameSelectorSection: React.FC<GameSelectorSectionProps> = ({
         </div>
       </div>
 
-      {/* Chế độ thu gọn: Chỉ hiển thị các game đã chọn dạng chips gọn gàng */}
+      {/* Chế độ thu gọn: Hiển thị logo + tên gọn các game đã chọn */}
       {isSection1Collapsed ? (
-        <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-zinc-400 font-medium">Danh sách game đang nhận cày:</span>
+        <div className="p-3 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-zinc-400 font-medium truncate">Game đang bật:</span>
             <button
               type="button"
               onClick={() => setIsSection1Collapsed(false)}
-              className="text-cyan-400 hover:text-cyan-300 font-bold underline cursor-pointer"
+              className="text-cyan-400 hover:text-cyan-300 font-bold underline cursor-pointer whitespace-nowrap shrink-0"
             >
-              + Chọn thêm game
+              + Thêm / bớt game
             </button>
           </div>
-          <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap">
             {selectedGames.map((gCode) => {
               const gObj = GAMES_CATALOG.find((g) => g.id.toUpperCase() === gCode);
               return (
                 <span
                   key={gCode}
-                  className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold font-mono"
+                  title={gObj?.name || gCode}
+                  aria-label={gObj?.name || gCode}
+                  className="inline-flex items-center gap-1.5 p-1.5 sm:pl-1.5 sm:pr-2.5 sm:py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-200 text-xs font-bold whitespace-nowrap shrink-0"
                 >
-                  <GameLogo game={gCode} size="2xs" className="rounded-full border-0 shrink-0" />
-                  <span>{gObj?.name || gCode}</span>
+                  <GameLogo game={gCode} size="xs" className="shrink-0" />
+                  <span className="hidden sm:inline">{gObj?.shortName || gCode}</span>
                 </span>
               );
             })}
           </div>
         </div>
       ) : (
-        /* Chế độ mở rộng: Có ô tìm kiếm và khung cuộn gọn gàng trên mobile */
+        /* Chế độ mở rộng: Có ô tìm kiếm (text-base chống zoom iOS) và khung cuộn gọn */
         <div className="space-y-2.5">
           {GAMES_CATALOG.length > 8 && (
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
               <input
                 type="text"
                 value={section1Search}
                 onChange={(e) => setSection1Search(e.target.value)}
-                placeholder="Tìm nhanh tựa game trong 20+ game..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
+                placeholder="Tìm nhanh tựa game..."
+                className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-zinc-950/90 border border-zinc-800 text-base sm:text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
               />
             </div>
           )}
