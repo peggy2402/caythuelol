@@ -45,6 +45,14 @@ export default function BoosterAvatarFrame({
           )}
         </div>
       </div>
+      {frame.frameImageUrl && (
+        <img
+          src={frame.frameImageUrl}
+          alt={frame.name}
+          draggable={false}
+          className="pointer-events-none select-none absolute -inset-[16%] w-[132%] h-[132%] max-w-none object-contain z-10"
+        />
+      )}
       {children}
     </div>
   );

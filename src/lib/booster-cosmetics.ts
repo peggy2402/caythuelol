@@ -12,6 +12,8 @@ export interface AvatarFrameDef {
   glowClass: string;
   badgeText?: string;
   accentHex: string;
+  /** Link ảnh khung .webp/.png nền trong suốt (Cloudinary) — nếu có sẽ phủ đè lên viền avatar */
+  frameImageUrl?: string;
 }
 
 export interface BoosterTitleDef {
@@ -37,6 +39,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     ringClass: 'bg-gradient-to-br from-cyan-400 via-blue-500 to-emerald-400',
     glowClass: 'shadow-[0_0_22px_rgba(6,182,212,0.35)]',
     accentHex: '#22d3ee',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/cyber_cyan.png',
   },
   {
     id: 'golden_warlord',
@@ -46,6 +49,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_25px_rgba(245,158,11,0.45)]',
     badgeText: 'GOLD',
     accentHex: '#f59e0b',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/golden_warlord.png',
   },
   {
     id: 'mythic_thunder',
@@ -55,6 +59,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_25px_rgba(168,85,247,0.45)]',
     badgeText: 'MYTHIC',
     accentHex: '#c084fc',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/mythic_thunder.png',
   },
   {
     id: 'crimson_dragon',
@@ -64,6 +69,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_25px_rgba(244,63,94,0.45)]',
     badgeText: 'CRIMSON',
     accentHex: '#fb7185',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/crimson_dragon.png',
   },
   {
     id: 'frost_diamond',
@@ -73,6 +79,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_24px_rgba(56,189,248,0.45)]',
     badgeText: 'FROST',
     accentHex: '#7dd3fc',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/frost_diamond.png',
   },
   {
     id: 'emerald_master',
@@ -82,6 +89,7 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_24px_rgba(16,185,129,0.4)]',
     badgeText: 'EMERALD',
     accentHex: '#34d399',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/emerald_master.png',
   },
   {
     id: 'radiant_prism',
@@ -91,6 +99,37 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_28px_rgba(56,189,248,0.5)]',
     badgeText: 'PRISM',
     accentHex: '#38bdf8',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/radiant_prism.png',
+  },
+  {
+    id: 'shadow_assassin',
+    name: 'Sát Thủ Bóng Đêm',
+    desc: 'Tông đen tím khói ma mị phong cách Assassin',
+    ringClass: 'bg-gradient-to-br from-violet-500 via-zinc-800 to-fuchsia-600',
+    glowClass: 'shadow-[0_0_24px_rgba(139,92,246,0.45)]',
+    badgeText: 'SHADOW',
+    accentHex: '#a78bfa',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/shadow_assassin.png',
+  },
+  {
+    id: 'mecha_neon',
+    name: 'Chiến Giáp Mecha',
+    desc: 'Viền công nghệ cơ khí Cyber Neon sắc cạnh',
+    ringClass: 'bg-gradient-to-br from-lime-400 via-cyan-500 to-blue-600',
+    glowClass: 'shadow-[0_0_24px_rgba(132,204,22,0.4)]',
+    badgeText: 'MECHA',
+    accentHex: '#84cc16',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/mecha_neon.png',
+  },
+  {
+    id: 'imperial_crown',
+    name: 'Vương Miện Tối Thượng',
+    desc: 'Khung hoàng gia kết hợp vương miện và ánh kim',
+    ringClass: 'bg-gradient-to-br from-yellow-300 via-amber-500 to-rose-500',
+    glowClass: 'shadow-[0_0_28px_rgba(251,191,36,0.5)]',
+    badgeText: 'ROYAL',
+    accentHex: '#fbbf24',
+    frameImageUrl: 'https://ik.imagekit.io/dvigw8k6mw/imperial_crown.png',
   },
 ];
 
