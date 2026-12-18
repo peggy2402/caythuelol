@@ -1854,6 +1854,14 @@ caythuelol/
   - Script QA tự động (`qa-admin-boosters.mjs`): **10/10 suite PASS** (0 native dialog, 0 emoji UI, 0 `scrollbar-none`, 100% form controls dùng `text-base` chống iOS zoom, 100% modal dùng Portal + `dvh` + `safe-area-inset-bottom`, regression guard cho bug nút hủy quyền mobile, XSS URL guard, multi-game 8 game).
   - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
 
+### 2026-12-18 12:55 (GMT+7) — Ẩn hoàn toàn mã giảm giá riêng của Booster khỏi trang hồ sơ `/b/[username]` & modal chọn Booster
+
+- **Thay đổi:**
+  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai *"Ưu đãi độc quyền từ {boosterName}"* hiển thị công khai `coupon.code`.
+  - `src/app/services/[game]/[service]/components/modals/BoosterSelectModal.tsx`: Gỡ badge `Voucher -{discountPercent}%` khỏi thẻ chọn Booster công khai.
+  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm *Ghép Nhanh Tự Động*; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-18 10:28 (GMT+7) — Gọn hóa hoàn toàn UI/UX cấu hình Rank & Peak Rank theo từng tựa game trong `/profile` (Booster) & đồng bộ hiển thị lên `/b/[username]`
 
 - **Thay đổi kiến trúc & UI/UX đa thiết bị (Mobile 360px–430px, Tablet 768px, Laptop/MacBook 1024–1280px, Desktop 1440px+ — Windows, macOS, Android, iOS):**
@@ -1873,6 +1881,14 @@ caythuelol/
   - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, `/profile` `32.7 kB`, `/b/[username]` `22.9 kB`).
   - Script QA tự động (`qa-booster-rank-config.mjs`): **9/9 suite PASS** (0 native dialog, 0 emoji UI, 0 placeholder `TEST`, 100% input có `text-base`, Portal + `88dvh` + `safe-area-inset-bottom` + `ESC`, regression guard cho bug URL ghi vào `ranks[1]` và bug mất dấu cách khi gõ).
   - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
+
+### 2026-12-18 12:55 (GMT+7) — Ẩn hoàn toàn mã giảm giá riêng của Booster khỏi trang hồ sơ `/b/[username]` & modal chọn Booster
+
+- **Thay đổi:**
+  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai *"Ưu đãi độc quyền từ {boosterName}"* hiển thị công khai `coupon.code`.
+  - `src/app/services/[game]/[service]/components/modals/BoosterSelectModal.tsx`: Gỡ badge `Voucher -{discountPercent}%` khỏi thẻ chọn Booster công khai.
+  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm *Ghép Nhanh Tự Động*; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 13:36 (GMT+7) — Nới thoáng UI khối Xem Trước Rank & Rank Đại Diện Toàn Sàn trên Mobile (`/profile`) + sửa nhận diện icon viết tắt Valorant (`Imt 3`)
 

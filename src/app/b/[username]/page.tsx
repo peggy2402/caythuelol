@@ -8,7 +8,6 @@ import {
   Lock,
   Clock,
   Zap,
-  Tag,
 } from 'lucide-react';
 import SparklineChart from '@/components/SparklineChart';
 import RelatedBoosters from '@/components/RelatedBoosters';
@@ -242,10 +241,6 @@ export default async function ShortProfilePage({ params }: Props) {
     boosterData?.service_settings?.selectedGames ||
     data.user?.booster_info?.service_settings?.selectedGames ||
     [];
-
-  const coupon =
-    boosterData?.service_settings?.coupon ||
-    data.user?.booster_info?.service_settings?.coupon;
 
   const matchedServices: ServiceItem[] = [];
 
@@ -634,32 +629,6 @@ export default async function ShortProfilePage({ params }: Props) {
 
           {/* RIGHT CONTENT (8 Cols): BIO, GAMES/SERVICES, REVIEWS, RANK + PERFORMANCE, SPECIALTY */}
           <div className="lg:col-span-8 space-y-5 min-w-0">
-            {/* Booster Active Coupon Banner */}
-            {coupon?.isActive && coupon?.code && (
-              <div className="bg-gradient-to-r from-blue-900/30 via-purple-900/30 to-blue-900/20 border border-blue-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xl">
-                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <div className="w-11 h-11 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 border border-blue-500/30">
-                    <Tag className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm sm:text-base font-bold text-white flex items-center flex-wrap gap-2">
-                      <span className="break-words">Ưu đãi độc quyền từ {boosterName}</span>
-                      <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30 whitespace-nowrap shrink-0">
-                        Giảm {coupon.discountPercent}%
-                      </span>
-                    </div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
-                      Áp dụng khi thanh toán với mã:{' '}
-                      <span className="font-mono font-bold text-blue-400 whitespace-nowrap">{coupon.code}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 font-mono font-bold text-sm text-center whitespace-nowrap shrink-0">
-                  {coupon.code}
-                </div>
-              </div>
-            )}
-
             {/* 1. Bio / Giới thiệu về Booster (gọn gàng, đồng bộ màu Cyan) */}
             <section className="bg-[#11131A] border border-zinc-800/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden">
               <div className="flex items-center gap-2 mb-2.5">
