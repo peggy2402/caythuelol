@@ -403,10 +403,10 @@ export default function BoosterRankConfigSection({
                       {activeCode}
                     </span>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5 truncate">
+                  <p className="text-xs text-zinc-400 mt-0.5 leading-snug">
                     {activeGameHasRank
-                      ? 'Đang hiển thị trình độ game này trên hồ sơ công khai'
-                      : 'Chọn nhanh hoặc nhập mức Rank để hiển thị trên /b/' + (username || 'username')}
+                      ? 'Đang hiển thị trên hồ sơ công khai'
+                      : 'Chọn nhanh hoặc nhập Rank để hiển thị trên hồ sơ'}
                   </p>
                 </div>
               </div>
@@ -424,19 +424,19 @@ export default function BoosterRankConfigSection({
               )}
             </div>
 
-            {/* Live Preview Mini Showcase (Exact match of /b/[username] rank cards) */}
-            <div className="rounded-2xl bg-[#0B0D14] border border-zinc-800/90 p-3 sm:p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-zinc-400 flex items-center gap-1.5 min-w-0 truncate">
+            {/* Live Preview Mini Showcase (Spacious, un-nested 2-column cards on Mobile & Desktop) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5 min-w-0 truncate">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                  <span className="truncate">Xem trước hiển thị trên /b/{username || 'username'}</span>
+                  <span className="truncate">Xem trước trên /b/{username || 'username'}</span>
                 </span>
                 {username && (
                   <a
                     href={`/b/${username}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="text-xs font-bold text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <span>Mở hồ sơ</span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
@@ -444,23 +444,23 @@ export default function BoosterRankConfigSection({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-[#090d16] border border-cyan-500/30 p-2.5 sm:p-3 flex items-center gap-2.5 min-w-0">
-                  <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="rounded-2xl bg-[#090d16] border border-cyan-500/30 p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0">
                     <Image
                       src={getGameRankIcon(activeCode, previewCurrent, false)}
                       alt="Current Rank Preview"
                       fill
-                      sizes="40px"
+                      sizes="44px"
                       className="object-contain drop-shadow"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[9px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-wider truncate">
-                      Rank hiện tại
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider whitespace-nowrap">
+                      Hiện tại
                     </div>
                     <div
-                      className={`text-xs sm:text-sm font-black truncate mt-0.5 ${
+                      className={`text-sm sm:text-base font-black leading-snug break-words mt-0.5 ${
                         trimmedCurrent || trimmedPeak ? 'text-cyan-300' : 'text-zinc-500'
                       }`}
                     >
@@ -469,22 +469,22 @@ export default function BoosterRankConfigSection({
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#140a1c] border border-purple-500/30 p-2.5 sm:p-3 flex items-center gap-2.5 min-w-0">
-                  <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0">
+                <div className="rounded-2xl bg-[#140a1c] border border-purple-500/30 p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0">
                     <Image
                       src={getGameRankIcon(activeCode, previewPeak, true)}
                       alt="Peak Rank Preview"
                       fill
-                      sizes="40px"
+                      sizes="44px"
                       className="object-contain drop-shadow"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[9px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-wider truncate">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider whitespace-nowrap">
                       Peak Rank
                     </div>
                     <div
-                      className={`text-xs sm:text-sm font-black truncate mt-0.5 ${
+                      className={`text-sm sm:text-base font-black leading-snug break-words mt-0.5 ${
                         trimmedPeak || trimmedCurrent ? 'text-purple-300' : 'text-zinc-500'
                       }`}
                     >
@@ -586,8 +586,8 @@ export default function BoosterRankConfigSection({
                 className="w-full min-h-[42px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-zinc-900/60 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs font-bold text-zinc-300 truncate">
-                    Link tra cứu &amp; Ảnh bằng chứng Rank
+                  <span className="text-xs font-bold text-zinc-200 truncate">
+                    Link tra cứu &amp; Ảnh bằng chứng
                   </span>
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 font-semibold whitespace-nowrap shrink-0">
                     {hasAnyProofData ? 'Đã điền' : 'Tùy chọn'}
@@ -660,26 +660,42 @@ export default function BoosterRankConfigSection({
               )}
             </div>
 
-            {/* COMPACT GLOBAL REPRESENTATIVE RANK BAR (Collapsible — never blocks mobile form!) */}
-            <div className="rounded-xl border border-blue-500/25 bg-blue-950/20 overflow-hidden">
-              <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                  <div className="min-w-0 text-xs">
-                    <span className="text-zinc-400">Rank đại diện toàn sàn: </span>
-                    <strong className="text-white">{globalHighestRank || 'Chưa đặt'}</strong>
+            {/* GLOBAL REPRESENTATIVE RANK BAR (Spacious 2-row stack on mobile, inline on sm+) */}
+            <div className="rounded-2xl border border-blue-500/25 bg-blue-950/20 overflow-hidden">
+              <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Rank đại diện toàn sàn</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-purple-500/25 text-zinc-300">
+                      <span className="text-[11px] text-zinc-500">Peak:</span>
+                      <strong className="text-white font-bold">
+                        {globalHighestRank || 'Chưa đặt'}
+                      </strong>
+                    </span>
                     {globalCurrentRank && globalCurrentRank !== globalHighestRank && (
-                      <span className="text-zinc-400"> · {globalCurrentRank}</span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-cyan-500/25 text-zinc-300">
+                        <span className="text-[11px] text-zinc-500">Hiện tại:</span>
+                        <strong className="text-cyan-300 font-bold">{globalCurrentRank}</strong>
+                      </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className={`${
+                    trimmedPeak || trimmedCurrent
+                      ? 'grid grid-cols-2 sm:flex sm:items-center'
+                      : 'flex'
+                  } gap-2 shrink-0`}
+                >
                   {(trimmedPeak || trimmedCurrent) && (
                     <button
                       type="button"
                       onClick={handleUseCurrentGameAsGlobal}
-                      className="min-h-[32px] px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/35 text-blue-300 text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/35 border border-blue-500/35 text-blue-300 text-xs font-bold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer"
                     >
                       Dùng game này
                     </button>
@@ -687,20 +703,20 @@ export default function BoosterRankConfigSection({
                   <button
                     type="button"
                     onClick={() => setShowGlobalEditor((v) => !v)}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer flex-1 sm:flex-initial"
                   >
-                    <span>Sửa</span>
+                    <span>{showGlobalEditor ? 'Thu gọn' : 'Chỉnh sửa'}</span>
                     {showGlobalEditor ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                     )}
                   </button>
                 </div>
               </div>
 
               {showGlobalEditor && (
-                <div className="px-3.5 pb-3.5 pt-2.5 border-t border-blue-500/15 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4 border-t border-blue-500/15 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
                       htmlFor="booster-global-highest"

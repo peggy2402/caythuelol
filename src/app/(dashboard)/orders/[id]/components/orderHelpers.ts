@@ -109,27 +109,48 @@ export function getValorantRankBadgeImage(input: any, explicitDiv?: string | num
   // 1. Radiant (Bậc tối cao, không có số đoàn)
   if (
     strLower.includes('radiant') ||
+    /\brad\b/i.test(strLower) ||
     strLower.includes('rạng ngời') ||
     strLower.includes('thần thoại')
   ) {
     return '/images/valorant/Radiant_Rank.png';
   }
 
-  // 2. Xác định Tier
+  // 2. Xác định Tier (hỗ trợ cả tên đầy đủ lẫn viết tắt phổ biến: Imt, Immo, Asc, Dia, Plat...)
   let capTier = 'Iron';
-  if (strLower.includes('immortal') || strLower.includes('bất tử')) capTier = 'Immortal';
-  else if (
+  if (
+    strLower.includes('immortal') ||
+    /\b(imt|immo|imm)\b/i.test(strLower) ||
+    strLower.includes('bất tử')
+  ) {
+    capTier = 'Immortal';
+  } else if (
     strLower.includes('ascendant') ||
+    /\basc\b/i.test(strLower) ||
     strLower.includes('xuất sắc') ||
     strLower.includes('huyền thoại') ||
     strLower.includes('tinh anh')
-  )
+  ) {
     capTier = 'Ascendant';
-  else if (strLower.includes('diamond') || strLower.includes('kim cương')) capTier = 'Diamond';
-  else if (strLower.includes('platinum') || strLower.includes('bạch kim')) capTier = 'Platinum';
-  else if (strLower.includes('gold') || strLower.includes('vàng')) capTier = 'Gold';
-  else if (strLower.includes('silver') || strLower.includes('bạc')) capTier = 'Silver';
-  else if (strLower.includes('bronze') || strLower.includes('đồng')) capTier = 'Bronze';
+  } else if (
+    strLower.includes('diamond') ||
+    /\bdia\b/i.test(strLower) ||
+    strLower.includes('kim cương')
+  ) {
+    capTier = 'Diamond';
+  } else if (
+    strLower.includes('platinum') ||
+    /\bplat\b/i.test(strLower) ||
+    strLower.includes('bạch kim')
+  ) {
+    capTier = 'Platinum';
+  } else if (strLower.includes('gold') || strLower.includes('vàng')) {
+    capTier = 'Gold';
+  } else if (strLower.includes('silver') || strLower.includes('bạc')) {
+    capTier = 'Silver';
+  } else if (strLower.includes('bronze') || strLower.includes('đồng')) {
+    capTier = 'Bronze';
+  }
   else if (strLower.includes('iron') || strLower.includes('sắt')) capTier = 'Iron';
 
   // 3. Xác định Division (1, 2, 3)
