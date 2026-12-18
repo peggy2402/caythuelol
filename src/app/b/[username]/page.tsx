@@ -370,6 +370,39 @@ export default async function ShortProfilePage({ params }: Props) {
     ];
   })();
 
+  // Danh sách game hiển thị trong khối Trình độ & Cấp bậc Booster:
+  // Hiển thị đầy đủ các tựa game Booster ĐÃ cấu hình mức rank (ưu tiên các game đang mở dịch vụ lên đầu)
+  const showcaseRankedGames = (() => {
+    const rawGames: any[] = Array.isArray(boosterData?.games) ? boosterData.games : [];
+    const validRanked = rawGames.filter(
+      (g) =>
+        Array.isArray(g?.ranks) &&
+        g.ranks.some((r: any) => typeof r === 'string' && r.trim() !== '' && r.trim().toUpperCase() !== 'N/A')
+    );
+
+    if (validRanked.length === 0) return configuredBoosterGames;
+
+    const sameGameCode = (a: string, b: string) => {
+      const ca = (a || '').toUpperCase().trim();
+      const cb = (b || '').toUpperCase().trim();
+      if (ca === cb) return true;
+      if (['LOL', 'LMHT', 'LEAGUE'].includes(ca) && ['LOL', 'LMHT', 'LEAGUE'].includes(cb)) return true;
+      if (['AOV', 'LIENQUAN', 'LQM'].includes(ca) && ['AOV', 'LIENQUAN', 'LQM'].includes(cb)) return true;
+      if (['TFT', 'DTCL'].includes(ca) && ['TFT', 'DTCL'].includes(cb)) return true;
+      if (['VALORANT', 'VAL'].includes(ca) && ['VALORANT', 'VAL'].includes(cb)) return true;
+      if (['WILDRIFT', 'WILD_RIFT', 'TOCCHIEN'].includes(ca) && ['WILDRIFT', 'WILD_RIFT', 'TOCCHIEN'].includes(cb)) return true;
+      return false;
+    };
+
+    const ordered = [...validRanked].sort((a, b) => {
+      const aActive = configuredGameCodes.some((c) => sameGameCode(a?.gameCode || '', c)) ? 1 : 0;
+      const bActive = configuredGameCodes.some((c) => sameGameCode(b?.gameCode || '', c)) ? 1 : 0;
+      return bActive - aActive;
+    });
+
+    return ordered;
+  })();
+
   const isReady = boosterData?.isReady ?? user?.booster_info?.isReady ?? true;
   const primaryGameCode = configuredBoosterGames[0]?.gameCode || 'LOL';
   const showHandleSeparately =
@@ -655,7 +688,7 @@ export default async function ShortProfilePage({ params }: Props) {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
               <div className="md:col-span-7 min-w-0">
                 <BoosterRankShowcase
-                  boosterGames={configuredBoosterGames}
+                  boosterGames={showcaseRankedGames}
                   defaultCurrentRank={boosterData?.currentRank || 'Cao Thủ'}
                   defaultHighestRank={boosterData?.highestRank || 'Thách Đấu'}
                   performanceScore={boosterData?.performanceScore || 88}

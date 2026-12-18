@@ -2,11 +2,10 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { Trophy, Shield, Sparkles, Flame, Award, Zap } from 'lucide-react';
+import { Trophy, Sparkles, Award, Zap } from 'lucide-react';
 import { GAMES_CATALOG } from '@/lib/games';
 import GameLogo from '@/components/GameLogo';
-import { getAovRankImageByInput } from '@/lib/aov';
-import { getValorantRankBadgeImage } from '@/app/(dashboard)/orders/[id]/components/orderHelpers';
+import { getGameRankIcon, isValidRankValue } from '@/lib/booster-rank-helpers';
 
 interface BoosterGameItem {
   gameCode: string;
@@ -23,50 +22,6 @@ interface BoosterRankShowcaseProps {
   performanceScore?: number;
   tier?: string;
   tierName?: string;
-}
-
-const DEFAULT_RANK_LOGO = '/logo-rank-default.png';
-
-// Helper lấy icon rank chuẩn theo từng game và bậc rank
-function getGameRankIcon(gameCode: string, rankName: string, isHighest: boolean = false): string {
-  const g = (gameCode || '').toUpperCase().trim();
-  const r = (rankName || '').toLowerCase().trim();
-
-  // Chưa cấu hình tựa game cụ thể -> dùng logo rank mặc định của hệ thống
-  if (!g || g === 'DEFAULT') {
-    return DEFAULT_RANK_LOGO;
-  }
-
-  // 1. VALORANT
-  if (g === 'VALORANT' || g === 'VAL') {
-    return getValorantRankBadgeImage(rankName);
-  }
-
-  // 2. LIÊN QUÂN (AOV) - Trỏ đúng tên file tồn tại trong public/images/aov/
-  if (g === 'AOV' || g === 'LIENQUAN' || g === 'LQM' || g === 'ARENA_OF_VALOR') {
-    if (r) {
-      return getAovRankImageByInput(rankName);
-    }
-    return isHighest ? '/images/aov/Legend.png' : '/images/aov/Master.png';
-  }
-
-  // 3. LMHT / LOL (chỉ áp dụng khi đúng là game LOL)
-  if (g === 'LOL' || g === 'LMHT') {
-    if (r.includes('challenger') || r.includes('thách đấu')) return '/images/ranks/challenger.png';
-    if (r.includes('grandmaster') || r.includes('đại cao thủ')) return '/images/ranks/grandmaster.png';
-    if (r.includes('master') || r.includes('cao thủ')) return '/images/ranks/master.png';
-    if (r.includes('diamond') || r.includes('kim cương')) return '/images/ranks/diamond.png';
-    if (r.includes('emerald') || r.includes('lục bảo')) return '/images/ranks/emerald.png';
-    if (r.includes('platinum') || r.includes('bạch kim')) return '/images/ranks/platinum.png';
-    if (r.includes('gold') || r.includes('vàng')) return '/images/ranks/gold.png';
-    if (r.includes('silver') || r.includes('bạc')) return '/images/ranks/silver.png';
-    if (r.includes('bronze') || r.includes('đồng')) return '/images/ranks/bronze.png';
-    if (r.includes('iron') || r.includes('sắt')) return '/images/ranks/iron.png';
-    return DEFAULT_RANK_LOGO;
-  }
-
-  // Các tựa game khác chưa có bộ icon rank riêng -> dùng logo rank mặc định
-  return DEFAULT_RANK_LOGO;
 }
 
 // Màu sắc và huy hiệu theo Tier
@@ -103,7 +58,7 @@ export default function BoosterRankShowcase({
 }: BoosterRankShowcaseProps) {
   // CHỈ LẤY NHỮNG GAME ĐÃ ĐƯỢC CẤU HÌNH RANK (loại bỏ hoàn toàn các game có ranks rỗng [])
   const configuredGames = (boosterGames || []).filter(
-    (g) => g.ranks && g.ranks.length > 0 && g.ranks.some((r) => r && r !== 'N/A' && r.trim() !== '')
+    (g) => g.ranks && g.ranks.length > 0 && g.ranks.some((r) => isValidRankValue(r))
   );
 
   const gamesList = configuredGames.length > 0
@@ -138,18 +93,14 @@ export default function BoosterRankShowcase({
 
   // Lấy rank của game đang chọn trực tiếp từ cấu hình của Booster
   const ranksList = currentGameItem?.ranks || [];
+  const rawPeak = isValidRankValue(ranksList[0]) ? ranksList[0].trim() : '';
+  const rawCurr = isValidRankValue(ranksList[1]) ? ranksList[1].trim() : '';
 
-  // Rank cao nhất (ưu tiên ranksList[0], không bị ghi đè thành Thách Đấu nếu có rank tùy chỉnh như TEST)
-  const highestRankDisplay = (ranksList.length > 0 && ranksList[0] && ranksList[0] !== 'N/A')
-    ? ranksList[0]
-    : defaultHighestRank || 'Thách Đấu';
+  // Rank cao nhất (ưu tiên ranksList[0], fallback ranksList[1] của chính game đó trước defaultHighestRank)
+  const highestRankDisplay = rawPeak || rawCurr || defaultHighestRank || 'Chưa cập nhật';
 
-  // Rank hiện tại (ưu tiên ranksList[1], fallback ranksList[0])
-  const currentRankDisplay = (ranksList.length > 1 && ranksList[1] && ranksList[1] !== 'N/A')
-    ? ranksList[1]
-    : (ranksList.length > 0 && ranksList[0] && ranksList[0] !== 'N/A')
-    ? ranksList[0]
-    : defaultCurrentRank || highestRankDisplay;
+  // Rank hiện tại (ưu tiên ranksList[1], fallback ranksList[0] của chính game đó)
+  const currentRankDisplay = rawCurr || rawPeak || defaultCurrentRank || highestRankDisplay;
 
   const currentTierKey = (tier || 'DIAMOND').toUpperCase();
   const tierMeta = TIER_META[currentTierKey] || TIER_META.DIAMOND;
@@ -190,7 +141,7 @@ export default function BoosterRankShowcase({
             <span className="min-w-0 truncate">Chọn tựa game để xem chi tiết rank:</span>
             <span className="text-zinc-500 whitespace-nowrap shrink-0">{gamesList.length} game đã xác thực</span>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
             {gamesList.map((g) => {
               const code = g.gameCode.toUpperCase();
               const isSelected = activeCode.toUpperCase() === code;
@@ -202,7 +153,7 @@ export default function BoosterRankShowcase({
                   key={code}
                   type="button"
                   onClick={() => setSelectedGameCode(code)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer ${
+                  className={`min-h-[36px] flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 border cursor-pointer ${
                     isSelected
                       ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.35)]'
                       : 'bg-zinc-950/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'

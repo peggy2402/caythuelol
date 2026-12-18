@@ -7,12 +7,11 @@ import UserBadge from '@/components/UserBadge';
 import DiscordConnectBanner from '@/components/common/DiscordConnectBanner';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
-  User, Key, Trash2, Save, Camera, X, Loader2, Sparkles, ChevronsUpDown, Check,
-  Search, Copy, ExternalLink, Share2, Shield, Trophy, Flame, Star, Award,
+  User, Key, Trash2, Save, Camera, X, Loader2, Sparkles, ChevronsUpDown,
+  ExternalLink, Shield, Trophy, Flame,
   Wallet, ShoppingBag, Gift, ArrowRight, Settings, CheckCircle2, AlertCircle,
-  Gamepad2, Plus, Edit3, Activity, Clock, CheckCheck, RefreshCw, Layers,
+  Gamepad2, Clock, CheckCheck, Layers,
   Eye, Landmark, Crown
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -23,6 +22,8 @@ import {
 } from '@/components/ui/input-otp';
 import { GAMES_CATALOG } from '@/lib/games';
 import BankSelectModal from '@/components/BankSelectModal';
+import BoosterRankConfigSection from './components/BoosterRankConfigSection';
+import { isValidRankValue } from '@/lib/booster-rank-helpers';
 
 interface Bank {
   id: number;
@@ -482,6 +483,12 @@ export default function ProfilePage() {
           setBoosterProfile(parsedUser.booster_profile);
           if (parsedUser.booster_profile.games) {
             setBoosterGames(parsedUser.booster_profile.games);
+            const firstConfigured = parsedUser.booster_profile.games.find(
+              (g) => Array.isArray(g.ranks) && g.ranks.some((r) => isValidRankValue(r)),
+            );
+            if (firstConfigured?.gameCode) {
+              setSelectedEditGame(firstConfigured.gameCode.toUpperCase());
+            }
           }
         }
       } catch (err) {
@@ -519,6 +526,21 @@ export default function ProfilePage() {
               setBoosterProfile(freshUser.booster_profile);
               if (freshUser.booster_profile.games && freshUser.booster_profile.games.length > 0) {
                 setBoosterGames(freshUser.booster_profile.games);
+                const firstConfigured = freshUser.booster_profile.games.find(
+                  (g) => Array.isArray(g.ranks) && g.ranks.some((r) => isValidRankValue(r)),
+                );
+                if (firstConfigured?.gameCode) {
+                  setSelectedEditGame((prev) => {
+                    const prevEntry = freshUser.booster_profile?.games?.find(
+                      (g) => g.gameCode.toUpperCase() === prev.toUpperCase(),
+                    );
+                    const prevConfigured =
+                      prevEntry &&
+                      Array.isArray(prevEntry.ranks) &&
+                      prevEntry.ranks.some((r) => isValidRankValue(r));
+                    return prevConfigured ? prev : firstConfigured.gameCode.toUpperCase();
+                  });
+                }
               }
             }
             localStorage.setItem('user', JSON.stringify(freshUser));
@@ -564,7 +586,7 @@ export default function ProfilePage() {
       };
       setUser(updatedUser);
       localStorage.setItem('user', JSON.stringify(updatedUser));
-      toast.success(newStatus ? 'Đã bật trạng thái SẴN SÀNG NHẬN ĐƠN 🟢' : 'Đã chuyển sang trạng thái TẠM NGHỈ 🔴');
+      toast.success(newStatus ? 'Đã bật trạng thái Sẵn sàng nhận đơn' : 'Đã chuyển sang trạng thái Tạm nghỉ');
     } catch (err: any) {
       toast.error(err.message || 'Lỗi cập nhật trạng thái hoạt động');
     } finally {
@@ -651,6 +673,29 @@ export default function ProfilePage() {
     if (!user || user.role !== 'BOOSTER') return;
     setIsSavingGames(true);
     try {
+      const sanitizedGames = boosterGames.map((g) => {
+        const rawPeak = isValidRankValue(g.ranks?.[0]) ? g.ranks[0].trim() : '';
+        const rawCurr = isValidRankValue(g.ranks?.[1]) ? g.ranks[1].trim() : '';
+        let normalizedRanks: string[] = [];
+        if (rawPeak && rawCurr) {
+          normalizedRanks = [rawPeak, rawCurr];
+        } else if (rawPeak) {
+          normalizedRanks = [rawPeak];
+        } else if (rawCurr) {
+          normalizedRanks = ['', rawCurr];
+        }
+        return {
+          ...g,
+          gameCode: g.gameCode.toUpperCase(),
+          ranks: normalizedRanks,
+          metadata: {
+            ...(g.metadata || {}),
+            opggLink: (g.metadata?.opggLink || '').trim(),
+            rankImageUrl: (g.metadata?.rankImageUrl || '').trim(),
+          },
+        };
+      });
+
       const token = localStorage.getItem('token');
       const res = await fetch('/api/user/booster-profile', {
         method: 'PUT',
@@ -661,29 +706,31 @@ export default function ProfilePage() {
         body: JSON.stringify({
           bio,
           displayName: username,
-          currentRank: globalCurrentRank,
-          highestRank: globalHighestRank,
-          games: boosterGames,
+          currentRank: globalCurrentRank.trim(),
+          highestRank: globalHighestRank.trim(),
+          games: sanitizedGames,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error);
 
-      toast.success('Đã lưu thông tin trình độ & các tựa game thành công! 🎉');
+      toast.success('Đã lưu cấu hình trình độ & tựa game thành công!');
       if (data.booster_profile) {
         setBoosterProfile(data.booster_profile);
+        if (Array.isArray(data.booster_profile.games)) {
+          setBoosterGames(data.booster_profile.games);
+        }
       }
-      if (data.booster_info) {
-        const updatedUser = {
-          ...user,
-          booster_info: {
-            ...user.booster_info,
-            ...data.booster_info,
-          },
-        };
-        setUser(updatedUser);
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-      }
+      const updatedUser = {
+        ...user,
+        booster_info: {
+          ...user.booster_info,
+          ...(data.booster_info || {}),
+        },
+        booster_profile: data.booster_profile || user.booster_profile,
+      };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
     } catch (err: any) {
       toast.error(err.message || 'Lỗi lưu thông tin game');
     } finally {
@@ -691,15 +738,25 @@ export default function ProfilePage() {
     }
   };
 
-  const handleUpdateGameRank = (gameCode: string, field: 'highestRank' | 'currentRank' | 'opggLink' | 'rankImageUrl', value: string) => {
+  const handleUpdateGameRank = (
+    gameCode: string,
+    field: 'highestRank' | 'currentRank' | 'opggLink' | 'rankImageUrl',
+    value: string,
+  ) => {
+    const upperCode = gameCode.toUpperCase();
     setBoosterGames((prev) => {
-      const existing = prev.find((g) => g.gameCode.toUpperCase() === gameCode.toUpperCase());
+      const existing = prev.find((g) => g.gameCode.toUpperCase() === upperCode);
       if (existing) {
         return prev.map((g) => {
-          if (g.gameCode.toUpperCase() !== gameCode.toUpperCase()) return g;
-          const currentRanks = [...(g.ranks || [])];
-          let highest = currentRanks[0] || 'N/A';
-          let current = currentRanks[1] || currentRanks[0] || 'N/A';
+          if (g.gameCode.toUpperCase() !== upperCode) return g;
+          let highest =
+            typeof g.ranks?.[0] === 'string' && g.ranks[0].trim().toUpperCase() !== 'N/A'
+              ? g.ranks[0]
+              : '';
+          let current =
+            typeof g.ranks?.[1] === 'string' && g.ranks[1].trim().toUpperCase() !== 'N/A'
+              ? g.ranks[1]
+              : '';
 
           if (field === 'highestRank') highest = value;
           if (field === 'currentRank') current = value;
@@ -710,39 +767,46 @@ export default function ProfilePage() {
 
           return {
             ...g,
-            ranks: [highest, current],
+            ranks: highest || current ? [highest, current] : [],
             metadata: meta,
           };
         });
-      } else {
-        // Thêm mới
-        const gDef = GAMES_CATALOG.find((x) => x.id.toUpperCase() === gameCode.toUpperCase());
-        return [
-          ...prev,
-          {
-            gameCode: gameCode.toUpperCase(),
-            gameName: gDef?.name || gameCode,
-            ranks: field === 'highestRank' ? [value, 'N/A'] : ['N/A', value],
-            metadata: {
-              ...(field === 'opggLink' ? { opggLink: value } : {}),
-              ...(field === 'rankImageUrl' ? { rankImageUrl: value } : {}),
-            },
-          },
-        ];
       }
+
+      const gDef = GAMES_CATALOG.find((x) => x.id.toUpperCase() === upperCode);
+      const ranks =
+        field === 'highestRank'
+          ? [value, '']
+          : field === 'currentRank'
+            ? ['', value]
+            : [];
+      return [
+        ...prev,
+        {
+          gameCode: upperCode,
+          gameName: gDef?.name || upperCode,
+          ranks,
+          metadata: {
+            ...(field === 'opggLink' ? { opggLink: value } : {}),
+            ...(field === 'rankImageUrl' ? { rankImageUrl: value } : {}),
+          },
+        },
+      ];
     });
   };
 
   const handleRemoveGame = (gameCode: string) => {
+    const upperCode = gameCode.toUpperCase();
+    const gDef = GAMES_CATALOG.find((x) => x.id.toUpperCase() === upperCode);
     setBoosterGames((prev) =>
       prev.map((g) => {
-        if (g.gameCode.toUpperCase() === gameCode.toUpperCase()) {
-          return { ...g, ranks: [] };
+        if (g.gameCode.toUpperCase() === upperCode) {
+          return { ...g, ranks: [], metadata: {} };
         }
         return g;
-      })
+      }),
     );
-    toast.success(`Đã xóa cấu hình rank của ${gameCode}`);
+    toast.success(`Đã xóa cấu hình rank ${gDef?.shortName || upperCode}. Nhấn "Lưu cấu hình trình độ" để cập nhật!`);
   };
 
   const handleVerifyEmailOtp = async (otp: string) => {
@@ -904,17 +968,8 @@ export default function ProfilePage() {
   const currentScore = boosterProfile?.performanceScore || user.booster_info?.performanceScore || 88;
   const tierStyle = getTierBadgeDetails(currentTier);
 
-  // Active game details for studio editor
-  const selectedCatGame = GAMES_CATALOG.find((x) => x.id.toUpperCase() === selectedEditGame.toUpperCase()) || GAMES_CATALOG[0];
-  const matchedActiveBoosterGame = boosterGames.find((bg) => bg.gameCode.toUpperCase() === selectedEditGame.toUpperCase());
-  const activeGameHasRank = !!(matchedActiveBoosterGame && matchedActiveBoosterGame.ranks && matchedActiveBoosterGame.ranks.length > 0 && matchedActiveBoosterGame.ranks.some((r) => r && r !== 'N/A' && r.trim() !== ''));
-  const currentEditHighestRank = matchedActiveBoosterGame?.ranks?.[0] || 'N/A';
-  const currentEditCurrentRank = matchedActiveBoosterGame?.ranks?.[1] || matchedActiveBoosterGame?.ranks?.[0] || 'N/A';
-  const currentEditOpgg = matchedActiveBoosterGame?.metadata?.opggLink || '';
-  const currentEditProof = matchedActiveBoosterGame?.metadata?.rankImageUrl || '';
-
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
+    <div className="space-y-5 sm:space-y-7 animate-fade-in pb-12 overflow-x-clip">
       <OtpModal
         email={email}
         isOpen={isOtpModalOpen}
@@ -1171,296 +1226,79 @@ export default function ProfilePage() {
           CASE 1: PROFILE VIEW FOR ROLE 'BOOSTER'
       ========================================================================= */}
       {user.role === 'BOOSTER' && (
-        <div className="space-y-6">
-          {/* Booster Nav Tabs */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+        <div className="space-y-4 sm:space-y-5">
+          {/* Booster Nav Tabs (Single-row smooth horizontal scroll on mobile, clean wrap on desktop) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar border-b border-white/10 pb-2.5">
             <button
+              type="button"
               onClick={() => setActiveTab('ranks')}
-              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'ranks'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-800/60 text-zinc-400 hover:text-white hover:bg-zinc-800'
+                  : 'bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800'
               }`}
             >
-              <Gamepad2 className="w-4 h-4" />
-              Tựa Game & Trình Độ Rank
+              <Gamepad2 className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Game &amp; Rank</span>
+              <span className="hidden sm:inline">Tựa Game &amp; Trình Độ Rank</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('score')}
-              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'score'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-800/60 text-zinc-400 hover:text-white hover:bg-zinc-800'
+                  : 'bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800'
               }`}
             >
-              <Trophy className="w-4 h-4" />
-              Điểm Năng Lực (100đ) & Tier
+              <Trophy className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Năng Lực</span>
+              <span className="hidden sm:inline">Điểm Năng Lực (100đ) &amp; Tier</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('payout')}
-              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'payout'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-800/60 text-zinc-400 hover:text-white hover:bg-zinc-800'
+                  : 'bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800'
               }`}
             >
-              <Landmark className="w-4 h-4" />
-              Tài Khoản Ngân Hàng (Rút Tiền)
+              <Landmark className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Ngân Hàng</span>
+              <span className="hidden sm:inline">Tài Khoản Ngân Hàng (Rút Tiền)</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('general')}
-              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-all ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'general'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                  : 'bg-zinc-800/60 text-zinc-400 hover:text-white hover:bg-zinc-800'
+                  : 'bg-zinc-900/80 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800'
               }`}
             >
-              <User className="w-4 h-4" />
-              Thông Tin & Giới Thiệu
+              <User className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Thông Tin</span>
+              <span className="hidden sm:inline">Thông Tin &amp; Giới Thiệu</span>
             </button>
           </div>
 
-          {/* TAB 1: GAME RANKS & PROOF (NEW STUDIO UX) */}
+          {/* TAB 1: COMPACT MULTI-DEVICE GAME RANKS & LIVE /b/[username] PREVIEW */}
           {activeTab === 'ranks' && (
-            <div className="space-y-6">
-              {/* 1. KHỐI CẤU HÌNH RANK ĐẠI DIỆN TOÀN SÀN */}
-              <div className="rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-950/40 via-zinc-900 to-indigo-950/40 p-5 shadow-lg space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                      <Award className="w-4 h-4 text-amber-400" />
-                      Bậc Rank Đại Diện Toàn Sàn Của Booster
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Hiển thị trực tiếp trên danh thiếp Booster, kết quả tìm kiếm và trang hồ sơ.
-                    </p>
-                  </div>
-                  <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    Global Ranks
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-cyan-400 mb-1.5 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Rank Hiện Tại (Current Rank)
-                    </label>
-                    <input
-                      type="text"
-                      value={globalCurrentRank}
-                      onChange={(e) => setGlobalCurrentRank(e.target.value)}
-                      placeholder="VD: Cao Thủ, Radiant, Master..."
-                      className="w-full rounded-xl border border-cyan-500/30 bg-zinc-900/90 px-4 py-2.5 text-sm font-bold text-white focus:border-cyan-400 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-purple-400 mb-1.5 flex items-center gap-1.5">
-                      <Trophy className="w-3.5 h-3.5" />
-                      Rank Cao Nhất / Đỉnh Cao (Highest Rank Peak)
-                    </label>
-                    <input
-                      type="text"
-                      value={globalHighestRank}
-                      onChange={(e) => setGlobalHighestRank(e.target.value)}
-                      placeholder="VD: Thách Đấu, TEST, Radiant..."
-                      className="w-full rounded-xl border border-purple-500/30 bg-zinc-900/90 px-4 py-2.5 text-sm font-bold text-white focus:border-purple-400 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 2. KHỐI CHỌN TỰA GAME ĐỂ THIẾT LẬP (STUDIO CAROUSEL / GRID VỚI ẢNH BÌA) */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-bold text-white flex items-center gap-2">
-                    <Gamepad2 className="w-4 h-4 text-blue-400" />
-                    Chọn tựa game để thiết lập trình độ & rank:
-                  </div>
-                  <span className="text-xs text-zinc-400">
-                    Đang chọn: <span className="text-blue-400 font-bold">{selectedCatGame?.name || selectedEditGame}</span>
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                  {GAMES_CATALOG.map((g) => {
-                    const code = g.id.toUpperCase();
-                    const isSelected = selectedEditGame.toUpperCase() === code;
-                    const matched = boosterGames.find((bg) => bg.gameCode.toUpperCase() === code);
-                    const hasConfiguredRank = matched && matched.ranks && matched.ranks.length > 0 && matched.ranks.some((r) => r && r !== 'N/A' && r.trim() !== '');
-                    const bannerImg = g.banner || `/images/games/${code.toLowerCase()}-card.jpg`;
-
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => setSelectedEditGame(code)}
-                        className={`relative rounded-2xl overflow-hidden p-3 text-left border transition-all flex flex-col justify-between h-[110px] group ${
-                          isSelected
-                            ? 'border-blue-500 bg-blue-950/40 shadow-lg shadow-blue-500/20 ring-2 ring-blue-500/40'
-                            : hasConfiguredRank
-                            ? 'border-emerald-500/30 bg-zinc-900/70 hover:border-emerald-500/50'
-                            : 'border-white/5 bg-zinc-950/60 hover:border-white/20 opacity-75 hover:opacity-100'
-                        }`}
-                      >
-                        {/* Background overlay */}
-                        <div className="absolute inset-0 z-0">
-                          <Image
-                            src={bannerImg}
-                            alt={g.name}
-                            fill
-                            className="object-cover opacity-25 group-hover:opacity-40 transition-opacity"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/70 to-transparent" />
-                        </div>
-
-                        <div className="relative z-10 flex items-start justify-between w-full">
-                          <div className="w-7 h-7 rounded-lg overflow-hidden border border-white/20 relative shrink-0 shadow">
-                            <Image src={bannerImg} alt={g.shortName} fill className="object-cover" />
-                          </div>
-                          {hasConfiguredRank ? (
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" title="Đã có rank" />
-                          ) : (
-                            <span className="w-2 h-2 rounded-full bg-zinc-600" title="Chưa cấu hình" />
-                          )}
-                        </div>
-
-                        <div className="relative z-10 min-w-0">
-                          <div className="text-xs font-bold text-white truncate">{g.name}</div>
-                          <div className="text-[10px] text-zinc-400 truncate">
-                            {hasConfiguredRank ? (
-                              <span className="text-emerald-400 font-semibold">{matched?.ranks?.[0]}</span>
-                            ) : (
-                              <span className="text-zinc-500">Chưa nhận cày</span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3. KHU VỰC CHỈNH SỬA CHI TIẾT TỰA GAME ĐANG CHỌN */}
-              <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-6 backdrop-blur-md space-y-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                  <div className="flex items-center gap-4">
-                    <div className="relative w-16 h-16 rounded-2xl overflow-hidden border border-white/15 shadow-xl shrink-0">
-                      <Image
-                        src={selectedCatGame?.banner || `/images/games/${selectedEditGame.toLowerCase()}-card.jpg`}
-                        alt={selectedCatGame?.name || selectedEditGame}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-lg font-black text-white">{selectedCatGame?.name || selectedEditGame}</h4>
-                        <span className="text-xs px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 font-mono">
-                          {selectedEditGame}
-                        </span>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        {activeGameHasRank
-                          ? `Đang kích hoạt nhận đơn cày với Rank: ${currentEditHighestRank}`
-                          : 'Tựa game này chưa được cấu hình rank. Điền thông tin bên dưới để mở nhận cày!'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {activeGameHasRank && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveGame(selectedEditGame)}
-                      className="px-3.5 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-bold transition-all flex items-center gap-1.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Xóa cấu hình game này
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-zinc-300 mb-1.5">
-                      Rank Cao Nhất (Peak Rank) cho {selectedCatGame?.shortName || selectedEditGame}
-                    </label>
-                    <input
-                      id="booster-peak-rank"
-                      name="booster_peak_rank"
-                      type="text"
-                      autoComplete="off"
-                      value={currentEditHighestRank === 'N/A' ? '' : currentEditHighestRank}
-                      onChange={(e) => handleUpdateGameRank(selectedEditGame, 'highestRank', e.target.value)}
-                      placeholder="VD: Thách Đấu, Radiant, TEST, Global Elite..."
-                      className="w-full rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm text-white font-bold focus:border-blue-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="booster-current-rank" className="block text-xs font-bold text-zinc-300 mb-1.5">
-                      Rank Hiện Tại (Current Rank) cho {selectedCatGame?.shortName || selectedEditGame}
-                    </label>
-                    <input
-                      id="booster-current-rank"
-                      name="booster_current_rank"
-                      type="text"
-                      autoComplete="off"
-                      value={currentEditCurrentRank === 'N/A' ? '' : currentEditCurrentRank}
-                      onChange={(e) => handleUpdateGameRank(selectedEditGame, 'currentRank', e.target.value)}
-                      placeholder="VD: Cao Thủ, Immortal 3..."
-                      className="w-full rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-sm text-white font-bold focus:border-blue-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="booster-opgg-link" className="block text-xs font-bold text-zinc-300 mb-1.5">
-                      Link OPGG / Tracker / Hồ Sơ Ingame
-                    </label>
-                    <input
-                      id="booster-opgg-link"
-                      name="booster_opgg_link"
-                      type="url"
-                      autoComplete="off"
-                      value={currentEditOpgg}
-                      onChange={(e) => handleUpdateGameRank(selectedEditGame, 'opggLink', e.target.value)}
-                      placeholder="https://op.gg/summoners/..."
-                      className="w-full rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-xs text-white focus:border-blue-500 focus:outline-none font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="booster-rank-proof-url" className="block text-xs font-bold text-zinc-300 mb-1.5">
-                      Link Ảnh Bằng Chứng Rank (Screenshot proof)
-                    </label>
-                    <input
-                      id="booster-rank-proof-url"
-                      name="booster_rank_proof_url"
-                      type="text"
-                      inputMode="url"
-                      autoComplete="one-time-code"
-                      data-lpignore="true"
-                      value={currentEditProof}
-                      onChange={(e) => handleUpdateGameRank(selectedEditGame, 'rankImageUrl', e.target.value)}
-                      placeholder="https://i.imgur.com/..."
-                      className="w-full rounded-xl border border-zinc-700 bg-zinc-800/90 px-4 py-2.5 text-xs text-white focus:border-blue-500 focus:outline-none font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 flex justify-end">
-                  <button
-                    onClick={handleSaveBoosterGames}
-                    disabled={isSavingGames}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 sm:px-8 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-xl shadow-blue-600/30 transition-all disabled:opacity-50 whitespace-nowrap"
-                  >
-                    {isSavingGames ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    Lưu Tất Cả Cấu Hình Trình Độ
-                  </button>
-                </div>
-              </div>
-            </div>
+            <BoosterRankConfigSection
+              username={username}
+              boosterGames={boosterGames}
+              selectedEditGame={selectedEditGame}
+              onSelectEditGame={setSelectedEditGame}
+              globalCurrentRank={globalCurrentRank}
+              globalHighestRank={globalHighestRank}
+              onChangeGlobalCurrentRank={setGlobalCurrentRank}
+              onChangeGlobalHighestRank={setGlobalHighestRank}
+              onUpdateGameField={handleUpdateGameRank}
+              onRemoveGameRank={handleRemoveGame}
+              onSaveAll={handleSaveBoosterGames}
+              isSaving={isSavingGames}
+            />
           )}
 
           {/* TAB 2: PERFORMANCE SCORE & TIER BREAKDOWN */}
