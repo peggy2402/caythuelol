@@ -1,18 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import {
   Gamepad2,
   Trophy,
   Sparkles,
   ArrowRight,
-  Flame,
   ChevronDown,
   Swords,
   Crosshair,
+  Layers,
 } from 'lucide-react';
-import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
+import { GAMES_CATALOG, type GameDefinition } from '@/lib/games';
 import GameLogo from '@/components/GameLogo';
 
 interface BoosterGameItem {
@@ -30,7 +30,6 @@ interface BoosterGameSelectorModalProps {
   onSelectGameToHire?: (gameId: string) => void;
 }
 
-// Fallback banner game từ thư mục /images/games
 function getGameBanner(gameId: string, defaultBanner?: string): string {
   const id = gameId.toLowerCase();
   const map: Record<string, string> = {
@@ -58,7 +57,6 @@ function getGameBanner(gameId: string, defaultBanner?: string): string {
   return map[id] || defaultBanner || '/images/games/lol-card.jpg';
 }
 
-// Chuẩn hóa mã game để match chính xác giữa các biến thể tên gọi
 function normalizeGameCode(code?: string): string {
   const c = (code || '').toUpperCase().trim();
   if (c === 'LMHT' || c === 'LOL') return 'LOL';
@@ -69,335 +67,330 @@ function normalizeGameCode(code?: string): string {
   return c;
 }
 
-type FilterCategoryType = 'SERVICES' | 'ALL' | 'MOBA' | 'FPS' | 'STRATEGY' | 'SURVIVAL_RPG';
+type GenreKey = 'MOBA' | 'FPS' | 'STRATEGY' | 'SURVIVAL_RPG';
+type FilterCategoryType = 'SERVICES' | 'ALL' | GenreKey;
+
+function getGameGenre(game: GameDefinition): GenreKey | null {
+  const code = game.id.toUpperCase();
+  if (['LOL', 'LMHT', 'AOV', 'LIENQUAN', 'WR', 'WILDRIFT', 'TOCCHIEN', 'DOTA2'].includes(code)) {
+    return 'MOBA';
+  }
+  if (['VALORANT', 'VAL', 'CS2', 'OVERWATCH2', 'DELTAFORCE', 'TRUYKICH2', 'CODM', 'VALMOBILE'].includes(code)) {
+    return 'FPS';
+  }
+  if (['TFT', 'DTCL'].includes(code)) {
+    return 'STRATEGY';
+  }
+  if (['PUBG', 'PUBGM', 'PUBGMOBILE', 'NARAKA', 'FREEFIRE', 'POE2', 'MARVELRIVALS'].includes(code)) {
+    return 'SURVIVAL_RPG';
+  }
+  return null;
+}
+
+const GENRE_META: Record<GenreKey, { label: string; icon: React.ComponentType<{ size?: number }> }> = {
+  MOBA: { label: 'MOBA', icon: Swords },
+  FPS: { label: 'FPS / Bắn súng', icon: Crosshair },
+  STRATEGY: { label: 'Chiến thuật', icon: Layers },
+  SURVIVAL_RPG: { label: 'Sinh tồn / Nhập vai', icon: Trophy },
+};
 
 export default function BoosterGameSelectorModal({
-  boosterUsername,
   boosterName,
-  boosterAvatar,
   boosterGames = [],
   customServices = [],
   onSelectGameToHire,
 }: BoosterGameSelectorModalProps) {
-  // Chuẩn hóa danh sách game mà booster hỗ trợ
-  const registeredCodes = boosterGames.length > 0
-    ? boosterGames.map((g) => (g?.gameCode || (g as any)?.game || '').toUpperCase()).filter(Boolean)
-    : ['LOL'];
+  const displayGames = useMemo(() => {
+    const registeredCodes =
+      boosterGames.length > 0
+        ? boosterGames
+            .map((g) => normalizeGameCode(g?.gameCode || (g as any)?.game))
+            .filter(Boolean)
+        : ['LOL'];
 
-  const matchedGames = GAMES_CATALOG.filter((g) =>
-    registeredCodes.includes(g.id.toUpperCase()) || registeredCodes.includes((g.shortName || '').toUpperCase())
-  );
-
-  const displayGames = matchedGames.length > 0 ? matchedGames : [GAMES_CATALOG[0]];
-
-  // 1. Phân loại các game ĐÃ CẤU HÌNH GÓI DỊCH VỤ THỰC TẾ
-  const gamesWithServices = displayGames.filter((game) => {
-    return (customServices || []).some(
-      (s: any) => s.isActive !== false && normalizeGameCode(s.gameCode) === normalizeGameCode(game.id)
+    const matched = GAMES_CATALOG.filter(
+      (g) =>
+        registeredCodes.includes(normalizeGameCode(g.id)) ||
+        registeredCodes.includes(normalizeGameCode(g.shortName)),
     );
-  });
+    return matched.length > 0 ? matched : [GAMES_CATALOG[0]];
+  }, [boosterGames]);
 
-  // Mặc định chọn tab "Có dịch vụ" nếu có game đã mở gói cày, giúp UI cực kỳ gọn và đẹp!
+  const gamesWithServices = useMemo(() => {
+    return displayGames.filter((game) =>
+      (customServices || []).some(
+        (s: any) =>
+          s.isActive !== false && normalizeGameCode(s.gameCode) === normalizeGameCode(game.id),
+      ),
+    );
+  }, [displayGames, customServices]);
+
+  // Chỉ hiển thị các thể loại THỰC SỰ có game của Booster (tuyệt đối không hiển thị tab rỗng gây nhiễu)
+  const availableGenres = useMemo(() => {
+    const set = new Set<GenreKey>();
+    for (const g of displayGames) {
+      const genre = getGameGenre(g);
+      if (genre) set.add(genre);
+    }
+    return Array.from(set);
+  }, [displayGames]);
+
+  const hasPartialServices =
+    gamesWithServices.length > 0 && gamesWithServices.length < displayGames.length;
+  const shouldShowFilterTabs =
+    displayGames.length > 1 && (hasPartialServices || availableGenres.length > 1);
+
   const [filterCategory, setFilterCategory] = useState<FilterCategoryType>(
-    gamesWithServices.length > 0 ? 'SERVICES' : 'ALL'
+    hasPartialServices ? 'SERVICES' : 'ALL',
   );
-
-  // State mở rộng thêm game khi xem tab "Tất cả"
   const [showAllCards, setShowAllCards] = useState(false);
 
-  // Lọc game theo tab chuẩn xác theo yêu cầu người dùng
-  const filteredGames = displayGames.filter((g) => {
-    const code = g.id.toUpperCase();
-    if (filterCategory === 'SERVICES') {
-      return (customServices || []).some(
-        (s: any) => s.isActive !== false && normalizeGameCode(s.gameCode) === normalizeGameCode(g.id)
-      );
-    }
-    if (filterCategory === 'MOBA') {
-      return ['LOL', 'LMHT', 'AOV', 'LIENQUAN', 'WR', 'WILDRIFT', 'TOCCHIEN', 'DOTA2'].includes(code);
-    }
-    if (filterCategory === 'FPS') {
-      return ['VALORANT', 'VAL', 'CS2', 'OVERWATCH2', 'DELTAFORCE', 'TRUYKICH2', 'CODM', 'VALMOBILE'].includes(code);
-    }
-    if (filterCategory === 'STRATEGY') {
-      return ['TFT', 'DTCL'].includes(code);
-    }
-    if (filterCategory === 'SURVIVAL_RPG') {
-      return ['PUBG', 'PUBGM', 'PUBGMOBILE', 'NARAKA', 'FREEFIRE', 'POE2', 'MARVELRIVALS'].includes(code);
-    }
-    return true;
-  });
+  const filteredGames = useMemo(() => {
+    if (!shouldShowFilterTabs) return displayGames;
+    return displayGames.filter((g) => {
+      if (filterCategory === 'SERVICES') {
+        return (customServices || []).some(
+          (s: any) =>
+            s.isActive !== false && normalizeGameCode(s.gameCode) === normalizeGameCode(g.id),
+        );
+      }
+      if (filterCategory === 'ALL') return true;
+      return getGameGenre(g) === filterCategory;
+    });
+  }, [displayGames, filterCategory, customServices, shouldShowFilterTabs]);
 
-  // Giới hạn hiển thị nếu nhiều hơn 4 card để layout luôn cân đối tuyệt đối
-  const visibleGames = (filterCategory === 'ALL' && !showAllCards && filteredGames.length > 4)
-    ? filteredGames.slice(0, 4)
-    : filteredGames;
+  const visibleGames =
+    filterCategory === 'ALL' && !showAllCards && filteredGames.length > 4
+      ? filteredGames.slice(0, 4)
+      : filteredGames;
 
-  // Danh sách các game còn lại chưa mở gói dịch vụ để hiển thị chip nhỏ tinh tế
   const otherGames = displayGames.filter(
-    (g) => !gamesWithServices.some((sg) => sg.id === g.id)
+    (g) => !gamesWithServices.some((sg) => sg.id === g.id),
   );
+
+  const isSingleCard = visibleGames.length === 1;
 
   return (
     <div className="space-y-4">
       {/* SECTION HEADER */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0">
-            <Gamepad2 size={18} />
+          <div className="w-8 h-8 rounded-xl bg-cyan-500/12 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0">
+            <Gamepad2 size={16} />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2 truncate">
-              <span className="truncate">Tựa Game & Dịch Vụ Cung Cấp</span>
+            <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+              Tựa Game &amp; Dịch Vụ Cung Cấp
             </h3>
             <p className="text-[11px] text-zinc-400 truncate">
-              Nhấn vào tựa game để xem chi tiết bảng giá các dịch vụ của {boosterName}
+              Chọn tựa game bên dưới để xem bảng giá và đặt đơn cùng {boosterName}
             </p>
           </div>
         </div>
 
-        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-800/80 text-zinc-300 border border-white/5 shrink-0 whitespace-nowrap">
+        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800 shrink-0 whitespace-nowrap">
           {displayGames.length} <span className="hidden sm:inline">tựa </span>game
         </span>
       </div>
 
-      {/* FILTER TABS: Cuộn ngang mượt trên mobile, tự xuống dòng đầy đủ trên PC (không bị cắt mép phải) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0">
-        {/* Tab Có dịch vụ sẵn sàng */}
-        {gamesWithServices.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setFilterCategory('SERVICES');
-              setShowAllCards(false);
-            }}
-            className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-              filterCategory === 'SERVICES'
-                ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.35)]'
-                : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-            }`}
-          >
-            <Sparkles size={13} className="text-amber-300" />
-            <span>Có dịch vụ ({gamesWithServices.length})</span>
-          </button>
-        )}
+      {/* SMART FILTER TABS: Chỉ hiện khi Booster có từ 2 tựa game trở lên & chỉ hiện thể loại có game */}
+      {shouldShowFilterTabs && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0">
+          {hasPartialServices && (
+            <button
+              type="button"
+              onClick={() => {
+                setFilterCategory('SERVICES');
+                setShowAllCards(false);
+              }}
+              className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
+                filterCategory === 'SERVICES'
+                  ? 'bg-blue-600 text-white border-blue-400 shadow-sm shadow-blue-500/30'
+                  : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:bg-zinc-800'
+              }`}
+            >
+              <Sparkles size={12} className="text-amber-300 shrink-0" />
+              <span>Có dịch vụ ({gamesWithServices.length})</span>
+            </button>
+          )}
 
-        {/* Tab Tất cả */}
-        <button
-          type="button"
-          onClick={() => {
-            setFilterCategory('ALL');
-            setShowAllCards(false);
-          }}
-          className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap border ${
-            filterCategory === 'ALL'
-              ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-              : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          Tất cả ({displayGames.length})
-        </button>
-
-        {/* 1. MOBA */}
-        <button
-          type="button"
-          onClick={() => {
-            setFilterCategory('MOBA');
-            setShowAllCards(false);
-          }}
-          className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-            filterCategory === 'MOBA'
-              ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-              : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          <Swords size={13} />
-          <span>MOBA</span>
-        </button>
-
-        {/* 2. FPS / Bắn súng */}
-        <button
-          type="button"
-          onClick={() => {
-            setFilterCategory('FPS');
-            setShowAllCards(false);
-          }}
-          className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-            filterCategory === 'FPS'
-              ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-              : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          <Crosshair size={13} />
-          <span>FPS / Bắn súng</span>
-        </button>
-
-        {/* 3. Chiến thuật */}
-        <button
-          type="button"
-          onClick={() => {
-            setFilterCategory('STRATEGY');
-            setShowAllCards(false);
-          }}
-          className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-            filterCategory === 'STRATEGY'
-              ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-              : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          <Gamepad2 size={13} />
-          <span>Chiến thuật</span>
-        </button>
-
-        {/* 4. Sinh tồn / Nhập vai */}
-        <button
-          type="button"
-          onClick={() => {
-            setFilterCategory('SURVIVAL_RPG');
-            setShowAllCards(false);
-          }}
-          className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
-            filterCategory === 'SURVIVAL_RPG'
-              ? 'bg-blue-600 text-white border-blue-400 shadow-[0_0_12px_rgba(59,130,246,0.25)]'
-              : 'bg-zinc-900/80 text-zinc-400 border-white/5 hover:text-white hover:bg-zinc-800'
-          }`}
-        >
-          <Trophy size={13} />
-          <span>Sinh tồn / Nhập vai</span>
-        </button>
-      </div>
-
-      {/* GRID SHOWCASE TỰA GAME VỚI ARTWORK NHÂN VẬT & NEON AURA (ĐÃ LOẠI BỎ AVATAR BỊ VỠ CHỮ) */}
-      {visibleGames.length === 0 ? (
-        <div className="py-8 px-4 rounded-2xl bg-zinc-950/50 border border-dashed border-white/10 text-center flex flex-col items-center justify-center gap-2.5">
-          <p className="text-xs text-zinc-400">
-            Booster <strong className="text-zinc-200">{boosterName}</strong> chưa đăng ký tựa game nào thuộc thể loại này.
-          </p>
           <button
             type="button"
             onClick={() => {
               setFilterCategory('ALL');
               setShowAllCards(false);
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-zinc-200 hover:text-white transition-colors cursor-pointer"
+            className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap border ${
+              filterCategory === 'ALL'
+                ? 'bg-blue-600 text-white border-blue-400 shadow-sm shadow-blue-500/25'
+                : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:bg-zinc-800'
+            }`}
           >
-            Xem tất cả ({displayGames.length} tựa game)
+            Tất cả ({displayGames.length})
           </button>
+
+          {availableGenres.length > 1 &&
+            availableGenres.map((genre) => {
+              const meta = GENRE_META[genre];
+              const Icon = meta.icon;
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => {
+                    setFilterCategory(genre);
+                    setShowAllCards(false);
+                  }}
+                  className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 border ${
+                    filterCategory === genre
+                      ? 'bg-blue-600 text-white border-blue-400 shadow-sm shadow-blue-500/25'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white hover:bg-zinc-800'
+                  }`}
+                >
+                  <Icon size={12} />
+                  <span>{meta.label}</span>
+                </button>
+              );
+            })}
         </div>
-      ) : (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      )}
+
+      {/* GAME CARDS GRID: 1 cột đầy đặn nếu chỉ có 1 game; 2 cột cân đối nếu có từ 2 game trở lên */}
+      <div className={`grid gap-3.5 ${isSingleCard ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {visibleGames.map((game) => {
           const boosterGameInfo = boosterGames.find(
-            (g) => normalizeGameCode(g.gameCode) === normalizeGameCode(game.id)
+            (g) => normalizeGameCode(g.gameCode) === normalizeGameCode(game.id),
           );
-          const rawRank = boosterGameInfo?.ranks?.find((r) => r && r !== 'N/A' && r.trim() !== '');
-          
-          // Đếm chính xác số dịch vụ thực tế mà Booster này đã cấu hình và bật cho game
+          const rawRank = boosterGameInfo?.ranks?.find(
+            (r) =>
+              r &&
+              r.trim() !== '' &&
+              r.trim().toUpperCase() !== 'N/A' &&
+              r.trim().toLowerCase() !== 'đã xác thực',
+          );
+
           const gameServices = (customServices || []).filter(
-            (s: any) => s.isActive !== false && normalizeGameCode(s.gameCode) === normalizeGameCode(game.id)
+            (s: any) =>
+              s.isActive !== false &&
+              normalizeGameCode(s.gameCode) === normalizeGameCode(game.id),
           );
           const servicesCount = gameServices.length;
-          const topRank = rawRank || (servicesCount > 0 ? 'Đã xác thực' : null);
           const bannerSrc = getGameBanner(game.id, game.banner);
 
-          // Tùy biến accent & border theo màu của từng game
           const isLol = game.id.toLowerCase() === 'lol';
           const isVal = game.id.toLowerCase() === 'valorant' || game.id.toLowerCase() === 'val';
 
           const borderColor = isLol
-            ? 'rgba(0, 188, 212, 0.4)'
+            ? 'rgba(6, 182, 212, 0.35)'
             : isVal
-            ? 'rgba(244, 63, 94, 0.4)'
-            : 'rgba(59, 130, 246, 0.35)';
+              ? 'rgba(244, 63, 94, 0.35)'
+              : 'rgba(59, 130, 246, 0.32)';
 
-          const glowShadow = isLol
-            ? '0 0 25px rgba(0, 188, 212, 0.15)'
-            : isVal
-            ? '0 0 25px rgba(244, 63, 94, 0.15)'
-            : '0 0 20px rgba(59, 130, 246, 0.12)';
-
-          const actionColor = isLol ? '#00e5ff' : isVal ? '#ff4655' : '#60a5fa';
+          const actionColor = isLol ? '#22d3ee' : isVal ? '#fb7185' : '#60a5fa';
 
           return (
             <div
               key={game.id}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectGameToHire?.(game.id)}
-              className="group relative bg-[#0d1017]/90 hover:bg-[#10141f] border rounded-2xl p-3.5 sm:p-4 xl:p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer min-h-[195px]"
-              style={{
-                borderColor,
-                boxShadow: glowShadow,
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectGameToHire?.(game.id);
+                }
               }}
+              className={`group relative bg-[#0B0D14] hover:bg-[#0F131E] border rounded-2xl p-4 sm:p-5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer ${
+                isSingleCard ? 'min-h-[176px]' : 'min-h-[188px]'
+              }`}
+              style={{ borderColor }}
             >
-              {/* Artwork nhân vật game bên phải card với fade-out gradient cực ảo diệu (Ảnh mẫu) */}
-              <div className="absolute top-0 right-0 bottom-0 w-[58%] pointer-events-none overflow-hidden select-none">
+              {/* Artwork nhân vật bên phải với fade gradient mượt không che chữ */}
+              <div
+                className={`absolute top-0 right-0 bottom-0 pointer-events-none overflow-hidden select-none ${
+                  isSingleCard ? 'w-[46%] sm:w-[44%]' : 'w-[54%]'
+                }`}
+              >
                 <Image
                   src={bannerSrc}
                   alt={game.name}
                   fill
-                  sizes="(max-width: 768px) 100vw, 300px"
-                  className="object-cover object-right opacity-60 group-hover:opacity-85 group-hover:scale-105 transition-all duration-500"
+                  sizes="(max-width: 768px) 100vw, 420px"
+                  className="object-cover object-right opacity-55 group-hover:opacity-80 group-hover:scale-105 transition-all duration-500"
                 />
-                {/* Lớp phủ Gradient đen mờ dần sang trái để text luôn cực kỳ sắc nét */}
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0d1017] via-[#0d1017]/85 to-transparent z-10" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0d1017] via-transparent to-transparent opacity-90 z-10" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D14] via-[#0B0D14]/80 to-transparent z-10" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D14] via-transparent to-transparent opacity-85 z-10" />
               </div>
 
-              {/* Viền sáng bao quanh khi hover */}
+              {/* Nội dung bên trái */}
               <div
-                className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 border-2 z-20"
-                style={{
-                  borderColor: actionColor,
-                  boxShadow: `inset 0 0 15px ${actionColor}20, 0 0 25px ${actionColor}30`,
-                }}
-              />
-
-              {/* Nội dung bên trái Card: Logo chính thức đồng bộ từ GameLogo + Tên game sắc nét */}
-              <div className="space-y-2.5 relative z-20 max-w-[88%] xl:max-w-[78%]">
-                {/* Header Card: GameLogo + Tên Game + Trạng Thái Gói Cày */}
-                <div className="flex items-start gap-2.5">
-                  <GameLogo game={game.id} size="sm" className="mt-0.5 shrink-0 shadow-md" />
+                className={`space-y-3 relative z-20 ${
+                  isSingleCard ? 'max-w-full sm:max-w-[74%]' : 'max-w-[92%] xl:max-w-[82%]'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <GameLogo game={game.id} size="sm" className="shrink-0 shadow-md" />
                   <div className="min-w-0 flex-1">
-                    <h4 className="font-extrabold text-white text-base sm:text-lg tracking-tight group-hover:text-cyan-300 transition-colors leading-snug">
+                    <h4 className="font-extrabold text-white text-base sm:text-lg tracking-tight group-hover:text-cyan-300 transition-colors leading-snug truncate">
                       {game.name}
                     </h4>
-                    <div className="mt-0.5">
-                      <span className={`text-[11px] font-semibold inline-flex items-center gap-1.5 ${
-                        servicesCount > 0 ? 'text-cyan-400' : 'text-zinc-500'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          servicesCount > 0 ? 'bg-cyan-400 animate-pulse' : 'bg-zinc-600'
-                        }`} />
-                        {servicesCount > 0 ? `${servicesCount} gói dịch vụ nhận cày` : 'Chưa mở gói dịch vụ'}
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                      <span
+                        className={`text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${
+                          servicesCount > 0 ? 'text-cyan-400' : 'text-zinc-500'
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            servicesCount > 0 ? 'bg-cyan-400' : 'bg-zinc-600'
+                          }`}
+                        />
+                        {servicesCount > 0
+                          ? `${servicesCount} gói dịch vụ đang mở`
+                          : 'Nhận cày theo yêu cầu'}
                       </span>
+
+                      {rawRank && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold whitespace-nowrap">
+                          <Trophy size={11} className="text-amber-400 shrink-0" />
+                          <span>{rawRank}</span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Mô tả ngắn */}
-                <p className="text-xs text-zinc-300 leading-relaxed line-clamp-2">
-                  {servicesCount > 0
-                    ? (gameServices[0]?.desc || game.desc)
-                    : 'Booster chưa thiết lập bảng giá dịch vụ cho tựa game này.'}
-                </p>
-
-                {/* Badge Trình độ: Chỉ hiển thị khi có thông tin rank xác thực hoặc đã mở gói dịch vụ */}
-                {topRank && (
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold max-w-full whitespace-nowrap">
-                    <Trophy size={13} className="text-amber-400 shrink-0" />
-                    <span className="truncate">
-                      Trình độ: <strong className="text-amber-200">{topRank}</strong>
-                    </span>
+                {/* Danh sách tên gói dịch vụ thực tế (giúp khách nắm ngay Booster làm dịch vụ gì) */}
+                {servicesCount > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {gameServices.slice(0, isSingleCard ? 4 : 2).map((svc: any) => (
+                      <span
+                        key={svc.id || svc.name}
+                        className="px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-800 text-[11px] font-semibold text-zinc-200 whitespace-nowrap"
+                      >
+                        {svc.name}
+                      </span>
+                    ))}
+                    {servicesCount > (isSingleCard ? 4 : 2) && (
+                      <span className="px-2 py-1 rounded-lg bg-zinc-900/70 border border-zinc-800/80 text-[11px] font-semibold text-zinc-400 whitespace-nowrap">
+                        +{servicesCount - (isSingleCard ? 4 : 2)} gói khác
+                      </span>
+                    )}
                   </div>
+                ) : (
+                  <p className="text-xs text-zinc-400 leading-relaxed line-clamp-2">
+                    {game.desc}
+                  </p>
                 )}
               </div>
 
-              {/* Bottom: Action link Xem các dịch vụ */}
-              <div className="pt-3.5 mt-3.5 relative z-20 flex items-center justify-between">
+              {/* Footer CTA */}
+              <div className="pt-3.5 mt-3.5 border-t border-white/5 relative z-20 flex items-center justify-between gap-2">
                 <span
-                  className="text-xs font-bold flex items-center gap-1.5 group-hover:translate-x-1 transition-all whitespace-nowrap"
-                  style={{ color: servicesCount > 0 ? actionColor : '#71717a' }}
+                  className="text-xs font-extrabold flex items-center gap-1.5 group-hover:translate-x-1 transition-all whitespace-nowrap"
+                  style={{ color: actionColor }}
                 >
-                  <span>{servicesCount > 0 ? 'Xem các dịch vụ' : 'Chưa mở dịch vụ'}</span>
+                  <span>{servicesCount > 0 ? 'Xem bảng giá & Đặt đơn' : 'Xem chi tiết dịch vụ'}</span>
                   <ArrowRight size={13} className="shrink-0" />
                 </span>
               </div>
@@ -405,40 +398,44 @@ export default function BoosterGameSelectorModal({
           );
         })}
       </div>
-      )}
 
-      {/* Nút Xem thêm nếu đang ở Tab "Tất cả" và có nhiều game */}
+      {/* Nút mở rộng khi có trên 4 tựa game */}
       {filterCategory === 'ALL' && filteredGames.length > 4 && (
-        <div className="pt-2 text-center">
+        <div className="pt-1 text-center">
           <button
             type="button"
             onClick={() => setShowAllCards(!showAllCards)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/5 text-xs font-semibold transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-semibold transition-all cursor-pointer"
           >
-            <span>{showAllCards ? 'Thu gọn danh sách game' : `Xem thêm (${filteredGames.length - 4} tựa game khác)`}</span>
-            <ChevronDown size={14} className={`transition-transform duration-200 ${showAllCards ? 'rotate-180' : ''}`} />
+            <span>
+              {showAllCards
+                ? 'Thu gọn danh sách game'
+                : `Xem thêm (${filteredGames.length - 4} tựa game khác)`}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-200 ${showAllCards ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
       )}
 
-      {/* THANH CHIP PHỤ TINH TẾ: CÁC GAME KHÁC BOOSTER CŨNG NHẬN CÀY */}
-      {otherGames.length > 0 && filterCategory === 'SERVICES' && (
-        <div className="pt-2 border-t border-white/5">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] text-zinc-500 font-medium">
-              Nhận cày thêm theo yêu cầu:
-            </span>
-            {otherGames.map((og) => (
-              <button
-                key={og.id}
-                type="button"
-                onClick={() => onSelectGameToHire?.(og.id)}
-                className="px-2.5 py-1 rounded-lg bg-zinc-950/60 hover:bg-zinc-800 border border-white/5 hover:border-blue-500/30 text-zinc-400 hover:text-zinc-200 text-[11px] transition-all"
-              >
-                {og.shortName || og.name}
-              </button>
-            ))}
-          </div>
+      {/* Chip phụ cho các game còn lại khi đang lọc "Có dịch vụ" */}
+      {otherGames.length > 0 && filterCategory === 'SERVICES' && shouldShowFilterTabs && (
+        <div className="pt-2.5 border-t border-zinc-800/70 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-[11px] text-zinc-500 font-medium">
+            Nhận cày thêm theo yêu cầu:
+          </span>
+          {otherGames.map((og) => (
+            <button
+              key={og.id}
+              type="button"
+              onClick={() => onSelectGameToHire?.(og.id)}
+              className="px-2.5 py-1 rounded-lg bg-zinc-900/70 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white text-[11px] font-medium transition-all cursor-pointer"
+            >
+              {og.shortName || og.name}
+            </button>
+          ))}
         </div>
       )}
     </div>

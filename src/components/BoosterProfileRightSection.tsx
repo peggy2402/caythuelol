@@ -30,8 +30,9 @@ export default function BoosterProfileRightSection({
   customServices = [],
   reviews = [],
 }: BoosterProfileRightSectionProps) {
+  const defaultGameCode = boosterGames[0]?.gameCode || 'LOL';
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
-  const [selectedGameForHire, setSelectedGameForHire] = useState('LOL');
+  const [selectedGameForHire, setSelectedGameForHire] = useState(defaultGameCode);
 
   // Lắng nghe sự kiện click nút "Thuê ngay" từ Header Actions
   useEffect(() => {
@@ -39,6 +40,8 @@ export default function BoosterProfileRightSection({
       const gameId = event?.detail?.gameId;
       if (gameId) {
         setSelectedGameForHire(gameId);
+      } else {
+        setSelectedGameForHire(defaultGameCode);
       }
       setIsHireModalOpen(true);
     };
@@ -47,7 +50,7 @@ export default function BoosterProfileRightSection({
     return () => {
       window.removeEventListener('open-hire-booster-modal', handleOpenModal);
     };
-  }, []);
+  }, [defaultGameCode]);
 
   const handleSelectGame = (gameId: string) => {
     setSelectedGameForHire(gameId);
@@ -55,12 +58,10 @@ export default function BoosterProfileRightSection({
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. TỰA GAME VÀ DỊCH VỤ CUNG CẤP (SHOWCASE NEON GLOW CỰC ĐẸP) */}
-      <div className="bg-[#090d16]/80 border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-2xl backdrop-blur-md relative overflow-hidden">
-        {/* Ambient Glows */}
-        <div className="absolute top-0 right-10 w-64 h-64 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-64 h-64 bg-rose-600/10 rounded-full blur-[80px] pointer-events-none" />
+    <div className="space-y-5">
+      {/* 1. Tựa Game & Dịch Vụ Cung Cấp */}
+      <section className="bg-[#11131A] border border-zinc-800/90 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-10 w-56 h-56 bg-cyan-500/8 rounded-full blur-[70px] pointer-events-none" />
 
         <BoosterGameSelectorModal
           boosterUsername={boosterUsername}
@@ -70,12 +71,12 @@ export default function BoosterProfileRightSection({
           customServices={customServices}
           onSelectGameToHire={handleSelectGame}
         />
-      </div>
+      </section>
 
-      {/* 2. ĐÁNH GIÁ TỪ KHÁCH HÀNG (CHIỀU CAO CÂN ĐỐI, KHÔNG BỊ TRÀN DÀI) */}
+      {/* 2. Đánh giá từ khách hàng */}
       <BoosterReviewList reviews={reviews || []} />
 
-      {/* 3. MODAL THUÊ BOOSTER CHUẨN XỊN */}
+      {/* 3. Modal Thuê Booster */}
       <HireBoosterModal
         isOpen={isHireModalOpen}
         onClose={() => setIsHireModalOpen(false)}
@@ -83,6 +84,7 @@ export default function BoosterProfileRightSection({
         boosterName={boosterName}
         boosterAvatar={boosterAvatar}
         boosterId={boosterId}
+        initialGameId={selectedGameForHire}
         boosterGames={boosterGames}
         customServices={customServices}
       />
