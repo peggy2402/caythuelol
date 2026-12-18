@@ -52,15 +52,28 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
       socket.on('connect', joinUserRoom);
 
-      // Lắng nghe sự kiện đăng nhập thành công từ các component khác
-      const handleUserUpdate = () => connectSocket();
+      // Lắng nghe sự kiện đăng nhập/đăng xuất từ các component khác để cấp lại JWT handshake mới (chứa sid mới)
+      const handleUserUpdate = () => {
+        let nextToken = '';
+        try {
+          nextToken = localStorage.getItem('token') || '';
+        } catch {}
+        if (!nextToken) {
+          disconnectSocket();
+          return;
+        }
+        if (socket.connected) {
+          socket.disconnect();
+        }
+        socket.connect();
+      };
       window.addEventListener('user-updated', handleUserUpdate);
 
       return () => {
           socket.off('connect', joinUserRoom);
           window.removeEventListener('user-updated', handleUserUpdate);
       };
-  }, [connectSocket]);
+  }, [connectSocket, disconnectSocket]);
 
   const value = {
     hasNewMessage,

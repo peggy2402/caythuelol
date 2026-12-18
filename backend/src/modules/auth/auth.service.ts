@@ -10,12 +10,22 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 import axios from 'axios';
 
 import { IUser, UserRole } from '../../database/schemas/User';
 import { IVerificationCode } from '../../database/schemas/VerificationCode';
+import { IRefreshSession } from '../../database/schemas/RefreshSession';
 import { MailService } from '../../common/mail.service';
 import { MarketingBotService } from '../marketing/marketing-bot.service';
+import { ChatGateway } from '../chat/chat.gateway';
+import {
+  invalidateActiveSessionCache,
+  maskEmailAddress,
+  maskIpAddress,
+  parseDeviceLabel,
+  setCachedActiveSessionId,
+} from '../../common/utils/session-cache.util';
 import { RegisterDto } from './dto/register.dto';
 import {
   LoginDto,
@@ -23,7 +33,35 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
+  VerifyDeviceOtpDto,
+  ResendDeviceOtpDto,
+  DenyDeviceOtpDto,
 } from './dto/auth.dto';
+
+export interface LoginClientMeta {
+  userAgent?: string;
+  ip?: string;
+}
+
+const DEVICE_OTP_TTL_MS = 5 * 60 * 1000;
+const DEVICE_OTP_MAX_ATTEMPTS = 5;
+
+export function generateSecureOtpCode(): string {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+export function shouldRequireDeviceOtp(params: {
+  activeSessionId?: string | null;
+  activeDeviceId?: string | null;
+  incomingDeviceId?: string | null;
+}): boolean {
+  const activeSid = String(params.activeSessionId || '').trim();
+  const activeDid = String(params.activeDeviceId || '').trim();
+  const incomingDid = String(params.incomingDeviceId || '').trim();
+  if (!activeSid || !activeDid) return false;
+  if (!incomingDid) return true;
+  return activeDid !== incomingDid;
+}
 
 @Injectable()
 export class AuthService {
@@ -33,10 +71,81 @@ export class AuthService {
     @InjectModel('User') private userModel: Model<IUser>,
     @InjectModel('VerificationCode')
     private verificationCodeModel: Model<IVerificationCode>,
+    @InjectModel('RefreshSession')
+    private refreshSessionModel: Model<IRefreshSession>,
     private jwtService: JwtService,
     private mailService: MailService,
     private marketingBotService: MarketingBotService,
+    private chatGateway: ChatGateway,
   ) {}
+
+  private signUserJwt(user: any, sessionId: string): string {
+    return this.jwtService.sign({
+      userId: user._id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      isEmailVerified: Boolean(user.isEmailVerified),
+      staff_permissions: user.staff_permissions || [],
+      sid: sessionId,
+    });
+  }
+
+  private async activateSingleSession(
+    user: any,
+    options: {
+      deviceId?: string | null;
+      deviceLabel?: string | null;
+      forceKickPrevious?: boolean;
+    } = {},
+  ): Promise<{ sessionId: string; token: string }> {
+    const userId = String(user._id);
+    const prevSessionId = user.active_session_id || null;
+    const prevDeviceId = user.active_device_id || null;
+    const nextSessionId = crypto.randomBytes(16).toString('hex');
+    const cleanDeviceId = String(options.deviceId || '').trim() || nextSessionId;
+    const cleanLabel = String(options.deviceLabel || '').trim() || 'Thiết bị không xác định';
+
+    user.active_session_id = nextSessionId;
+    user.active_device_id = cleanDeviceId;
+    user.active_device_label = cleanLabel;
+    user.active_session_updated_at = new Date();
+    await user.save();
+
+    setCachedActiveSessionId(userId, nextSessionId);
+
+    const isDifferentDevice =
+      Boolean(prevSessionId && prevDeviceId && prevDeviceId !== cleanDeviceId);
+
+    if (options.forceKickPrevious || isDifferentDevice) {
+      // Thu hồi toàn bộ RefreshSession của các thiết bị khác (nếu dùng Desktop/Mobile native)
+      await this.refreshSessionModel
+        .updateMany(
+          {
+            userId: user._id,
+            revokedAt: null,
+            deviceUuid: { $ne: cleanDeviceId },
+          },
+          {
+            $set: {
+              revokedAt: new Date(),
+              revokeReason: 'NEW_DEVICE_LOGIN',
+            },
+          },
+        )
+        .catch(() => undefined);
+
+      // Bắn sự kiện đăng xuất tức thì tới các socket của thiết bị cũ
+      this.chatGateway.emitForceLogout(userId, nextSessionId, {
+        reason: 'NEW_DEVICE_LOGIN',
+        newDeviceLabel: cleanLabel,
+        message: `Tài khoản của bạn vừa được đăng nhập trên ${cleanLabel}. Phiên hiện tại đã kết thúc.`,
+      });
+    }
+
+    const token = this.signUserJwt(user, nextSessionId);
+    return { sessionId: nextSessionId, token };
+  }
 
   async register(dto: RegisterDto) {
     const t0 = Date.now();
@@ -127,15 +236,16 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, meta?: LoginClientMeta) {
     const { identifier, password } = dto;
     const cleanId = identifier.trim();
+    const escapedId = cleanId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     const user = await this.userModel
       .findOne({
         $or: [
-          { email: new RegExp(`^${cleanId}$`, 'i') },
-          { username: new RegExp(`^${cleanId}$`, 'i') },
+          { email: new RegExp(`^${escapedId}$`, 'i') },
+          { username: new RegExp(`^${escapedId}$`, 'i') },
         ],
       })
       .select('+password_hash');
@@ -211,16 +321,103 @@ export class AuthService {
       };
     }
 
-    const payload = {
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      isEmailVerified: user.isEmailVerified,
-      staff_permissions: user.staff_permissions || [],
-    };
+    const incomingDeviceId = String(dto.deviceUuid || '').trim();
+    const deviceLabel = parseDeviceLabel(meta?.userAgent);
+    const maskedIp = maskIpAddress(meta?.ip);
 
-    const token = this.jwtService.sign(payload);
+    // Cơ chế Login 1 thiết bị: Nếu tài khoản đang có phiên hoạt động trên thiết bị KHÁC -> yêu cầu OTP
+    if (
+      shouldRequireDeviceOtp({
+        activeSessionId: user.active_session_id,
+        activeDeviceId: user.active_device_id,
+        incomingDeviceId,
+      })
+    ) {
+      const userId = String(user._id);
+      const otp = generateSecureOtpCode();
+      const challengeToken = crypto.randomBytes(24).toString('hex');
+      const challengeDeviceId = incomingDeviceId || `pending_${crypto.randomBytes(8).toString('hex')}`;
+      const expiresAt = new Date(Date.now() + DEVICE_OTP_TTL_MS);
+      const otpHash = await bcrypt.hash(otp, 8);
+
+      // Đóng các popup OTP cũ (nếu có) và dọn bản ghi cũ
+      const oldChallenges = await this.verificationCodeModel
+        .find({ userId: user._id, type: 'NEW_DEVICE_LOGIN' })
+        .select('challengeToken')
+        .lean();
+      for (const old of oldChallenges) {
+        if (old.challengeToken) {
+          this.chatGateway.emitDeviceOtpDismissed(userId, old.challengeToken);
+        }
+      }
+      await this.verificationCodeModel.deleteMany({
+        userId: user._id,
+        type: 'NEW_DEVICE_LOGIN',
+      });
+
+      // Ưu tiên bắn OTP realtime tới thiết bị cũ đang online (chỉ socket đã xác thực JWT)
+      const deliveredSockets = this.chatGateway.emitDeviceLoginOtp(
+        userId,
+        user.active_session_id,
+        {
+          challengeToken,
+          otp,
+          deviceLabel,
+          ip: maskedIp,
+          requestedAt: new Date().toISOString(),
+          expiresAt: expiresAt.toISOString(),
+        },
+      );
+
+      const deliveryChannel: 'DEVICE' | 'EMAIL' = deliveredSockets > 0 ? 'DEVICE' : 'EMAIL';
+
+      await this.verificationCodeModel.create({
+        email: user.email.toLowerCase(),
+        code: otpHash,
+        type: 'NEW_DEVICE_LOGIN',
+        userId: user._id,
+        challengeToken,
+        deviceId: challengeDeviceId,
+        deviceLabel,
+        ip: maskedIp,
+        deliveryChannel,
+        expiresAt,
+        attempts: 0,
+      });
+
+      if (deliveryChannel === 'EMAIL') {
+        this.mailService
+          .sendOtpEmail(user.email, otp, 'NEW_DEVICE_LOGIN')
+          .catch((err) => {
+            this.logger.error(`[MailService] Lỗi gửi OTP thiết bị mới tới ${user.email}:`, err);
+          });
+      }
+
+      const maskedEmail = maskEmailAddress(user.email);
+      const oldDeviceLabel = user.active_device_label || 'Thiết bị đang đăng nhập';
+
+      return {
+        success: false,
+        requireDeviceOtp: true,
+        challengeToken,
+        deviceUuid: challengeDeviceId,
+        deliveryChannel,
+        oldDeviceLabel,
+        newDeviceLabel: deviceLabel,
+        maskedEmail,
+        expiresAt: expiresAt.toISOString(),
+        message:
+          deliveryChannel === 'DEVICE'
+            ? `Tài khoản đang đăng nhập trên ${oldDeviceLabel}. Vui lòng nhập mã OTP 6 số vừa hiển thị trên thiết bị đó.`
+            : `Tài khoản đang đăng nhập trên ${oldDeviceLabel} (hiện ngoại tuyến). Mã OTP 6 số đã được gửi tới email ${maskedEmail}.`,
+      };
+    }
+
+    const { token } = await this.activateSingleSession(user, {
+      deviceId: incomingDeviceId,
+      deviceLabel,
+      forceKickPrevious: false,
+    });
 
     return {
       success: true,
@@ -239,6 +436,229 @@ export class AuthService {
         listEventJoined: (user as any).listEventJoined || [],
       },
     };
+  }
+
+  async verifyDeviceLoginOtp(dto: VerifyDeviceOtpDto, meta?: LoginClientMeta) {
+    const challengeToken = String(dto.challengeToken || '').trim();
+    const otp = String(dto.otp || '').trim();
+    const incomingDeviceId = String(dto.deviceUuid || '').trim();
+
+    if (!/^\d{6}$/.test(otp)) {
+      throw new BadRequestException('Mã OTP phải gồm đúng 6 chữ số.');
+    }
+
+    const record = await this.verificationCodeModel.findOne({
+      challengeToken,
+      type: 'NEW_DEVICE_LOGIN',
+    });
+
+    if (!record || new Date() > new Date(record.expiresAt)) {
+      if (record) {
+        await this.verificationCodeModel.deleteOne({ _id: record._id }).catch(() => undefined);
+      }
+      throw new BadRequestException(
+        'Yêu cầu xác thực không tồn tại, đã hết hạn hoặc đã bị từ chối từ thiết bị cũ.',
+      );
+    }
+
+    if (record.deviceId && incomingDeviceId && record.deviceId !== incomingDeviceId) {
+      throw new BadRequestException(
+        'Yêu cầu xác thực không khớp với thiết bị đang đăng nhập. Vui lòng thử lại.',
+      );
+    }
+
+    if ((record.attempts || 0) >= DEVICE_OTP_MAX_ATTEMPTS) {
+      await this.verificationCodeModel.deleteOne({ _id: record._id });
+      if (record.userId) {
+        this.chatGateway.emitDeviceOtpDismissed(String(record.userId), challengeToken);
+      }
+      throw new BadRequestException(
+        'Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng đăng nhập lại để tạo mã mới.',
+      );
+    }
+
+    const isMatch = await bcrypt.compare(otp, record.code);
+    if (!isMatch) {
+      record.attempts = (record.attempts || 0) + 1;
+      await record.save();
+      const remaining = DEVICE_OTP_MAX_ATTEMPTS - record.attempts;
+      if (remaining <= 0) {
+        await this.verificationCodeModel.deleteOne({ _id: record._id });
+        if (record.userId) {
+          this.chatGateway.emitDeviceOtpDismissed(String(record.userId), challengeToken);
+        }
+        throw new BadRequestException(
+          'Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng đăng nhập lại để tạo mã mới.',
+        );
+      }
+      throw new BadRequestException(
+        `Mã OTP không chính xác. Bạn còn lại ${remaining} lần thử.`,
+      );
+    }
+
+    const user = record.userId
+      ? await this.userModel.findById(record.userId)
+      : await this.userModel.findOne({ email: record.email.toLowerCase() });
+
+    if (!user) {
+      await this.verificationCodeModel.deleteOne({ _id: record._id });
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+
+    if (user.isBanned && (!user.banned_until || new Date() <= new Date(user.banned_until))) {
+      await this.verificationCodeModel.deleteOne({ _id: record._id });
+      throw new ForbiddenException('Tài khoản của bạn hiện đang bị khóa.');
+    }
+
+    const userId = String(user._id);
+    await this.verificationCodeModel.deleteOne({ _id: record._id });
+    this.chatGateway.emitDeviceOtpDismissed(userId, challengeToken);
+
+    const finalDeviceId = incomingDeviceId || record.deviceId || undefined;
+    const finalDeviceLabel = record.deviceLabel || parseDeviceLabel(meta?.userAgent);
+
+    const { token } = await this.activateSingleSession(user, {
+      deviceId: finalDeviceId,
+      deviceLabel: finalDeviceLabel,
+      forceKickPrevious: true,
+    });
+
+    return {
+      success: true,
+      message: 'Xác thực thiết bị mới thành công. Thiết bị cũ đã được đăng xuất.',
+      token,
+      user: {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
+        platform: (user as any).platform || 'EMAIL',
+        wallet_balance: user.wallet_balance,
+        profile: user.profile,
+        staff_permissions: user.staff_permissions || [],
+        listEventJoined: (user as any).listEventJoined || [],
+      },
+    };
+  }
+
+  async resendDeviceLoginOtp(dto: ResendDeviceOtpDto, meta?: LoginClientMeta) {
+    const challengeToken = String(dto.challengeToken || '').trim();
+    const incomingDeviceId = String(dto.deviceUuid || '').trim();
+
+    const record = await this.verificationCodeModel.findOne({
+      challengeToken,
+      type: 'NEW_DEVICE_LOGIN',
+    });
+
+    if (!record) {
+      throw new BadRequestException(
+        'Phiên xác thực đã hết hạn hoặc bị từ chối. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    if (record.deviceId && incomingDeviceId && record.deviceId !== incomingDeviceId) {
+      throw new BadRequestException('Phiên xác thực không khớp với thiết bị hiện tại.');
+    }
+
+    const user = record.userId
+      ? await this.userModel.findById(record.userId)
+      : await this.userModel.findOne({ email: record.email.toLowerCase() });
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+
+    const switchingToEmail = Boolean(dto.preferEmail && record.deliveryChannel !== 'EMAIL');
+    const lastUpdated = new Date((record as any).updatedAt || (record as any).createdAt).getTime();
+    const cooldownMs = dto.preferEmail ? 60 * 1000 : 30 * 1000;
+    const elapsedMs = Date.now() - lastUpdated;
+
+    if (!switchingToEmail && elapsedMs < cooldownMs) {
+      const waitSec = Math.ceil((cooldownMs - elapsedMs) / 1000);
+      throw new BadRequestException(`Vui lòng đợi ${waitSec} giây trước khi gửi lại mã OTP.`);
+    }
+
+    const otp = generateSecureOtpCode();
+    const expiresAt = new Date(Date.now() + DEVICE_OTP_TTL_MS);
+    const otpHash = await bcrypt.hash(otp, 8);
+    const userId = String(user._id);
+    const deviceLabel = record.deviceLabel || parseDeviceLabel(meta?.userAgent);
+    const maskedIp = record.ip || maskIpAddress(meta?.ip);
+
+    let deliveryChannel: 'DEVICE' | 'EMAIL' = 'EMAIL';
+    if (!dto.preferEmail) {
+      const delivered = this.chatGateway.emitDeviceLoginOtp(userId, user.active_session_id, {
+        challengeToken,
+        otp,
+        deviceLabel,
+        ip: maskedIp,
+        requestedAt: new Date().toISOString(),
+        expiresAt: expiresAt.toISOString(),
+      });
+      deliveryChannel = delivered > 0 ? 'DEVICE' : 'EMAIL';
+    }
+
+    record.code = otpHash;
+    record.attempts = 0;
+    record.expiresAt = expiresAt;
+    record.deliveryChannel = deliveryChannel;
+    await record.save();
+
+    if (deliveryChannel === 'EMAIL') {
+      this.mailService.sendOtpEmail(user.email, otp, 'NEW_DEVICE_LOGIN').catch((err) => {
+        this.logger.error(`[MailService] Lỗi gửi lại OTP thiết bị mới tới ${user.email}:`, err);
+      });
+    }
+
+    const maskedEmail = maskEmailAddress(user.email);
+    return {
+      success: true,
+      deliveryChannel,
+      maskedEmail,
+      expiresAt: expiresAt.toISOString(),
+      message:
+        deliveryChannel === 'DEVICE'
+          ? 'Đã gửi lại mã OTP 6 số mới lên thiết bị đang đăng nhập.'
+          : `Đã gửi mã OTP 6 số mới tới email ${maskedEmail}.`,
+    };
+  }
+
+  async denyDeviceLoginOtp(userId: string, dto: DenyDeviceOtpDto) {
+    const challengeToken = String(dto.challengeToken || '').trim();
+    if (!challengeToken) {
+      throw new BadRequestException('Thiếu mã phiên xác thực cần từ chối.');
+    }
+
+    await this.verificationCodeModel.deleteOne({
+      userId,
+      challengeToken,
+      type: 'NEW_DEVICE_LOGIN',
+    });
+
+    this.chatGateway.emitDeviceOtpDismissed(String(userId), challengeToken);
+    return {
+      success: true,
+      message: 'Đã từ chối yêu cầu đăng nhập từ thiết bị lạ.',
+    };
+  }
+
+  async logoutSession(userId: string, sessionId?: string | null) {
+    if (!userId) return;
+    const filter: Record<string, any> = { _id: userId };
+    if (sessionId) {
+      filter.active_session_id = sessionId;
+    }
+    await this.userModel
+      .updateOne(filter, {
+        $set: {
+          active_session_id: null,
+          active_device_id: null,
+          active_device_label: null,
+          active_session_updated_at: new Date(),
+        },
+      })
+      .catch(() => undefined);
+    invalidateActiveSessionCache(String(userId));
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
@@ -281,16 +701,10 @@ export class AuthService {
     }
 
     user.isEmailVerified = true;
-    await user.save();
     await this.verificationCodeModel.deleteOne({ _id: record._id });
 
-    const token = this.jwtService.sign({
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      isEmailVerified: true,
-      staff_permissions: user.staff_permissions || [],
+    const { token } = await this.activateSingleSession(user, {
+      forceKickPrevious: false,
     });
 
     const userObj = user.toObject();
@@ -465,13 +879,9 @@ export class AuthService {
       await user.save();
     }
 
-    const token = this.jwtService.sign({
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      isEmailVerified: true,
-      staff_permissions: user.staff_permissions || [],
+    const { token } = await this.activateSingleSession(user, {
+      deviceLabel: 'Google OAuth',
+      forceKickPrevious: true,
     });
 
     return { token, user };

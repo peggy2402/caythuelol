@@ -196,11 +196,16 @@ export class MailService {
     return this.sendEmail(params.to, subject, html);
   }
 
-  async sendOtpEmail(to: string, otp: string, type: 'VERIFICATION' | 'PASSWORD_RESET' | 'CHANGE_EMAIL'): Promise<boolean> {
+  async sendOtpEmail(
+    to: string,
+    otp: string,
+    type: 'VERIFICATION' | 'PASSWORD_RESET' | 'CHANGE_EMAIL' | 'NEW_DEVICE_LOGIN',
+  ): Promise<boolean> {
     const titles = {
       VERIFICATION: 'Xác Thực Tài Khoản LEORANK',
       PASSWORD_RESET: 'Đặt Lại Mật Khẩu LEORANK',
       CHANGE_EMAIL: 'Xác Thực Đổi Email LEORANK',
+      NEW_DEVICE_LOGIN: 'Xác Thực Đăng Nhập Thiết Bị Mới',
     };
     const title = titles[type] || 'Mã Xác Thực LEORANK';
     const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';

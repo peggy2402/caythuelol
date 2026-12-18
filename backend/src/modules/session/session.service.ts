@@ -57,6 +57,7 @@ export class SessionService {
       role: user.role,
       isEmailVerified: Boolean(user.isEmailVerified),
       staff_permissions: user.staff_permissions || [],
+      ...(user.active_session_id ? { sid: user.active_session_id } : {}),
     };
   }
 

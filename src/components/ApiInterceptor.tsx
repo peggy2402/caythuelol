@@ -51,11 +51,24 @@ export default function ApiInterceptor() {
           // Safe check
         }
 
-        return originalFetch(targetUrl, {
+        const res = await originalFetch(targetUrl, {
           ...init,
           headers,
           credentials: init?.credentials || 'include',
         });
+
+        // Phát hiện phiên đăng nhập bị thu hồi do đăng nhập trên thiết bị khác (HTTP fallback cho Socket.IO)
+        if (res.status === 401) {
+          try {
+            const cloned = res.clone();
+            const body = await cloned.json().catch(() => null);
+            if (body && body.code === 'SESSION_REVOKED') {
+              window.dispatchEvent(new CustomEvent('session-revoked', { detail: body }));
+            }
+          } catch {}
+        }
+
+        return res;
       }
 
       // Đối với các request bên ngoài (như ipapi, google font, cdn...), giữ nguyên cấu hình gốc

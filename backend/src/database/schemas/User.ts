@@ -14,6 +14,10 @@ export interface IUser extends Document {
   role: UserRole;
   phoneNumber?: string;
   isEmailVerified: boolean;
+  active_session_id?: string | null;
+  active_device_id?: string | null;
+  active_device_label?: string | null;
+  active_session_updated_at?: Date | null;
   wallet_balance: number;
   pending_balance: number;
   loyalty_points?: number;
@@ -107,6 +111,10 @@ const UserSchema: Schema = new Schema(
     },
     phoneNumber: { type: String },
     isEmailVerified: { type: Boolean, default: false },
+    active_session_id: { type: String, default: null, index: true },
+    active_device_id: { type: String, default: null },
+    active_device_label: { type: String, default: null },
+    active_session_updated_at: { type: Date, default: null },
     platform: {
       type: String,
       enum: ['EMAIL', 'GOOGLE', 'FACEBOOK'],

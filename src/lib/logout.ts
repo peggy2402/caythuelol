@@ -1,21 +1,48 @@
 import { socket } from '@/lib/socket';
+import { clearLocalAuthSession } from '@/lib/device-id';
 
-export function logout() {
+export async function logout() {
   try {
-    // 1. Ngắt kết nối socket ngay lập tức để Server biết user đã Offline
+    // 1. Gọi Backend giải phóng active_session_id (để thiết bị khác đăng nhập lại không bị hỏi OTP thừa)
+    const token =
+      typeof window !== 'undefined'
+        ? (() => {
+            try {
+              return window.localStorage.getItem('token') || '';
+            } catch {
+              return '';
+            }
+          })()
+        : '';
+
+    if (token) {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        keepalive: true,
+      }).catch(() => undefined);
+    }
+
+    // 2. Ngắt kết nối socket ngay lập tức để Server biết user đã Offline
     if (socket.connected) {
       socket.disconnect();
     }
 
-    // 2. Xóa dữ liệu local
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('chat_cache');
+    // 3. Xóa sạch dữ liệu local & cookie phiên đăng nhập
+    clearLocalAuthSession();
+    try {
+      window.localStorage.removeItem('chat_cache');
+    } catch {}
+    window.dispatchEvent(new CustomEvent('user-updated'));
 
-    // 3. Chuyển hướng về trang chủ
+    // 4. Chuyển hướng về trang chủ
     window.location.href = '/';
   } catch (error) {
     console.error('Lỗi đăng xuất:', error);
+    clearLocalAuthSession();
     window.location.href = '/';
   }
 }

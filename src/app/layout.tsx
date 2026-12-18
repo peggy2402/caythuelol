@@ -9,6 +9,7 @@ import { ChatProvider } from "@/contexts/ChatContext"; // Import ChatProvider
 import ApiInterceptor from "@/components/ApiInterceptor";
 import FeedbackModal from "@/components/home/FeedbackModal";
 import EventNotificationModal from "@/components/home/EventNotificationModal";
+import DeviceSessionGuard from "@/components/DeviceSessionGuard";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -254,6 +255,7 @@ export default function RootLayout({
             <CookieConsent />
             <FeedbackModal />
             <EventNotificationModal />
+            <DeviceSessionGuard />
             <Toaster
               position="top-center"
               richColors

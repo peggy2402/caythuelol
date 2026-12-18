@@ -57,8 +57,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         const payload = this.jwtService.verify(token);
         const userId = payload.userId || payload._id || payload.sub;
         if (userId) {
+          client.data.authenticated = true;
           client.data.userId = userId.toString();
           client.data.role = payload.role;
+          client.data.sessionId = payload.sid || null;
           this.registerUserOnline(client, client.data.userId);
           this.logger.log(`🔐 Socket ${client.id} authenticated as user_${client.data.userId}`);
         }
@@ -316,5 +318,91 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } else {
       this.server.emit('booster_jobs_updated', { timestamp: Date.now() });
     }
+  }
+
+  /**
+   * Gửi mã OTP xác thực thiết bị mới TỚI ĐÚNG CÁC SOCKET ĐÃ XÁC THỰC JWT của thiết bị cũ.
+   * Tuyệt đối không gửi tới socket ẩn danh để tránh lộ OTP.
+   */
+  emitDeviceLoginOtp(
+    userId: string,
+    activeSessionId: string | null | undefined,
+    payload: {
+      challengeToken: string;
+      otp: string;
+      deviceLabel: string;
+      ip: string;
+      requestedAt: string;
+      expiresAt: string;
+    },
+  ): number {
+    if (!userId || !this.server) return 0;
+    const targetId = userId.toString();
+    const socketIds = this.onlineUsers.get(targetId);
+    if (!socketIds || socketIds.size === 0) return 0;
+
+    let delivered = 0;
+    for (const socketId of socketIds) {
+      const sock = this.server.sockets.sockets.get(socketId);
+      if (!sock || !sock.data?.authenticated) continue;
+      if (String(sock.data.userId || '') !== targetId) continue;
+      // Nếu cả DB lẫn socket đều có sessionId thì phải khớp đúng phiên đang hoạt động
+      if (activeSessionId && sock.data.sessionId && sock.data.sessionId !== activeSessionId) {
+        continue;
+      }
+      sock.emit('device_login_otp', payload);
+      delivered += 1;
+    }
+    return delivered;
+  }
+
+  /**
+   * Đóng popup OTP trên thiết bị cũ khi yêu cầu đã được xác thực, từ chối hoặc bị thay thế.
+   */
+  emitDeviceOtpDismissed(userId: string, challengeToken: string) {
+    if (!userId || !this.server) return;
+    const targetId = userId.toString();
+    const socketIds = this.onlineUsers.get(targetId);
+    if (!socketIds) return;
+    for (const socketId of socketIds) {
+      const sock = this.server.sockets.sockets.get(socketId);
+      if (!sock || !sock.data?.authenticated) continue;
+      sock.emit('device_login_otp_dismissed', { challengeToken });
+    }
+  }
+
+  /**
+   * Đá (force-logout) toàn bộ socket cũ của user khi thiết bị mới đăng nhập thành công.
+   */
+  emitForceLogout(
+    userId: string,
+    keepSessionId: string | null | undefined,
+    payload: {
+      reason: string;
+      newDeviceLabel?: string;
+      message: string;
+    },
+  ): number {
+    if (!userId || !this.server) return 0;
+    const targetId = userId.toString();
+    const socketIds = this.onlineUsers.get(targetId);
+    if (!socketIds || socketIds.size === 0) return 0;
+
+    let kicked = 0;
+    for (const socketId of Array.from(socketIds)) {
+      const sock = this.server.sockets.sockets.get(socketId);
+      if (!sock || !sock.data?.authenticated) continue;
+      if (String(sock.data.userId || '') !== targetId) continue;
+      if (keepSessionId && sock.data.sessionId === keepSessionId) continue;
+
+      sock.emit('session_revoked', payload);
+      kicked += 1;
+      setTimeout(() => {
+        try {
+          sock.disconnect(true);
+        } catch {}
+      }, 250);
+    }
+    return kicked;
   }
 }

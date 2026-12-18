@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-17 21:30 (GMT+7)
+Last updated: 2026-12-18 07:55 (GMT+7)
 
 Purpose:
 
@@ -1739,3 +1739,27 @@ caythuelol/
   - `src/app/help/page.tsx`: Đồng bộ câu trả lời FAQ với luồng thực tế trong codebase (bỏ thông tin cũ không khớp về phí kích hoạt/cọc Booster cố định, làm rõ luồng ví SePay & đối soát).
   - `src/app/contact/page.tsx`: Bổ sung bảng **Cam kết thời hạn tiếp nhận & xử lý sự cố (SLA)** và chuẩn hóa `text-base sm:text-sm` chống iOS auto-zoom trên form liên hệ.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 07:55 (GMT+7) — Triển khai cơ chế Login 1 thiết bị duy nhất & xác thực OTP trên thiết bị cũ (kèm fallback Email)
+
+- **Backend:**
+  - `backend/src/database/schemas/User.ts`: Thêm `active_session_id` (indexed), `active_device_id`, `active_device_label`, `active_session_updated_at`.
+  - `backend/src/database/schemas/VerificationCode.ts`: Bổ sung loại `NEW_DEVICE_LOGIN` kèm metadata (`userId`, `challengeToken`, `deviceId`, `deviceLabel`, `ip`, `deliveryChannel`) và TTL 5 phút.
+  - `backend/src/common/utils/session-cache.util.ts`: Cache `active_session_id` TTL 3s (hủy tức thì khi login/logout/đổi máy) cùng helper `parseDeviceLabel`, `maskIpAddress`, `maskEmailAddress`.
+  - `backend/src/modules/chat/chat.gateway.ts`: Lưu `client.data.authenticated = true` và `sessionId` khi handshake JWT hợp lệ; thêm `emitDeviceLoginOtp` (CHỈ gửi tới socket đã xác thực JWT của phiên cũ, tuyệt đối không gửi socket ẩn danh), `emitDeviceOtpDismissed`, và `emitForceLogout` (bắn `session_revoked` + ngắt socket cũ).
+  - `backend/src/modules/auth/auth.service.ts` & `auth.controller.ts` & `dto/auth.dto.ts`:
+    - `POST /api/auth/login`: Nếu tài khoản đang có phiên hoạt động trên thiết bị khác (`active_device_id !== deviceUuid`), không cấp JWT mà sinh OTP 6 số (`crypto.randomInt`, băm `bcrypt`), bắn popup realtime lên thiết bị cũ; nếu thiết bị cũ ngoại tuyến tự động gửi OTP dự phòng qua Email (`NEW_DEVICE_LOGIN`). Đăng nhập lại cùng thiết bị không cần OTP.
+    - `POST /api/auth/login/verify-device`: Xác thực OTP 6 số (khớp `deviceUuid`, tối đa 5 lần thử), kích hoạt `sid` mới, thu hồi `RefreshSession` các thiết bị khác và đá thiết bị cũ ngay lập tức.
+    - `POST /api/auth/login/device-otp/resend`: Gửi lại OTP (chống spam 30s/60s, hỗ trợ chuyển nhanh sang Email fallback khi `preferEmail: true`).
+    - `POST /api/auth/login/deny-device`: Thiết bị cũ từ chối yêu cầu đăng nhập lạ, hủy ngay `challengeToken`.
+    - `POST /api/auth/logout`: Chỉ xóa `active_session_id` khi khớp `payload.sid` (tránh thiết bị cũ bị đá vô tình xóa phiên của thiết bị mới).
+  - `backend/src/common/guards/jwt-auth.guard.ts`: Đối chiếu `payload.sid` với `active_session_id` (tương thích ngược: chỉ chặn token cũ/legacy khi `active_session_id` đã được thiết lập), trả `401` kèm `code: 'SESSION_REVOKED'`.
+  - `backend/src/modules/session/session.service.ts` & `backend/src/common/mail.service.ts`: Đính kèm `sid` khi xoay vòng native token và thêm tiêu đề email `NEW_DEVICE_LOGIN`.
+- **Frontend:**
+  - `src/lib/device-id.ts`: Sinh & lưu UUID trình duyệt (`leorank_device_id`) và helper `clearLocalAuthSession()`.
+  - `src/lib/logout.ts`: Sửa lỗi thiếu gọi `POST /api/auth/logout` và thiếu xóa cookie `token` khi người dùng chủ động đăng xuất (để đăng nhập máy khác sau khi logout không bị hỏi OTP thừa).
+  - `src/contexts/ChatContext.tsx`: Tự động reconnect Socket.IO với JWT mới khi có sự kiện `user-updated`.
+  - `src/components/ApiInterceptor.tsx`: Bắt `401 { code: 'SESSION_REVOKED' }` và phát sự kiện `session-revoked` (fallback cho trường hợp socket cũ bị ngủ/mất mạng).
+  - `src/components/DeviceSessionGuard.tsx` (gắn trong `src/app/layout.tsx`): Popup Dark Gaming (React Portal, 100% `lucide-react`, không emoji, đóng ESC/overlay) hiển thị mã OTP 6 số, tên thiết bị yêu cầu, IP che bớt, đếm ngược, nút sao chép và nút **Không phải tôi**; tự động đăng xuất + chuyển `/login?reason=session_revoked` khi bị thay thế phiên.
+  - `src/app/(auth)/login/components/DeviceOtpStep.tsx` & `src/app/(auth)/login/page.tsx`: Màn hình nhập OTP 6 ô rời (hỗ trợ dán chuỗi 6 số, `inputMode="numeric"`, chống auto-zoom iOS), nút gửi lại + nút dự phòng gửi OTP qua Email, và banner thông báo khi bị đăng xuất do thiết bị khác.
+- **Kiểm thử & Debug:** `backend/scripts/verify-single-device-auth.ts` (**10/10 suites PASS**), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi; `tsc --noEmit` mặc định chỉ còn 2 lỗi TS5097 có sẵn ở file `.test.ts` cũ của team), Frontend `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 8 file frontend (0 lỗi, 2 warning `catch (e)` có sẵn). Đã chủ động phát hiện & sửa lỗi `src/lib/logout.ts` chưa gọi API `/api/auth/logout`, lỗi `ChatContext` chưa reconnect socket khi đổi JWT, và lỗi cookie `; secure` trên `http://` cục bộ. Chưa test trực tiếp trên 2 trình duyệt Chrome thật do Chrome remote debugging đang tắt.

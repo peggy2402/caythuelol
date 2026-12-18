@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../../lib/i18n';
 import { toast } from 'sonner';
+import { getOrCreateDeviceId } from '@/lib/device-id';
+import DeviceOtpStep, { type DeviceOtpChallengeState } from './components/DeviceOtpStep';
 
 function LoginForm() {
   const { t } = useLanguage();
@@ -28,8 +30,12 @@ function LoginForm() {
   const [formData, setFormData] = useState({ identifier: '', password: '' });
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
+  const [sessionNotice, setSessionNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [deviceChallenge, setDeviceChallenge] = useState<DeviceOtpChallengeState | null>(null);
+  const [verifyingDeviceOtp, setVerifyingDeviceOtp] = useState(false);
+  const [resendingDeviceOtp, setResendingDeviceOtp] = useState(false);
 
   useEffect(() => {
     // Tự động khôi phục tên đăng nhập / email đã ghi nhớ
@@ -41,6 +47,13 @@ function LoginForm() {
 
     const errorParam = searchParams.get('error');
     const reasonParam = searchParams.get('reason');
+    const deviceParam = searchParams.get('device');
+    if (reasonParam === 'session_revoked') {
+      const msg = deviceParam
+        ? `Phiên đăng nhập trước đã kết thúc vì tài khoản được đăng nhập trên ${decodeURIComponent(deviceParam)}.`
+        : 'Phiên đăng nhập trước đã kết thúc vì tài khoản được đăng nhập trên một thiết bị khác.';
+      setSessionNotice(msg);
+    }
     if (errorParam === 'GoogleAuthFailed') {
       const msg = reasonParam
         ? `Lỗi đăng nhập Google: ${decodeURIComponent(reasonParam)}`
@@ -59,9 +72,36 @@ function LoginForm() {
     if (error) setError('');
   };
 
+  const finalizeAuthenticatedLogin = (data: { token: string; user: any }) => {
+    if (rememberMe) {
+      localStorage.setItem('saved_login_identifier', formData.identifier.trim());
+    } else {
+      localStorage.removeItem('saved_login_identifier');
+    }
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+
+      const cookieDuration = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+      const secureFlag = window.location.protocol === 'https:' ? '; secure' : '';
+      document.cookie = `token=${data.token}; path=/; max-age=${cookieDuration}${secureFlag}; samesite=lax`;
+      window.dispatchEvent(new CustomEvent('user-updated'));
+    }
+
+    toast.success(t('welcomeBack'));
+    const redirectUrl = searchParams.get('redirect');
+    if (redirectUrl && redirectUrl.startsWith('/')) {
+      window.location.href = redirectUrl;
+      return;
+    }
+    window.location.href = '/services';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSessionNotice('');
     setLoading(true);
 
     // Basic validation
@@ -72,10 +112,11 @@ function LoginForm() {
     }
 
     try {
+      const deviceUuid = getOrCreateDeviceId();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, rememberMe }),
+        body: JSON.stringify({ ...formData, rememberMe, deviceUuid }),
       });
 
       const data = await res.json();
@@ -88,6 +129,21 @@ function LoginForm() {
           return;
         }
         throw new Error(data.message || data.error || t('loginToastError'));
+      }
+
+      // Xử lý cơ chế Login 1 thiết bị: yêu cầu nhập OTP từ thiết bị cũ (hoặc Email dự phòng)
+      if (data.requireDeviceOtp) {
+        setDeviceChallenge({
+          challengeToken: data.challengeToken,
+          deviceUuid: data.deviceUuid || deviceUuid,
+          deliveryChannel: data.deliveryChannel === 'EMAIL' ? 'EMAIL' : 'DEVICE',
+          oldDeviceLabel: data.oldDeviceLabel || 'Thiết bị trước đó',
+          maskedEmail: data.maskedEmail || '',
+          expiresAt: data.expiresAt,
+          message: data.message || '',
+        });
+        toast.info(data.message || 'Vui lòng nhập mã OTP 6 số để xác thực thiết bị mới.');
+        return;
       }
 
       // Xử lý trường hợp tài khoản chưa xác thực OTP (quên verify lúc đăng ký)
@@ -110,36 +166,78 @@ function LoginForm() {
         return;
       }
 
-      // Xử lý chức năng Ghi nhớ đăng nhập
-      if (rememberMe) {
-        localStorage.setItem('saved_login_identifier', formData.identifier.trim());
-      } else {
-        localStorage.removeItem('saved_login_identifier');
-      }
-
-      // Lưu token vào localStorage và Cookie
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-
-        const cookieDuration = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24; // 30 ngày vs 1 ngày
-        document.cookie = `token=${data.token}; path=/; max-age=${cookieDuration}; secure; samesite=lax`;
-        window.dispatchEvent(new CustomEvent('user-updated'));
-      }
-
-      toast.success(t('welcomeBack'));
-      const redirectUrl = searchParams.get('redirect');
-      if (redirectUrl && redirectUrl.startsWith('/')) {
-        window.location.href = redirectUrl;
-        return;
-      }
-      // Chuyển hướng về dashboard
-      window.location.href = '/services';
+      finalizeAuthenticatedLogin(data);
     } catch (err: any) {
       setError(err.message);
       toast.error(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyDeviceOtp = async (otp: string) => {
+    if (!deviceChallenge) return;
+    setError('');
+    setVerifyingDeviceOtp(true);
+    try {
+      const res = await fetch('/api/auth/login/verify-device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeToken: deviceChallenge.challengeToken,
+          otp,
+          rememberMe,
+          deviceUuid: deviceChallenge.deviceUuid || getOrCreateDeviceId(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Xác thực OTP thất bại.');
+      }
+      finalizeAuthenticatedLogin(data);
+    } catch (err: any) {
+      setError(err?.message || 'Mã OTP không hợp lệ.');
+      toast.error(err?.message || 'Mã OTP không hợp lệ.');
+    } finally {
+      setVerifyingDeviceOtp(false);
+    }
+  };
+
+  const handleResendDeviceOtp = async (preferEmail: boolean) => {
+    if (!deviceChallenge) return;
+    setError('');
+    setResendingDeviceOtp(true);
+    try {
+      const res = await fetch('/api/auth/login/device-otp/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeToken: deviceChallenge.challengeToken,
+          deviceUuid: deviceChallenge.deviceUuid || getOrCreateDeviceId(),
+          preferEmail,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Không thể gửi lại mã OTP.');
+      }
+      setDeviceChallenge((prev) =>
+        prev
+          ? {
+              ...prev,
+              deliveryChannel: data.deliveryChannel === 'EMAIL' ? 'EMAIL' : 'DEVICE',
+              maskedEmail: data.maskedEmail || prev.maskedEmail,
+              expiresAt: data.expiresAt || prev.expiresAt,
+              message: data.message || prev.message,
+            }
+          : null,
+      );
+      toast.success(data.message || 'Đã gửi lại mã OTP 6 số mới.');
+    } catch (err: any) {
+      setError(err?.message || 'Không thể gửi lại mã OTP.');
+      toast.error(err?.message || 'Không thể gửi lại mã OTP.');
+    } finally {
+      setResendingDeviceOtp(false);
     }
   };
 
@@ -223,17 +321,39 @@ function LoginForm() {
             </Link>
           </div>
 
-          <div className="text-center lg:text-left">
-            <h2 className="text-3xl font-bold text-zinc-900">{t('login')}</h2>
-            <p className="mt-2 text-zinc-500">{t('welcomeBack')}</p>
-          </div>
+          {deviceChallenge ? (
+            <DeviceOtpStep
+              challenge={deviceChallenge}
+              error={error}
+              verifying={verifyingDeviceOtp}
+              resending={resendingDeviceOtp}
+              onVerify={handleVerifyDeviceOtp}
+              onResend={handleResendDeviceOtp}
+              onBack={() => {
+                setDeviceChallenge(null);
+                setError('');
+              }}
+            />
+          ) : (
+            <>
+              <div className="text-center lg:text-left">
+                <h2 className="text-3xl font-bold text-zinc-900">{t('login')}</h2>
+                <p className="mt-2 text-zinc-500">{t('welcomeBack')}</p>
+              </div>
 
-          {error && (
-            <div className="flex items-center gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 animate-in fade-in slide-in-from-top-2">
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              <span className="text-sm font-medium">{error}</span>
-            </div>
-          )}
+              {sessionNotice && (
+                <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 animate-in fade-in slide-in-from-top-2">
+                  <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <span className="text-sm font-medium leading-snug">{sessionNotice}</span>
+                </div>
+              )}
+
+              {error && (
+                <div className="flex items-center gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 animate-in fade-in slide-in-from-top-2">
+                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                  <span className="text-sm font-medium">{error}</span>
+                </div>
+              )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-4">
@@ -357,12 +477,14 @@ function LoginForm() {
             Google
           </button>
 
-          <p className="text-center text-sm text-zinc-500">
-            {t('noAccount')}{' '}
-            <Link href="/register" className="font-bold text-blue-600 hover:text-blue-500 transition-colors">
-              {t('registerNow')}
-            </Link>
-          </p>
+              <p className="text-center text-sm text-zinc-500">
+                {t('noAccount')}{' '}
+                <Link href="/register" className="font-bold text-blue-600 hover:text-blue-500 transition-colors">
+                  {t('registerNow')}
+                </Link>
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

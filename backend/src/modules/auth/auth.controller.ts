@@ -22,6 +22,9 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
+  VerifyDeviceOtpDto,
+  ResendDeviceOtpDto,
+  DenyDeviceOtpDto,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
@@ -64,7 +67,11 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.login(dto);
+    const clientMeta = {
+      userAgent: String(req.headers['user-agent'] || ''),
+      ip: String(req.headers['x-forwarded-for'] || req.ip || ''),
+    };
+    const result = await this.authService.login(dto, clientMeta);
 
     if ((result as any).requireVerification) {
       res.clearCookie('token', { path: '/' });
@@ -77,6 +84,13 @@ export class AuthController {
         path: '/',
         sameSite: 'lax',
       });
+      return result;
+    }
+
+    if ((result as any).requireDeviceOtp) {
+      res.clearCookie('token', { path: '/' });
+      res.clearCookie('token', { path: '/', domain: '.leorankgg.vn' });
+      res.clearCookie('token', { path: '/', domain: '.leorank.site' });
       return result;
     }
 
@@ -104,6 +118,64 @@ export class AuthController {
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     });
     return result;
+  }
+
+  @Public()
+  @Post('login/verify-device')
+  @ApiOperation({ summary: 'Xác thực mã OTP 6 số khi đăng nhập trên thiết bị mới (đá phiên thiết bị cũ)' })
+  async verifyDeviceLogin(
+    @Body() dto: VerifyDeviceOtpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const clientMeta = {
+      userAgent: String(req.headers['user-agent'] || ''),
+      ip: String(req.headers['x-forwarded-for'] || req.ip || ''),
+    };
+    const result = await this.authService.verifyDeviceLoginOtp(dto, clientMeta);
+
+    if (dto.clientType && result.user) {
+      const pair = await this.sessionService.issueTokenPair(result.user, {
+        clientType: dto.clientType === 'mobile' ? 'MOBILE' : 'DESKTOP',
+        rememberMe: dto.rememberMe !== false,
+        deviceUuid: dto.deviceUuid,
+        userAgent: clientMeta.userAgent,
+        ip: clientMeta.ip,
+      });
+      return { ...result, ...pair };
+    }
+
+    const cookieMaxAge =
+      dto.rememberMe === false
+        ? 24 * 60 * 60 * 1000
+        : 30 * 24 * 60 * 60 * 1000;
+
+    res.cookie('token', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: cookieMaxAge,
+      path: '/',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    });
+    return result;
+  }
+
+  @Public()
+  @Post('login/device-otp/resend')
+  @ApiOperation({ summary: 'Gửi lại mã OTP thiết bị mới (hoặc chuyển sang gửi qua Email dự phòng)' })
+  async resendDeviceOtp(@Body() dto: ResendDeviceOtpDto, @Req() req: Request) {
+    return this.authService.resendDeviceLoginOtp(dto, {
+      userAgent: String(req.headers['user-agent'] || ''),
+      ip: String(req.headers['x-forwarded-for'] || req.ip || ''),
+    });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('login/deny-device')
+  @ApiOperation({ summary: 'Từ chối yêu cầu đăng nhập từ thiết bị lạ (gọi từ thiết bị đang hoạt động)' })
+  async denyDeviceLogin(@ReqUser() user: any, @Body() dto: DenyDeviceOtpDto) {
+    return this.authService.denyDeviceLoginOtp(String(user?.userId || ''), dto);
   }
 
   @Public()
@@ -258,7 +330,8 @@ export class AuthController {
   @ApiBearerAuth()
   @Post('logout')
   @ApiOperation({ summary: 'Logout and clear cookies' })
-  async logout(@Res({ passthrough: true }) res: Response) {
+  async logout(@ReqUser() user: any, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logoutSession(String(user?.userId || ''), user?.sid || null);
     res.clearCookie('token', { path: '/' });
     res.clearCookie('token', { path: '/', domain: '.leorankgg.vn' });
     res.clearCookie('token', { path: '/', domain: '.leorank.site' });
