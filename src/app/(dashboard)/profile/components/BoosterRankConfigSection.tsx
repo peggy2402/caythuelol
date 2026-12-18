@@ -276,9 +276,9 @@ export default function BoosterRankConfigSection({
       </div>
 
       {/* MAIN STUDIO SPLIT LAYOUT (1-col Mobile, 12-col Split Desktop lg+) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-5 items-stretch">
         {/* LEFT COLUMN (DESKTOP lg+): COMPACT SEARCHABLE GAME DIRECTORY */}
-        <aside className="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col rounded-2xl border border-white/10 bg-zinc-900/70 overflow-hidden">
+        <aside className="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col rounded-2xl border border-white/10 bg-zinc-900/70 overflow-hidden h-full">
           <div className="p-3.5 border-b border-white/5 space-y-2.5 bg-zinc-950/50">
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
@@ -331,7 +331,7 @@ export default function BoosterRankConfigSection({
             </div>
           </div>
 
-          <div className="p-2 space-y-1 max-h-[540px] overflow-y-auto overscroll-contain custom-dark-scrollbar">
+          <div className="p-2 space-y-1 flex-1 min-h-0 max-h-[385px] overflow-y-auto overscroll-contain custom-dark-scrollbar">
             {filteredGames.length === 0 ? (
               <div className="py-10 px-3 text-center text-xs text-zinc-500">
                 Không có tựa game nào phù hợp.

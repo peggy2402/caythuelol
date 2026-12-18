@@ -28,6 +28,8 @@ import { getBoosterOrderValue } from '@/lib/orderPricing';
 import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
 import { apiFetch } from '@/lib/api';
 import { socket } from '@/lib/socket';
+import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
+import BoosterTitleBadges from '@/components/BoosterTitleBadges';
 import BoosterRecentForm from '@/components/BoosterRecentForm';
 import UserBadge from '@/components/UserBadge';
 import GameLogo from '@/components/GameLogo';
@@ -164,36 +166,30 @@ export default function BoosterDashboardPage() {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 sm:gap-6">
           {/* Booster Profile Info */}
           <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
-            <div className="relative shrink-0">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-cyan-500 p-0.5 shadow-[0_0_25px_rgba(245,158,11,0.35)]">
-                <div className="w-full h-full bg-zinc-950 rounded-2xl flex items-center justify-center overflow-hidden">
-                  {user?.profile?.avatar || user?.avatar ? (
-                    <img
-                      src={user?.profile?.avatar || user?.avatar}
-                      alt={user.username}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xl sm:text-2xl font-black text-amber-400 font-mono">
-                      {user?.username?.charAt(0)?.toUpperCase() || 'B'}
-                    </span>
-                  )}
-                </div>
-              </div>
+            <BoosterAvatarFrame
+              src={user?.profile?.avatar || user?.avatar}
+              alt={user?.username || 'Booster'}
+              fallbackInitial={user?.username?.charAt(0)?.toUpperCase() || 'B'}
+              frameId={user?.booster_info?.cosmetics?.avatarFrame}
+              shape="rounded"
+              sizeClass="w-14 h-14 sm:w-20 sm:h-20"
+            >
               <span className="absolute -bottom-1 -right-1 p-0.5 sm:p-1 bg-zinc-950 rounded-full border border-amber-500/40">
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
               </span>
-            </div>
+            </BoosterAvatarFrame>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tight truncate max-w-[180px] xs:max-w-[240px] sm:max-w-none">
                   {user?.username}
                 </h1>
                 <UserBadge role="BOOSTER" size="md" />
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border bg-amber-950/50 border-amber-500/40 text-amber-300 shrink-0">
-                  Booster Thách Đấu
-                </span>
+                <BoosterTitleBadges
+                  cosmetics={user?.booster_info?.cosmetics}
+                  mainGames={user?.booster_info?.main_games}
+                  selectedGames={user?.booster_info?.service_settings?.selectedGames}
+                />
               </div>
 
               {/* Status and Toggle */}

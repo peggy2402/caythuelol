@@ -17,6 +17,8 @@ import BoosterProfileHeaderActions from '@/components/BoosterProfileHeaderAction
 import BoosterProfileRightSection from '@/components/BoosterProfileRightSection';
 import BoosterRankShowcase from '@/components/BoosterRankShowcase';
 import BoosterSpecialtyCard from '@/components/BoosterSpecialtyCard';
+import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
+import BoosterTitleBadges from '@/components/BoosterTitleBadges';
 import BoosterAvatar from '@/components/BoosterAvatar';
 import UserBadge from '@/components/UserBadge';
 import { API_BASE_URL } from '@/lib/api';
@@ -492,27 +494,22 @@ export default async function ShortProfilePage({ params }: Props) {
                 {/* Unified Avatar + Identity Row across Mobile & Desktop */}
                 <div className="relative -mt-5 mb-3.5 flex items-center gap-3.5">
                   <div className="relative shrink-0">
-                    <div
-                      className={`w-[76px] h-[76px] sm:w-[84px] sm:h-[84px] rounded-full p-[2.5px] shadow-lg ${
-                        isReady
-                          ? 'bg-gradient-to-br from-cyan-400 via-emerald-400 to-blue-500'
-                          : 'bg-zinc-700'
-                      }`}
+                    <BoosterAvatarFrame
+                      src={boosterData?.profile?.avatar || '/default-avatar.png'}
+                      alt={boosterName}
+                      fallbackInitial={boosterName?.charAt(0)?.toUpperCase() || 'B'}
+                      frameId={boosterData?.cosmetics?.avatarFrame || data.user?.booster_info?.cosmetics?.avatarFrame}
+                      shape="circle"
+                      sizeClass="w-[76px] h-[76px] sm:w-[84px] sm:h-[84px]"
                     >
-                      <div className="relative w-full h-full rounded-full overflow-hidden bg-[#090A0F]">
-                        <BoosterAvatar
-                          src={boosterData?.profile?.avatar || '/default-avatar.png'}
-                          alt={boosterName}
-                        />
-                      </div>
-                    </div>
-                    <span
-                      className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full font-mono text-[9px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
-                        isReady ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-700 text-zinc-200'
-                      }`}
-                    >
-                      {isReady ? 'ONLINE' : 'TẠM NGHỈ'}
-                    </span>
+                      <span
+                        className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full font-mono text-[9px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap ${
+                          isReady ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-700 text-zinc-200'
+                        }`}
+                      >
+                        {isReady ? 'ONLINE' : 'TẠM NGHỈ'}
+                      </span>
+                    </BoosterAvatarFrame>
                   </div>
 
                   <div className="flex-1 min-w-0 pt-2">
@@ -524,15 +521,19 @@ export default async function ShortProfilePage({ params }: Props) {
                         <UserBadge role="BOOSTER" size="md" />
                       </div>
                     </div>
-                    {showHandleSeparately ? (
+                    {showHandleSeparately && (
                       <p className="font-mono text-xs text-zinc-400 mt-0.5 truncate">
                         @{boosterUsername}
                       </p>
-                    ) : (
-                      <p className="text-xs text-cyan-400/90 font-semibold mt-0.5 truncate">
-                        Booster chính thức LeoRank
-                      </p>
                     )}
+                    <div className="mt-1.5">
+                      <BoosterTitleBadges
+                        cosmetics={boosterData?.cosmetics || data.user?.booster_info?.cosmetics}
+                        mainGames={data.user?.booster_info?.main_games}
+                        selectedGames={selectedGamesList}
+                        compact
+                      />
+                    </div>
                   </div>
                 </div>
 
