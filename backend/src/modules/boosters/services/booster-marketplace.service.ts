@@ -710,6 +710,7 @@ export class BoosterMarketplaceService {
             ],
           },
           games: { $ifNull: ['$profileDoc.games', []] },
+          cosmetics: { $ifNull: ['$profileDoc.cosmetics', '$booster_info.cosmetics'] },
           bio: { $ifNull: ['$profileDoc.bio', '$booster_info.bio', ''] },
           booster_info: '$booster_info',
         },

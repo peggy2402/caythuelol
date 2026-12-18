@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 16:40 (GMT+7)
+Last updated: 2026-12-18 17:01 (GMT+7)
 
 Purpose:
 
@@ -1931,3 +1931,10 @@ caythuelol/
 
 - **Thay đổi:** Cập nhật `frameImageUrl` cho đủ 10 khung (`cyber_cyan`, `golden_warlord`, `mythic_thunder`, `crimson_dragon`, `frost_diamond`, `emerald_master`, `radiant_prism`, `shadow_assassin`, `mecha_neon`, `imperial_crown`) từ `https://ik.imagekit.io/dvigw8k6mw/...` trong `src/lib/booster-cosmetics.ts`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 17:01 (GMT+7) — Nâng cấp `BoosterCard` (`/boosters`) với Khung Avatar & Khối Game/Rank đồng bộ
+
+- **Thay đổi:**
+  - `backend/src/modules/boosters/services/booster-marketplace.service.ts`: Bổ sung `cosmetics` vào `$addFields` của `listBoosters` để `/boosters` nhận được Khung Avatar & Danh hiệu của Booster.
+  - `src/components/BoosterCard.tsx`: Dùng `<BoosterAvatarFrame shape="circle" />` đồng bộ 10 khung ImageKit lên thẻ Booster; gộp khu vực Game + Rank thành khung `rounded-xl` cân đối chiều cao giữa mọi thẻ và loại bỏ tiền tố thừa `RANK VIỆT:` gây cắt chữ `...` xấu.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi). Browser audit xác nhận các điểm responsive trên `1440px`, `1280px`, `768px`, `390px`, `360px` trước khi sửa.

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Star, Heart, Loader2, Trophy, ArrowRight, Clock, Crown } from 'lucide-react';
 import UserBadge from '@/components/UserBadge';
 import GameLogo from '@/components/GameLogo';
+import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
 import { getBoosterWorkingScheduleText } from '@/lib/booster-helpers';
 
 interface BoosterCardProps {
@@ -282,10 +283,12 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
   const winrate = booster.winrate || booster.booster_info?.winrate || calculatedWinrate;
 
   // Rank & Danh sách tựa game chính thức (có logo từ /images/game-logos)
-  const rawRank = (booster.games?.[0]?.ranks?.[0] && booster.games[0].ranks[0] !== 'N/A')
+  const rawRankValue = (booster.games?.[0]?.ranks?.[0] && booster.games[0].ranks[0] !== 'N/A')
     ? booster.games[0].ranks[0]
     : (booster.booster_info?.highestRank || booster.booster_info?.currentRank || 'Challenger');
+  const rawRank = String(rawRankValue).replace(/^(rank\s*việt\s*:\s*|rank\s*:\s*)/i, '').trim();
   const rankInfo = getRankDisplay(rawRank);
+  const frameId = booster.cosmetics?.avatarFrame || booster.booster_info?.cosmetics?.avatarFrame;
 
   const gameEntries = getBoosterGameEntries(booster);
   const totalGamesCount = gameEntries.length;
@@ -340,31 +343,22 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
           </button>
         </div>
 
-        {/* 3. Header ngang: Avatar bên trái + Tên & Username bên phải (cố định h-14) */}
-        <div className="flex items-center gap-3 h-14 min-w-0">
-          <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 shadow-[0_0_20px_rgba(6,182,212,0.22)] group-hover:scale-105 transition-transform duration-300 shrink-0">
-            <div className="w-full h-full bg-[#0a0d16] rounded-[14px] overflow-hidden flex items-center justify-center relative">
-              {isNavigating && (
-                <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
-                  <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
-                </div>
-              )}
-              {!avatarFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={currentAvatar}
-                  alt={booster.username}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                  onError={handleAvatarError}
-                />
-              ) : (
-                <span className="text-lg font-black text-cyan-400 font-mono">
-                  {booster.username?.charAt(0)?.toUpperCase() || 'B'}
-                </span>
-              )}
-            </div>
-          </div>
+        {/* 3. Header ngang: Avatar (có Khung Avatar) bên trái + Tên & Username bên phải */}
+        <div className="flex items-center gap-3 min-h-[56px] min-w-0">
+          <BoosterAvatarFrame
+            src={!avatarFailed ? currentAvatar : undefined}
+            alt={booster.username}
+            fallbackInitial={booster.username?.charAt(0)?.toUpperCase() || 'B'}
+            frameId={frameId}
+            shape="circle"
+            sizeClass="w-14 h-14 group-hover:scale-105 transition-transform duration-300"
+          >
+            {isNavigating && (
+              <div className="absolute inset-0 rounded-full bg-black/75 flex items-center justify-center z-20">
+                <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+              </div>
+            )}
+          </BoosterAvatarFrame>
 
           <div className="min-w-0 flex-1 text-left">
             <h3 className="text-sm sm:text-[15px] leading-5 font-extrabold text-white group-hover:text-cyan-400 transition-colors flex items-center gap-1.5 min-w-0">
@@ -377,43 +371,46 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
           </div>
         </div>
 
-        {/* 4. Dải Tựa Game đã cấu hình dịch vụ (Logo chính thức từ /images/game-logos, căn trái, cố định đúng 1 hàng h-7) */}
-        <div className="flex flex-nowrap items-center gap-1.5 h-7 overflow-hidden">
-          {displayedGames.length > 0 ? (
-            <>
-              {displayedGames.map((g) => (
-                <span
-                  key={g.label}
-                  title={`Chuyên cày ${g.label}`}
-                  className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] leading-none font-black uppercase tracking-wide shadow-sm min-w-0 max-w-[116px] shrink ${getGameTagColor(g.label)}`}
-                >
-                  <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
-                  <span className="truncate">{g.label}</span>
-                </span>
-              ))}
-              {hiddenGamesCount > 0 && (
-                <span
-                  title={gameEntries.slice(MAX_VISIBLE_GAMES).map((g) => g.label).join(', ')}
-                  className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] leading-none font-bold text-zinc-300 shrink-0 whitespace-nowrap"
-                >
-                  +{hiddenGamesCount}
-                </span>
+        {/* 4. Khối Tựa Game & Rank thống nhất (chiều cao đồng đều giữa các card) */}
+        <div className="rounded-xl bg-zinc-950/60 border border-white/[0.06] px-2.5 py-2 space-y-2 min-h-[66px] flex flex-col justify-center">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex flex-nowrap items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+              {displayedGames.length > 0 ? (
+                <>
+                  {displayedGames.map((g) => (
+                    <span
+                      key={g.label}
+                      title={`Chuyên cày ${g.label}`}
+                      className={`inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full border text-[10px] leading-none font-black uppercase tracking-wide shadow-sm min-w-0 max-w-[116px] shrink ${getGameTagColor(g.label)}`}
+                    >
+                      <GameLogo game={g.code} size="2xs" className="rounded-full border-0 shrink-0" />
+                      <span className="truncate">{g.label}</span>
+                    </span>
+                  ))}
+                  {hiddenGamesCount > 0 && (
+                    <span
+                      title={gameEntries.slice(MAX_VISIBLE_GAMES).map((g) => g.label).join(', ')}
+                      className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] leading-none font-bold text-zinc-300 shrink-0 whitespace-nowrap"
+                    >
+                      +{hiddenGamesCount}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="text-[11px] text-zinc-500 italic truncate">Chưa cấu hình dịch vụ</span>
               )}
-            </>
-          ) : (
-            <span className="text-[11px] text-zinc-500 italic truncate">Chưa cấu hình dịch vụ</span>
-          )}
-        </div>
-
-        {/* 5. Rank Badge (trái) + Tổng số tựa game nhận cày (phải) — cố định h-7 */}
-        <div className="flex items-center justify-between gap-2 h-7">
-          <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] leading-none font-extrabold tracking-wide shadow-sm min-w-0 ${rankInfo.color}`}>
-            <Crown size={12} className="shrink-0" />
-            <span className="truncate">{rankInfo.text}</span>
+            </div>
+            <span className="text-[10.5px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 tabular-nums">
+              {totalGamesCount} game
+            </span>
           </div>
-          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 tabular-nums">
-            {totalGamesCount} game
-          </span>
+
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] leading-none font-extrabold tracking-wide shadow-sm min-w-0 max-w-full ${rankInfo.color}`}>
+              <Crown size={12} className="shrink-0" />
+              <span className="truncate">{rankInfo.text}</span>
+            </div>
+          </div>
         </div>
       </div>
 
