@@ -753,12 +753,6 @@ function ServiceBookingContent() {
             boosterData: picked.boosterProfile || picked.booster_info || picked,
           });
           setIsManualSelectBooster(false);
-
-          const boosterCoupon = picked.boosterProfile?.service_settings?.coupon || picked.service_settings?.coupon;
-          if (boosterCoupon?.isActive && boosterCoupon?.code) {
-            setAppliedCoupon({ ...boosterCoupon, isBooster: true });
-            setCouponCode(boosterCoupon.code);
-          }
         }
       })
       .catch(() => { });
@@ -774,16 +768,22 @@ function ServiceBookingContent() {
         if (data?.user) {
           setAssignedBooster(data);
           setIsManualSelectBooster(true);
-          const boosterCoupon = data.boosterData?.service_settings?.coupon;
-          if (boosterCoupon?.isActive && boosterCoupon?.code) {
-            setAppliedCoupon({ ...boosterCoupon, isBooster: true });
-            setCouponCode(boosterCoupon.code);
-          }
         }
       })
       .catch(() => { })
       .finally(() => setLoadingBooster(false));
   }, [cleanBoosterUsername]);
+
+  // Khi đổi Booster, chỉ gỡ mã nếu đang áp mã riêng của Booster cũ mà Booster mới không sở hữu mã đó
+  const syncCouponOnBoosterChange = (nextBoosterData: any) => {
+    if (!appliedCoupon?.isBooster) return;
+    const nextCoupon = nextBoosterData?.service_settings?.coupon;
+    const currentCode = String(appliedCoupon?.code || '').toUpperCase();
+    if (!nextCoupon?.isActive || String(nextCoupon?.code || '').toUpperCase() !== currentCode) {
+      setAppliedCoupon(null);
+      setCouponCode('');
+    }
+  };
 
   // Đổi ngẫu nhiên booster khác trong chế độ Ghép Nhanh Tự Động
   const handleRandomRerollBooster = () => {
@@ -801,42 +801,27 @@ function ServiceBookingContent() {
     const pool = others.length > 0 ? others : boosterList;
     const randomIndex = Math.floor(Math.random() * pool.length);
     const picked = pool[randomIndex];
+    const nextBoosterData = picked.boosterProfile || picked.booster_info || picked;
 
     setAssignedBooster({
       user: picked,
-      boosterData: picked.boosterProfile || picked.booster_info || picked,
+      boosterData: nextBoosterData,
     });
     setIsManualSelectBooster(false);
-
-    const bCoupon = picked.boosterProfile?.service_settings?.coupon || picked.service_settings?.coupon;
-    if (bCoupon?.isActive && bCoupon?.code) {
-      setAppliedCoupon(bCoupon);
-      setCouponCode(bCoupon.code);
-      toast.success(`Đã tự động ghép: @${picked.username} (Áp dụng mã giảm ${bCoupon.discountPercent}%)`);
-    } else {
-      setAppliedCoupon(null);
-      setCouponCode('');
-      toast.success(`Đã tự động ghép: @${picked.username}!`);
-    }
+    syncCouponOnBoosterChange(nextBoosterData);
+    toast.success(`Đã tự động ghép: @${picked.username}!`);
   };
 
   // Xử lý chọn Booster từ Modal
   const handleSelectBooster = (booster: any) => {
+    const nextBoosterData = booster.boosterProfile || booster.booster_info || booster;
     setAssignedBooster({
       user: booster,
-      boosterData: booster.boosterProfile || booster.booster_info || booster,
+      boosterData: nextBoosterData,
     });
     setIsManualSelectBooster(true);
-    const boosterCoupon = booster.boosterProfile?.service_settings?.coupon || booster.service_settings?.coupon;
-    if (boosterCoupon?.isActive && boosterCoupon?.code) {
-      setAppliedCoupon({ ...boosterCoupon, isBooster: true });
-      setCouponCode(boosterCoupon.code);
-      toast.success(`Đã chọn Booster @${booster.username} & áp dụng mã giảm ${boosterCoupon.discountPercent}%!`);
-    } else {
-      setAppliedCoupon(null);
-      setCouponCode('');
-      toast.success(`Đã chọn Booster @${booster.username}!`);
-    }
+    syncCouponOnBoosterChange(nextBoosterData);
+    toast.success(`Đã chọn Booster @${booster.username}!`);
     setIsBoosterModalOpen(false);
   };
 

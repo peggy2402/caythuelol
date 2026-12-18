@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 07:55 (GMT+7)
+Last updated: 2026-12-18 08:24 (GMT+7)
 
 Purpose:
 
@@ -1724,6 +1724,14 @@ caythuelol/
   - Bọc `try/catch` an toàn cho `localStorage` và `JSON.parse` trong `src/components/Navbar.tsx`, `src/components/CookieConsent.tsx`, `src/components/home/PromotionalEventModal.tsx`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-18 08:24 (GMT+7) — Bỏ tự động điền mã giảm giá riêng của Booster trên trang đặt đơn
+
+- **Nguyên nhân:** `src/app/services/[game]/[service]/page.tsx` trước đó tự động lấy `service_settings.coupon.code` của Booster gán thẳng vào ô `MÃ GIẢM GIÁ (NẾU CÓ)` ở 4 nơi (random mặc định, query `?booster=`, reroll Booster, chọn Booster từ Modal), làm mã riêng do Booster phát hành bị công khai/áp tự động cho mọi khách.
+- **Thay đổi (`src/app/services/[game]/[service]/page.tsx`):**
+  - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
+  - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-17 19:33 (GMT+7) — Gửi Email thông báo cho các Booster phù hợp khi có đơn mới lên Sàn Việc Làm
 
 - **Thay đổi:**
@@ -1763,3 +1771,11 @@ caythuelol/
   - `src/components/DeviceSessionGuard.tsx` (gắn trong `src/app/layout.tsx`): Popup Dark Gaming (React Portal, 100% `lucide-react`, không emoji, đóng ESC/overlay) hiển thị mã OTP 6 số, tên thiết bị yêu cầu, IP che bớt, đếm ngược, nút sao chép và nút **Không phải tôi**; tự động đăng xuất + chuyển `/login?reason=session_revoked` khi bị thay thế phiên.
   - `src/app/(auth)/login/components/DeviceOtpStep.tsx` & `src/app/(auth)/login/page.tsx`: Màn hình nhập OTP 6 ô rời (hỗ trợ dán chuỗi 6 số, `inputMode="numeric"`, chống auto-zoom iOS), nút gửi lại + nút dự phòng gửi OTP qua Email, và banner thông báo khi bị đăng xuất do thiết bị khác.
 - **Kiểm thử & Debug:** `backend/scripts/verify-single-device-auth.ts` (**10/10 suites PASS**), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi; `tsc --noEmit` mặc định chỉ còn 2 lỗi TS5097 có sẵn ở file `.test.ts` cũ của team), Frontend `npx tsc --noEmit` (0 lỗi), `npx eslint` trên 8 file frontend (0 lỗi, 2 warning `catch (e)` có sẵn). Đã chủ động phát hiện & sửa lỗi `src/lib/logout.ts` chưa gọi API `/api/auth/logout`, lỗi `ChatContext` chưa reconnect socket khi đổi JWT, và lỗi cookie `; secure` trên `http://` cục bộ. Chưa test trực tiếp trên 2 trình duyệt Chrome thật do Chrome remote debugging đang tắt.
+
+### 2026-12-18 08:24 (GMT+7) — Bỏ tự động điền mã giảm giá riêng của Booster trên trang đặt đơn
+
+- **Nguyên nhân:** `src/app/services/[game]/[service]/page.tsx` trước đó tự động lấy `service_settings.coupon.code` của Booster gán thẳng vào ô `MÃ GIẢM GIÁ (NẾU CÓ)` ở 4 nơi (random mặc định, query `?booster=`, reroll Booster, chọn Booster từ Modal), làm mã riêng do Booster phát hành bị công khai/áp tự động cho mọi khách.
+- **Thay đổi (`src/app/services/[game]/[service]/page.tsx`):**
+  - Gỡ bỏ auto-fill mã giảm giá Booster ở cả 4 điểm; chỉ áp dụng khi khách hàng tự nhập đúng mã qua `handleApplyCoupon`.
+  - Thêm helper `syncCouponOnBoosterChange(...)` chỉ tự gỡ mã Booster cũ khi đổi sang Booster khác không sở hữu mã đó (giữ nguyên mã hệ thống / Loyalty nếu đang áp).
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
