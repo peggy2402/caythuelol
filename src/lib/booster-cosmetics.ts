@@ -12,6 +12,8 @@ export interface AvatarFrameDef {
   glowClass: string;
   badgeText?: string;
   accentHex: string;
+  /** Link ảnh khung .webp/.png nền trong suốt (Cloudinary) — nếu có sẽ phủ đè lên viền avatar */
+  frameImageUrl?: string;
 }
 
 export interface BoosterTitleDef {
@@ -91,6 +93,37 @@ export const AVATAR_FRAMES: AvatarFrameDef[] = [
     glowClass: 'shadow-[0_0_28px_rgba(56,189,248,0.5)]',
     badgeText: 'PRISM',
     accentHex: '#38bdf8',
+    frameImageUrl: '',
+  },
+  {
+    id: 'shadow_assassin',
+    name: 'Sát Thủ Bóng Đêm',
+    desc: 'Tông đen tím khói ma mị phong cách Assassin',
+    ringClass: 'bg-gradient-to-br from-violet-500 via-zinc-800 to-fuchsia-600',
+    glowClass: 'shadow-[0_0_24px_rgba(139,92,246,0.45)]',
+    badgeText: 'SHADOW',
+    accentHex: '#a78bfa',
+    frameImageUrl: '',
+  },
+  {
+    id: 'mecha_neon',
+    name: 'Chiến Giáp Mecha',
+    desc: 'Viền công nghệ cơ khí Cyber Neon sắc cạnh',
+    ringClass: 'bg-gradient-to-br from-lime-400 via-cyan-500 to-blue-600',
+    glowClass: 'shadow-[0_0_24px_rgba(132,204,22,0.4)]',
+    badgeText: 'MECHA',
+    accentHex: '#84cc16',
+    frameImageUrl: '',
+  },
+  {
+    id: 'imperial_crown',
+    name: 'Vương Miện Tối Thượng',
+    desc: 'Khung hoàng gia kết hợp vương miện và ánh kim',
+    ringClass: 'bg-gradient-to-br from-yellow-300 via-amber-500 to-rose-500',
+    glowClass: 'shadow-[0_0_28px_rgba(251,191,36,0.5)]',
+    badgeText: 'ROYAL',
+    accentHex: '#fbbf24',
+    frameImageUrl: '',
   },
 ];
 

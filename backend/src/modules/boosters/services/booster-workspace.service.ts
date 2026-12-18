@@ -504,6 +504,9 @@ export class BoosterWorkspaceService {
       'frost_diamond',
       'emerald_master',
       'radiant_prism',
+      'shadow_assassin',
+      'mecha_neon',
+      'imperial_crown',
     ]);
     const ALLOWED_TITLES = new Set([
       'auto',

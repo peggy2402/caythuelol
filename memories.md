@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 15:26 (GMT+7)
+Last updated: 2026-12-18 15:57 (GMT+7)
 
 Purpose:
 
@@ -1919,3 +1919,10 @@ caythuelol/
   - `src/app/(dashboard)/booster/dashboard/page.tsx` & `src/app/b/[username]/page.tsx`: Thay viền avatar cứng & nhãn cứng `Booster Thách Đấu` bằng `<BoosterAvatarFrame />` và `<BoosterTitleBadges />`.
   - `src/app/(dashboard)/profile/components/BoosterRankConfigSection.tsx`: Chỉnh `items-stretch` + `max-h-[385px]` cột trái để cân bằng chiều cao với khối cấu hình bên phải trên Desktop `lg+`.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 15:57 (GMT+7) — Mở rộng 10 mẫu Khung Avatar & Hỗ trợ overlay ảnh `.webp` qua URL (`frameImageUrl`)
+
+- **Thay đổi:**
+  - `src/lib/booster-cosmetics.ts` & `backend/src/modules/boosters/services/booster-workspace.service.ts`: Mở rộng danh sách lên **10 Khung Avatar** (`cyber_cyan`, `golden_warlord`, `mythic_thunder`, `crimson_dragon`, `frost_diamond`, `emerald_master`, `radiant_prism`, `shadow_assassin`, `mecha_neon`, `imperial_crown`) và thêm trường `frameImageUrl` để gắn trực tiếp link Cloudinary `.webp` không cần lưu trong `public/`.
+  - `src/components/BoosterAvatarFrame.tsx`: Hỗ trợ render overlay ảnh khung `.webp` (`frame.frameImageUrl`) đè lên viền avatar tròn/vuông.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
