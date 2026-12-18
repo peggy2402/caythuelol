@@ -23,6 +23,7 @@ import {
 import { GAMES_CATALOG } from '@/lib/games';
 import BankSelectModal from '@/components/BankSelectModal';
 import BoosterRankConfigSection from './components/BoosterRankConfigSection';
+import BoosterCosmeticsSection from './components/BoosterCosmeticsSection';
 import { isValidRankValue } from '@/lib/booster-rank-helpers';
 
 interface Bank {
@@ -1285,20 +1286,39 @@ export default function ProfilePage() {
 
           {/* TAB 1: COMPACT MULTI-DEVICE GAME RANKS & LIVE /b/[username] PREVIEW */}
           {activeTab === 'ranks' && (
-            <BoosterRankConfigSection
-              username={username}
-              boosterGames={boosterGames}
-              selectedEditGame={selectedEditGame}
-              onSelectEditGame={setSelectedEditGame}
-              globalCurrentRank={globalCurrentRank}
-              globalHighestRank={globalHighestRank}
-              onChangeGlobalCurrentRank={setGlobalCurrentRank}
-              onChangeGlobalHighestRank={setGlobalHighestRank}
-              onUpdateGameField={handleUpdateGameRank}
-              onRemoveGameRank={handleRemoveGame}
-              onSaveAll={handleSaveBoosterGames}
-              isSaving={isSavingGames}
-            />
+            <>
+              <BoosterRankConfigSection
+                username={username}
+                boosterGames={boosterGames}
+                selectedEditGame={selectedEditGame}
+                onSelectEditGame={setSelectedEditGame}
+                globalCurrentRank={globalCurrentRank}
+                globalHighestRank={globalHighestRank}
+                onChangeGlobalCurrentRank={setGlobalCurrentRank}
+                onChangeGlobalHighestRank={setGlobalHighestRank}
+                onUpdateGameField={handleUpdateGameRank}
+                onRemoveGameRank={handleRemoveGame}
+                onSaveAll={handleSaveBoosterGames}
+                isSaving={isSavingGames}
+              />
+              <BoosterCosmeticsSection
+                username={username}
+                avatarUrl={user?.profile?.avatar}
+                initialCosmetics={(user?.booster_info as any)?.cosmetics}
+                mainGames={(user?.booster_info as any)?.main_games}
+                selectedGames={(user?.booster_info as any)?.service_settings?.selectedGames}
+                onSaved={(nextCosmetics) =>
+                  setUser((prev: any) =>
+                    prev
+                      ? {
+                          ...prev,
+                          booster_info: { ...(prev.booster_info || {}), cosmetics: nextCosmetics },
+                        }
+                      : prev,
+                  )
+                }
+              />
+            </>
           )}
 
           {/* TAB 2: PERFORMANCE SCORE & TIER BREAKDOWN */}

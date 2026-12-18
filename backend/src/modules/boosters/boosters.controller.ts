@@ -121,6 +121,18 @@ export class BoostersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.BOOSTER)
   @ApiBearerAuth()
+  @Patch('cosmetics')
+  @ApiOperation({ summary: 'Update booster avatar frame, title, and decorative tags' })
+  async updateCosmetics(
+    @ReqUser() user: any,
+    @Body() body: { avatarFrame?: string; equippedTitle?: string; equippedTags?: string[] },
+  ) {
+    return this.boostersService.updateCosmetics(user.userId, body || {});
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @ApiBearerAuth()
   @Post('services')
   @ApiOperation({ summary: 'Update booster service pricing settings' })
   async saveServiceSettings(@ReqUser() user: any, @Body() body: any) {

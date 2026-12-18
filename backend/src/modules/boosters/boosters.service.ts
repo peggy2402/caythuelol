@@ -56,6 +56,10 @@ export class BoostersService {
     return this.workspaceService.getServiceSettings(...args);
   }
 
+  updateCosmetics(...args: Parameters<BoosterWorkspaceService['updateCosmetics']>) {
+    return this.workspaceService.updateCosmetics(...args);
+  }
+
   saveServiceSettings(...args: Parameters<BoosterWorkspaceService['saveServiceSettings']>) {
     return this.workspaceService.saveServiceSettings(...args);
   }

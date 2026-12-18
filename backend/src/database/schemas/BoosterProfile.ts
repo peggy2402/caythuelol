@@ -46,6 +46,13 @@ export interface IBoosterProfile extends Document {
   };
   lastCalculatedAt?: Date;
 
+  // Trang trí hồ sơ Booster (Khung Avatar, Danh hiệu & Tag trang trí)
+  cosmetics?: {
+    avatarFrame?: string;
+    equippedTitle?: string;
+    equippedTags?: string[];
+  };
+
   // Theo dõi cảnh báo & khóa tạm Booster lâu ngày không hoạt động
   inactivityWarning?: {
     status: 'NONE' | 'WARNED' | 'TEMP_LOCKED';
@@ -105,6 +112,11 @@ const BoosterProfileSchema = new Schema<IBoosterProfile>(
       activityScore: { type: Number, default: 50 },
     },
     lastCalculatedAt: { type: Date, default: Date.now },
+    cosmetics: {
+      avatarFrame: { type: String, default: 'cyber_cyan' },
+      equippedTitle: { type: String, default: 'auto' },
+      equippedTags: { type: [String], default: [] },
+    },
     inactivityWarning: {
       status: { type: String, enum: ['NONE', 'WARNED', 'TEMP_LOCKED'], default: 'NONE' },
       daysInactive: { type: Number, default: 0 },

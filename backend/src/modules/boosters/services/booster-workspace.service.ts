@@ -492,6 +492,71 @@ export class BoosterWorkspaceService {
     return { success: true, message: 'Đã lưu cấu hình dịch vụ thành công' };
   }
 
+  async updateCosmetics(
+    userId: string,
+    dto: { avatarFrame?: string; equippedTitle?: string; equippedTags?: string[] },
+  ) {
+    const ALLOWED_FRAMES = new Set([
+      'cyber_cyan',
+      'golden_warlord',
+      'mythic_thunder',
+      'crimson_dragon',
+      'frost_diamond',
+      'emerald_master',
+      'radiant_prism',
+    ]);
+    const ALLOWED_TITLES = new Set([
+      'auto',
+      'challenger_ace',
+      'warlord_aov',
+      'radiant_sharpshooter',
+      'tft_tactician',
+      'five_star_legend',
+      'lightning_booster',
+      'win_streak_king',
+    ]);
+    const ALLOWED_TAGS = new Set([
+      'carry_100',
+      'speed_247',
+      'duo_friendly',
+      'mvp_server',
+      'one_champ_pro',
+      'strict_security',
+      'night_owl',
+      'clutch_master',
+    ]);
+
+    const rawFrame = String(dto?.avatarFrame || 'cyber_cyan').trim();
+    const rawTitle = String(dto?.equippedTitle || 'auto').trim();
+    const rawTags = Array.isArray(dto?.equippedTags) ? dto.equippedTags : [];
+
+    const avatarFrame = ALLOWED_FRAMES.has(rawFrame) ? rawFrame : 'cyber_cyan';
+    const equippedTitle = ALLOWED_TITLES.has(rawTitle) ? rawTitle : 'auto';
+    const equippedTags = Array.from(
+      new Set(rawTags.map((t) => String(t || '').trim()).filter((t) => ALLOWED_TAGS.has(t))),
+    ).slice(0, 2);
+
+    const cosmetics = { avatarFrame, equippedTitle, equippedTags };
+
+    await Promise.all([
+      this.boosterProfileModel.findOneAndUpdate(
+        { userId: new Types.ObjectId(userId) },
+        { $set: { cosmetics } },
+        { upsert: true },
+      ),
+      this.userModel.collection.updateOne(
+        { _id: new Types.ObjectId(userId) },
+        { $set: { 'booster_info.cosmetics': cosmetics } },
+      ),
+    ]);
+
+    return {
+      success: true,
+      cosmetics,
+      message: 'Đã lưu Khung Avatar & Danh hiệu Booster thành công!',
+    };
+  }
+
   async generateCouponCode(userId: string) {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy thông tin booster');

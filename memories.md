@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-18 14:34 (GMT+7)
+Last updated: 2026-12-18 15:26 (GMT+7)
 
 Purpose:
 
@@ -1907,3 +1907,15 @@ caythuelol/
   - `backend/src/modules/orders/services/order-lifecycle.service.ts`: Chặn `completeOrder` ném `400 Bad Request` nếu `actualTotal <= 0`, tuyệt đối không cho đánh dấu `COMPLETED` và hoàn cọc ở trạng thái `0 tiến độ`.
   - `src/app/(dashboard)/orders/[id]/page.tsx`: Chặn ngay tại `handleUpdateStatus('COMPLETED')` với đơn `UNIT_BASED`/`NET_WINS` khi `match_history` rỗng và `current_lp <= start_lp`, đồng thời ưu tiên hiển thị `err.message` từ API khi có lỗi.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc -p tsconfig.build.json --noEmit` (0 lỗi).
+
+### 2026-12-18 15:26 (GMT+7) — Hệ thống Khung Avatar, Danh hiệu & Tag trang trí Booster + Cân đối chiều cao danh sách game `/profile`
+
+- **Backend:**
+  - `backend/src/database/schemas/BoosterProfile.ts`: Thêm `cosmetics` (`avatarFrame`, `equippedTitle`, `equippedTags`).
+  - `backend/src/modules/boosters/boosters.controller.ts`, `boosters.service.ts`, `services/booster-workspace.service.ts`: Thêm `PATCH /api/boosters/cosmetics` (`@Roles(UserRole.BOOSTER)`) validate whitelist Khung Avatar (7 mẫu), Danh hiệu (8 mẫu, hỗ trợ `auto` theo tựa game), tối đa 2 Tag trang trí (8 mẫu) và đồng bộ vào `BoosterProfile.cosmetics` + `User.booster_info.cosmetics`.
+- **Frontend:**
+  - `src/lib/booster-cosmetics.ts`, `src/components/BoosterAvatarFrame.tsx`, `src/components/BoosterTitleBadges.tsx`: Catalog & component dùng chung (100% `lucide-react`, không emoji, tự suy diễn danh hiệu đúng tựa game `AOV`/`VALORANT`/`TFT`/`LOL` khi chọn `auto`).
+  - `src/app/(dashboard)/profile/components/BoosterCosmeticsSection.tsx` & `src/app/(dashboard)/profile/page.tsx`: Giao diện chọn Khung Avatar, Danh hiệu, Tag trang trí kèm Live Preview.
+  - `src/app/(dashboard)/booster/dashboard/page.tsx` & `src/app/b/[username]/page.tsx`: Thay viền avatar cứng & nhãn cứng `Booster Thách Đấu` bằng `<BoosterAvatarFrame />` và `<BoosterTitleBadges />`.
+  - `src/app/(dashboard)/profile/components/BoosterRankConfigSection.tsx`: Chỉnh `items-stretch` + `max-h-[385px]` cột trái để cân bằng chiều cao với khối cấu hình bên phải trên Desktop `lg+`.
+- **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
