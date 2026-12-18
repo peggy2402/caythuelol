@@ -165,16 +165,16 @@ export default function BoosterDashboardPage() {
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 sm:gap-6">
           {/* Booster Profile Info */}
-          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+          <div className="flex items-center gap-5 sm:gap-7 min-w-0">
             <BoosterAvatarFrame
               src={user?.profile?.avatar || user?.avatar}
               alt={user?.username || 'Booster'}
               fallbackInitial={user?.username?.charAt(0)?.toUpperCase() || 'B'}
               frameId={user?.booster_info?.cosmetics?.avatarFrame}
               shape="rounded"
-              sizeClass="w-14 h-14 sm:w-20 sm:h-20"
+              sizeClass="w-14 h-14 sm:w-20 sm:h-20 ml-1"
             >
-              <span className="absolute -bottom-1 -right-1 p-0.5 sm:p-1 bg-zinc-950 rounded-full border border-amber-500/40">
+              <span className="absolute -bottom-1 -right-1 z-20 p-0.5 sm:p-1 bg-zinc-950 rounded-full border border-amber-500/40 shadow-md">
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
               </span>
             </BoosterAvatarFrame>

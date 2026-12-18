@@ -25,8 +25,9 @@ export default function BoosterAvatarFrame({
   children,
 }: BoosterAvatarFrameProps) {
   const frame = getAvatarFrame(frameId);
-  const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
-  const innerRadiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-[14px]';
+  const effectiveShape = frame.frameImageUrl ? 'circle' : shape;
+  const radiusClass = effectiveShape === 'circle' ? 'rounded-full' : 'rounded-2xl';
+  const innerRadiusClass = effectiveShape === 'circle' ? 'rounded-full' : 'rounded-[14px]';
 
   return (
     <div className={`relative shrink-0 ${sizeClass}`}>
