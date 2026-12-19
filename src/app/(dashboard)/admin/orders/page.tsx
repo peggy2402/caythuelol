@@ -19,7 +19,8 @@ import {
   ShieldAlert,
   CheckCircle2,
   Flame,
-  ArrowRight
+  ArrowRight,
+  FlaskConical
 } from 'lucide-react';
 import Link from 'next/link';
 import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
@@ -149,6 +150,7 @@ export default function AdminOrdersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [gameFilter, setGameFilter] = useState('ALL');
+  const [envFilter, setEnvFilter] = useState<'ALL' | 'PRODUCTION' | 'TEST'>('ALL');
   const [timePreset, setTimePreset] = useState<AdminTimePreset>('all');
   const [dateRange, setDateRange] = useState<AdminDateRange>({ from: '', to: '' });
 
@@ -160,7 +162,7 @@ export default function AdminOrdersPage() {
   // Reset page về 1 khi đổi bộ lọc
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, statusFilter, gameFilter, timePreset, dateRange.from, dateRange.to, limit]);
+  }, [debouncedSearch, statusFilter, gameFilter, envFilter, timePreset, dateRange.from, dateRange.to, limit]);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -171,6 +173,7 @@ export default function AdminOrdersPage() {
           limit: limit.toString(),
           status: statusFilter,
           game: gameFilter,
+          env: envFilter,
           timeRange: 'ALL',
           search: debouncedSearch,
         });
@@ -196,12 +199,13 @@ export default function AdminOrdersPage() {
       }
     };
     fetchOrders();
-  }, [page, limit, debouncedSearch, statusFilter, gameFilter, dateRange.from, dateRange.to]);
+  }, [page, limit, debouncedSearch, statusFilter, gameFilter, envFilter, dateRange.from, dateRange.to]);
 
   const resetAllFilters = () => {
     setSearch('');
     setStatusFilter('ALL');
     setGameFilter('ALL');
+    setEnvFilter('ALL');
     setTimePreset('all');
     setDateRange({ from: '', to: '' });
     setPage(1);
@@ -212,6 +216,7 @@ export default function AdminOrdersPage() {
       search.trim() !== '' ||
       statusFilter !== 'ALL' ||
       gameFilter !== 'ALL' ||
+      envFilter !== 'ALL' ||
       timePreset !== 'all'
     );
   }, [search, statusFilter, gameFilter, timePreset]);
@@ -281,12 +286,12 @@ export default function AdminOrdersPage() {
       <div className="bg-zinc-900/90 border border-zinc-800/80 rounded-2xl p-4 shadow-xl backdrop-blur-sm space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           {/* Search box */}
-          <div className="lg:col-span-6 relative">
+          <div className="sm:col-span-2 lg:col-span-4 relative">
             <Search className="absolute left-3.5 top-3 w-4 h-4 text-zinc-500" />
             <input 
               type="text" 
               placeholder="Tìm theo ID, Tên User, Tên Ingame..." 
-              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all font-medium"
+              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-9 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20 transition-all font-medium"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -322,7 +327,7 @@ export default function AdminOrdersPage() {
           <div className="lg:col-span-3 relative">
             <Filter className="absolute left-3.5 top-3 w-4 h-4 text-purple-500 pointer-events-none" />
             <select 
-              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 transition-all cursor-pointer font-medium appearance-none"
+              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-8 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-purple-500 transition-all cursor-pointer font-medium appearance-none"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -331,6 +336,20 @@ export default function AdminOrdersPage() {
                   {s.label}
                 </option>
               ))}
+            </select>
+          </div>
+
+          {/* Filter Môi trường (Production / Sandbox Test) */}
+          <div className="lg:col-span-2 relative">
+            <FlaskConical className="absolute left-3.5 top-3 w-4 h-4 text-fuchsia-400 pointer-events-none" />
+            <select
+              className="w-full bg-zinc-950/90 border border-zinc-800 rounded-xl pl-10 pr-8 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-fuchsia-500 transition-all cursor-pointer font-medium appearance-none"
+              value={envFilter}
+              onChange={(e) => setEnvFilter(e.target.value as 'ALL' | 'PRODUCTION' | 'TEST')}
+            >
+              <option value="ALL">Mọi đơn</option>
+              <option value="PRODUCTION">Đơn Thật</option>
+              <option value="TEST">Đơn Test</option>
             </select>
           </div>
         </div>
@@ -441,13 +460,21 @@ export default function AdminOrdersPage() {
                 {/* Row 1: Order Code + Status */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <Link
-                      href={`/orders/${order._id}`}
-                      className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-400 text-sm"
-                    >
-                      <span>{orderCodeDisplay}</span>
-                      <ExternalLink size={12} className="opacity-70 shrink-0" />
-                    </Link>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Link
+                        href={`/orders/${order._id}`}
+                        className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-400 text-sm"
+                      >
+                        <span>{orderCodeDisplay}</span>
+                        <ExternalLink size={12} className="opacity-70 shrink-0" />
+                      </Link>
+                      {order.isTest && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/35 whitespace-nowrap shrink-0">
+                          <FlaskConical className="w-3 h-3 shrink-0" />
+                          <span>SANDBOX</span>
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-1 font-mono whitespace-nowrap">
                       <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
                       <span>{dateTime.full}</span>
@@ -571,13 +598,24 @@ export default function AdminOrdersPage() {
                     <tr key={order._id} className="hover:bg-zinc-800/40 transition-colors group">
                       {/* Cột 1: Mã đơn & Thời gian */}
                       <td className="px-5 py-4 align-top">
-                        <Link 
-                          href={`/orders/${order._id}`} 
-                          className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-400 hover:text-blue-300 transition-colors group-hover:underline text-sm"
-                        >
-                          <span>{orderCodeDisplay}</span>
-                          <ExternalLink size={12} className="opacity-70 group-hover:opacity-100" />
-                        </Link>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <Link 
+                            href={`/orders/${order._id}`} 
+                            className="inline-flex items-center gap-1.5 font-mono font-bold text-blue-400 hover:text-blue-300 transition-colors group-hover:underline text-sm"
+                          >
+                            <span>{orderCodeDisplay}</span>
+                            <ExternalLink size={12} className="opacity-70 group-hover:opacity-100" />
+                          </Link>
+                          {order.isTest && (
+                            <span
+                              title="Đơn hàng Sandbox / Tài khoản Test (không tính vào doanh thu thật)"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/35 whitespace-nowrap shrink-0"
+                            >
+                              <FlaskConical className="w-3 h-3 shrink-0" />
+                              <span>SANDBOX</span>
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-1 font-mono">
                           <Clock className="w-3 h-3 text-zinc-500" />
                           <span>{dateTime.full}</span>

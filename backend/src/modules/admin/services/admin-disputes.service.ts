@@ -406,6 +406,7 @@ export class AdminDisputesService {
     status?: string;
     search?: string;
     game?: string;
+    env?: string;
     timeRange?: string;
     startDate?: string;
     endDate?: string;
@@ -415,6 +416,37 @@ export class AdminDisputesService {
     const skip = (page - 1) * limit;
 
     const andConditions: any[] = [];
+
+    const testUsers = await this.userModel
+      .find({
+        $or: [
+          { isTestAccount: true },
+          { email: { $regex: /@(datingbomb\.com|test\.com|example\.com)$/i } },
+        ],
+      })
+      .select('_id')
+      .lean();
+    const testUserIds = testUsers.map((u: any) => u._id);
+    const testOrderCondition: any = {
+      $or: [
+        { isTest: true },
+        { 'details.isTest': true },
+        ...(testUserIds.length > 0
+          ? [{ customerId: { $in: testUserIds } }, { boosterId: { $in: testUserIds } }]
+          : []),
+      ],
+    };
+
+    const envFilter = String(query.env || 'ALL').toUpperCase();
+    let envMatchForStats: Record<string, any> = {};
+    if (envFilter === 'TEST') {
+      andConditions.push(testOrderCondition);
+      envMatchForStats = testOrderCondition;
+    } else if (envFilter === 'PRODUCTION') {
+      const prodCond = { $nor: [testOrderCondition] };
+      andConditions.push(prodCond);
+      envMatchForStats = prodCond;
+    }
 
     // Filter status
     if (query.status && query.status !== 'ALL') {
@@ -506,17 +538,18 @@ export class AdminDisputesService {
 
     const filter = andConditions.length > 0 ? { $and: andConditions } : {};
 
-    const [orders, total, statsCounts] = await Promise.all([
+    const [rawOrders, total, statsCounts] = await Promise.all([
       this.orderModel
         .find(filter)
-        .populate('customerId', 'username email profile avatar')
-        .populate('boosterId', 'username email profile avatar')
+        .populate('customerId', 'username email profile avatar isTestAccount')
+        .populate('boosterId', 'username email profile avatar isTestAccount')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       this.orderModel.countDocuments(filter),
       this.orderModel.aggregate([
+        ...(Object.keys(envMatchForStats).length > 0 ? [{ $match: envMatchForStats }] : []),
         {
           $group: {
             _id: '$status',
@@ -525,6 +558,20 @@ export class AdminDisputesService {
         },
       ]),
     ]);
+
+    const testIdSet = new Set(testUserIds.map((id: any) => String(id)));
+    const orders = (rawOrders || []).map((o: any) => {
+      const custTest =
+        Boolean(o.customerId?.isTestAccount) ||
+        (o.customerId?._id && testIdSet.has(String(o.customerId._id)));
+      const boostTest =
+        Boolean(o.boosterId?.isTestAccount) ||
+        (o.boosterId?._id && testIdSet.has(String(o.boosterId._id)));
+      return {
+        ...o,
+        isTest: Boolean(o.isTest || o.details?.isTest || custTest || boostTest),
+      };
+    });
 
     const totalPages = Math.ceil(total / limit) || 1;
 
