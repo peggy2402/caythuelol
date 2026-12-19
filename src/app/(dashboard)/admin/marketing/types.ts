@@ -1,4 +1,13 @@
-export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
+export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS' | 'YOUTUBE';
+export type YouTubePrivacyStatus = 'public' | 'unlisted' | 'private';
+
+export interface YouTubePostOptions {
+  title?: string;
+  privacyStatus?: YouTubePrivacyStatus;
+  tags?: string[];
+  thumbnailUrl?: string;
+  madeForKids?: boolean;
+}
 
 export type AiProvider = 'GEMINI' | 'GROQ' | 'OPENROUTER' | 'OPENAI' | 'OPENAI_COMPATIBLE';
 
@@ -190,6 +199,7 @@ export interface SocialPostItem {
   scheduledAt?: string | null;
   publishedAt?: string | null;
   results: SocialPublishResult[];
+  youtubeOptions?: YouTubePostOptions;
   createdAt: string;
 }
 

@@ -26,8 +26,9 @@ import { AiService } from '../ai/ai.service';
 const CHANNELS_SETTING_KEY = 'social_marketing_channels';
 const TIKTOK_OAUTH_SETTING_KEY = 'tiktok_oauth_app_config';
 const THREADS_OAUTH_SETTING_KEY = 'threads_oauth_app_config';
+const YOUTUBE_OAUTH_SETTING_KEY = 'youtube_oauth_app_config';
 const DEFAULT_TIKTOK_REDIRECT_URI = 'https://www.leorankgg.vn/admin/marketing';
-const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'];
+const VALID_PLATFORMS: SocialPlatform[] = ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS', 'YOUTUBE'];
 
 interface StoredChannelSecrets {
   facebook?: {
@@ -67,6 +68,14 @@ interface StoredChannelSecrets {
     threadsUserId?: string;
     username?: string;
     accessTokenEnc?: string;
+  };
+  youtube?: {
+    enabled?: boolean;
+    channelId?: string;
+    channelTitle?: string;
+    handle?: string;
+    accessTokenEnc?: string;
+    refreshTokenEnc?: string;
   };
 }
 
@@ -397,6 +406,14 @@ export class MarketingService {
       }
       creds.openId = externalId;
       creds.accessToken = accessToken;
+    } else if (platform === 'YOUTUBE') {
+      const accessToken = String(body?.accessToken || '').trim();
+      if (!accessToken) {
+        throw new BadRequestException('YouTube cần OAuth Access Token.');
+      }
+      creds.channelId = externalId;
+      creds.accessToken = accessToken;
+      if (body?.refreshToken) creds.refreshToken = String(body.refreshToken).trim();
     }
 
     const created = await this.socialAccountModel.create({
@@ -995,6 +1012,247 @@ export class MarketingService {
     };
   }
 
+  // ==================== YOUTUBE 1-CLICK OAUTH (AUTO-REFRESH TOKEN) ====================
+
+  private async loadYouTubeOAuthSecrets(): Promise<{
+    clientId: string;
+    clientSecret: string;
+    redirectUri: string;
+  }> {
+    const doc = await this.settingModel.findOne({ key: YOUTUBE_OAUTH_SETTING_KEY }).lean();
+    const raw = (doc?.value || {}) as {
+      clientId?: string;
+      clientSecretEnc?: string;
+      redirectUri?: string;
+    };
+    const clientId = String(
+      raw.clientId || process.env.YOUTUBE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '',
+    ).trim();
+    const clientSecret = raw.clientSecretEnc
+      ? decryptSecret(raw.clientSecretEnc)
+      : String(
+          process.env.YOUTUBE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '',
+        ).trim();
+    const redirectUri = String(raw.redirectUri || DEFAULT_TIKTOK_REDIRECT_URI).trim();
+    return { clientId, clientSecret, redirectUri };
+  }
+
+  async getYouTubeOAuthConfig() {
+    const { clientId, clientSecret, redirectUri } = await this.loadYouTubeOAuthSecrets();
+    return {
+      success: true,
+      configured: Boolean(clientId && clientSecret),
+      clientId,
+      hasSecret: Boolean(clientSecret),
+      redirectUri,
+    };
+  }
+
+  async saveYouTubeOAuthConfig(body: any) {
+    const existing = await this.loadYouTubeOAuthSecrets();
+    const clientId = String(body?.clientId ?? existing.clientId).trim();
+    const newSecret = String(body?.clientSecret ?? '').trim();
+    const clientSecret = newSecret || existing.clientSecret;
+    const redirectUri =
+      String(body?.redirectUri ?? existing.redirectUri).trim() || DEFAULT_TIKTOK_REDIRECT_URI;
+
+    if (!clientId) {
+      throw new BadRequestException('Vui lòng nhập Google OAuth Client ID cho YouTube.');
+    }
+    if (!clientSecret) {
+      throw new BadRequestException('Vui lòng nhập Google OAuth Client Secret cho YouTube.');
+    }
+
+    await this.settingModel.findOneAndUpdate(
+      { key: YOUTUBE_OAUTH_SETTING_KEY },
+      {
+        key: YOUTUBE_OAUTH_SETTING_KEY,
+        value: {
+          clientId,
+          clientSecretEnc: encryptSecret(clientSecret),
+          redirectUri,
+        },
+        description: 'Encrypted YouTube Google OAuth Client ID & Secret',
+      },
+      { upsert: true, new: true },
+    );
+
+    return {
+      success: true,
+      configured: true,
+      clientId,
+      hasSecret: true,
+      redirectUri,
+      message: 'Đã lưu cấu hình YouTube OAuth (mã hóa AES-256).',
+    };
+  }
+
+  async exchangeYouTubeOAuthCode(body: any) {
+    const code = String(body?.code || '').trim();
+    if (!code) {
+      throw new BadRequestException('Thiếu mã xác thực (code) từ Google OAuth.');
+    }
+    const { clientId, clientSecret, redirectUri: defaultRedirect } =
+      await this.loadYouTubeOAuthSecrets();
+    if (!clientId || !clientSecret) {
+      throw new BadRequestException(
+        'Chưa cấu hình Google Client ID & Client Secret cho YouTube. Vui lòng lưu cấu hình trước.',
+      );
+    }
+
+    const redirectUri = String(body?.redirectUri || defaultRedirect).trim() || defaultRedirect;
+    const groupTag = String(body?.groupTag || 'Chung').trim() || 'Chung';
+
+    const params = new URLSearchParams();
+    params.set('code', code);
+    params.set('client_id', clientId);
+    params.set('client_secret', clientSecret);
+    params.set('redirect_uri', redirectUri);
+    params.set('grant_type', 'authorization_code');
+
+    let tokenRes: any;
+    try {
+      tokenRes = await axios.post('https://oauth2.googleapis.com/token', params.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 20000,
+      });
+    } catch (err: any) {
+      const apiErr =
+        err?.response?.data?.error_description ||
+        err?.response?.data?.error ||
+        err?.message ||
+        'Không thể đổi mã xác thực Google OAuth.';
+      throw new BadRequestException(`Google OAuth lỗi: ${apiErr}`);
+    }
+
+    const accessToken = String(tokenRes?.data?.access_token || '').trim();
+    const refreshToken = String(tokenRes?.data?.refresh_token || '').trim();
+    const expiresInSec = Number(tokenRes?.data?.expires_in || 3599);
+
+    if (!accessToken) {
+      throw new BadRequestException('Google không trả về access_token hợp lệ.');
+    }
+
+    let chRes: any;
+    try {
+      chRes = await axios.get('https://www.googleapis.com/youtube/v3/channels', {
+        params: { part: 'snippet', mine: 'true' },
+        headers: { Authorization: `Bearer ${accessToken}` },
+        timeout: 15000,
+      });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        'Không thể lấy thông tin kênh YouTube.';
+      throw new BadRequestException(`YouTube API lỗi: ${msg}`);
+    }
+
+    const channel = chRes?.data?.items?.[0];
+    if (!channel?.id) {
+      throw new BadRequestException(
+        'Tài khoản Google này chưa có kênh YouTube. Vui lòng tạo kênh trên YouTube Studio trước khi kết nối.',
+      );
+    }
+
+    const channelId = String(channel.id).trim();
+    const label = String(channel.snippet?.title || `YouTube ${channelId.slice(0, 6)}`).trim();
+    const rawCustomUrl = String(channel.snippet?.customUrl || '').trim();
+    const handle = rawCustomUrl
+      ? rawCustomUrl.startsWith('@')
+        ? rawCustomUrl
+        : `@${rawCustomUrl}`
+      : channelId;
+
+    // Preserve existing refresh_token if Google did not re-issue one on repeat consent
+    const existingAcc = await this.socialAccountModel
+      .findOne({ platform: 'YOUTUBE', externalId: channelId })
+      .lean();
+    const existingRefresh = existingAcc
+      ? this.decodeAccountCredentials(existingAcc as unknown as ISocialAccount).refreshToken || ''
+      : '';
+    const finalRefreshToken = refreshToken || existingRefresh;
+
+    const encCreds = encryptSecret(
+      JSON.stringify({
+        channelId,
+        channelTitle: label,
+        handle,
+        accessToken,
+        refreshToken: finalRefreshToken,
+        tokenExpiresAt: Date.now() + expiresInSec * 1000,
+        clientId,
+        clientSecret,
+      }),
+    );
+
+    const acc = await this.socialAccountModel.findOneAndUpdate(
+      { platform: 'YOUTUBE', externalId: channelId },
+      {
+        platform: 'YOUTUBE',
+        label,
+        handle,
+        externalId: channelId,
+        groupTag,
+        credentialsEnc: encCreds,
+        isActive: true,
+        lastTestedAt: new Date(),
+        lastTestOk: true,
+        lastTestMessage: `Đã kết nối kênh YouTube "${label}" (${handle})${finalRefreshToken ? ' — tự động gia hạn token.' : '.'}`,
+      },
+      { upsert: true, new: true },
+    );
+
+    const listRes = await this.listAccounts();
+    return {
+      success: true,
+      message: `Đã kết nối thành công kênh YouTube "${label}"!`,
+      account: this.toPublicAccount(acc),
+      accounts: listRes.accounts,
+    };
+  }
+
+  private async ensureFreshYouTubeAccountToken(acc: ISocialAccount): Promise<void> {
+    if (acc.platform !== 'YOUTUBE') return;
+    const c = this.decodeAccountCredentials(acc);
+    if (!c.refreshToken) return;
+    const expiresAt = Number(c.tokenExpiresAt || 0);
+    if (expiresAt > 0 && Date.now() < expiresAt - 5 * 60 * 1000) return;
+
+    const oauthCfg = await this.loadYouTubeOAuthSecrets();
+    const clientId = c.clientId || oauthCfg.clientId;
+    const clientSecret = c.clientSecret || oauthCfg.clientSecret;
+    if (!clientId || !clientSecret) return;
+
+    try {
+      const params = new URLSearchParams();
+      params.set('client_id', clientId);
+      params.set('client_secret', clientSecret);
+      params.set('grant_type', 'refresh_token');
+      params.set('refresh_token', c.refreshToken);
+
+      const resp = await axios.post('https://oauth2.googleapis.com/token', params.toString(), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 15000,
+      });
+      if (resp.data?.access_token) {
+        const nextExpiresAt = Date.now() + Number(resp.data.expires_in || 3599) * 1000;
+        acc.credentialsEnc = encryptSecret(
+          JSON.stringify({
+            ...c,
+            accessToken: String(resp.data.access_token),
+            tokenExpiresAt: nextExpiresAt,
+            clientId,
+            clientSecret,
+          }),
+        );
+        await acc.save();
+      }
+    } catch {
+      // Non-fatal: let downstream YouTube API call surface exact auth error
+    }
+  }
+
   async deleteAccount(id: string) {
     const deleted = await this.socialAccountModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy tài khoản mạng xã hội.');
@@ -1045,6 +1303,18 @@ export class MarketingService {
         },
       };
     }
+    if (acc.platform === 'YOUTUBE') {
+      return {
+        youtube: {
+          enabled: true,
+          channelId: c.channelId || acc.externalId,
+          channelTitle: acc.label,
+          handle: acc.handle,
+          accessTokenEnc: c.accessToken ? encryptSecret(c.accessToken) : '',
+          refreshTokenEnc: c.refreshToken ? encryptSecret(c.refreshToken) : '',
+        },
+      };
+    }
     return {
       tiktok: {
         enabled: true,
@@ -1061,6 +1331,7 @@ export class MarketingService {
 
     await this.ensureFreshTikTokAccountToken(acc);
     await this.ensureFreshThreadsAccountToken(acc);
+    await this.ensureFreshYouTubeAccountToken(acc);
     const proxy = this.buildChannelsProxyForAccount(acc);
     const result = await this.testChannelWithSecrets(acc.platform, proxy, acc);
 
@@ -1207,6 +1478,34 @@ export class MarketingService {
           ok: true,
           accountName: uname,
           message: `Kết nối Threads thành công: ${uname} (ID: ${res.data?.id || th.threadsUserId}).`,
+        };
+      }
+
+      if (platform === 'YOUTUBE') {
+        const yt = channels.youtube;
+        if (!yt?.accessTokenEnc) {
+          return { ok: false, message: 'Chưa lưu YouTube OAuth Access Token.' };
+        }
+        const token = decryptSecret(yt.accessTokenEnc);
+        const res = await axios.get('https://www.googleapis.com/youtube/v3/channels', {
+          params: { part: 'snippet', mine: 'true' },
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 15000,
+        });
+        const ch = res.data?.items?.[0];
+        if (!ch?.id) {
+          return { ok: false, message: 'Không tìm thấy kênh YouTube liên kết với tài khoản Google này.' };
+        }
+        const chTitle = String(ch.snippet?.title || yt.channelTitle || ch.id).trim();
+        const handle = ch.snippet?.customUrl
+          ? String(ch.snippet.customUrl).startsWith('@')
+            ? String(ch.snippet.customUrl)
+            : `@${String(ch.snippet.customUrl)}`
+          : yt.handle || ch.id;
+        return {
+          ok: true,
+          accountName: `${chTitle} (${handle})`,
+          message: `Kết nối kênh YouTube thành công: "${chTitle}" (${handle}).`,
         };
       }
 
@@ -1400,6 +1699,14 @@ export class MarketingService {
         ? 'VIDEO'
         : 'TEXT';
 
+    if (platforms.includes('YOUTUBE') && (mediaType !== 'VIDEO' || !primaryMediaUrl.startsWith('http'))) {
+      throw new BadRequestException(
+        'Kênh YouTube chỉ hỗ trợ đăng tải Video hoặc YouTube Shorts. Vui lòng đính kèm đường dẫn Video hợp lệ.',
+      );
+    }
+
+    const youtubeOptions = this.normalizeYouTubeOptions(body?.youtubeOptions);
+
     const staggerMinutes = Math.max(0, Math.min(120, Number(body?.staggerMinutes || 0) || 0));
     const publishMode = String(body?.publishMode || 'SCHEDULE').toUpperCase();
     let status: SocialPostStatus = 'DRAFT';
@@ -1441,6 +1748,7 @@ export class MarketingService {
           platforms: [acc.platform],
           targetAccountIds: [acc._id.toString()],
           staggerMinutes,
+          youtubeOptions: acc.platform === 'YOUTUBE' ? youtubeOptions : undefined,
           status: 'SCHEDULED',
           scheduledAt: slotTime,
           createdBy: adminUserId ? new Types.ObjectId(adminUserId) : undefined,
@@ -1466,6 +1774,7 @@ export class MarketingService {
       platforms,
       targetAccountIds: resolvedAccounts.map((a) => a._id.toString()),
       staggerMinutes,
+      youtubeOptions: platforms.includes('YOUTUBE') ? youtubeOptions : undefined,
       status,
       scheduledAt,
       createdBy: adminUserId ? new Types.ObjectId(adminUserId) : undefined,
@@ -1508,6 +1817,17 @@ export class MarketingService {
         ),
       );
       if (valid.length > 0) post.platforms = valid;
+    }
+    if (body?.youtubeOptions !== undefined) {
+      post.youtubeOptions = this.normalizeYouTubeOptions(body.youtubeOptions);
+    }
+    if (
+      post.platforms.includes('YOUTUBE') &&
+      (post.mediaType !== 'VIDEO' || !String(post.mediaUrl || '').startsWith('http'))
+    ) {
+      throw new BadRequestException(
+        'Kênh YouTube chỉ hỗ trợ đăng tải Video hoặc YouTube Shorts. Vui lòng đính kèm Video hợp lệ.',
+      );
     }
     if (body?.scheduledAt !== undefined) {
       if (body.scheduledAt === null || body.scheduledAt === '') {
@@ -1716,6 +2036,7 @@ export class MarketingService {
           continue;
         }
         await this.ensureFreshTikTokAccountToken(acc);
+        await this.ensureFreshYouTubeAccountToken(acc);
         const proxy = this.buildChannelsProxyForAccount(acc);
         try {
           let res: ISocialPublishResult;
@@ -1727,6 +2048,8 @@ export class MarketingService {
             res = await this.publishToX(post, proxy, acc);
           } else if (acc.platform === 'THREADS') {
             res = await this.publishToThreads(post, proxy);
+          } else if (acc.platform === 'YOUTUBE') {
+            res = await this.publishToYouTube(post, proxy);
           } else {
             res = await this.publishToTikTok(post, proxy);
           }
@@ -1771,6 +2094,8 @@ export class MarketingService {
             res = await this.publishToX(post, channels);
           } else if (platform === 'THREADS') {
             res = await this.publishToThreads(post, channels);
+          } else if (platform === 'YOUTUBE') {
+            res = await this.publishToYouTube(post, channels);
           } else {
             res = await this.publishToTikTok(post, channels);
           }
@@ -2613,6 +2938,204 @@ export class MarketingService {
       postUrl: uname ? `https://www.threads.net/@${uname}` : 'https://www.threads.net/',
       publishedAt: new Date(),
     };
+  }
+
+  private normalizeYouTubeOptions(raw: any) {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const rawPrivacy = String(raw.privacyStatus || 'public').toLowerCase();
+    const privacyStatus = (['public', 'unlisted', 'private'].includes(rawPrivacy)
+      ? rawPrivacy
+      : 'public') as 'public' | 'unlisted' | 'private';
+    const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 100) : undefined;
+    const tags = Array.isArray(raw.tags)
+      ? raw.tags
+          .map((t: any) => String(t || '').trim())
+          .filter(Boolean)
+          .slice(0, 30)
+      : typeof raw.tags === 'string'
+      ? raw.tags
+          .split(',')
+          .map((t: string) => t.trim())
+          .filter(Boolean)
+          .slice(0, 30)
+      : [];
+    const thumbnailUrl =
+      typeof raw.thumbnailUrl === 'string' && raw.thumbnailUrl.trim().startsWith('http')
+        ? raw.thumbnailUrl.trim()
+        : undefined;
+    const madeForKids = Boolean(raw.madeForKids);
+    return {
+      ...(title ? { title } : {}),
+      privacyStatus,
+      tags,
+      ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      madeForKids,
+    };
+  }
+
+  // ==================== 5B. YOUTUBE DATA API v3 (Resumable Video & Shorts Upload) ====================
+  private async publishToYouTube(
+    post: ISocialPost,
+    channels: StoredChannelSecrets,
+  ): Promise<ISocialPublishResult> {
+    const yt = channels.youtube;
+    if (!yt?.accessTokenEnc) {
+      return {
+        platform: 'YOUTUBE',
+        status: 'FAILED',
+        error: 'Chưa cấu hình hoặc chưa kết nối kênh YouTube OAuth.',
+      };
+    }
+
+    if (post.mediaType !== 'VIDEO' || !post.mediaUrl || !post.mediaUrl.startsWith('http')) {
+      return {
+        platform: 'YOUTUBE',
+        status: 'FAILED',
+        error: 'YouTube chỉ hỗ trợ đăng tải Video hoặc YouTube Shorts (cần URL video hợp lệ).',
+      };
+    }
+
+    const token = decryptSecret(yt.accessTokenEnc);
+    const opts = post.youtubeOptions || {};
+    const videoTitle = (opts.title || post.title || post.caption || 'LeoRank Video')
+      .trim()
+      .slice(0, 100);
+    const videoDescription = (post.caption || '').trim().slice(0, 5000);
+    const privacyStatus = opts.privacyStatus || 'public';
+    const tags = Array.isArray(opts.tags) ? opts.tags.filter(Boolean).slice(0, 30) : [];
+    const madeForKids = Boolean(opts.madeForKids);
+
+    try {
+      const dlRes = await axios.get(post.mediaUrl, {
+        responseType: 'arraybuffer',
+        timeout: 180000,
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+      });
+      const videoBuffer = Buffer.from(dlRes.data);
+      const rawContentType = String(dlRes.headers?.['content-type'] || 'video/mp4').split(';')[0].trim();
+      const contentType = rawContentType.startsWith('video/') ? rawContentType : 'video/mp4';
+
+      const initRes = await axios.post(
+        'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+        {
+          snippet: {
+            title: videoTitle,
+            description: videoDescription,
+            ...(tags.length > 0 ? { tags } : {}),
+            categoryId: '20', // Gaming
+          },
+          status: {
+            privacyStatus,
+            selfDeclaredMadeForKids: madeForKids,
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Length': String(videoBuffer.length),
+            'X-Upload-Content-Type': contentType,
+          },
+          timeout: 30000,
+        },
+      );
+
+      const uploadUrl = String(initRes.headers?.location || '').trim();
+      if (!uploadUrl) {
+        return {
+          platform: 'YOUTUBE',
+          status: 'FAILED',
+          error: 'YouTube API không trả về đường dẫn upload (Location header).',
+        };
+      }
+
+      const uploadRes = await axios.put(uploadUrl, videoBuffer, {
+        headers: {
+          'Content-Type': contentType,
+          'Content-Length': String(videoBuffer.length),
+        },
+        timeout: 300000,
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+      });
+
+      const videoId = String(uploadRes.data?.id || '').trim();
+      if (!videoId) {
+        return {
+          platform: 'YOUTUBE',
+          status: 'FAILED',
+          error: 'Upload video lên YouTube hoàn tất nhưng không nhận được Video ID.',
+        };
+      }
+
+      let thumbWarning = '';
+      if (opts.thumbnailUrl && opts.thumbnailUrl.startsWith('http')) {
+        try {
+          const thumbDl = await axios.get(opts.thumbnailUrl, {
+            responseType: 'arraybuffer',
+            timeout: 30000,
+            maxContentLength: 5 * 1024 * 1024,
+          });
+          const thumbBuf = Buffer.from(thumbDl.data);
+          const thumbMime = String(thumbDl.headers?.['content-type'] || 'image/jpeg')
+            .split(';')[0]
+            .trim();
+          await axios.post(
+            `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}`,
+            thumbBuf,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': thumbMime.startsWith('image/') ? thumbMime : 'image/jpeg',
+                'Content-Length': String(thumbBuf.length),
+              },
+              timeout: 30000,
+            },
+          );
+        } catch (thumbErr: any) {
+          const reason =
+            thumbErr?.response?.data?.error?.message || thumbErr?.message || 'Unknown';
+          this.logger.warn(
+            `[YouTube Thumbnail] Video ${videoId} uploaded OK, thumbnail skipped: ${reason}`,
+          );
+          thumbWarning = ` (Lưu ý: ảnh bìa chưa gắn được — ${String(reason).slice(0, 120)})`;
+        }
+      }
+
+      return {
+        platform: 'YOUTUBE',
+        status: 'SUCCESS',
+        postId: videoId,
+        postUrl: `https://www.youtube.com/watch?v=${videoId}`,
+        ...(thumbWarning ? { error: thumbWarning.trim() } : {}),
+        publishedAt: new Date(),
+      };
+    } catch (err: any) {
+      const apiReason = String(
+        err?.response?.data?.error?.errors?.[0]?.reason ||
+          err?.response?.data?.error?.status ||
+          '',
+      );
+      const rawMsg =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.error_description ||
+        err?.message ||
+        'Lỗi không xác định khi tải video lên YouTube.';
+      let friendlyMsg = rawMsg;
+      if (apiReason === 'quotaExceeded' || apiReason === 'uploadLimitExceeded') {
+        friendlyMsg =
+          'Kênh/Dự án YouTube đã chạm giới hạn tải lên trong ngày (100 video/ngày). Vui lòng thử lại vào ngày hôm sau.';
+      } else if (err?.response?.status === 401 || apiReason === 'authError') {
+        friendlyMsg =
+          'Phiên kết nối YouTube đã hết hạn hoặc bị thu hồi quyền. Vui lòng kết nối lại kênh YouTube ở tab Kênh Kết Nối.';
+      }
+      return {
+        platform: 'YOUTUBE',
+        status: 'FAILED',
+        error: String(friendlyMsg).slice(0, 400),
+      };
+    }
   }
 
   // ==================== 6. AI & SMART CONTENT GENERATOR (MULTI-GAME) ====================

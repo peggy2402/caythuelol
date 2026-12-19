@@ -37,6 +37,7 @@ const PLATFORM_OPTIONS: { id: SocialPlatform; label: string; badgeCls: string }[
   { id: 'THREADS', label: 'Threads', badgeCls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
   { id: 'X', label: 'X (Twitter)', badgeCls: 'bg-zinc-700/60 text-white border-zinc-600' },
   { id: 'TIKTOK', label: 'TikTok', badgeCls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+  { id: 'YOUTUBE', label: 'YouTube', badgeCls: 'bg-red-500/15 text-red-300 border-red-500/30' },
 ];
 
 export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props) {
@@ -65,13 +66,24 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
   const [savingThConfig, setSavingThConfig] = useState(false);
   const [editingThConfig, setEditingThConfig] = useState(false);
 
+  // 1d. YouTube 1-Click OAuth Connect
+  const [ytClientId, setYtClientId] = useState('');
+  const [ytClientSecret, setYtClientSecret] = useState('');
+  const [ytConfigured, setYtConfigured] = useState(false);
+  const [ytHasSecret, setYtHasSecret] = useState(false);
+  const [ytRedirectUri, setYtRedirectUri] = useState('https://www.leorankgg.vn/admin/marketing');
+  const [ytGroupTag, setYtGroupTag] = useState('Chung');
+  const [savingYtConfig, setSavingYtConfig] = useState(false);
+  const [editingYtConfig, setEditingYtConfig] = useState(false);
+
   useEffect(() => {
     let active = true;
     (async () => {
       try {
-        const [ttRes, thRes] = await Promise.all([
+        const [ttRes, thRes, ytRes] = await Promise.all([
           apiFetch('/admin/marketing/tiktok/oauth/config').catch(() => null),
           apiFetch('/admin/marketing/threads/oauth/config').catch(() => null),
+          apiFetch('/admin/marketing/youtube/oauth/config').catch(() => null),
         ]);
         if (!active) return;
         if (ttRes) {
@@ -85,6 +97,12 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
           setThHasSecret(Boolean(thRes.hasSecret));
           if (thRes.appId) setThAppId(thRes.appId);
           if (thRes.redirectUri) setThRedirectUri(thRes.redirectUri);
+        }
+        if (ytRes) {
+          setYtConfigured(Boolean(ytRes.configured));
+          setYtHasSecret(Boolean(ytRes.hasSecret));
+          if (ytRes.clientId) setYtClientId(ytRes.clientId);
+          if (ytRes.redirectUri) setYtRedirectUri(ytRes.redirectUri);
         }
       } catch {
         // Ignore
@@ -143,6 +161,60 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&scope=${encodeURIComponent('threads_basic,threads_content_publish')}` +
       `&response_type=code` +
+      `&state=${encodeURIComponent(state)}`;
+    window.location.href = url;
+  };
+
+  const handleSaveYouTubeConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ytClientId.trim()) {
+      toast.error('Vui lòng nhập Google OAuth Client ID cho YouTube.');
+      return;
+    }
+    if (!ytClientSecret.trim() && !ytHasSecret) {
+      toast.error('Vui lòng nhập Google OAuth Client Secret cho YouTube.');
+      return;
+    }
+    setSavingYtConfig(true);
+    try {
+      const res = await apiFetch('/admin/marketing/youtube/oauth/config', {
+        method: 'PUT',
+        body: JSON.stringify({
+          clientId: ytClientId.trim(),
+          clientSecret: ytClientSecret.trim() || undefined,
+          redirectUri: ytRedirectUri.trim() || undefined,
+        }),
+      });
+      setYtConfigured(Boolean(res?.configured));
+      setYtHasSecret(Boolean(res?.hasSecret));
+      setYtClientSecret('');
+      setEditingYtConfig(false);
+      toast.success(res?.message || 'Đã lưu cấu hình YouTube OAuth!');
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể lưu cấu hình YouTube OAuth.');
+    } finally {
+      setSavingYtConfig(false);
+    }
+  };
+
+  const handleConnectYouTubeOAuth = () => {
+    if (!ytConfigured || !ytClientId.trim()) {
+      toast.error('Vui lòng lưu Google Client ID & Client Secret cho YouTube trước.');
+      return;
+    }
+    const redirectUri =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/admin/marketing`
+        : ytRedirectUri;
+    const state = `youtube_oauth:${encodeURIComponent(ytGroupTag || 'Chung')}`;
+    const url =
+      `https://accounts.google.com/o/oauth2/v2/auth` +
+      `?client_id=${encodeURIComponent(ytClientId.trim())}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&response_type=code` +
+      `&scope=${encodeURIComponent('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly')}` +
+      `&access_type=offline` +
+      `&prompt=consent` +
       `&state=${encodeURIComponent(state)}`;
     window.location.href = url;
   };
@@ -1071,6 +1143,117 @@ export default function SocialChannelsTab({ accounts, onAccountsChanged }: Props
           >
             <SocialPlatformIcon platform="THREADS" className="w-4 h-4 !text-white" />
             <span>Kết Nối Tài Khoản Threads (1 Chạm)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 1d. YouTube 1-Click OAuth Connect */}
+      <div className="rounded-2xl bg-gradient-to-br from-red-950/30 via-zinc-900/90 to-zinc-900/90 border border-red-500/25 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-zinc-950 border border-red-500/30 flex items-center justify-center shrink-0">
+              <SocialPlatformIcon platform="YOUTUBE" className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white">
+                Kết Nối Nhanh Kênh YouTube (1 Chạm Google OAuth)
+              </h3>
+              <p className="text-xs text-zinc-400">
+                Đăng Video &amp; YouTube Shorts tự động qua YouTube Data API v3 + tự gia hạn Refresh Token
+              </p>
+            </div>
+          </div>
+
+          {ytConfigured && !editingYtConfig && (
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold whitespace-nowrap">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Đã lưu Google Client ({ytClientId.slice(0, 10)}•••)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingYtConfig(true)}
+                className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-semibold text-zinc-300 cursor-pointer whitespace-nowrap"
+              >
+                Đổi Key
+              </button>
+            </div>
+          )}
+        </div>
+
+        {(!ytConfigured || editingYtConfig) && (
+          <form
+            onSubmit={handleSaveYouTubeConfig}
+            autoComplete="off"
+            className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end rounded-xl bg-zinc-950/80 border border-zinc-800 p-3.5"
+          >
+            <div className="md:col-span-4 min-w-0">
+              <label htmlFor="yt-oauth-client-id" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Google OAuth Client ID *
+              </label>
+              <input
+                id="yt-oauth-client-id"
+                type="text"
+                value={ytClientId}
+                onChange={(e) => setYtClientId(e.target.value)}
+                placeholder="VD: 123456-abc.apps.googleusercontent.com"
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-red-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-5 min-w-0">
+              <label htmlFor="yt-oauth-client-secret" className="block text-xs font-semibold text-zinc-400 mb-1">
+                Google OAuth Client Secret {ytHasSecret ? '(để trống nếu giữ nguyên)' : '*'}
+              </label>
+              <input
+                id="yt-oauth-client-secret"
+                type="password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                value={ytClientSecret}
+                onChange={(e) => setYtClientSecret(e.target.value)}
+                placeholder={ytHasSecret ? '•••••••••••• (đã mã hóa AES-256)' : 'Nhập Client Secret từ Google Cloud Console'}
+                className="w-full min-w-0 rounded-xl bg-zinc-900 border border-zinc-800 px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-600 focus:border-red-500 outline-none"
+              />
+            </div>
+
+            <div className="md:col-span-3 flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={savingYtConfig}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                {savingYtConfig ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>Lưu Key</span>
+              </button>
+              {editingYtConfig && (
+                <button
+                  type="button"
+                  onClick={() => setEditingYtConfig(false)}
+                  className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-zinc-400 mb-1.5">
+              Phân loại nhóm game cho kênh YouTube sắp kết nối
+            </span>
+            <GameGroupPicker value={ytGroupTag} onChange={setYtGroupTag} />
+          </div>
+          <button
+            type="button"
+            onClick={handleConnectYouTubeOAuth}
+            disabled={!ytConfigured}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-500 hover:to-rose-400 text-white font-bold text-xs sm:text-sm transition disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <SocialPlatformIcon platform="YOUTUBE" className="w-4 h-4 !text-white" />
+            <span>Kết Nối Kênh YouTube (1 Chạm)</span>
           </button>
         </div>
       </div>

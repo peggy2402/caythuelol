@@ -20,7 +20,7 @@ const SocialAccountSchema = new Schema<ISocialAccount>(
   {
     platform: {
       type: String,
-      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
+      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS', 'YOUTUBE'],
       required: true,
       index: true,
     },

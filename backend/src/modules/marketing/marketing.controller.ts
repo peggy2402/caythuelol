@@ -111,6 +111,24 @@ export class MarketingController {
     return this.marketingService.exchangeThreadsOAuthCode(body);
   }
 
+  @Get('youtube/oauth/config')
+  @ApiOperation({ summary: 'Get YouTube OAuth App config (masked)' })
+  async getYouTubeOAuthConfig() {
+    return this.marketingService.getYouTubeOAuthConfig();
+  }
+
+  @Put('youtube/oauth/config')
+  @ApiOperation({ summary: 'Save YouTube OAuth Client ID & Client Secret (AES-256 encrypted)' })
+  async saveYouTubeOAuthConfig(@Body() body: any) {
+    return this.marketingService.saveYouTubeOAuthConfig(body);
+  }
+
+  @Post('youtube/oauth/exchange')
+  @ApiOperation({ summary: 'Exchange Google OAuth code for YouTube channel tokens & save account' })
+  async exchangeYouTubeOAuthCode(@Body() body: any) {
+    return this.marketingService.exchangeYouTubeOAuthCode(body);
+  }
+
   @Post('accounts/:id/test')
   @ApiOperation({ summary: 'Test live API connectivity for a specific social account' })
   async testAccount(@Param('id') id: string) {
