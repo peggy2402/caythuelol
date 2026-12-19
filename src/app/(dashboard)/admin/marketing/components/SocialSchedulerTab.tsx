@@ -107,6 +107,12 @@ export default function SocialSchedulerTab({
   );
 
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    percent: number;
+    chunkIndex: number;
+    totalChunks: number;
+    fileName: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SocialPostItem | null>(null);
@@ -183,16 +189,130 @@ export default function SocialSchedulerTab({
       toast.success(`Đã chọn ${nextEntries.length} ảnh (chỉ đẩy lên Cloudinary khi bạn bấm Đăng / Lên lịch).`);
     } else {
       const file = files[0];
+      const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
+      const maxBytes = isVid ? 500 * 1024 * 1024 : 15 * 1024 * 1024;
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      if (file.size > maxBytes) {
+        toast.error(
+          isVid
+            ? `Video "${file.name}" (${sizeMb}MB) vượt quá giới hạn 500MB.`
+            : `Ảnh "${file.name}" (${sizeMb}MB) vượt quá giới hạn 15MB.`,
+        );
+        e.target.value = '';
+        return;
+      }
       // Giải phóng preview cũ nếu có
       pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       const previewUrl = URL.createObjectURL(file);
       setPendingFiles([{ file, previewUrl }]);
       setMediaUrl('');
       setMediaUrls([]);
-      setMediaType(file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
-      toast.success(`Đã chọn tệp "${file.name}" (chỉ tải lên Cloudinary khi bấm Đăng / Lên lịch).`);
+      setMediaType(isVid ? 'VIDEO' : 'IMAGE');
+      toast.success(`Đã chọn tệp "${file.name}" (${sizeMb}MB — chỉ tải lên khi bấm Đăng / Lên lịch).`);
     }
     e.target.value = '';
+  };
+
+  const uploadFileDirectChunked = async (
+    file: File,
+    isVid: boolean,
+  ): Promise<{ url: string; mediaType: SocialMediaType }> => {
+    const sig = await apiFetch('/admin/marketing/upload-signature', {
+      method: 'POST',
+      body: JSON.stringify({
+        resourceType: isVid ? 'video' : 'image',
+        ...(isVid && file.type !== 'video/mp4' ? { format: 'mp4' } : {}),
+      }),
+    });
+
+    const CHUNK_SIZE = 10 * 1024 * 1024; // 10MB mỗi mảnh (chuẩn CDN / Cloudinary)
+    const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+    const uniqueUploadId = `leorank-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const endpoint = `https://api.cloudinary.com/v1_1/${sig.cloudName}/${sig.resourceType}/upload`;
+
+    let finalSecureUrl = '';
+
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * CHUNK_SIZE;
+      const end = Math.min(start + CHUNK_SIZE, file.size);
+      const chunkBlob = file.slice(start, end);
+
+      setUploadProgress({
+        percent: Math.round((i / totalChunks) * 100),
+        chunkIndex: i + 1,
+        totalChunks,
+        fileName: file.name,
+      });
+
+      let attempt = 0;
+      let chunkResData: any = null;
+      let lastErr: Error | null = null;
+
+      while (attempt < 3) {
+        attempt++;
+        try {
+          const fd = new FormData();
+          fd.append('file', chunkBlob, file.name);
+          fd.append('api_key', String(sig.apiKey));
+          fd.append('timestamp', String(sig.timestamp));
+          fd.append('signature', String(sig.signature));
+          fd.append('folder', String(sig.folder));
+          if (sig.format) fd.append('format', String(sig.format));
+
+          const headers: Record<string, string> = {};
+          if (totalChunks > 1) {
+            headers['X-Unique-Upload-Id'] = uniqueUploadId;
+            headers['Content-Range'] = `bytes ${start}-${end - 1}/${file.size}`;
+          }
+
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: fd,
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            const cloudMsg = String(data?.error?.message || 'Upload phân mảnh thất bại');
+            if (cloudMsg.toLowerCase().includes('file size too large')) {
+              throw new Error(
+                `Cloudinary từ chối tệp quá lớn (${(file.size / (1024 * 1024)).toFixed(1)}MB). Gói Cloudinary hiện tại giới hạn tối đa 100MB/video.`,
+              );
+            }
+            throw new Error(cloudMsg);
+          }
+          chunkResData = data;
+          lastErr = null;
+          break;
+        } catch (err: any) {
+          lastErr = err instanceof Error ? err : new Error(String(err));
+          if (lastErr.message.includes('Cloudinary từ chối') || attempt >= 3) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 800 * attempt));
+        }
+      }
+
+      if (lastErr) throw lastErr;
+      if (chunkResData?.secure_url) {
+        finalSecureUrl = chunkResData.secure_url;
+      }
+
+      setUploadProgress({
+        percent: Math.round(((i + 1) / totalChunks) * 100),
+        chunkIndex: i + 1,
+        totalChunks,
+        fileName: file.name,
+      });
+    }
+
+    if (!finalSecureUrl) {
+      throw new Error('Không nhận được URL tệp sau khi ghép mảnh trên Cloudinary.');
+    }
+
+    return {
+      url: finalSecureUrl,
+      mediaType: isVid ? 'VIDEO' : 'IMAGE',
+    };
   };
 
   const uploadPendingFilesToCloudinary = async (): Promise<{
@@ -206,25 +326,17 @@ export default function SocialSchedulerTab({
       };
     }
     setUploading(true);
+    setUploadProgress(null);
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
       const uploadedUrls: string[] = [];
       let detectedType: SocialMediaType = mediaType;
 
       for (const item of pendingFiles) {
-        const formData = new FormData();
-        formData.append('file', item.file);
-        const res = await fetch('/api/admin/marketing/upload', {
-          method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.message || 'Upload thất bại');
-        if (data?.url) {
-          uploadedUrls.push(data.url);
-          detectedType = data.mediaType || (item.file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
-        }
+        const isVid =
+          item.file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(item.file.name);
+        const uploaded = await uploadFileDirectChunked(item.file, isVid);
+        uploadedUrls.push(uploaded.url);
+        detectedType = uploaded.mediaType;
       }
       const merged =
         postFormat === 'CAROUSEL'
@@ -233,6 +345,7 @@ export default function SocialSchedulerTab({
       return { urls: merged, detectedType };
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -1102,6 +1215,25 @@ export default function SocialSchedulerTab({
             </div>
           )}
         </div>
+
+        {uploadProgress && (
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-cyan-200 truncate">
+                Đang tải phân mảnh: {uploadProgress.fileName}
+              </span>
+              <span className="font-mono font-bold text-cyan-300 shrink-0">
+                {uploadProgress.percent}% ({uploadProgress.chunkIndex}/{uploadProgress.totalChunks} mảnh)
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300"
+                style={{ width: `${uploadProgress.percent}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         <button
           type="submit"

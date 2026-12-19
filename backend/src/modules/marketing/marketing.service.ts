@@ -1570,6 +1570,46 @@ export class MarketingService {
   }
 
   /**
+   * Cấp chữ ký ngắn hạn để trình duyệt upload phân mảnh (Chunked Direct-to-Cloudinary)
+   * không đi qua RAM server trung gian.
+   */
+  async getUploadSignature(body: { resourceType?: 'video' | 'image'; format?: string }) {
+    const cfg = cloudinary.config();
+    const cloudName = cfg.cloud_name || process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = cfg.api_key || process.env.CLOUDINARY_API_KEY;
+    const apiSecret = cfg.api_secret || process.env.CLOUDINARY_API_SECRET;
+    if (!cloudName || !apiKey || !apiSecret) {
+      throw new BadRequestException('Cloudinary chưa được cấu hình đầy đủ trên máy chủ.');
+    }
+
+    const resourceType: 'video' | 'image' = body?.resourceType === 'image' ? 'image' : 'video';
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = 'leorank/marketing';
+    const cleanFormat =
+      resourceType === 'video' && body?.format && /^[a-z0-9]+$/i.test(body.format)
+        ? body.format.toLowerCase()
+        : undefined;
+
+    const paramsToSign: Record<string, string | number> = {
+      folder,
+      timestamp,
+      ...(cleanFormat ? { format: cleanFormat } : {}),
+    };
+
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+    return {
+      cloudName,
+      apiKey,
+      timestamp,
+      signature,
+      folder,
+      resourceType,
+      ...(cleanFormat ? { format: cleanFormat } : {}),
+    };
+  }
+
+  /**
    * Upload Video (.mp4 / .mov / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
    * Video không phải .mp4 (như .mov từ iPhone/macOS) sẽ được Cloudinary tự động chuyển sang .mp4 để tương thích Meta/TikTok/YouTube.
    */
@@ -1584,27 +1624,38 @@ export class MarketingService {
       throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .mov, .webm) hoặc Hình ảnh.');
     }
 
-    const maxBytes = isVideo ? 80 * 1024 * 1024 : 15 * 1024 * 1024;
+    const maxBytes = isVideo ? 500 * 1024 * 1024 : 15 * 1024 * 1024;
     if (file.size > maxBytes) {
       throw new BadRequestException(
-        isVideo ? 'Video vượt quá giới hạn 80MB.' : 'Ảnh vượt quá giới hạn 15MB.',
+        isVideo ? 'Video vượt quá giới hạn 500MB.' : 'Ảnh vượt quá giới hạn 15MB.',
       );
     }
 
-    const result: any = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'leorank/marketing',
-          resource_type: isVideo ? 'video' : 'image',
-          ...(isVideo && file.mimetype !== 'video/mp4' ? { format: 'mp4' } : {}),
-        },
-        (error, res) => {
-          if (error) reject(error);
-          else resolve(res);
-        },
-      );
-      uploadStream.end(file.buffer);
-    });
+    let result: any;
+    try {
+      result = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          {
+            folder: 'leorank/marketing',
+            resource_type: isVideo ? 'video' : 'image',
+            ...(isVideo && file.mimetype !== 'video/mp4' ? { format: 'mp4' } : {}),
+          },
+          (error, res) => {
+            if (error) reject(error);
+            else resolve(res);
+          },
+        );
+        uploadStream.end(file.buffer);
+      });
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('file size too large') || err?.http_code === 400) {
+        throw new BadRequestException(
+          `Cloudinary từ chối tệp quá lớn (${(file.size / (1024 * 1024)).toFixed(1)}MB). Vui lòng nén video dưới 100MB hoặc nâng cấp gói Cloudinary.`,
+        );
+      }
+      throw err;
+    }
 
     return {
       success: true,
@@ -1871,7 +1922,13 @@ export class MarketingService {
     const asset = this.extractMarketingCloudinaryAsset(mediaUrl);
     if (!asset) return false;
 
-    const refQuery: Record<string, any> = { mediaUrl };
+    const refQuery: Record<string, any> = {
+      $or: [
+        { mediaUrl },
+        { mediaUrls: mediaUrl },
+        { 'youtubeOptions.thumbnailUrl': mediaUrl },
+      ],
+    };
     if (excludePostId) {
       refQuery._id = { $ne: excludePostId };
     }
@@ -1898,8 +1955,19 @@ export class MarketingService {
   async deletePost(id: string) {
     const deleted = await this.socialPostModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy bài đăng.');
-    if (deleted.mediaUrl) {
-      await this.cleanupCloudinaryMediaIfUnused(deleted.mediaUrl, id);
+    const urls = Array.from(
+      new Set(
+        [
+          deleted.mediaUrl,
+          ...(Array.isArray(deleted.mediaUrls) ? deleted.mediaUrls : []),
+          deleted.youtubeOptions?.thumbnailUrl,
+        ]
+          .map((u) => String(u || '').trim())
+          .filter(Boolean),
+      ),
+    );
+    for (const url of urls) {
+      await this.cleanupCloudinaryMediaIfUnused(url, id);
     }
     return { success: true };
   }
@@ -1914,11 +1982,20 @@ export class MarketingService {
 
     const targets = await this.socialPostModel
       .find({ _id: { $in: cleanIds } })
-      .select('_id mediaUrl')
+      .select('_id mediaUrl mediaUrls youtubeOptions.thumbnailUrl')
       .lean();
 
     const uniqueMediaUrls = Array.from(
-      new Set(targets.map((t) => String(t.mediaUrl || '').trim()).filter(Boolean)),
+      new Set(
+        targets
+          .flatMap((t: any) => [
+            t.mediaUrl,
+            ...(Array.isArray(t.mediaUrls) ? t.mediaUrls : []),
+            t.youtubeOptions?.thumbnailUrl,
+          ])
+          .map((x) => String(x || '').trim())
+          .filter(Boolean),
+      ),
     );
 
     const delRes = await this.socialPostModel.deleteMany({ _id: { $in: cleanIds } });

@@ -141,13 +141,19 @@ export class MarketingController {
     return this.marketingService.deleteAccount(id);
   }
 
+  @Post('upload-signature')
+  @ApiOperation({ summary: 'Generate signed Cloudinary params for direct chunked browser upload' })
+  async getUploadSignature(@Body() body: { resourceType?: 'video' | 'image'; format?: string }) {
+    return this.marketingService.getUploadSignature(body);
+  }
+
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 80 * 1024 * 1024 },
+      limits: { fileSize: 500 * 1024 * 1024 },
     }),
   )
-  @ApiOperation({ summary: 'Upload marketing video (.mp4) or image to Cloudinary' })
+  @ApiOperation({ summary: 'Upload marketing video (.mp4, .mov, .webm) or image to Cloudinary' })
   async uploadMedia(
     @UploadedFile() file: { buffer: Buffer; mimetype: string; size: number; originalname?: string },
   ) {
