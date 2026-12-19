@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 23:35 (GMT+7)
+Last updated: 2026-12-19 23:41 (GMT+7)
 
 Purpose:
 
@@ -2928,4 +2928,12 @@ caythuelol/
 - **Vấn đề:** Trên tablet/desktop (`sm:grid-cols-4` trong cột `xl:col-span-7`), badge `Chuẩn 0%` nằm cạnh `20 - 24 LP` bị chật nên đụng sát vào viền phải bo góc của thẻ.
 - **Thay đổi (`src/app/services/[game]/[service]/components/sections/LpGainSection.tsx`):**
   - Hiển thị đồng bộ `0%` (khớp với `-10%`, `+10%`, `+15%`) trên mọi kích thước màn hình, tinh chỉnh `p-2.5 sm:p-3` và `text-[13px]` kèm `overflow-hidden` để thẻ luôn thoáng và không bao giờ chạm viền.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-19 23:41 (GMT+7) — Thêm bộ lọc Nền tảng Mạng xã hội trong tab Lịch đăng bài (`/admin/marketing?tab=scheduler`)
+
+- **Thay đổi (`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`):**
+  - Thêm state `postPlatformFilter` (`'ALL' | SocialPlatform`) và hàng pill lọc **Nền tảng** (`Tất cả`, `Facebook`, `YouTube`, `TikTok`, `Instagram`, `Threads`, `X`) kèm icon `SocialPlatformIcon` và bộ đếm số bài theo trạng thái đang chọn.
+  - Kết hợp lọc theo cả trạng thái (`statusFilter`) lẫn nền tảng (`postPlatformFilter`), giúp tìm nhanh bài đăng của từng kênh và giới hạn phạm vi `Xóa tất cả` đúng theo bộ lọc đang bật.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
