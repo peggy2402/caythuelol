@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, X, Info, Crown } from 'lucide-react';
 
@@ -56,7 +57,9 @@ export function RankSelectModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -65,7 +68,7 @@ export function RankSelectModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
+          className="fixed inset-0 z-[9990] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 cursor-pointer"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -111,15 +114,15 @@ export function RankSelectModal({
 
             {/* Context Banner */}
             <div
-              className={`p-2.5 rounded-xl border flex items-center justify-between text-xs shrink-0 ${
+              className={`p-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 text-xs shrink-0 ${
                 rankModalTarget === 'CURRENT'
                   ? 'bg-blue-500/10 border-blue-500/20 text-blue-300'
                   : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Info size={14} className="shrink-0 text-blue-400" />
-                <span className="truncate">
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <Info size={14} className="shrink-0 text-blue-400 mt-0.5 sm:mt-0" />
+                <span className="leading-snug">
                   {rankModalTarget === 'CURRENT' ? (
                     <>
                       Đang chọn rank xuất phát để cày lên: <strong className="text-white">{desiredRankObj.label}</strong>
@@ -131,7 +134,7 @@ export function RankSelectModal({
                   )}
                 </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white whitespace-nowrap shrink-0 ml-2">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-white whitespace-nowrap shrink-0 self-start sm:self-auto">
                 {rankModalTarget === 'CURRENT'
                   ? `Yêu cầu: < ${desiredRankObj.label}`
                   : `Yêu cầu: > ${currentRankObj.label}`}
@@ -253,12 +256,12 @@ export function RankSelectModal({
                         2. Chọn Phân Bậc (Division):
                       </span>
                       <div
-                        className={`grid gap-1.5 sm:gap-2.5 ${
+                        className={`grid gap-2 sm:gap-2.5 ${
                           tierDivisions.length === 3
                             ? 'grid-cols-3'
                             : tierDivisions.length === 5
-                            ? 'grid-cols-3 sm:grid-cols-5'
-                            : 'grid-cols-4'
+                            ? 'grid-cols-2 sm:grid-cols-5'
+                            : 'grid-cols-2 sm:grid-cols-4'
                         }`}
                       >
                         {tierDivisions.map((div) => {
@@ -382,7 +385,8 @@ export function RankSelectModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

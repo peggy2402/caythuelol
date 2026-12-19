@@ -322,8 +322,8 @@ export function RiotAccountCheckerSection({
             }}
             placeholder={
               isValorant
-                ? 'RiotID#Tagline — tự động kiểm tra'
-                : 'Ingame#Tagline — tự động kiểm tra'
+                ? 'RiotID#Tagline (VD: TenZ#NA1)'
+                : 'Ingame#Tagline (VD: Faker#KR1)'
             }
             className="flex-1 min-w-0 h-full bg-transparent text-base sm:text-sm text-white placeholder-zinc-500 outline-none font-medium"
           />
