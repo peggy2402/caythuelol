@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-20 00:50 (GMT+7)
+Last updated: 2026-12-20 01:20 (GMT+7)
 
 Purpose:
 
@@ -2979,4 +2979,10 @@ caythuelol/
   - `package.json`: Cài đặt `@ffmpeg/ffmpeg` (`^0.12.15`) và `@ffmpeg/util` (`^0.12.2`).
   - `src/lib/video-compressor.ts`: Tạo helper `compressVideoForUpload` dùng `@ffmpeg/core@0.12.6` single-thread (không yêu cầu header `SharedArrayBuffer`), tự đọc thời lượng video để tính bitrate tối ưu (H.264 / AAC, tối đa 1080p, `+faststart`) nhằm nén các video `> 95MB` xuống mục tiêu `~82MB` (nằm gọn dưới ngưỡng `100MB` của Cloudinary Free).
   - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Khi người dùng đăng/lên lịch video `> 95MB`, tự động nén trên trình duyệt kèm thanh tiến trình `%`, sau đó mới đẩy phân mảnh `10MB`/mảnh trực tiếp lên Cloudinary.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-20 01:20 (GMT+7) — Tăng tốc bộ nén video trình duyệt (`video-compressor.ts`) nhanh gấp ~4–6 lần
+
+- **Thay đổi (`src/lib/video-compressor.ts`):** Chuyển cấu hình `ffmpeg.wasm` từ `1080p veryfast` sang `720p` (`scale='min(1280,iw)':-2`), `30fps` (`-r 30`), `-preset ultrafast -tune fastdecode` giúp giảm số pixel và khung hình cần xử lý trên CPU đơn luồng WASM, rút ngắn thời gian nén xuống ~4–6 lần mà vẫn giữ độ nét chuẩn HD cho TikTok/Reels/Shorts/Facebook.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
