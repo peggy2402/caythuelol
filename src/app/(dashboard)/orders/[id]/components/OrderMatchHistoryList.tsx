@@ -327,22 +327,24 @@ export default function OrderMatchHistoryList({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={onOpenBatchModal}
-                className="w-full py-3 bg-gradient-to-r from-blue-600/25 via-blue-600/15 to-indigo-600/25 border border-blue-500/40 hover:border-blue-400 rounded-xl text-blue-300 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm shadow-lg shadow-blue-500/10 cursor-pointer active:scale-[0.99]"
+                className="w-full py-2.5 sm:py-3 px-2.5 sm:px-4 bg-gradient-to-r from-blue-600/25 via-blue-600/15 to-indigo-600/25 border border-blue-500/40 hover:border-blue-400 rounded-xl text-blue-300 hover:text-white transition-all flex items-center justify-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm shadow-lg shadow-blue-500/10 cursor-pointer active:scale-[0.99]"
               >
-                <Zap className="w-4 h-4 text-blue-400 shrink-0" />
-                <span>Nhập nhanh danh sách (Paste)</span>
+                <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400 shrink-0" />
+                <span className="sm:hidden truncate">Paste nhanh</span>
+                <span className="hidden sm:inline truncate">Nhập nhanh danh sách (Paste)</span>
               </button>
               <button
                 type="button"
                 onClick={onOpenAddMatchModal}
-                className="w-full py-3 border border-dashed border-zinc-700 hover:border-zinc-500 bg-zinc-950/60 hover:bg-zinc-900 rounded-xl text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-2 font-bold text-sm cursor-pointer active:scale-[0.99]"
+                className="w-full py-2.5 sm:py-3 px-2.5 sm:px-4 border border-dashed border-zinc-700 hover:border-zinc-500 bg-zinc-950/60 hover:bg-zinc-900 rounded-xl text-zinc-300 hover:text-white transition-all flex items-center justify-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm cursor-pointer active:scale-[0.99]"
               >
-                <Plus className="w-4 h-4 text-zinc-400 shrink-0" />
-                <span>Thêm thủ công 1 trận</span>
+                <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400 shrink-0" />
+                <span className="sm:hidden truncate">Thêm 1 trận</span>
+                <span className="hidden sm:inline truncate">Thêm thủ công 1 trận</span>
               </button>
             </div>
           )}
@@ -378,7 +380,7 @@ export default function OrderMatchHistoryList({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
+            className="fixed inset-0 z-[9990] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
             onClick={() => {
               if (!isDeletingAll) setIsDeleteAllModalOpen(false);
             }}
@@ -858,7 +860,18 @@ export default function OrderMatchHistoryList({
                           </div>
 
                           {/* Bottom Sub-row: 6 Items + Trinket + MultiKill / MVP Badges */}
-                          {(lol.items.length > 0 || lol.multiKillLabel || lol.mvpBadge || (!lol.hasRichDetail && lol.fallbackNote)) && (
+                          {(() => {
+                            let displayFallbackNote = !lol.hasRichDetail ? lol.fallbackNote : '';
+                            if (displayFallbackNote && lol.kills !== null && lol.deaths !== null && lol.assists !== null) {
+                              const kdaNoteMatch = displayFallbackNote.match(/^KDA:\s*\d+\/\d+\/\d+(?:\s*\(([^)]+)\))?$/i);
+                              if (kdaNoteMatch) {
+                                displayFallbackNote = kdaNoteMatch[1]?.trim() || '';
+                              }
+                            }
+                            if (!(lol.items.length > 0 || lol.multiKillLabel || lol.mvpBadge || displayFallbackNote)) {
+                              return null;
+                            }
+                            return (
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               {/* 6 Items + Trinket */}
                               {lol.items.length > 0 && (
@@ -918,13 +931,14 @@ export default function OrderMatchHistoryList({
                                 </div>
                               )}
 
-                              {!lol.hasRichDetail && lol.fallbackNote && (
-                                <div className="text-[11px] text-zinc-400 italic truncate max-w-full">
-                                  {lol.fallbackNote}
-                                </div>
+                              {displayFallbackNote && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-[11px] font-mono text-zinc-300 truncate max-w-full">
+                                  {displayFallbackNote}
+                                </span>
                               )}
                             </div>
-                          )}
+                            );
+                          })()}
                         </div>
                       </div>
 

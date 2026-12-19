@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle, Plus, Minus, CheckSquare, Square } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { Swords, X, Search, Loader2, History, RefreshCw, ExternalLink, HelpCircle, ChevronDown, ChevronUp, Sparkles, CheckCircle2, AlertCircle, Plus, Minus, CheckSquare, Square, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 import { getValorantTrackerUrl } from './orderHelpers';
 import AovHeroAutocomplete from './AovHeroAutocomplete';
@@ -82,19 +83,31 @@ export default function MatchFormModal({
   isSubmittingBatch = false,
 }: MatchFormModalProps) {
   const [showGuide, setShowGuide] = useState(false);
+  const [riotTab, setRiotTab] = useState<'riot' | 'manual'>('riot');
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const [batchLpMap, setBatchLpMap] = useState<Record<string, string>>({});
   const [aovRows, setAovRows] = useState<AovCustomMatchRow[]>([
     { id: 'row-1', champion: '', result: 'WIN', stars: 1, starsInput: '+1' },
   ]);
   const [aovSharedNote, setAovSharedNote] = useState('');
+  const prevFetchingRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) {
       setSelectedBatchIds([]);
       setBatchLpMap({});
+      setRiotTab('riot');
+      setShowGuide(false);
     }
   }, [isOpen]);
+
+  // Auto-switch to manual tab after "Lấy Info" finishes with a populated champion
+  useEffect(() => {
+    if (prevFetchingRef.current && !isFetchingRiot && matchForm.champion?.trim()) {
+      setRiotTab('manual');
+    }
+    prevFetchingRef.current = isFetchingRiot;
+  }, [isFetchingRiot, matchForm.champion]);
 
   const formatStarText = (val: number) => (val > 0 ? `+${val}` : String(val));
 
@@ -264,27 +277,73 @@ export default function MatchFormModal({
     });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg max-h-[min(680px,calc(100dvh-2rem))] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden">
+  if (typeof document === 'undefined') return null;
+
+  const showRiotTabs = !editingMatchId && !isAov;
+  const showRiotTabContent = showRiotTabs && riotTab === 'riot';
+  const showManualForm = !isAov && (!showRiotTabs || riotTab === 'manual');
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9990] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[min(720px,calc(100dvh-1rem))] sm:max-h-[min(700px,calc(100dvh-2rem))] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header cố định */}
-        <div className="flex justify-between items-center px-4 sm:px-5 py-3.5 sm:py-4 border-b border-zinc-800/80 shrink-0 bg-zinc-900/90 backdrop-blur-md">
-          <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <Swords className="w-5 h-5 text-blue-500 shrink-0" />
+        <div className="flex justify-between items-center px-4 sm:px-5 py-3 sm:py-3.5 border-b border-zinc-800/80 shrink-0 bg-zinc-900/95 backdrop-blur-md">
+          <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <Swords className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 shrink-0" />
             {editingMatchId ? 'Chỉnh sửa trận đấu' : 'Cập nhật trận đấu'}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+            className="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+            aria-label="Đóng"
           >
             <X size={18} />
           </button>
         </div>
 
+        {/* Segmented Tabs cho Riot Games khi thêm mới */}
+        {showRiotTabs && (
+          <div className="px-4 sm:px-5 pt-3 pb-2 shrink-0 bg-zinc-900/70 border-b border-zinc-800/60">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-950 border border-zinc-800/90">
+              <button
+                type="button"
+                onClick={() => setRiotTab('riot')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  riotTab === 'riot'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`}
+              >
+                <History className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Từ lịch sử / Match ID</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiotTab('manual')}
+                className={`py-2 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  riotTab === 'manual'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`}
+              >
+                <PenLine className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Nhập thủ công</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Scrollable Modal Content */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-dark-scrollbar px-4 sm:px-5 py-3.5 sm:py-4 space-y-3.5">
           {/* Riot Match Fetcher (Only for new matches of Riot games, hidden for AOV) */}
-          {!editingMatchId && !isAov && (
+          {showRiotTabContent && (
             <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-300">
@@ -432,7 +491,7 @@ export default function MatchFormModal({
                     </div>
 
                     {detailList.length > 0 ? (
-                      <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                      <div className="space-y-1.5 max-h-[min(300px,42dvh)] overflow-y-auto custom-dark-scrollbar pr-1">
                         {detailList.map((d) => {
                           const isCheckedBatch = selectedBatchIds.includes(d.matchId);
                           const isSelectedSingle = !onBatchSaveMatches && riotMatchId === d.matchId;
@@ -455,9 +514,10 @@ export default function MatchFormModal({
                                   }
                                 } else {
                                   handleSelectMatch(d);
+                                  setRiotTab('manual');
                                 }
                               }}
-                              className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 ${
+                              className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
                                 isAlreadyAdded
                                   ? 'bg-zinc-900/40 border-zinc-800/60 opacity-55 cursor-not-allowed'
                                   : isCheckedBatch || isSelectedSingle
@@ -537,9 +597,7 @@ export default function MatchFormModal({
                                   <span className="text-[10px] text-cyan-300 font-bold bg-cyan-500/15 px-1.5 py-0.5 rounded border border-cyan-500/30">
                                     Đang chọn
                                   </span>
-                                ) : (
-                                  <span className="text-[10px] text-zinc-500">Bấm chọn</span>
-                                )}
+                                ) : null}
                               </div>
                             </div>
                           );
@@ -1027,38 +1085,51 @@ export default function MatchFormModal({
               );
             })()
           )
-        ) : (
-          <form onSubmit={onSaveMatch} className="space-y-4">
+        ) : showManualForm ? (
+          <form id="manual-match-form" onSubmit={onSaveMatch} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <input
-              type="text"
-              placeholder={isValorant ? "Đặc vụ (VD: Jett, Reyna)" : "Tướng (VD: Lee Sin)"}
-              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
-              value={matchForm.champion}
-              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
-              required
-            />
-            <select
-              className="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
-              value={matchForm.result}
-              onChange={(e) => {
-                const nextResult = e.target.value;
-                setMatchForm((prev: any) => {
-                  const curVal = Number(prev.lp_change);
-                  const nextLp =
-                    nextResult === 'WIN' && prev.lp_change !== '' && !Number.isNaN(curVal) && curVal < 0
-                      ? String(Math.abs(curVal))
-                      : prev.lp_change;
-                  return { ...prev, result: nextResult, lp_change: nextLp };
-                });
-              }}
-            >
-              <option value="WIN">Thắng (Win)</option>
-              <option value="LOSS">Thua (Loss)</option>
-            </select>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                {isValorant ? 'Đặc vụ (Agent)' : 'Tướng'}
+              </label>
+              <input
+                type="text"
+                placeholder={isValorant ? "VD: Jett, Reyna" : "VD: Lee Sin"}
+                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
+                value={matchForm.champion}
+                onChange={(e) => setMatchForm((prev: any) => ({ ...prev, champion: e.target.value }))}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Kết quả
+              </label>
+              <select
+                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
+                value={matchForm.result}
+                onChange={(e) => {
+                  const nextResult = e.target.value;
+                  setMatchForm((prev: any) => {
+                    const curVal = Number(prev.lp_change);
+                    const nextLp =
+                      nextResult === 'WIN' && prev.lp_change !== '' && !Number.isNaN(curVal) && curVal < 0
+                        ? String(Math.abs(curVal))
+                        : prev.lp_change;
+                    return { ...prev, result: nextResult, lp_change: nextLp };
+                  });
+                }}
+              >
+                <option value="WIN">Thắng (Win)</option>
+                <option value="LOSS">Thua (Loss)</option>
+              </select>
+            </div>
           </div>
           {!isLevelingOrder && (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              Điểm ({pointUnit})
+            </label>
             <input
               type="number"
               min={matchForm.result === 'WIN' ? 0 : undefined}
@@ -1067,7 +1138,7 @@ export default function MatchFormModal({
                   ? `Điểm (+${pointUnit}, bắt buộc ≥ 0)`
                   : `Điểm (+/- ${pointUnit})`
               }
-              className={`w-full bg-zinc-950 border rounded-lg px-3 py-3 text-base sm:text-sm text-white outline-none transition-colors ${
+              className={`w-full bg-zinc-950 border rounded-xl px-3 py-2.5 text-base sm:text-sm text-white outline-none transition-colors ${
                 isInvalidNegativeWin
                   ? 'border-rose-500 focus:border-rose-500'
                   : 'border-zinc-700 focus:border-blue-500'
@@ -1077,7 +1148,7 @@ export default function MatchFormModal({
               required
             />
             {isInvalidNegativeWin && (
-              <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium">
+              <p className="text-xs text-rose-400 flex items-center gap-1.5 font-medium pt-0.5">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Trận đấu Thắng (WIN) không thể điền giá trị {pointUnit} là số âm!</span>
               </p>
@@ -1085,23 +1156,35 @@ export default function MatchFormModal({
           </div>
           )}
           {isDuplicateMatchId && (
-            <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2 font-medium">
+            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2 font-medium">
               <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>Match ID này đã tồn tại trong danh sách Tiến độ & Trận đấu. Không thể thêm trùng!</span>
             </div>
           )}
-          <input
-            type="text"
-            placeholder="Ghi chú (Tùy chọn)"
-            className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-3 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
-            value={matchForm.reason}
-            onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
-          />
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+              Ghi chú (Tùy chọn)
+            </label>
+            <input
+              type="text"
+              placeholder="VD: KDA đẹp, gặp afk..."
+              className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-base sm:text-sm text-white focus:border-blue-500 outline-none"
+              value={matchForm.reason}
+              onChange={(e) => setMatchForm((prev: any) => ({ ...prev, reason: e.target.value }))}
+            />
+          </div>
+        </form>
+        ) : null}
+      </div>
 
+      {/* Sticky Footer Action Bar cho Form Thủ Công */}
+      {showManualForm && (
+        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-zinc-800/80 bg-zinc-900/95 shrink-0">
           <button
             type="submit"
+            form="manual-match-form"
             disabled={isAddingMatch || isDuplicateMatchId || isInvalidNegativeWin}
-            className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 cursor-pointer shadow-lg shadow-blue-500/25"
+            className="w-full py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-lg shadow-blue-500/25"
           >
             {isAddingMatch ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -1111,10 +1194,10 @@ export default function MatchFormModal({
               'Thêm trận đấu'
             )}
           </button>
-        </form>
-        )}
-      </div>
+        </div>
+      )}
     </div>
-  </div>
+  </div>,
+  document.body
 );
 }
