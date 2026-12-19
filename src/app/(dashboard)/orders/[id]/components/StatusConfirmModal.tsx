@@ -45,7 +45,7 @@ export default function StatusConfirmModal({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[420px] bg-[#0c101a] border border-zinc-800/80 text-white p-5 sm:p-6 rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-4">
+      <DialogContent className="sm:max-w-[420px] max-h-[90dvh] overflow-y-auto custom-dark-scrollbar bg-[#0c101a] border border-zinc-800/80 text-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.85)] backdrop-blur-2xl space-y-3 sm:space-y-4">
         <DialogHeader className="flex flex-col items-center text-center space-y-3">
           <div
             className={`w-16 h-16 rounded-2xl flex items-center justify-center border shadow-xl relative transition-all ${
@@ -94,22 +94,28 @@ export default function StatusConfirmModal({
 
         {/* Chi tiết đơn tóm tắt */}
         {order && (
-          <div className="bg-zinc-950/80 border border-zinc-800/90 rounded-2xl p-4 space-y-2.5 my-1 text-xs shadow-inner">
-            <div className="flex items-center justify-between text-zinc-300">
-              <span className="text-zinc-400">Mã đơn hàng:</span>
-              <span className="font-mono font-extrabold text-white bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
+          <div className="bg-zinc-950/80 border border-zinc-800/90 rounded-2xl p-3.5 sm:p-4 space-y-2.5 my-1 text-xs shadow-inner">
+            <div className="flex items-center justify-between gap-2 text-zinc-300">
+              <span className="text-zinc-400 whitespace-nowrap shrink-0">Mã đơn hàng:</span>
+              <span className="font-mono font-extrabold text-white bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                 #{order.orderCode || order._id?.slice(-6).toUpperCase()}
               </span>
             </div>
-            <div className="flex items-center justify-between text-zinc-300">
-              <span className="text-zinc-400">Dịch vụ:</span>
-              <span className="font-bold text-blue-400 text-right truncate max-w-[220px]">
-                {getGameMeta(order.snapshot?.gameCode || order.details?.game || 'LOL').name} •{' '}
-                {formatServiceName(order.serviceType || order.snapshot?.serviceSlug, order.details)}
+            <div className="flex items-center justify-between gap-2 text-zinc-300">
+              <span className="text-zinc-400 whitespace-nowrap shrink-0">Dịch vụ:</span>
+              <span className="font-bold text-blue-400 text-right truncate min-w-0">
+                <span className="sm:hidden">
+                  {getGameMeta(order.snapshot?.gameCode || order.details?.game || 'LOL').shortName ||
+                    getGameMeta(order.snapshot?.gameCode || order.details?.game || 'LOL').name}
+                </span>
+                <span className="hidden sm:inline">
+                  {getGameMeta(order.snapshot?.gameCode || order.details?.game || 'LOL').name}
+                </span>{' '}
+                • {formatServiceName(order.serviceType || order.snapshot?.serviceSlug, order.details)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-zinc-300">
-              <span className="text-zinc-400">Mục tiêu:</span>
+            <div className="flex items-center justify-between gap-2 text-zinc-300">
+              <span className="text-zinc-400 whitespace-nowrap shrink-0">Mục tiêu:</span>
               <span className="font-bold text-white text-right">
                 {(() => {
                   if (order.serviceType === 'COACHING' || order.details?.is_coaching) {
