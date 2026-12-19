@@ -115,6 +115,7 @@ export default function SocialSchedulerTab({
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [accountPlatformFilter, setAccountPlatformFilter] = useState<'ALL' | SocialPlatform>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [postPlatformFilter, setPostPlatformFilter] = useState<'ALL' | SocialPlatform>('ALL');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [publishJob, setPublishJob] = useState<{
@@ -499,8 +500,19 @@ export default function SocialSchedulerTab({
     return Number.isFinite(ms) ? ms : 0;
   };
 
+  const postHasPlatform = (p: SocialPostItem, plat: SocialPlatform) =>
+    (Array.isArray(p.platforms) && p.platforms.includes(plat)) ||
+    (Array.isArray(p.results) && p.results.some((r) => r.platform === plat)) ||
+    (Array.isArray(p.targetAccountIds) &&
+      p.targetAccountIds.some((id) => accounts.find((a) => a._id === id)?.platform === plat));
+
+  const statusFilteredPosts =
+    statusFilter === 'ALL' ? [...posts] : posts.filter((p) => p.status === statusFilter);
+
   const filteredPosts = (
-    statusFilter === 'ALL' ? [...posts] : posts.filter((p) => p.status === statusFilter)
+    postPlatformFilter === 'ALL'
+      ? statusFilteredPosts
+      : statusFilteredPosts.filter((p) => postHasPlatform(p, postPlatformFilter))
   ).sort((a, b) => {
     const diff = getPostTimestamp(a) - getPostTimestamp(b);
     return sortOrder === 'asc' ? diff : -diff;
@@ -665,7 +677,7 @@ export default function SocialSchedulerTab({
                 ? `Album / Carousel (${mediaUrls.length + pendingFiles.length}/10 ảnh)`
                 : postFormat === 'IMAGE' || postFormat === 'STORY'
                 ? 'Hình ảnh đính kèm (.jpg / .png)'
-                : 'Video (.mp4) đính kèm'}
+                : 'Video (.mp4, .mov, .webm) đính kèm'}
             </label>
             <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
@@ -684,7 +696,7 @@ export default function SocialSchedulerTab({
                 accept={
                   postFormat === 'CAROUSEL' || postFormat === 'IMAGE'
                     ? 'image/*'
-                    : 'video/mp4,video/webm,image/*'
+                    : 'video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm,image/*'
                 }
                 onChange={handleUploadFile}
                 disabled={uploading}
@@ -1195,6 +1207,57 @@ export default function SocialSchedulerTab({
             </button>
           </div>
         </div>
+
+        {/* Bộ lọc theo Nền tảng Mạng xã hội */}
+        {posts.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible">
+            <span className="text-[11px] font-semibold text-zinc-500 mr-0.5 whitespace-nowrap shrink-0">
+              Nền tảng:
+            </span>
+            <button
+              type="button"
+              onClick={() => setPostPlatformFilter('ALL')}
+              className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                postPlatformFilter === 'ALL'
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                  : 'bg-zinc-900/80 text-zinc-400 border-zinc-800 hover:text-white'
+              }`}
+            >
+              Tất cả ({statusFilteredPosts.length})
+            </button>
+            {(
+              [
+                { id: 'FACEBOOK', label: 'Facebook' },
+                { id: 'YOUTUBE', label: 'YouTube' },
+                { id: 'TIKTOK', label: 'TikTok' },
+                { id: 'INSTAGRAM', label: 'Instagram' },
+                { id: 'THREADS', label: 'Threads' },
+                { id: 'X', label: 'X' },
+              ] as { id: SocialPlatform; label: string }[]
+            ).map(({ id: plat, label }) => {
+              const cnt = statusFilteredPosts.filter((p) => postHasPlatform(p, plat)).length;
+              if (cnt === 0 && postPlatformFilter !== plat) return null;
+              const active = postPlatformFilter === plat;
+              return (
+                <button
+                  key={plat}
+                  type="button"
+                  onClick={() => setPostPlatformFilter(active ? 'ALL' : plat)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border whitespace-nowrap shrink-0 cursor-pointer transition ${
+                    active
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                      : 'bg-zinc-900/80 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  <SocialPlatformIcon platform={plat} className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {label} ({cnt})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {filteredPosts.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 sm:p-10 text-center">

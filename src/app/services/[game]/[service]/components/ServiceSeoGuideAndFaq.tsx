@@ -54,7 +54,7 @@ export default function ServiceSeoGuideAndFaq({
   };
 
   return (
-    <section className="mt-10 sm:mt-12 space-y-6 border-t border-zinc-800/80 pt-8">
+    <section className="mt-6 sm:mt-8 space-y-5 border-t border-zinc-800/80 pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}

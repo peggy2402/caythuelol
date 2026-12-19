@@ -2749,7 +2749,7 @@ function ServiceBookingContent() {
     <div className="min-h-screen bg-[#070709] text-white font-sans selection:bg-blue-500/30">
       <Navbar />
 
-      <main className="relative pt-20 sm:pt-24 pb-8 sm:pb-12 xl:pb-16 px-3 sm:px-6 max-w-7xl mx-auto">
+      <main className="relative pt-20 sm:pt-24 pb-5 sm:pb-8 xl:pb-10 px-3 sm:px-6 max-w-7xl mx-auto">
         {/* Navigation & Breadcrumbs - Thoáng đãng, không bị bóp nghẹt trên mobile */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <BackButton fallbackUrl={`/services/${game.id}`} />

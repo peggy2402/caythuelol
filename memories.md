@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 23:00 (GMT+7)
+Last updated: 2026-12-19 23:45 (GMT+7)
 
 Purpose:
 
@@ -2910,3 +2910,39 @@ caythuelol/
   - `src/app/services/[game]/[service]/components/sections/LpGainSection.tsx`: Dùng `justify-start gap-2`, `whitespace-nowrap text-[13px] sm:text-sm` cho nhãn LP và hiển thị `0%` gọn trên `< sm`.
   - `RiotAccountCheckerSection.tsx`, `ServerSelectModal.tsx`, `BoosterSelectModal.tsx`: Rút gọn placeholder vừa vặn khung `360px` và thu gọn badge `Đang chọn` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-19 23:28 (GMT+7) — Thu gọn khoảng cách dọc giữa nội dung chính, Hướng dẫn/FAQ & `ServiceSeoContent` trên `/services/[game]` và `/services/[game]/[service]`
+
+- **Vấn đề:** Trên `/services/[game]` (ví dụ `/services/lol`) có `pb-20` (80px) cộng với `pt-10` (40px) của `ServiceSeoContent` tạo khoảng đen trống ~120px; tương tự trên `/services/[game]/[service]`, `mt-10 pt-8` ở `ServiceSeoGuideAndFaq` và `pb-8` + `pt-10` giữa FAQ và `ServiceSeoContent` vẫn tạo khoảng trống thừa trên mobile.
+- **Thay đổi:**
+  - `src/app/services/[game]/page.tsx`: Giảm `pb-20` ➔ `pb-6 sm:pb-8`.
+  - `src/app/services/[game]/[service]/page.tsx`: Giảm `pb-8 sm:pb-12 xl:pb-16` ➔ `pb-5 sm:pb-8 xl:pb-10`.
+  - `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`: Giảm `mt-10 sm:mt-12 space-y-6 pt-8` ➔ `mt-6 sm:mt-8 space-y-5 pt-6`.
+  - `src/components/seo/ServiceSeoContent.tsx`: Giảm `pt-10` ➔ `pt-6 sm:pt-8` và đồng bộ `px-3 sm:px-6` khớp với `<main>` trên mobile `360px` (vẫn giữ `pb-[calc(6.5rem+env(safe-area-inset-bottom))]` tránh thanh Sticky Bottom Bar).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-19 23:35 (GMT+7) — Sửa badge `Chuẩn 0%` chạm viền thẻ `20 - 24 LP` trong `LpGainSection.tsx`
+
+- **Vấn đề:** Trên tablet/desktop (`sm:grid-cols-4` trong cột `xl:col-span-7`), badge `Chuẩn 0%` nằm cạnh `20 - 24 LP` bị chật nên đụng sát vào viền phải bo góc của thẻ.
+- **Thay đổi (`src/app/services/[game]/[service]/components/sections/LpGainSection.tsx`):**
+  - Hiển thị đồng bộ `0%` (khớp với `-10%`, `+10%`, `+15%`) trên mọi kích thước màn hình, tinh chỉnh `p-2.5 sm:p-3` và `text-[13px]` kèm `overflow-hidden` để thẻ luôn thoáng và không bao giờ chạm viền.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-19 23:41 (GMT+7) — Thêm bộ lọc Nền tảng Mạng xã hội trong tab Lịch đăng bài (`/admin/marketing?tab=scheduler`)
+
+- **Thay đổi (`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`):**
+  - Thêm state `postPlatformFilter` (`'ALL' | SocialPlatform`) và hàng pill lọc **Nền tảng** (`Tất cả`, `Facebook`, `YouTube`, `TikTok`, `Instagram`, `Threads`, `X`) kèm icon `SocialPlatformIcon` và bộ đếm số bài theo trạng thái đang chọn.
+  - Kết hợp lọc theo cả trạng thái (`statusFilter`) lẫn nền tảng (`postPlatformFilter`), giúp tìm nhanh bài đăng của từng kênh và giới hạn phạm vi `Xóa tất cả` đúng theo bộ lọc đang bật.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-19 23:45 (GMT+7) — Hỗ trợ tải lên video `.mov` (iPhone / macOS) và tự động chuẩn hóa `.mp4` trên Cloudinary (`/admin/marketing?tab=scheduler`)
+
+- **Nguyên nhân:** `<input type="file" accept="...">` ở `SocialSchedulerTab.tsx` trước đó chỉ liệt kê `video/mp4,video/webm,image/*` nên trình duyệt ẩn/làm mờ file `.mov` (`video/quicktime`).
+- **Thay đổi:**
+  - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Bổ sung `video/quicktime,.mov` vào thuộc tính `accept` và cập nhật nhãn thành `Video (.mp4, .mov, .webm) đính kèm`.
+  - `backend/src/modules/marketing/marketing.service.ts`: Khi `uploadMedia` nhận video không phải `video/mp4` (như `.mov` / `.webm`), truyền `format: 'mp4'` cho `cloudinary.uploader.upload_stream` để Cloudinary tự động chuyển sang URL `.mp4`, đảm bảo tương thích với Facebook, Instagram, Threads, TikTok và YouTube.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
