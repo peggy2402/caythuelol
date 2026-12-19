@@ -1570,7 +1570,8 @@ export class MarketingService {
   }
 
   /**
-   * Upload Video (.mp4 / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
+   * Upload Video (.mp4 / .mov / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
+   * Video không phải .mp4 (như .mov từ iPhone/macOS) sẽ được Cloudinary tự động chuyển sang .mp4 để tương thích Meta/TikTok/YouTube.
    */
   async uploadMedia(file: { buffer: Buffer; mimetype: string; size: number; originalname?: string }) {
     if (!file || !file.buffer) {
@@ -1580,7 +1581,7 @@ export class MarketingService {
     const isVideo = file.mimetype.startsWith('video/');
     const isImage = file.mimetype.startsWith('image/');
     if (!isVideo && !isImage) {
-      throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .webm) hoặc Hình ảnh.');
+      throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .mov, .webm) hoặc Hình ảnh.');
     }
 
     const maxBytes = isVideo ? 80 * 1024 * 1024 : 15 * 1024 * 1024;
@@ -1595,6 +1596,7 @@ export class MarketingService {
         {
           folder: 'leorank/marketing',
           resource_type: isVideo ? 'video' : 'image',
+          ...(isVideo && file.mimetype !== 'video/mp4' ? { format: 'mp4' } : {}),
         },
         (error, res) => {
           if (error) reject(error);

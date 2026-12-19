@@ -677,7 +677,7 @@ export default function SocialSchedulerTab({
                 ? `Album / Carousel (${mediaUrls.length + pendingFiles.length}/10 ảnh)`
                 : postFormat === 'IMAGE' || postFormat === 'STORY'
                 ? 'Hình ảnh đính kèm (.jpg / .png)'
-                : 'Video (.mp4) đính kèm'}
+                : 'Video (.mp4, .mov, .webm) đính kèm'}
             </label>
             <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
@@ -696,7 +696,7 @@ export default function SocialSchedulerTab({
                 accept={
                   postFormat === 'CAROUSEL' || postFormat === 'IMAGE'
                     ? 'image/*'
-                    : 'video/mp4,video/webm,image/*'
+                    : 'video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm,image/*'
                 }
                 onChange={handleUploadFile}
                 disabled={uploading}
