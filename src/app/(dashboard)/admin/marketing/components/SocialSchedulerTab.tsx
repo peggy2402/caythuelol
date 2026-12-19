@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
+import { compressVideoForUpload } from '@/lib/video-compressor';
 import ConfirmModal from '@/components/ui/confirm-modal';
 import SocialPlatformIcon from './SocialPlatformIcon';
 import {
@@ -107,6 +108,11 @@ export default function SocialSchedulerTab({
   );
 
   const [uploading, setUploading] = useState(false);
+  const [compressProgress, setCompressProgress] = useState<{
+    percent: number;
+    originalSizeMb: string;
+    fileName: string;
+  } | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{
     percent: number;
     chunkIndex: number;
@@ -326,15 +332,39 @@ export default function SocialSchedulerTab({
       };
     }
     setUploading(true);
+    setCompressProgress(null);
     setUploadProgress(null);
     try {
+      const CLOUDINARY_SAFE_VIDEO_BYTES = 95 * 1024 * 1024;
       const uploadedUrls: string[] = [];
       let detectedType: SocialMediaType = mediaType;
 
       for (const item of pendingFiles) {
+        let fileToUpload = item.file;
         const isVid =
-          item.file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(item.file.name);
-        const uploaded = await uploadFileDirectChunked(item.file, isVid);
+          fileToUpload.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(fileToUpload.name);
+
+        if (isVid && fileToUpload.size > CLOUDINARY_SAFE_VIDEO_BYTES) {
+          const origMb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+          setCompressProgress({
+            percent: 0,
+            originalSizeMb: origMb,
+            fileName: fileToUpload.name,
+          });
+          toast.info(`Video ${origMb}MB vượt ngưỡng 95MB — đang tự động tối ưu trên trình duyệt...`);
+          fileToUpload = await compressVideoForUpload(fileToUpload, (pct) => {
+            setCompressProgress({
+              percent: pct,
+              originalSizeMb: origMb,
+              fileName: item.file.name,
+            });
+          });
+          setCompressProgress(null);
+          const newMb = (fileToUpload.size / (1024 * 1024)).toFixed(1);
+          toast.success(`Đã tối ưu xong (${origMb}MB ➔ ${newMb}MB)! Đang tải lên Cloud...`);
+        }
+
+        const uploaded = await uploadFileDirectChunked(fileToUpload, isVid);
         uploadedUrls.push(uploaded.url);
         detectedType = uploaded.mediaType;
       }
@@ -345,6 +375,7 @@ export default function SocialSchedulerTab({
       return { urls: merged, detectedType };
     } finally {
       setUploading(false);
+      setCompressProgress(null);
       setUploadProgress(null);
     }
   };
@@ -1215,6 +1246,25 @@ export default function SocialSchedulerTab({
             </div>
           )}
         </div>
+
+        {compressProgress && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-amber-200 truncate">
+                Đang nén video ({compressProgress.originalSizeMb}MB ➔ &lt;95MB): {compressProgress.fileName}
+              </span>
+              <span className="font-mono font-bold text-amber-300 shrink-0">
+                {compressProgress.percent}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-zinc-900 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300"
+                style={{ width: `${compressProgress.percent}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {uploadProgress && (
           <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-1.5">
