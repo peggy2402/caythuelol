@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-20 00:25 (GMT+7)
+Last updated: 2026-12-20 00:50 (GMT+7)
 
 Purpose:
 
@@ -1531,10 +1531,12 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-14 22:25 (GMT+7) — Nâng cấp `RelatedBoosters` chuẩn Tactical Esports 4 cột
+
 - Thiết kế lại `src/components/RelatedBoosters.tsx`: lưới 4 cột (`lg:grid-cols-4` xếp gọn 4 Booster trên 1 hàng), thanh tiêu đề có vạch volt `#CCFF00` + link `Xem tất cả`, avatar tròn viền gradient, thanh chỉ số sao/số đơn rõ nét và CTA `Xem hồ sơ ↗`.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-15 00:08 (GMT+7) — Hoàn thiện Module VIP (Auto-Discount đặt đơn, KPI Doanh thu VIP & Responsive)
+
 - **Backend (`backend/src/modules/orders/services/order-checkout.service.ts`):** Tự động áp dụng chiết khấu hội viên VIP còn hạn (`10%–15%`) khi đặt đơn — hạch toán 100% vào `platformSubsidy` (Sàn tài trợ, bảo toàn nguyên vẹn thu nhập `boosterEarnings` của Booster).
 - **Backend (`backend/src/modules/vip/vip.service.ts`, `vip.controller.ts`):** Bổ sung API `GET /api/vip/admin/stats` tổng hợp doanh thu bán gói VIP (`TransactionType.VIP_PURCHASE`).
 - **Frontend (`src/app/vip/page.tsx`, `src/app/(dashboard)/admin/vip/page.tsx`):**
@@ -1543,15 +1545,18 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-15 00:20 (GMT+7) — Nâng cấp UI thẻ hội viên VIP trên `/admin/vip`
+
 - Thiết kế lại thẻ hội viên trong `src/app/(dashboard)/admin/vip/page.tsx` sang bố cục 2 tầng gọn gàng (hàng trên: avatar tròn, username, badge `VIP -10%` 1 dòng `whitespace-nowrap`, nút `+30 Ngày` / `+90 Ngày` 1 dòng; hàng dưới: lưới 3 cột đầy đủ tên gói không bị cắt cụt).
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-15 00:26 (GMT+7) — Cấu hình động toàn bộ 3 gói VIP từ DB trên `/admin/vip`
+
 - **Backend (`backend/src/modules/vip/vip.service.ts`):** Thêm `resolvePlans()` đọc mảng `VIP_CONFIG.plans` từ DB cho cả `getPlans()` (hiển thị `/vip`) lẫn `subscribe()` (trừ tiền ví khi khách mua), đảm bảo đồng bộ 100% giá & số ngày.
 - **Frontend (`src/app/(dashboard)/admin/vip/page.tsx`):** Bổ sung trình chỉnh sửa chi tiết cho từng gói VIP (Tên gói, Giá bán, Giá gốc, Số ngày, % Chiết khấu, Badge, Nổi bật) ngay trong tab **Cấu Hình Gói VIP Pass**, đồng thời gỡ bỏ 3 ô cấu hình cũ bị trùng lặp.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-15 00:58 (GMT+7) — Tối ưu tốc độ Local Dev (`--turbopack`) & Fix UI/UX 18 trang `/admin/*`
+
 - **Hiệu năng Local Dev (`package.json`, `next.config.ts`):** Bật `next dev --turbopack` và `experimental.optimizePackageImports` (`lucide-react`, `recharts`, `framer-motion`, `date-fns`, `react-icons`) giải quyết triệt để tình trạng khựng / `about:blank` khi chuyển tab `/admin/*` ở local.
 - **UI/UX `/admin/*` (Browser Audit 16 trang 1280px & 360px):**
   - `src/app/(dashboard)/admin/events/page.tsx`: Sửa bug hiển thị số `0` thừa cạnh badge `ĐANG CHẠY` (`Boolean(evt.maxSlots && ...)`).
@@ -1560,11 +1565,13 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-15 01:05 (GMT+7) — Hoàn thiện Breadcrumb động & Polish bảng `/admin/*`
+
 - **`src/app/(dashboard)/layout.tsx`:** Bổ sung đầy đủ Breadcrumb cho `/admin/games`, `/admin/events`, `/admin/staffs`, `/admin/deposits`, `/admin/vip`.
 - **`src/app/(dashboard)/admin/users/page.tsx`, `admin/staffs/page.tsx`, `admin/traffic/page.tsx`:** Tinh chỉnh padding bảng (`px-3.5`) để cột `Hành động` hiển thị trọn vẹn ở 1280px; khóa `whitespace-nowrap shrink-0` cho các badge vai trò, trạng thái, số tiền và nút CTA header.
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-15 08:10 (GMT+7) — Nâng cấp `/admin/boosters` (Clickable Profile Link, Multi-Game Rank động & Mobile Modal)
+
 - **`src/app/(dashboard)/admin/boosters/page.tsx`:**
   - Biến tên Booster trong tab **Danh sách hoạt động** thành link mở thẳng `/b/[username]` khi click (hover cyan + icon `ExternalLink`).
   - Khóa `whitespace-nowrap` cho badge `Hoạt động`, `Tạm khóa`, `Số dư ví`, đồng thời sửa bug nút xóa gọi thiếu tham số `setDemotingBooster(booster)`.
@@ -1573,6 +1580,7 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-15 11:02 (GMT+7) — Nâng cấp UI/UX Mobile Auto-Slide Carousel cho khối `LeoRank VIP Pass` trang chủ
+
 - **`src/components/home/VipMembershipBanner.tsx`:**
   - Chuyển 6 khối quyền lợi VIP trên Mobile (`< sm`, Android & iOS) từ danh sách xếp dọc dài sang **Carousel trượt ngang tự động (`overflow-x-auto snap-x snap-mandatory`, `w-[84%] max-w-[310px] snap-center`)** hiển thị mép thẻ kế tiếp để gợi ý vuốt ngang tự nhiên.
   - **Auto-Slide thông minh (`3.5s`/lần):** Chỉ dùng `container.scrollTo({ left, behavior: 'smooth' })` (tuyệt đối không dùng `scrollIntoView` tránh kéo nhảy trang dọc), tự tạm dừng khi người dùng chạm/vuốt (`touchstart`/`pointerdown`, tự chạy lại sau `4.5s`), tự dừng khi ra khỏi màn hình (`IntersectionObserver`) hoặc khi ẩn tab (`document.visibilityState`), tôn trọng `prefers-reduced-motion`, kèm chỉ báo pill dot tương tác, bộ đếm `01 / 06` và nút chuyển `<ChevronLeft />` / `<ChevronRight />`.
@@ -1580,6 +1588,7 @@ caythuelol/
 - Kiểm thử: `npx tsc --noEmit` (0 lỗi), `npx eslint src/components/home/VipMembershipBanner.tsx` (0 lỗi, 0 cảnh báo).
 
 ### 2026-12-15 12:36 (GMT+7) — Sửa triệt để lỗi 403 Booster mới thăng cấp, CookieConsent đè nút Lưu & thừa dấu `+`
+
 - **Backend (`backend/src/common/guards/roles.guard.ts`):** Bổ sung fallback kiểm tra `role` mới nhất từ MongoDB khi JWT cũ chưa kịp refresh (VD: Admin vừa thăng cấp `CUSTOMER -> BOOSTER`), giúp Booster dùng ngay được `/api/boosters/*` mà không bị 403 Forbidden.
 - **`src/components/CookieConsent.tsx`:** Căn giữa phía dưới (`sm:left-1/2 sm:-translate-x-1/2 z-[60]`) để không bị Sidebar che bên trái và không đè nút nổi `Lưu toàn bộ thay đổi` bên phải.
 - **`src/app/(dashboard)/booster/services/page.tsx`:** Xóa dấu `+` thừa ở nút `Thêm Dịch Vụ Mới Ngay`, hiển thị chi tiết `message` lỗi thật từ Backend khi sync thất bại, và tự động ẩn nút nổi `Lưu toàn bộ thay đổi` khi đang mở bất kỳ modal nào (Bảng giá Rank, Thêm/Sửa dịch vụ, Chọn tướng tủ).
@@ -1852,14 +1861,14 @@ caythuelol/
   - `npx eslint` trên toàn bộ 8 file mới/sửa: **0 lỗi, 0 cảnh báo**.
   - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, route `/admin/boosters` `27 kB`).
   - Script QA tự động (`qa-admin-boosters.mjs`): **10/10 suite PASS** (0 native dialog, 0 emoji UI, 0 `scrollbar-none`, 100% form controls dùng `text-base` chống iOS zoom, 100% modal dùng Portal + `dvh` + `safe-area-inset-bottom`, regression guard cho bug nút hủy quyền mobile, XSS URL guard, multi-game 8 game).
-  - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
+  - _Phạm vi chưa chạy thực tế:_ Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
 
 ### 2026-12-18 12:55 (GMT+7) — Ẩn hoàn toàn mã giảm giá riêng của Booster khỏi trang hồ sơ `/b/[username]` & modal chọn Booster
 
 - **Thay đổi:**
-  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai *"Ưu đãi độc quyền từ {boosterName}"* hiển thị công khai `coupon.code`.
+  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai _"Ưu đãi độc quyền từ {boosterName}"_ hiển thị công khai `coupon.code`.
   - `src/app/services/[game]/[service]/components/modals/BoosterSelectModal.tsx`: Gỡ badge `Voucher -{discountPercent}%` khỏi thẻ chọn Booster công khai.
-  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm *Ghép Nhanh Tự Động*; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
+  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm _Ghép Nhanh Tự Động_; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 10:28 (GMT+7) — Gọn hóa hoàn toàn UI/UX cấu hình Rank & Peak Rank theo từng tựa game trong `/profile` (Booster) & đồng bộ hiển thị lên `/b/[username]`
@@ -1880,14 +1889,14 @@ caythuelol/
   - `npx eslint` trên cả 5 file mới/sửa: **0 lỗi** (0 cảnh báo trên toàn bộ 3 file mới/refactor rank).
   - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, `/profile` `32.7 kB`, `/b/[username]` `22.9 kB`).
   - Script QA tự động (`qa-booster-rank-config.mjs`): **9/9 suite PASS** (0 native dialog, 0 emoji UI, 0 placeholder `TEST`, 100% input có `text-base`, Portal + `88dvh` + `safe-area-inset-bottom` + `ESC`, regression guard cho bug URL ghi vào `ranks[1]` và bug mất dấu cách khi gõ).
-  - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
+  - _Phạm vi chưa chạy thực tế:_ Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
 
 ### 2026-12-18 12:55 (GMT+7) — Ẩn hoàn toàn mã giảm giá riêng của Booster khỏi trang hồ sơ `/b/[username]` & modal chọn Booster
 
 - **Thay đổi:**
-  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai *"Ưu đãi độc quyền từ {boosterName}"* hiển thị công khai `coupon.code`.
+  - `src/app/b/[username]/page.tsx`: Gỡ bỏ banner công khai _"Ưu đãi độc quyền từ {boosterName}"_ hiển thị công khai `coupon.code`.
   - `src/app/services/[game]/[service]/components/modals/BoosterSelectModal.tsx`: Gỡ badge `Voucher -{discountPercent}%` khỏi thẻ chọn Booster công khai.
-  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm *Ghép Nhanh Tự Động*; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
+  - `src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx`: Gỡ auto-apply mã giảm giá riêng khi bấm _Ghép Nhanh Tự Động_; chỉ giữ gỡ mã Booster cũ khi đổi sang Booster không sở hữu mã đó.
 - **Kiểm thử:** Frontend `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 13:36 (GMT+7) — Nới thoáng UI khối Xem Trước Rank & Rank Đại Diện Toàn Sàn trên Mobile (`/profile`) + sửa nhận diện icon viết tắt Valorant (`Imt 3`)
@@ -1950,7 +1959,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -1964,7 +1973,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -1978,7 +1987,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -1992,7 +2001,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2017,7 +2026,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2031,7 +2040,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2045,7 +2054,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2059,7 +2068,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2074,7 +2083,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2088,7 +2097,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2102,7 +2111,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2116,7 +2125,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
@@ -2136,7 +2145,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2150,7 +2159,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2164,7 +2173,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2178,7 +2187,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2190,7 +2199,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2204,7 +2213,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2218,7 +2227,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2232,7 +2241,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2257,7 +2266,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2271,7 +2280,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2285,7 +2294,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2299,7 +2308,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2314,7 +2323,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2328,7 +2337,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2342,7 +2351,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2356,7 +2365,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
@@ -2376,7 +2385,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2390,7 +2399,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2404,7 +2413,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2418,7 +2427,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2439,7 +2448,7 @@ caythuelol/
   - `npx eslint` trên toàn bộ 14 file đã sửa: **0 lỗi**.
   - Script QA tự động (`qa-booster-services.mjs`): **123/123 assertions PASS** (0 native dialog, 0 emoji UI, 0 class scrollbar không tồn tại, 100% input/select/textarea có `text-base`, 100% modal dùng `createPortal` + `dvh` + `safe-area-inset-bottom` + `Escape`, `<GameLogo />` đồng bộ, xác minh đủ file ảnh huy hiệu rank trong `public/images/` và toàn bộ regression guard).
   - `npm run build` (`next build` Next.js 15.2.8): **PASS** (`59/59` trang build thành công, `/booster/services` `40.6 kB`, `/booster/my-orders` `15.2 kB`).
-  - *Phạm vi chưa chạy thực tế:* Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
+  - _Phạm vi chưa chạy thực tế:_ Chưa kiểm thử trực quan trực tiếp trên Chrome/iOS/Android thật do remote debugging đang tắt.
 
 ### 2026-12-18 23:56 (GMT+7) — Cài đặt Spec Kit & Tích hợp YouTube Data API v3 (OAuth 1-Click + Auto-Publish Video/Shorts)
 
@@ -2461,7 +2470,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2475,7 +2484,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2489,7 +2498,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2503,7 +2512,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2518,7 +2527,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2532,7 +2541,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2546,7 +2555,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2560,7 +2569,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
@@ -2580,7 +2589,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2594,7 +2603,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2608,7 +2617,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2622,7 +2631,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2636,7 +2645,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2650,7 +2659,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2664,7 +2673,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2678,7 +2687,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2703,7 +2712,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2717,7 +2726,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2731,7 +2740,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2745,7 +2754,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2760,7 +2769,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2774,7 +2783,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2788,7 +2797,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2802,7 +2811,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
@@ -2822,7 +2831,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2836,7 +2845,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2850,7 +2859,7 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
@@ -2864,10 +2873,9 @@ caythuelol/
 
 ### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
 
-- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề *"Đơn hàng đang ở trạng thái Khiếu nại"* và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
 - **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
-
 
 ### 2026-12-19 22:10 (GMT+7) — Nâng cấp UI/UX Mobile cho `MatchFormModal` & `OrderMatchHistoryList` (`/orders/[id]`)
 
@@ -2885,7 +2893,6 @@ caythuelol/
     - Khử trùng lặp dòng `KDA: X/Y/Z` khi card đã hiển thị KDA ở header (chỉ giữ badge thông tin phụ như `171 CS` nếu có).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-19 22:55 (GMT+7) — Nâng cấp UI/UX Chọn Loại Tài Khoản 1 chạm (`AccountCredentialsSection.tsx`) cho toàn bộ dịch vụ & tựa game
 
 - **Vấn đề:** Bộ chọn `Loại Tài Khoản *` trước đây dùng dropdown xổ xuống nằm gọn trong `sm:col-span-4`, khiến chữ bị cắt cụt (`Riot Gam...`, mô tả bị `...`), phải bấm 2 lần và dễ bị toast nổi ở góc dưới trái che mất trên desktop/mobile.
@@ -2894,7 +2901,6 @@ caythuelol/
   - Tách 2 ô `Tài khoản cần cày` và `Mật khẩu tài khoản` sang hàng riêng `grid-cols-1 sm:grid-cols-2` rộng rãi hơn, kèm nút bật/tắt ẩn hiện mật khẩu (`Eye` / `EyeOff`).
   - Áp dụng đồng bộ tự động cho **tất cả dịch vụ của toàn bộ tựa game** trên `/services/[game]/[service]`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
-
 
 ### 2026-12-19 23:00 (GMT+7) — Sửa toàn bộ lỗi Responsive Mobile (`360x800` / `390x844`) trang `/services/[game]/[service]` (áp dụng cho mọi game & dịch vụ)
 
@@ -2911,7 +2917,6 @@ caythuelol/
   - `RiotAccountCheckerSection.tsx`, `ServerSelectModal.tsx`, `BoosterSelectModal.tsx`: Rút gọn placeholder vừa vặn khung `360px` và thu gọn badge `Đang chọn` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-19 23:28 (GMT+7) — Thu gọn khoảng cách dọc giữa nội dung chính, Hướng dẫn/FAQ & `ServiceSeoContent` trên `/services/[game]` và `/services/[game]/[service]`
 
 - **Vấn đề:** Trên `/services/[game]` (ví dụ `/services/lol`) có `pb-20` (80px) cộng với `pt-10` (40px) của `ServiceSeoContent` tạo khoảng đen trống ~120px; tương tự trên `/services/[game]/[service]`, `mt-10 pt-8` ở `ServiceSeoGuideAndFaq` và `pb-8` + `pt-10` giữa FAQ và `ServiceSeoContent` vẫn tạo khoảng trống thừa trên mobile.
@@ -2922,7 +2927,6 @@ caythuelol/
   - `src/components/seo/ServiceSeoContent.tsx`: Giảm `pt-10` ➔ `pt-6 sm:pt-8` và đồng bộ `px-3 sm:px-6` khớp với `<main>` trên mobile `360px` (vẫn giữ `pb-[calc(6.5rem+env(safe-area-inset-bottom))]` tránh thanh Sticky Bottom Bar).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-19 23:35 (GMT+7) — Sửa badge `Chuẩn 0%` chạm viền thẻ `20 - 24 LP` trong `LpGainSection.tsx`
 
 - **Vấn đề:** Trên tablet/desktop (`sm:grid-cols-4` trong cột `xl:col-span-7`), badge `Chuẩn 0%` nằm cạnh `20 - 24 LP` bị chật nên đụng sát vào viền phải bo góc của thẻ.
@@ -2930,14 +2934,12 @@ caythuelol/
   - Hiển thị đồng bộ `0%` (khớp với `-10%`, `+10%`, `+15%`) trên mọi kích thước màn hình, tinh chỉnh `p-2.5 sm:p-3` và `text-[13px]` kèm `overflow-hidden` để thẻ luôn thoáng và không bao giờ chạm viền.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-19 23:41 (GMT+7) — Thêm bộ lọc Nền tảng Mạng xã hội trong tab Lịch đăng bài (`/admin/marketing?tab=scheduler`)
 
 - **Thay đổi (`src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`):**
   - Thêm state `postPlatformFilter` (`'ALL' | SocialPlatform`) và hàng pill lọc **Nền tảng** (`Tất cả`, `Facebook`, `YouTube`, `TikTok`, `Instagram`, `Threads`, `X`) kèm icon `SocialPlatformIcon` và bộ đếm số bài theo trạng thái đang chọn.
   - Kết hợp lọc theo cả trạng thái (`statusFilter`) lẫn nền tảng (`postPlatformFilter`), giúp tìm nhanh bài đăng của từng kênh và giới hạn phạm vi `Xóa tất cả` đúng theo bộ lọc đang bật.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
-
 
 ### 2026-12-19 23:45 (GMT+7) — Hỗ trợ tải lên video `.mov` (iPhone / macOS) và tự động chuẩn hóa `.mp4` trên Cloudinary (`/admin/marketing?tab=scheduler`)
 
@@ -2947,7 +2949,6 @@ caythuelol/
   - `backend/src/modules/marketing/marketing.service.ts`: Khi `uploadMedia` nhận video không phải `video/mp4` (như `.mov` / `.webm`), truyền `format: 'mp4'` cho `cloudinary.uploader.upload_stream` để Cloudinary tự động chuyển sang URL `.mp4`, đảm bảo tương thích với Facebook, Instagram, Threads, TikTok và YouTube.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-20 00:10 (GMT+7) — Nâng giới hạn upload video Marketing từ 80MB lên 250MB (khắc phục lỗi `413 File too large` với `.MOV`)
 
 - **Nguyên nhân:** `FileInterceptor('file', { limits: { fileSize: 80 * 1024 * 1024 } })` trong `marketing.controller.ts` giới hạn 80MB nên video `.MOV` quay từ iPhone (`IMG_1145.MOV`) bị NestJS trả về `413 File too large`.
@@ -2955,7 +2956,6 @@ caythuelol/
   - `backend/src/modules/marketing/marketing.controller.ts` & `marketing.service.ts`: Nâng giới hạn video từ `80MB` lên `250MB`, đồng thời bắt lỗi dung lượng từ Cloudinary (nếu gói Cloudinary giới hạn 100MB) để trả thông báo tiếng Việt rõ ràng thay vì lỗi 500.
   - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Hiển thị dung lượng (MB) ngay khi chọn tệp và kiểm tra giới hạn 250MB (video) / 15MB (ảnh) phía client trước khi bấm Đăng.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
-
 
 ### 2026-12-20 00:20 (GMT+7) — Triển khai cơ chế Upload Phân Mảnh Trực Tiếp (Chunked Direct-to-Cloudinary) cho Marketing Studio & Scheduler
 
@@ -2965,10 +2965,18 @@ caythuelol/
   - Hoàn toàn không đi qua RAM server NestJS trên Render, loại bỏ lỗi `413 Payload Too Large` / timeout, kèm thanh tiến trình `%` (`chunkIndex/totalChunks`) theo thời gian thực trong `SocialSchedulerTab.tsx`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-20 00:25 (GMT+7) — Nâng giới hạn upload lên 500MB & Mở rộng tự động dọn Cloudinary khi xóa bài (`mediaUrl`, `mediaUrls`, `thumbnailUrl`)
 
 - **Thay đổi:**
   - `SocialSchedulerTab.tsx`, `marketing.controller.ts`, `marketing.service.ts`: Nâng giới hạn tệp video lên **`500MB`** để hỗ trợ các video `.MOV` quay từ iPhone (`~293.8MB`).
   - `marketing.service.ts` (`deletePost`, `bulkDeletePosts`, `cleanupCloudinaryMediaIfUnused`): Mở rộng tự động xóa trên Cloudinary cho toàn bộ `mediaUrl`, `mediaUrls` (album/carousel) và `youtubeOptions.thumbnailUrl` ngay khi xóa 1 bài hoặc xóa hàng loạt (chỉ giữ lại nếu còn bài đăng khác đang dùng chung URL đó).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-20 00:50 (GMT+7) — Tự động nén video lớn (`> 95MB`, như `.MOV` `280MB+`) ngay trên trình duyệt bằng `@ffmpeg/ffmpeg` WASM
+
+- **Thay đổi:**
+  - `package.json`: Cài đặt `@ffmpeg/ffmpeg` (`^0.12.15`) và `@ffmpeg/util` (`^0.12.2`).
+  - `src/lib/video-compressor.ts`: Tạo helper `compressVideoForUpload` dùng `@ffmpeg/core@0.12.6` single-thread (không yêu cầu header `SharedArrayBuffer`), tự đọc thời lượng video để tính bitrate tối ưu (H.264 / AAC, tối đa 1080p, `+faststart`) nhằm nén các video `> 95MB` xuống mục tiêu `~82MB` (nằm gọn dưới ngưỡng `100MB` của Cloudinary Free).
+  - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Khi người dùng đăng/lên lịch video `> 95MB`, tự động nén trên trình duyệt kèm thanh tiến trình `%`, sau đó mới đẩy phân mảnh `10MB`/mảnh trực tiếp lên Cloudinary.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
