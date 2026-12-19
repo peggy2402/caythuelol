@@ -740,17 +740,25 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
   const handleUpdateStatus = (status: string) => {
     if (status === 'COMPLETED' && order) {
-      const pricingModel = String(order.snapshot?.pricingModel || '').toUpperCase();
-      const isProgressOrder =
-        pricingModel === 'UNIT_BASED' || order.serviceType === 'NET_WINS';
-      const matchCount = Array.isArray(order.match_history) ? order.match_history.length : 0;
-      const startLp = Number(order.snapshot?.initialState?.lp ?? order.details?.start_lp ?? 0);
-      const currentLp = Number(order.details?.current_lp ?? startLp);
-      if (isProgressOrder && matchCount === 0 && currentLp <= startLp) {
-        toast.error(
-          'Đơn hàng hiện đang ở 0 tiến độ (chưa có trận đấu nào được cập nhật). Vui lòng thêm trận đấu hoặc cập nhật tiến độ trước khi báo cáo hoàn thành!',
-        );
-        return;
+      const isCoachingOrder =
+        String(order.serviceType || '').toUpperCase() === 'COACHING' ||
+        Boolean(order.details?.is_coaching);
+
+      if (!isCoachingOrder) {
+        const matchCount = Array.isArray(order.match_history) ? order.match_history.length : 0;
+        const isLevelingOrder =
+          String(order.serviceType || '').toUpperCase() === 'LEVELING' ||
+          Boolean(order.details?.is_leveling);
+        const startLv = Number(order.details?.current_level ?? 1);
+        const currentLv = Number(order.details?.actual_level ?? startLv);
+        const hasLevelProgress = isLevelingOrder && currentLv > startLv;
+
+        if (matchCount === 0 && !hasLevelProgress) {
+          toast.error(
+            'Đơn hàng chưa có trận đấu nào được cập nhật. Vui lòng thêm lịch sử trận đấu (hoặc tiến độ thực tế) trước khi báo cáo hoàn thành!',
+          );
+          return;
+        }
       }
     }
 
