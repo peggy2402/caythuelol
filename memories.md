@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 14:02 (GMT+7)
+Last updated: 2026-12-19 15:18 (GMT+7)
 
 Purpose:
 
@@ -1970,6 +1970,14 @@ caythuelol/
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
+### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
+
+- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
+  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
+- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
+  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
 ### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
 
 - **Thay đổi:**
@@ -1997,6 +2005,14 @@ caythuelol/
   - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
+
+### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
+
+- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
+  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
+- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
+  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
 
@@ -2038,6 +2054,14 @@ caythuelol/
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
+### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
+
+- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
+  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
+- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
+  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 11:09 (GMT+7) — Sửa badge `ONLINE` giả trên `/b/[username]` sang chấm trạng thái Realtime Socket.IO
 
 - **Nguyên nhân:** `src/app/b/[username]/page.tsx` trước đây render nhãn `ONLINE` / `TẠM NGHỈ` dựa vào `isReady` (cờ bật/tắt nhận đơn thủ công trong DB, mặc định `true`) chứ không kiểm tra Socket.IO realtime như `RelatedBoosters.tsx`, dẫn đến mâu thuẫn (chính Booster đang offline nhưng lại hiện `ONLINE`), đồng thời pill `ONLINE` to che mất phần dưới khung avatar.
@@ -2067,3 +2091,11 @@ caythuelol/
   - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
+
+### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
+
+- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
+  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
+- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
+  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
