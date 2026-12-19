@@ -230,7 +230,7 @@ export function LpGainSection({
                     : 'Tài khoản chưa đạt ngưỡng MMR để chọn mức chiết khấu/điểm cộng này'
                   : opt.desc
               }
-              className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all relative flex flex-col justify-between h-full min-h-[82px] group ${
+              className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all relative flex flex-col justify-start gap-2 h-full min-h-[82px] group ${
                 isSelected
                   ? 'bg-cyan-950/20 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.18)] ring-1 ring-cyan-500/50 cursor-pointer'
                   : isOptionLocked
@@ -238,17 +238,24 @@ export function LpGainSection({
                     : 'bg-zinc-950/60 border-zinc-800/80 hover:border-zinc-700 hover:bg-zinc-900/40 cursor-pointer'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 w-full mb-1.5">
+              <div className="flex items-center justify-between gap-1 w-full">
                 <span
-                  className={`font-black text-sm tracking-tight flex items-center gap-1 ${
+                  className={`font-black text-[13px] sm:text-sm tracking-tight flex items-center gap-1 whitespace-nowrap ${
                     isSelected ? 'text-cyan-300' : isOptionLocked ? 'text-zinc-500' : 'text-white'
                   }`}
                 >
                   <span>{opt.label}</span>
                   {isOptionLocked && <Lock size={11} className="text-zinc-500 shrink-0" />}
                 </span>
-                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border font-mono whitespace-nowrap shrink-0 ${opt.badgeClass}`}>
-                  {opt.discountLabel}
+                <span className={`text-[9.5px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md border font-mono whitespace-nowrap shrink-0 ${opt.badgeClass}`}>
+                  {opt.discountLabel === 'Chuẩn 0%' ? (
+                    <>
+                      <span className="sm:hidden">0%</span>
+                      <span className="hidden sm:inline">{opt.discountLabel}</span>
+                    </>
+                  ) : (
+                    opt.discountLabel
+                  )}
                 </span>
               </div>
               <div className="space-y-0.5">
