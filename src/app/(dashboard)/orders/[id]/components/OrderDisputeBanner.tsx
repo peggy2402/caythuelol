@@ -158,8 +158,8 @@ export default function OrderDisputeBanner({
           }`}
         >
           {/* Header: Ai báo cáo + Loại sự cố + Thời gian */}
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-start gap-3 min-w-0 w-full sm:flex-1">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                   openerRole === 'BOOSTER'
@@ -195,7 +195,7 @@ export default function OrderDisputeBanner({
             </div>
 
             {order.dispute?.createdAt && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-800 font-mono whitespace-nowrap shrink-0">
+              <span className="self-start inline-flex items-center gap-1 text-[11px] text-zinc-400 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-800 font-mono whitespace-nowrap shrink-0">
                 <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
                 {format(new Date(order.dispute.createdAt), 'HH:mm • dd/MM/yyyy')}
               </span>

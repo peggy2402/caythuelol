@@ -392,6 +392,25 @@ export class OrderLifecycleService implements OnModuleInit {
         );
       }
 
+      const isCoachingOrder =
+        String(order.serviceType || '').toUpperCase() === 'COACHING' ||
+        Boolean(order.details?.is_coaching);
+      if (!isAdmin && !isCoachingOrder) {
+        const matchCount = Array.isArray(order.match_history) ? order.match_history.length : 0;
+        const isLevelingOrder =
+          String(order.serviceType || '').toUpperCase() === 'LEVELING' ||
+          Boolean(order.details?.is_leveling);
+        const hasLevelProgress =
+          isLevelingOrder &&
+          Number(resultData?.actualLevel ?? order.details?.actual_level ?? 0) >
+            Number(order.details?.current_level ?? 1);
+        if (matchCount === 0 && !hasLevelProgress) {
+          throw new BadRequestException(
+            'Đơn hàng chưa có trận đấu nào được cập nhật (0 trận). Vui lòng thêm lịch sử trận đấu / tiến độ thực tế trước khi báo cáo hoàn thành, hoặc dùng chức năng Trả đơn / Báo sự cố nếu không thể thực hiện.',
+          );
+        }
+      }
+
       let actualTotal = order.pricing.total_amount;
       let escrowRefundAmount = 0;
       let boosterPenaltyAmount = 0;
