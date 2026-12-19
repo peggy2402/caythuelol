@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 15:18 (GMT+7)
+Last updated: 2026-12-19 15:32 (GMT+7)
 
 Purpose:
 
@@ -1961,6 +1961,12 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -1977,6 +1983,12 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
 
@@ -1997,6 +2009,12 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2013,6 +2031,12 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
 
@@ -2045,6 +2069,12 @@ caythuelol/
   - `types.ts`, `page.tsx`, `SocialPlatformIcon.tsx`, `SocialChannelsTab.tsx`, `SocialSchedulerTab.tsx`: Thêm card kết nối YouTube 1 chạm (Google OAuth), xử lý callback `?code=`, bộ lọc `YOUTUBE`, validate video-only và form cấu hình `youtubeOptions` (tiêu đề <= 100 ký tự, `public`/`unlisted`/`private`, tags, thumbnail, Made for Kids).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2061,6 +2091,12 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-19 11:09 (GMT+7) — Sửa badge `ONLINE` giả trên `/b/[username]` sang chấm trạng thái Realtime Socket.IO
 
@@ -2083,6 +2119,12 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2099,3 +2141,9 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

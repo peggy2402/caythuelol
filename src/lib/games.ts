@@ -740,7 +740,7 @@ export async function fetchPublicGamesCatalog(): Promise<GameDefinition[]> {
   if (typeof window === 'undefined') return baseCatalog;
 
   try {
-    const res = await fetch('/api/public/games-overview', { cache: 'no-store' });
+    const res = await fetch('/api/games-overview', { cache: 'no-store' });
     if (!res.ok) return baseCatalog;
     const data = await res.json();
     const metricsMap: Record<string, GameMetrics> = data?.metrics || {};
