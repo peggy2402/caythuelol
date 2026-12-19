@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-20 01:20 (GMT+7)
+Last updated: 2026-12-20 02:10 (GMT+7)
 
 Purpose:
 
@@ -2972,7 +2972,6 @@ caythuelol/
   - `marketing.service.ts` (`deletePost`, `bulkDeletePosts`, `cleanupCloudinaryMediaIfUnused`): Mở rộng tự động xóa trên Cloudinary cho toàn bộ `mediaUrl`, `mediaUrls` (album/carousel) và `youtubeOptions.thumbnailUrl` ngay khi xóa 1 bài hoặc xóa hàng loạt (chỉ giữ lại nếu còn bài đăng khác đang dùng chung URL đó).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-20 00:50 (GMT+7) — Tự động nén video lớn (`> 95MB`, như `.MOV` `280MB+`) ngay trên trình duyệt bằng `@ffmpeg/ffmpeg` WASM
 
 - **Thay đổi:**
@@ -2981,8 +2980,16 @@ caythuelol/
   - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Khi người dùng đăng/lên lịch video `> 95MB`, tự động nén trên trình duyệt kèm thanh tiến trình `%`, sau đó mới đẩy phân mảnh `10MB`/mảnh trực tiếp lên Cloudinary.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-
 ### 2026-12-20 01:20 (GMT+7) — Tăng tốc bộ nén video trình duyệt (`video-compressor.ts`) nhanh gấp ~4–6 lần
 
 - **Thay đổi (`src/lib/video-compressor.ts`):** Chuyển cấu hình `ffmpeg.wasm` từ `1080p veryfast` sang `720p` (`scale='min(1280,iw)':-2`), `30fps` (`-r 30`), `-preset ultrafast -tune fastdecode` giúp giảm số pixel và khung hình cần xử lý trên CPU đơn luồng WASM, rút ngắn thời gian nén xuống ~4–6 lần mà vẫn giữ độ nét chuẩn HD cho TikTok/Reels/Shorts/Facebook.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-20 02:10 (GMT+7) — Sửa lỗi Instagram (`Media ID is not available`) & Threads (`The requested resource does not exist`) khi đăng video
+
+- **Nguyên nhân:** `publishToInstagram` và `publishToThreads` trước đó chỉ poll tối đa `45s` (`9 x 5s`), và khi hết 45s mà Meta vẫn đang xử lý video (`IN_PROGRESS`) thì vòng lặp tự thoát và gọi thẳng `media_publish` / `threads_publish`, dẫn tới 2 lỗi trên (hoặc do Meta vừa `FINISHED` nhưng chưa đồng bộ xong).
+- **Thay đổi (`backend/src/modules/marketing/marketing.service.ts`):**
+  - Tăng thời gian poll container video lên tối đa **`120s` (`24 x 5s`)**; nếu hết 120s vẫn chưa `FINISHED` thì báo lỗi rõ ràng thay vì gọi publish sớm.
+  - Bổ sung cơ chế **retry tối đa 3 lần (cách nhau 4s)** ở bước `media_publish` (Instagram) và `threads_publish` (Threads) khi gặp lỗi đồng bộ tức thời (`Media ID is not available` / `The requested resource does not exist`).
+- **Kiểm thử:** `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
