@@ -1,6 +1,15 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS';
+export type SocialPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'X' | 'TIKTOK' | 'THREADS' | 'YOUTUBE';
+export type YouTubePrivacyStatus = 'public' | 'unlisted' | 'private';
+
+export interface IYouTubePostOptions {
+  title?: string;
+  privacyStatus?: YouTubePrivacyStatus;
+  tags?: string[];
+  thumbnailUrl?: string;
+  madeForKids?: boolean;
+}
 export type SocialMediaType = 'VIDEO' | 'IMAGE' | 'TEXT';
 export type SocialPostFormat =
   | 'TEXT'
@@ -44,6 +53,7 @@ export interface ISocialPost extends Document {
   scheduledAt?: Date | null;
   publishedAt?: Date | null;
   results: ISocialPublishResult[];
+  youtubeOptions?: IYouTubePostOptions;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -53,7 +63,7 @@ const SocialPublishResultSchema = new Schema<ISocialPublishResult>(
   {
     platform: {
       type: String,
-      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
+      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS', 'YOUTUBE'],
       required: true,
     },
     accountId: { type: String },
@@ -90,7 +100,7 @@ const SocialPostSchema = new Schema<ISocialPost>(
     linkUrl: { type: String, trim: true },
     platforms: {
       type: [String],
-      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS'],
+      enum: ['FACEBOOK', 'INSTAGRAM', 'X', 'TIKTOK', 'THREADS', 'YOUTUBE'],
       default: ['FACEBOOK'],
     },
     targetAccountIds: {
@@ -110,6 +120,23 @@ const SocialPostSchema = new Schema<ISocialPost>(
     scheduledAt: { type: Date, default: null, index: true },
     publishedAt: { type: Date, default: null },
     results: { type: [SocialPublishResultSchema], default: [] },
+    youtubeOptions: {
+      type: new Schema<IYouTubePostOptions>(
+        {
+          title: { type: String, trim: true, maxlength: 100 },
+          privacyStatus: {
+            type: String,
+            enum: ['public', 'unlisted', 'private'],
+            default: 'public',
+          },
+          tags: { type: [String], default: [] },
+          thumbnailUrl: { type: String, trim: true },
+          madeForKids: { type: Boolean, default: false },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true },

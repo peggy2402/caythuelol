@@ -52,8 +52,8 @@ const POST_FORMAT_OPTIONS: {
   { id: 'TEXT', label: 'Text', hint: 'FB • Threads • X', supported: ['FACEBOOK', 'THREADS', 'X'] },
   { id: 'IMAGE', label: 'Ảnh đơn', hint: 'FB • IG • Threads • X', supported: ['FACEBOOK', 'INSTAGRAM', 'THREADS', 'X'] },
   { id: 'CAROUSEL', label: 'Album / Carousel', hint: 'FB • IG • Threads (2–10 ảnh)', supported: ['FACEBOOK', 'INSTAGRAM', 'THREADS'] },
-  { id: 'VIDEO', label: 'Video', hint: 'FB • TikTok • Threads • IG', supported: ['FACEBOOK', 'TIKTOK', 'THREADS', 'INSTAGRAM', 'X'] },
-  { id: 'REEL', label: 'Reel / Short', hint: 'TikTok • IG Reels • FB', supported: ['TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'THREADS'] },
+  { id: 'VIDEO', label: 'Video', hint: 'FB • TikTok • YouTube • Threads • IG', supported: ['FACEBOOK', 'TIKTOK', 'YOUTUBE', 'THREADS', 'INSTAGRAM', 'X'] },
+  { id: 'REEL', label: 'Reel / Short', hint: 'TikTok • YT Shorts • IG Reels • FB', supported: ['TIKTOK', 'YOUTUBE', 'INSTAGRAM', 'FACEBOOK', 'THREADS'] },
   { id: 'STORY', label: 'Story (24h)', hint: 'FB Page • IG Story', supported: ['FACEBOOK', 'INSTAGRAM'] },
   { id: 'LINK', label: 'Chia sẻ Link', hint: 'FB • Threads • X', supported: ['FACEBOOK', 'THREADS', 'X'] },
 ];
@@ -96,6 +96,15 @@ export default function SocialSchedulerTab({
   const [staggerMinutes, setStaggerMinutes] = useState<number>(5);
   const [publishMode, setPublishMode] = useState<'SCHEDULE' | 'NOW' | 'DRAFT'>('SCHEDULE');
   const [scheduledAt, setScheduledAt] = useState(getDefaultScheduleValue);
+  const [ytTitle, setYtTitle] = useState('');
+  const [ytPrivacyStatus, setYtPrivacyStatus] = useState<'public' | 'unlisted' | 'private'>('public');
+  const [ytTagsInput, setYtTagsInput] = useState('');
+  const [ytThumbnailUrl, setYtThumbnailUrl] = useState('');
+  const [ytMadeForKids, setYtMadeForKids] = useState(false);
+
+  const hasYouTubeSelected = selectedAccountIds.some(
+    (id) => accounts.find((a) => a._id === id)?.platform === 'YOUTUBE',
+  );
 
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -236,6 +245,30 @@ export default function SocialSchedulerTab({
       toast.error('Vui lòng chọn ít nhất 1 tài khoản / Fanpage để đăng bài.');
       return;
     }
+    if (hasYouTubeSelected) {
+      if (postFormat !== 'VIDEO' && postFormat !== 'REEL') {
+        toast.error('Kênh YouTube chỉ hỗ trợ định dạng Video hoặc Reel / Shorts.');
+        return;
+      }
+      if (pendingFiles.length === 0 && !mediaUrl.trim()) {
+        toast.error('Vui lòng đính kèm tệp hoặc đường dẫn Video để đăng lên YouTube.');
+        return;
+      }
+    }
+
+    const youtubeOptionsPayload = hasYouTubeSelected
+      ? {
+          title: (ytTitle.trim() || title.trim()).slice(0, 100),
+          privacyStatus: ytPrivacyStatus,
+          tags: ytTagsInput
+            .split(',')
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 30),
+          thumbnailUrl: ytThumbnailUrl.trim() || undefined,
+          madeForKids: ytMadeForKids,
+        }
+      : undefined;
 
     setSubmitting(true);
     try {
@@ -297,6 +330,7 @@ export default function SocialSchedulerTab({
                 mediaType: baseMediaType,
                 postFormat,
                 linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
+                youtubeOptions: acc.platform === 'YOUTUBE' ? youtubeOptionsPayload : undefined,
                 targetAccountIds: [acc._id],
                 staggerMinutes: 0,
                 publishMode: 'NOW',
@@ -355,6 +389,10 @@ export default function SocialSchedulerTab({
         pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
         setPendingFiles([]);
         setLinkUrl('');
+        setYtTitle('');
+        setYtTagsInput('');
+        setYtThumbnailUrl('');
+        setYtMadeForKids(false);
         setSelectedAccountIds([]);
         await onRefresh();
         return;
@@ -368,6 +406,7 @@ export default function SocialSchedulerTab({
         mediaType: resolvedMediaType,
         postFormat,
         linkUrl: postFormat === 'LINK' ? linkUrl.trim() : undefined,
+        youtubeOptions: youtubeOptionsPayload,
         targetAccountIds: selectedAccountIds,
         staggerMinutes: publishMode === 'SCHEDULE' && selectedAccountIds.length > 1 ? staggerMinutes : 0,
         publishMode,
@@ -799,7 +838,7 @@ export default function SocialSchedulerTab({
               >
                 Tất cả ({accounts.length})
               </button>
-              {(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TIKTOK', 'X'] as SocialPlatform[]).map(
+              {(['FACEBOOK', 'INSTAGRAM', 'THREADS', 'TIKTOK', 'YOUTUBE', 'X'] as SocialPlatform[]).map(
                 (plat) => {
                   const platAccs = accounts.filter((a) => a.platform === plat);
                   const cnt = platAccs.length;
@@ -887,6 +926,97 @@ export default function SocialSchedulerTab({
             </div>
           )}
         </div>
+
+        {hasYouTubeSelected && (
+          <div className="rounded-xl bg-red-950/20 border border-red-500/25 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <SocialPlatformIcon platform="YOUTUBE" className="w-4 h-4" />
+                <span className="text-xs font-bold text-red-200">
+                  Cấu hình riêng cho YouTube / Shorts
+                </span>
+              </div>
+              <span className="text-[11px] text-zinc-400 whitespace-nowrap">
+                Chỉ hỗ trợ Video
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="min-w-0">
+                <label htmlFor="yt-video-title" className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                  Tiêu đề YouTube (tối đa 100 ký tự)
+                </label>
+                <input
+                  id="yt-video-title"
+                  type="text"
+                  maxLength={100}
+                  value={ytTitle}
+                  onChange={(e) => setYtTitle(e.target.value)}
+                  placeholder={title.trim() || 'Mặc định lấy theo tiêu đề bài đăng'}
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-600 focus:border-red-500 outline-none"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label htmlFor="yt-privacy" className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                  Chế độ hiển thị
+                </label>
+                <select
+                  id="yt-privacy"
+                  value={ytPrivacyStatus}
+                  onChange={(e) =>
+                    setYtPrivacyStatus(e.target.value as 'public' | 'unlisted' | 'private')
+                  }
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-xs text-white focus:border-red-500 outline-none"
+                >
+                  <option value="public">Công khai (Public)</option>
+                  <option value="unlisted">Không công khai (Unlisted)</option>
+                  <option value="private">Riêng tư (Private)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="min-w-0">
+                <label htmlFor="yt-tags" className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                  Tags từ khóa (cách nhau dấu phẩy)
+                </label>
+                <input
+                  id="yt-tags"
+                  type="text"
+                  value={ytTagsInput}
+                  onChange={(e) => setYtTagsInput(e.target.value)}
+                  placeholder="leorank, valorant, shorts"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-600 focus:border-red-500 outline-none"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label htmlFor="yt-thumb-url" className="block text-[11px] font-semibold text-zinc-400 mb-1">
+                  Link ảnh bìa Thumbnail (tùy chọn)
+                </label>
+                <input
+                  id="yt-thumb-url"
+                  type="url"
+                  value={ytThumbnailUrl}
+                  onChange={(e) => setYtThumbnailUrl(e.target.value)}
+                  placeholder="https://... (cần kênh đã xác minh SĐT)"
+                  className="w-full min-w-0 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-base sm:text-xs text-white placeholder-zinc-600 focus:border-red-500 outline-none"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={ytMadeForKids}
+                onChange={(e) => setYtMadeForKids(e.target.checked)}
+                className="rounded border-zinc-700 bg-zinc-950 text-red-500 focus:ring-red-500"
+              />
+              <span>Nội dung dành cho trẻ em (Made for Kids)</span>
+            </label>
+          </div>
+        )}
 
         {/* Publish Mode & Date */}
         <div className="space-y-2.5">

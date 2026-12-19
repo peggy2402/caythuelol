@@ -111,11 +111,14 @@ function AdminMarketingContent() {
     const oauthError = searchParams.get('error');
     const isTikTok = state.startsWith('tiktok_oauth');
     const isThreads = state.startsWith('threads_oauth');
-    if (!isTikTok && !isThreads) return;
+    const isYouTube = state.startsWith('youtube_oauth');
+    if (!isTikTok && !isThreads && !isYouTube) return;
+
+    const platformName = isYouTube ? 'YouTube' : isThreads ? 'Threads' : 'TikTok';
 
     if (oauthError) {
       toast.error(
-        `${isThreads ? 'Threads' : 'TikTok'} từ chối cấp quyền: ${searchParams.get('error_description') || oauthError}`,
+        `${platformName} từ chối cấp quyền: ${searchParams.get('error_description') || oauthError}`,
       );
       setActiveTab('channels');
       router.replace(`${pathname}?tab=channels`, { scroll: false });
@@ -127,14 +130,15 @@ function AdminMarketingContent() {
 
     setActiveTab('channels');
     const groupTag = decodeURIComponent(
-      state.replace(/^(tiktok_oauth|threads_oauth):?/, '') || 'Chung',
+      state.replace(/^(tiktok_oauth|threads_oauth|youtube_oauth):?/, '') || 'Chung',
     );
     const redirectUri =
       typeof window !== 'undefined' ? `${window.location.origin}${pathname}` : undefined;
-    const endpoint = isThreads
+    const endpoint = isYouTube
+      ? '/admin/marketing/youtube/oauth/exchange'
+      : isThreads
       ? '/admin/marketing/threads/oauth/exchange'
       : '/admin/marketing/tiktok/oauth/exchange';
-    const platformName = isThreads ? 'Threads' : 'TikTok';
 
     (async () => {
       const toastId = toast.loading(`Đang kết nối tài khoản ${platformName} tự động...`);
