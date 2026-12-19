@@ -183,14 +183,26 @@ export default function SocialSchedulerTab({
       toast.success(`Đã chọn ${nextEntries.length} ảnh (chỉ đẩy lên Cloudinary khi bạn bấm Đăng / Lên lịch).`);
     } else {
       const file = files[0];
+      const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
+      const maxBytes = isVid ? 250 * 1024 * 1024 : 15 * 1024 * 1024;
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      if (file.size > maxBytes) {
+        toast.error(
+          isVid
+            ? `Video "${file.name}" (${sizeMb}MB) vượt quá giới hạn 250MB.`
+            : `Ảnh "${file.name}" (${sizeMb}MB) vượt quá giới hạn 15MB.`,
+        );
+        e.target.value = '';
+        return;
+      }
       // Giải phóng preview cũ nếu có
       pendingFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       const previewUrl = URL.createObjectURL(file);
       setPendingFiles([{ file, previewUrl }]);
       setMediaUrl('');
       setMediaUrls([]);
-      setMediaType(file.type.startsWith('video/') ? 'VIDEO' : 'IMAGE');
-      toast.success(`Đã chọn tệp "${file.name}" (chỉ tải lên Cloudinary khi bấm Đăng / Lên lịch).`);
+      setMediaType(isVid ? 'VIDEO' : 'IMAGE');
+      toast.success(`Đã chọn tệp "${file.name}" (${sizeMb}MB — chỉ tải lên khi bấm Đăng / Lên lịch).`);
     }
     e.target.value = '';
   };

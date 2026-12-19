@@ -1584,27 +1584,38 @@ export class MarketingService {
       throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .mov, .webm) hoặc Hình ảnh.');
     }
 
-    const maxBytes = isVideo ? 80 * 1024 * 1024 : 15 * 1024 * 1024;
+    const maxBytes = isVideo ? 250 * 1024 * 1024 : 15 * 1024 * 1024;
     if (file.size > maxBytes) {
       throw new BadRequestException(
-        isVideo ? 'Video vượt quá giới hạn 80MB.' : 'Ảnh vượt quá giới hạn 15MB.',
+        isVideo ? 'Video vượt quá giới hạn 250MB.' : 'Ảnh vượt quá giới hạn 15MB.',
       );
     }
 
-    const result: any = await new Promise((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        {
-          folder: 'leorank/marketing',
-          resource_type: isVideo ? 'video' : 'image',
-          ...(isVideo && file.mimetype !== 'video/mp4' ? { format: 'mp4' } : {}),
-        },
-        (error, res) => {
-          if (error) reject(error);
-          else resolve(res);
-        },
-      );
-      uploadStream.end(file.buffer);
-    });
+    let result: any;
+    try {
+      result = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          {
+            folder: 'leorank/marketing',
+            resource_type: isVideo ? 'video' : 'image',
+            ...(isVideo && file.mimetype !== 'video/mp4' ? { format: 'mp4' } : {}),
+          },
+          (error, res) => {
+            if (error) reject(error);
+            else resolve(res);
+          },
+        );
+        uploadStream.end(file.buffer);
+      });
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      if (msg.toLowerCase().includes('file size too large') || err?.http_code === 400) {
+        throw new BadRequestException(
+          `Cloudinary từ chối tệp quá lớn (${(file.size / (1024 * 1024)).toFixed(1)}MB). Vui lòng nén video dưới 100MB hoặc nâng cấp gói Cloudinary.`,
+        );
+      }
+      throw err;
+    }
 
     return {
       success: true,

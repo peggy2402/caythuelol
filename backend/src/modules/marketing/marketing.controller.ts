@@ -144,10 +144,10 @@ export class MarketingController {
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 80 * 1024 * 1024 },
+      limits: { fileSize: 250 * 1024 * 1024 },
     }),
   )
-  @ApiOperation({ summary: 'Upload marketing video (.mp4) or image to Cloudinary' })
+  @ApiOperation({ summary: 'Upload marketing video (.mp4, .mov, .webm) or image to Cloudinary' })
   async uploadMedia(
     @UploadedFile() file: { buffer: Buffer; mimetype: string; size: number; originalname?: string },
   ) {

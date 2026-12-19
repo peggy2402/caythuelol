@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 23:45 (GMT+7)
+Last updated: 2026-12-20 00:10 (GMT+7)
 
 Purpose:
 
@@ -2945,4 +2945,13 @@ caythuelol/
 - **Thay đổi:**
   - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Bổ sung `video/quicktime,.mov` vào thuộc tính `accept` và cập nhật nhãn thành `Video (.mp4, .mov, .webm) đính kèm`.
   - `backend/src/modules/marketing/marketing.service.ts`: Khi `uploadMedia` nhận video không phải `video/mp4` (như `.mov` / `.webm`), truyền `format: 'mp4'` cho `cloudinary.uploader.upload_stream` để Cloudinary tự động chuyển sang URL `.mp4`, đảm bảo tương thích với Facebook, Instagram, Threads, TikTok và YouTube.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-20 00:10 (GMT+7) — Nâng giới hạn upload video Marketing từ 80MB lên 250MB (khắc phục lỗi `413 File too large` với `.MOV`)
+
+- **Nguyên nhân:** `FileInterceptor('file', { limits: { fileSize: 80 * 1024 * 1024 } })` trong `marketing.controller.ts` giới hạn 80MB nên video `.MOV` quay từ iPhone (`IMG_1145.MOV`) bị NestJS trả về `413 File too large`.
+- **Thay đổi:**
+  - `backend/src/modules/marketing/marketing.controller.ts` & `marketing.service.ts`: Nâng giới hạn video từ `80MB` lên `250MB`, đồng thời bắt lỗi dung lượng từ Cloudinary (nếu gói Cloudinary giới hạn 100MB) để trả thông báo tiếng Việt rõ ràng thay vì lỗi 500.
+  - `src/app/(dashboard)/admin/marketing/components/SocialSchedulerTab.tsx`: Hiển thị dung lượng (MB) ngay khi chọn tệp và kiểm tra giới hạn 250MB (video) / 15MB (ảnh) phía client trước khi bấm Đăng.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
