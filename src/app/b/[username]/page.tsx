@@ -18,6 +18,7 @@ import BoosterProfileRightSection from '@/components/BoosterProfileRightSection'
 import BoosterRankShowcase from '@/components/BoosterRankShowcase';
 import BoosterSpecialtyCard from '@/components/BoosterSpecialtyCard';
 import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
+import BoosterOnlineDot from '@/components/BoosterOnlineDot';
 import BoosterTitleBadges from '@/components/BoosterTitleBadges';
 import BoosterAvatar from '@/components/BoosterAvatar';
 import UserBadge from '@/components/UserBadge';
@@ -502,13 +503,7 @@ export default async function ShortProfilePage({ params }: Props) {
                       shape="circle"
                       sizeClass="w-[76px] h-[76px] sm:w-[84px] sm:h-[84px]"
                     >
-                      <span
-                        className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-full font-mono text-[9px] font-extrabold tracking-wider border-2 border-[#11131A] whitespace-nowrap shadow-md ${
-                          isReady ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-700 text-zinc-200'
-                        }`}
-                      >
-                        {isReady ? 'ONLINE' : 'TẠM NGHỈ'}
-                      </span>
+                      <BoosterOnlineDot userId={String(data.user?._id || '')} />
                     </BoosterAvatarFrame>
                   </div>
 
