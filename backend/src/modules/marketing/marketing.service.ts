@@ -2463,31 +2463,59 @@ export class MarketingService {
       throw new Error('Instagram không trả về creation_id.');
     }
 
-    // Bước 2: Với Video/Reels, poll trạng thái xử lý tối đa 45s
+    // Bước 2: Với Video/Reels, poll trạng thái xử lý tối đa 120s (24 x 5s)
     if (post.mediaType === 'VIDEO') {
-      for (let attempt = 0; attempt < 9; attempt++) {
+      let isFinished = false;
+      let lastCode = '';
+      for (let attempt = 0; attempt < 24; attempt++) {
         await new Promise((r) => setTimeout(r, 5000));
         const statusRes = await axios.get(
           `https://graph.facebook.com/v21.0/${encodeURIComponent(creationId)}`,
           {
-            params: { fields: 'status_code', access_token: token },
+            params: { fields: 'status_code,status', access_token: token },
             timeout: 15000,
           },
         );
-        const code = statusRes.data?.status_code;
-        if (code === 'FINISHED') break;
-        if (code === 'ERROR') {
-          throw new Error('Instagram từ chối xử lý video (kiểm tra định dạng MP4 H.264/AAC).');
+        lastCode = String(statusRes.data?.status_code || '');
+        if (lastCode === 'FINISHED') {
+          isFinished = true;
+          break;
         }
+        if (lastCode === 'ERROR' || lastCode === 'EXPIRED') {
+          throw new Error(
+            `Instagram từ chối xử lý video (${lastCode}). Kiểm tra định dạng MP4 H.264/AAC hoặc tỷ lệ khung hình.`,
+          );
+        }
+      }
+      if (!isFinished) {
+        throw new Error(
+          `Instagram vẫn đang xử lý video sau 120s (trạng thái: ${lastCode || 'IN_PROGRESS'}). Hãy bấm "Thử lại" sau ít phút.`,
+        );
       }
     }
 
-    // Bước 3: Publish Container
-    const pubRes = await axios.post(
-      `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media_publish`,
-      { creation_id: creationId, access_token: token },
-      { timeout: 30000 },
-    );
+    // Bước 3: Publish Container (retry tối đa 3 lần nếu Meta vừa FINISHED nhưng chưa đồng bộ kịp)
+    let pubRes: any;
+    for (let pubAttempt = 0; pubAttempt < 3; pubAttempt++) {
+      try {
+        pubRes = await axios.post(
+          `https://graph.facebook.com/v21.0/${encodeURIComponent(igUserId)}/media_publish`,
+          { creation_id: creationId, access_token: token },
+          { timeout: 30000 },
+        );
+        break;
+      } catch (err: any) {
+        const metaMsg = String(err?.response?.data?.error?.message || err?.message || '');
+        const isTransientNotReady =
+          metaMsg.toLowerCase().includes('media id is not available') ||
+          metaMsg.toLowerCase().includes('not ready');
+        if (isTransientNotReady && pubAttempt < 2) {
+          await new Promise((r) => setTimeout(r, 4000));
+          continue;
+        }
+        throw err;
+      }
+    }
     const mediaId = pubRes.data?.id;
     return {
       platform: 'INSTAGRAM',
@@ -2974,9 +3002,11 @@ export class MarketingService {
       throw new Error('Threads API không trả về creation_id.');
     }
 
-    // Bước 2: Với Video, poll trạng thái xử lý trước khi publish
+    // Bước 2: Với Video, poll trạng thái xử lý tối đa 120s (24 x 5s) trước khi publish
     if (post.mediaType === 'VIDEO' && post.mediaUrl) {
-      for (let attempt = 0; attempt < 9; attempt++) {
+      let isFinished = false;
+      let lastStatus = '';
+      for (let attempt = 0; attempt < 24; attempt++) {
         await new Promise((r) => setTimeout(r, 5000));
         const stRes = await axios.get(
           `https://graph.threads.net/v1.0/${encodeURIComponent(creationId)}`,
@@ -2985,28 +3015,52 @@ export class MarketingService {
             timeout: 15000,
           },
         );
-        const st = stRes.data?.status;
-        if (st === 'FINISHED') break;
-        if (st === 'ERROR') {
+        lastStatus = String(stRes.data?.status || '');
+        if (lastStatus === 'FINISHED') {
+          isFinished = true;
+          break;
+        }
+        if (lastStatus === 'ERROR' || lastStatus === 'EXPIRED') {
           throw new Error(
-            stRes.data?.error_message || 'Threads từ chối xử lý video (.mp4).',
+            stRes.data?.error_message || `Threads từ chối xử lý video (${lastStatus}).`,
           );
         }
       }
+      if (!isFinished) {
+        throw new Error(
+          `Threads vẫn đang xử lý video sau 120s (trạng thái: ${lastStatus || 'IN_PROGRESS'}). Hãy bấm "Thử lại" sau ít phút.`,
+        );
+      }
     }
 
-    // Bước 3: Publish Container
-    const pubRes = await axios.post(
-      `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads_publish`,
-      new URLSearchParams({
-        creation_id: creationId,
-        access_token: token,
-      }).toString(),
-      {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        timeout: 30000,
-      },
-    );
+    // Bước 3: Publish Container (retry tối đa 3 lần nếu Threads vừa FINISHED nhưng chưa đồng bộ kịp)
+    let pubRes: any;
+    for (let pubAttempt = 0; pubAttempt < 3; pubAttempt++) {
+      try {
+        pubRes = await axios.post(
+          `https://graph.threads.net/v1.0/${encodeURIComponent(userId)}/threads_publish`,
+          new URLSearchParams({
+            creation_id: creationId,
+            access_token: token,
+          }).toString(),
+          {
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            timeout: 30000,
+          },
+        );
+        break;
+      } catch (err: any) {
+        const thMsg = String(err?.response?.data?.error?.message || err?.message || '');
+        const isTransientNotFound =
+          thMsg.toLowerCase().includes('requested resource does not exist') ||
+          thMsg.toLowerCase().includes('not ready');
+        if (isTransientNotFound && pubAttempt < 2) {
+          await new Promise((r) => setTimeout(r, 4000));
+          continue;
+        }
+        throw err;
+      }
+    }
 
     const threadId = pubRes.data?.id;
     const uname = th.username ? th.username.replace(/^@/, '') : '';
