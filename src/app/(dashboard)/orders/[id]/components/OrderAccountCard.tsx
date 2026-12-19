@@ -153,7 +153,7 @@ export default function OrderAccountCard({
       </div>
 
       <div
-        className={`grid grid-cols-1 md:grid-cols-2 gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-500 ${
+        className={`grid grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border transition-all duration-500 ${
           isHighlighted
             ? 'bg-amber-950/30 border-amber-400 ring-2 ring-amber-400/70 shadow-[0_0_38px_rgba(245,158,11,0.4)]'
             : hasFreshUpdate
@@ -170,7 +170,7 @@ export default function OrderAccountCard({
             <span className="font-semibold text-white text-sm truncate">{platformLabel}</span>
           </div>
         </div>
-        <div className={`min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
+        <div className={`col-span-2 sm:col-span-1 min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Tên tài khoản / Đăng nhập
           </span>
@@ -178,7 +178,7 @@ export default function OrderAccountCard({
             {username}
           </span>
         </div>
-        <div className={`min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
+        <div className={`col-span-2 sm:col-span-1 min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Mật khẩu
           </span>

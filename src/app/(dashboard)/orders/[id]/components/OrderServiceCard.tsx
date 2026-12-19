@@ -185,7 +185,7 @@ export default function OrderServiceCard({
             </button>
           )}
         </div>
-        <div className="bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800 space-y-3 text-xs sm:text-sm">
+        <div className="bg-zinc-950 p-3 sm:p-4 rounded-xl border border-zinc-800 space-y-2.5 sm:space-y-3 text-xs sm:text-sm">
           <div className="flex justify-between items-start gap-3">
             <span className="text-zinc-500 whitespace-nowrap shrink-0">Loại dịch vụ:</span>
             <span className="text-white font-bold text-right leading-snug">
@@ -368,13 +368,13 @@ export default function OrderServiceCard({
 
           {/* Các tùy chọn mở rộng khác (Cày siêu tốc, Duo, Stream, Đặt lịch) */}
           {simpleOptions.length > 0 && (
-            <div className="flex justify-between items-center pt-2.5 border-t border-zinc-800 gap-3">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pt-2.5 border-t border-zinc-800 gap-2">
               <span className="text-zinc-500 shrink-0">Tùy chọn khác:</span>
-              <div className="flex items-center gap-1.5 flex-wrap justify-end">
+              <div className="flex items-center gap-1.5 flex-wrap justify-start sm:justify-end">
                 {simpleOptions.map(([key, val]) => (
                   <span
                     key={key}
-                    className="px-2.5 py-1 bg-zinc-900 border border-zinc-700/80 rounded-xl text-xs text-zinc-300 font-medium"
+                    className="px-2.5 py-1 bg-zinc-900 border border-zinc-700/80 rounded-xl text-xs text-zinc-300 font-medium whitespace-nowrap"
                   >
                     {isValorant && (key === 'specificRole' || key === 'roles')
                       ? 'Tùy chọn vai trò (Role)'
@@ -403,7 +403,7 @@ export default function OrderServiceCard({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-zinc-900/80 border border-white/5">
                     <span className="text-zinc-500 text-[11px] block">Ngày bắt đầu cày:</span>
                     <span className="font-bold text-white font-mono">

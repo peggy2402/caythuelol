@@ -2521,11 +2521,11 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               )}
             </div>
 
-            <div className="p-3 sm:p-6">
+            <div className="p-2.5 sm:p-6 pb-16 sm:pb-6">
               {activeTab === 'INFO' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
                   {/* Cột trái: Hồ sơ Game & Lộ trình cày, Tài khoản Game, Dịch vụ & Tùy chọn */}
-                  <div className="lg:col-span-7 space-y-6 min-w-0">
+                  <div className="lg:col-span-7 space-y-4 sm:space-y-6 min-w-0">
                     <OrderGameProgressCard
                       order={order}
                       liveLeagueInfo={liveLeagueInfo}
@@ -2562,7 +2562,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   </div>
 
                   {/* Cột phải: Thông tin Booster & Chi tiết Tài chính / Ký quỹ Escrow */}
-                  <div className="lg:col-span-5 space-y-6 min-w-0 lg:sticky lg:top-24 lg:border-l lg:border-zinc-800/80 lg:pl-6">
+                  <div className="lg:col-span-5 space-y-4 sm:space-y-6 min-w-0 lg:sticky lg:top-24 lg:border-l lg:border-zinc-800/80 lg:pl-6">
                     <OrderBoosterCard
                       order={order}
                       isBooster={isBooster}
