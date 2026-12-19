@@ -150,7 +150,7 @@ export class MarketingController {
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 250 * 1024 * 1024 },
+      limits: { fileSize: 500 * 1024 * 1024 },
     }),
   )
   @ApiOperation({ summary: 'Upload marketing video (.mp4, .mov, .webm) or image to Cloudinary' })

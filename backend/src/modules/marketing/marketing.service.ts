@@ -1624,10 +1624,10 @@ export class MarketingService {
       throw new BadRequestException('Chỉ hỗ trợ định dạng Video (.mp4, .mov, .webm) hoặc Hình ảnh.');
     }
 
-    const maxBytes = isVideo ? 250 * 1024 * 1024 : 15 * 1024 * 1024;
+    const maxBytes = isVideo ? 500 * 1024 * 1024 : 15 * 1024 * 1024;
     if (file.size > maxBytes) {
       throw new BadRequestException(
-        isVideo ? 'Video vượt quá giới hạn 250MB.' : 'Ảnh vượt quá giới hạn 15MB.',
+        isVideo ? 'Video vượt quá giới hạn 500MB.' : 'Ảnh vượt quá giới hạn 15MB.',
       );
     }
 
@@ -1922,7 +1922,13 @@ export class MarketingService {
     const asset = this.extractMarketingCloudinaryAsset(mediaUrl);
     if (!asset) return false;
 
-    const refQuery: Record<string, any> = { mediaUrl };
+    const refQuery: Record<string, any> = {
+      $or: [
+        { mediaUrl },
+        { mediaUrls: mediaUrl },
+        { 'youtubeOptions.thumbnailUrl': mediaUrl },
+      ],
+    };
     if (excludePostId) {
       refQuery._id = { $ne: excludePostId };
     }
@@ -1949,8 +1955,19 @@ export class MarketingService {
   async deletePost(id: string) {
     const deleted = await this.socialPostModel.findByIdAndDelete(id);
     if (!deleted) throw new NotFoundException('Không tìm thấy bài đăng.');
-    if (deleted.mediaUrl) {
-      await this.cleanupCloudinaryMediaIfUnused(deleted.mediaUrl, id);
+    const urls = Array.from(
+      new Set(
+        [
+          deleted.mediaUrl,
+          ...(Array.isArray(deleted.mediaUrls) ? deleted.mediaUrls : []),
+          deleted.youtubeOptions?.thumbnailUrl,
+        ]
+          .map((u) => String(u || '').trim())
+          .filter(Boolean),
+      ),
+    );
+    for (const url of urls) {
+      await this.cleanupCloudinaryMediaIfUnused(url, id);
     }
     return { success: true };
   }
@@ -1965,11 +1982,20 @@ export class MarketingService {
 
     const targets = await this.socialPostModel
       .find({ _id: { $in: cleanIds } })
-      .select('_id mediaUrl')
+      .select('_id mediaUrl mediaUrls youtubeOptions.thumbnailUrl')
       .lean();
 
     const uniqueMediaUrls = Array.from(
-      new Set(targets.map((t) => String(t.mediaUrl || '').trim()).filter(Boolean)),
+      new Set(
+        targets
+          .flatMap((t: any) => [
+            t.mediaUrl,
+            ...(Array.isArray(t.mediaUrls) ? t.mediaUrls : []),
+            t.youtubeOptions?.thumbnailUrl,
+          ])
+          .map((x) => String(x || '').trim())
+          .filter(Boolean),
+      ),
     );
 
     const delRes = await this.socialPostModel.deleteMany({ _id: { $in: cleanIds } });

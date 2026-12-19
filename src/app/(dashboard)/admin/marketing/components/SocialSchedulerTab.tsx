@@ -190,12 +190,12 @@ export default function SocialSchedulerTab({
     } else {
       const file = files[0];
       const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
-      const maxBytes = isVid ? 250 * 1024 * 1024 : 15 * 1024 * 1024;
+      const maxBytes = isVid ? 500 * 1024 * 1024 : 15 * 1024 * 1024;
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
       if (file.size > maxBytes) {
         toast.error(
           isVid
-            ? `Video "${file.name}" (${sizeMb}MB) vượt quá giới hạn 250MB.`
+            ? `Video "${file.name}" (${sizeMb}MB) vượt quá giới hạn 500MB.`
             : `Ảnh "${file.name}" (${sizeMb}MB) vượt quá giới hạn 15MB.`,
         );
         e.target.value = '';
