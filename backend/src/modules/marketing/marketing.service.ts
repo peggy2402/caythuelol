@@ -1570,6 +1570,46 @@ export class MarketingService {
   }
 
   /**
+   * Cấp chữ ký ngắn hạn để trình duyệt upload phân mảnh (Chunked Direct-to-Cloudinary)
+   * không đi qua RAM server trung gian.
+   */
+  async getUploadSignature(body: { resourceType?: 'video' | 'image'; format?: string }) {
+    const cfg = cloudinary.config();
+    const cloudName = cfg.cloud_name || process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = cfg.api_key || process.env.CLOUDINARY_API_KEY;
+    const apiSecret = cfg.api_secret || process.env.CLOUDINARY_API_SECRET;
+    if (!cloudName || !apiKey || !apiSecret) {
+      throw new BadRequestException('Cloudinary chưa được cấu hình đầy đủ trên máy chủ.');
+    }
+
+    const resourceType: 'video' | 'image' = body?.resourceType === 'image' ? 'image' : 'video';
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = 'leorank/marketing';
+    const cleanFormat =
+      resourceType === 'video' && body?.format && /^[a-z0-9]+$/i.test(body.format)
+        ? body.format.toLowerCase()
+        : undefined;
+
+    const paramsToSign: Record<string, string | number> = {
+      folder,
+      timestamp,
+      ...(cleanFormat ? { format: cleanFormat } : {}),
+    };
+
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+    return {
+      cloudName,
+      apiKey,
+      timestamp,
+      signature,
+      folder,
+      resourceType,
+      ...(cleanFormat ? { format: cleanFormat } : {}),
+    };
+  }
+
+  /**
    * Upload Video (.mp4 / .mov / .webm) hoặc Ảnh lên Cloudinary cho thư viện Marketing.
    * Video không phải .mp4 (như .mov từ iPhone/macOS) sẽ được Cloudinary tự động chuyển sang .mp4 để tương thích Meta/TikTok/YouTube.
    */

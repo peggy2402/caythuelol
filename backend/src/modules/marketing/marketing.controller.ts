@@ -141,6 +141,12 @@ export class MarketingController {
     return this.marketingService.deleteAccount(id);
   }
 
+  @Post('upload-signature')
+  @ApiOperation({ summary: 'Generate signed Cloudinary params for direct chunked browser upload' })
+  async getUploadSignature(@Body() body: { resourceType?: 'video' | 'image'; format?: string }) {
+    return this.marketingService.getUploadSignature(body);
+  }
+
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
