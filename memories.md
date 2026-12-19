@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 12:56 (GMT+7)
+Last updated: 2026-12-19 14:02 (GMT+7)
 
 Purpose:
 
@@ -1961,6 +1961,15 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
+
+- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
+- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
+  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
+  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
+  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
+
 ### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
 
 - **Thay đổi:**
@@ -1979,6 +1988,15 @@ caythuelol/
   - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
+
+- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
+- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
+  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
+  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
+  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
 ### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
 
@@ -2011,6 +2029,15 @@ caythuelol/
   - `types.ts`, `page.tsx`, `SocialPlatformIcon.tsx`, `SocialChannelsTab.tsx`, `SocialSchedulerTab.tsx`: Thêm card kết nối YouTube 1 chạm (Google OAuth), xử lý callback `?code=`, bộ lọc `YOUTUBE`, validate video-only và form cấu hình `youtubeOptions` (tiêu đề <= 100 ký tự, `public`/`unlisted`/`private`, tags, thumbnail, Made for Kids).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
+
+- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
+- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
+  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
+  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
+  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
+
 ### 2026-12-19 11:09 (GMT+7) — Sửa badge `ONLINE` giả trên `/b/[username]` sang chấm trạng thái Realtime Socket.IO
 
 - **Nguyên nhân:** `src/app/b/[username]/page.tsx` trước đây render nhãn `ONLINE` / `TẠM NGHỈ` dựa vào `isReady` (cờ bật/tắt nhận đơn thủ công trong DB, mặc định `true`) chứ không kiểm tra Socket.IO realtime như `RelatedBoosters.tsx`, dẫn đến mâu thuẫn (chính Booster đang offline nhưng lại hiện `ONLINE`), đồng thời pill `ONLINE` to che mất phần dưới khung avatar.
@@ -2031,3 +2058,12 @@ caythuelol/
   - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
+
+- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
+- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
+  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
+  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
+  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
