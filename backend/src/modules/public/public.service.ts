@@ -43,6 +43,10 @@ export class PublicService {
     return this.configService.getWithdrawFee(...args);
   }
 
+  getGamesOverview(...args: Parameters<PublicConfigService['getGamesOverview']>) {
+    return this.configService.getGamesOverview(...args);
+  }
+
   updateWithdrawFee(...args: Parameters<PublicConfigService['updateWithdrawFee']>) {
     return this.configService.updateWithdrawFee(...args);
   }

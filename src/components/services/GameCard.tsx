@@ -9,6 +9,7 @@ import { resolveGameBadge, type GameDefinition } from '@/lib/games';
 interface GameCardProps {
   game: GameDefinition;
   priority?: boolean;
+  maxOrders?: number;
 }
 
 const BADGE_CONFIG = {
@@ -39,7 +40,7 @@ const BADGE_CONFIG = {
   },
 };
 
-export default function GameCard({ game, priority = false }: GameCardProps) {
+export default function GameCard({ game, priority = false, maxOrders = 0 }: GameCardProps) {
   // Đường dẫn banner fallback chuẩn local
   const fallbackLocalBanner = `/images/games/${
     game.id === 'lol'
@@ -74,7 +75,7 @@ export default function GameCard({ game, priority = false }: GameCardProps) {
   };
 
   // Tính toán nhãn thông minh dựa trên số liệu thực tế của game (HOT, Mới, Đề xuất, Xu hướng, Phổ biến)
-  const resolved = resolveGameBadge(game);
+  const resolved = resolveGameBadge(game, { maxOrders });
   const badgeInfo = resolved.badge ? BADGE_CONFIG[resolved.badge] : null;
   const BadgeIcon = badgeInfo?.icon;
   const servicesCount = game.defaultServices?.length || 0;

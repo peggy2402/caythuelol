@@ -283,6 +283,16 @@ export class PublicController {
 
   @Public()
   @ApiTags('Game Match Lookup')
+  @Get('games-overview')
+  @ApiOperation({
+    summary: 'Lấy thống kê thực tế & cấu hình hiển thị danh mục Game công khai',
+  })
+  async getGamesOverview() {
+    return this.publicService.getGamesOverview();
+  }
+
+  @Public()
+  @ApiTags('Game Match Lookup')
   @Post('games/match')
   @ApiOperation({
     summary: 'Tra cứu Chi tiết trận đấu đa năng (LOL, Valorant, TFT)',

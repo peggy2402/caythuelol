@@ -49,6 +49,7 @@ import {
   saveStoredGamesCatalog,
   resetStoredGamesCatalog,
   resolveGameBadge,
+  getMaxOrdersFromGames,
   type GameDefinition,
   type GameBadge,
   type GameMetrics,
@@ -57,11 +58,11 @@ import { apiFetch } from '@/lib/api';
 
 const BADGE_OPTIONS: { value: GameBadge | ''; label: string; icon: any; color: string }[] = [
   { value: '', label: 'Không gắn nhãn', icon: null, color: 'text-zinc-400' },
-  { value: 'HOT', label: 'HOT (Nhiều đơn + Boosters + Vote cao)', icon: Flame, color: 'text-rose-400' },
-  { value: 'Đề xuất', label: 'ĐỀ XUẤT (Chất lượng cao, 5 sao uy tín)', icon: Award, color: 'text-purple-400' },
-  { value: 'Xu hướng', label: 'XU HƯỚNG (Nhiều đơn tăng nhanh)', icon: TrendingUp, color: 'text-amber-400' },
-  { value: 'Phổ Biến', label: 'PHỔ BIẾN (Khách đặt liên tục)', icon: ThumbsUp, color: 'text-sky-400' },
-  { value: 'Mới', label: 'MỚI (Tựa game mới ra mắt)', icon: Sparkles, color: 'text-emerald-400' },
+  { value: 'HOT', label: 'HOT — Dẫn đầu đơn', icon: Flame, color: 'text-rose-400' },
+  { value: 'Đề xuất', label: 'Đề xuất — Rating cao', icon: Award, color: 'text-purple-400' },
+  { value: 'Xu hướng', label: 'Xu hướng — Có đơn mới', icon: TrendingUp, color: 'text-amber-400' },
+  { value: 'Phổ Biến', label: 'Phổ biến — Đang hoạt động', icon: ThumbsUp, color: 'text-sky-400' },
+  { value: 'Mới', label: 'Mới — Game mới thêm', icon: Sparkles, color: 'text-emerald-400' },
 ];
 
 export default function AdminGamesManagementPage() {
@@ -410,17 +411,31 @@ export default function AdminGamesManagementPage() {
     setIsModalOpen(false);
   };
 
+  const maxOrders = useMemo(() => getMaxOrdersFromGames(games), [games]);
+
+  const handleSetAllAutoBadges = async () => {
+    const nextList = games.map((g) => ({
+      ...g,
+      badgeMode: 'AUTO' as const,
+      badge: undefined,
+    }));
+    setGames(nextList);
+    saveStoredGamesCatalog(nextList);
+    await handleSaveAll(nextList);
+    toast.success('Đã đưa toàn bộ 18 tựa game về chế độ Tự Động (theo số liệu thực tế)!');
+  };
+
   // Thống kê nhanh
   const stats = useMemo(() => {
     const total = games.length;
     const active = games.filter((g) => g.active !== false).length;
     const inactive = total - active;
     const badged = games.filter((g) => {
-      const res = resolveGameBadge(g);
+      const res = resolveGameBadge(g, { maxOrders });
       return Boolean(res.badge);
     }).length;
     return { total, active, inactive, badged };
-  }, [games]);
+  }, [games, maxOrders]);
 
   // Danh sách sau khi lọc & tìm kiếm
   const filteredGames = useMemo(() => {
@@ -438,14 +453,14 @@ export default function AdminGamesManagementPage() {
       if (statusFilter === 'INACTIVE' && g.active !== false) return false;
 
       if (badgeFilter !== 'ALL') {
-        const res = resolveGameBadge(g);
+        const res = resolveGameBadge(g, { maxOrders });
         if (badgeFilter === 'NONE' && res.badge) return false;
         if (badgeFilter !== 'NONE' && res.badge !== badgeFilter) return false;
       }
 
       return true;
     });
-  }, [games, searchTerm, statusFilter, badgeFilter]);
+  }, [games, searchTerm, statusFilter, badgeFilter, maxOrders]);
 
   if (loading) {
     return <BarLoader className="min-h-[60vh]" label="Đang tải cấu hình game..." />;
@@ -471,6 +486,16 @@ export default function AdminGamesManagementPage() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            onClick={handleSetAllAutoBadges}
+            disabled={saving}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500 hover:text-black transition text-xs font-bold shadow-sm disabled:opacity-50 whitespace-nowrap"
+            title="Xóa toàn bộ nhãn gán tay cũ và tính lại theo số liệu đơn hàng thực tế"
+          >
+            <Cpu className="w-4 h-4 shrink-0" />
+            <span>Tất cả về Auto</span>
+          </button>
+
           <button
             onClick={handleResetDefault}
             className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 transition text-xs font-semibold shadow-sm"
@@ -561,7 +586,7 @@ export default function AdminGamesManagementPage() {
             placeholder="Tìm theo tên game, mã viết tắt (LMHT, CS2), slug..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-zinc-900/90 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500/50"
+            className="w-full pl-9 pr-4 py-2.5 bg-zinc-900/90 border border-zinc-800 rounded-xl text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500/50"
           />
         </div>
 
@@ -570,7 +595,7 @@ export default function AdminGamesManagementPage() {
           <select
             value={statusFilter}
             onChange={(e: any) => setStatusFilter(e.target.value)}
-            className="bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 px-3 py-2.5 rounded-xl focus:outline-none focus:border-cyan-500"
+            className="bg-zinc-900 border border-zinc-800 text-base sm:text-xs text-zinc-200 px-3 py-2.5 rounded-xl focus:outline-none focus:border-cyan-500"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ACTIVE">Đang hoạt động</option>
@@ -581,7 +606,7 @@ export default function AdminGamesManagementPage() {
           <select
             value={badgeFilter}
             onChange={(e) => setBadgeFilter(e.target.value)}
-            className="bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 px-3 py-2.5 rounded-xl focus:outline-none focus:border-cyan-500"
+            className="bg-zinc-900 border border-zinc-800 text-base sm:text-xs text-zinc-200 px-3 py-2.5 rounded-xl focus:outline-none focus:border-cyan-500"
           >
             <option value="ALL">Tất cả nhãn Badge</option>
             <option value="NONE">Không có nhãn</option>
@@ -630,7 +655,7 @@ export default function AdminGamesManagementPage() {
             </div>
           ) : (
             filteredGames.map((game, idx) => {
-              const resolved = resolveGameBadge(game);
+              const resolved = resolveGameBadge(game, { maxOrders });
               const isAuto = game.badgeMode !== 'MANUAL';
               const m = game.metrics;
 
@@ -759,7 +784,7 @@ export default function AdminGamesManagementPage() {
                           onChange={(e) =>
                             handleChangeBadge(game.id, e.target.value as GameBadge | '')
                           }
-                          className="w-36 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-cyan-500"
+                          className="w-full sm:w-56 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-base sm:text-[11px] text-white focus:outline-none focus:border-cyan-500"
                         >
                           {BADGE_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value} className="bg-zinc-950">
@@ -859,7 +884,7 @@ export default function AdminGamesManagementPage() {
               </thead>
               <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
                 {filteredGames.map((game, idx) => {
-                  const resolved = resolveGameBadge(game);
+                  const resolved = resolveGameBadge(game, { maxOrders });
                   return (
                     <tr key={game.id} className="hover:bg-white/[0.02] transition">
                       <td className="py-3 px-4 text-center">
@@ -1148,7 +1173,7 @@ export default function AdminGamesManagementPage() {
                           <div className="font-bold text-cyan-300">
                             {(() => {
                               const mockGame = { ...formData, active: true } as GameDefinition;
-                              const res = resolveGameBadge(mockGame);
+                              const res = resolveGameBadge(mockGame, { maxOrders });
                               return res.badge ? (
                                 <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-[11px]">
                                   {res.badge} ({res.reason})
