@@ -3,7 +3,13 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Gamepad2, ArrowRight, Sparkles } from 'lucide-react';
-import { getStoredGamesCatalog, GAMES_CATALOG, type GameDefinition } from '@/lib/games';
+import {
+  fetchPublicGamesCatalog,
+  getMaxOrdersFromGames,
+  getStoredGamesCatalog,
+  GAMES_CATALOG,
+  type GameDefinition,
+} from '@/lib/games';
 import GameCard from '@/components/services/GameCard';
 
 const FEATURED_HOME_LIMIT = 6;
@@ -13,17 +19,24 @@ export default function EsportsGamesGrid() {
   const [games, setGames] = useState<GameDefinition[]>(GAMES_CATALOG);
 
   useEffect(() => {
-    const syncGames = () => {
+    let active = true;
+    const syncGames = async () => {
       setGames(getStoredGamesCatalog());
+      const liveGames = await fetchPublicGamesCatalog();
+      if (active) setGames(liveGames);
     };
 
     syncGames();
     window.addEventListener('games-catalog-updated', syncGames);
-    return () => window.removeEventListener('games-catalog-updated', syncGames);
+    return () => {
+      active = false;
+      window.removeEventListener('games-catalog-updated', syncGames);
+    };
   }, []);
 
   // Chỉ lấy các tựa game đang được bật (active !== false)
   const activeGames = games.filter((g) => g.active !== false);
+  const maxOrders = getMaxOrdersFromGames(activeGames);
 
   // Chỉ hiển thị 6 tựa game nổi bật nhất trên Trang Chủ để tối ưu tốc độ cuộn Mobile,
   // toàn bộ kho game đầy đủ + bộ lọc tìm kiếm được chuyển sang trang /services.
@@ -65,7 +78,7 @@ export default function EsportsGamesGrid() {
         {/* 2 Cột trên Mobile (3 hàng gọn nhẹ), 3 Cột trên Desktop (2 hàng cân đối) */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           {featuredGames.map((game, idx) => (
-            <GameCard key={game.id} game={game} priority={idx < 4} />
+            <GameCard key={game.id} game={game} priority={idx < 4} maxOrders={maxOrders} />
           ))}
         </div>
 

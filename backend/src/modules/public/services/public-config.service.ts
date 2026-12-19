@@ -8,6 +8,7 @@ import { ISystemSetting } from '../../../database/schemas/SystemSetting';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import { decryptSecret } from '../../../common/utils/crypto.util';
 import { EventBudgetService } from '../../../common/event-budget.service';
+import { computeGameMetricsMap } from '../../../common/utils/game-metrics.util';
 import aovHeroesData from '../../../common/data/aov_heroes.json';
 import {
   RiotPlayerLookupDto,
@@ -20,12 +21,16 @@ import {
 export class PublicConfigService {
   private readonly logger = new Logger(PublicConfigService.name);
   private systemConfigCache: { data: any; expiresAt: number } | null = null;
+  private gamesOverviewCache: { data: any; expiresAt: number } | null = null;
   private readonly SYSTEM_CONFIG_TTL_MS = 10_000;
+  private readonly GAMES_OVERVIEW_TTL_MS = 30_000;
 
   constructor(
     @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
     @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
     @InjectModel('GameServiceTemplate') private templateModel: Model<any>,
+    @InjectModel('Order') private orderModel: Model<any>,
+    @InjectModel('User') private userModel: Model<any>,
     private readonly eventBudgetService: EventBudgetService,
   ) {
     if (process.env.CLOUDINARY_URL) {
@@ -553,5 +558,71 @@ export class PublicConfigService {
       suggestedLanguage,
       currency,
     };
+  }
+
+  /**
+   * Trả về thống kê đơn hàng/đánh giá/Booster thực tế theo từng tựa game
+   * kèm cấu hình GAMES_CATALOG_CONFIG công khai (cache 30s) để Trang chủ & /services đồng bộ Data-Driven.
+   */
+  async getGamesOverview() {
+    const now = Date.now();
+    if (this.gamesOverviewCache && this.gamesOverviewCache.expiresAt > now) {
+      return this.gamesOverviewCache.data;
+    }
+
+    const testUsers = await this.userModel
+      .find({
+        $or: [
+          { isTestAccount: true },
+          { email: { $regex: /@(datingbomb\.com|test\.com|example\.com)$/i } },
+        ],
+      })
+      .select('_id')
+      .lean();
+    const testIds = testUsers.map((u: any) => u._id);
+    const orderNotTestFilter =
+      testIds.length > 0
+        ? { customerId: { $nin: testIds }, boosterId: { $nin: testIds } }
+        : {};
+
+    const [metrics, catalogSetting] = await Promise.all([
+      computeGameMetricsMap(
+        this.orderModel,
+        this.boosterProfileModel,
+        this.userModel,
+        orderNotTestFilter,
+      ),
+      this.settingModel.findOne({ key: 'GAMES_CATALOG_CONFIG' }).lean(),
+    ]);
+
+    const rawCatalog = Array.isArray((catalogSetting as any)?.value)
+      ? (catalogSetting as any).value
+      : [];
+    const catalogOverrides = rawCatalog
+      .filter((g: any) => g && g.id)
+      .map((g: any) => ({
+        id: String(g.id),
+        name: g.name,
+        shortName: g.shortName,
+        desc: g.desc,
+        bannerUrl: g.bannerUrl,
+        banner: g.banner,
+        active: g.active !== false,
+        badge: g.badge,
+        badgeMode: g.badgeMode,
+        isNew: Boolean(g.metrics?.isNew),
+      }));
+
+    const payload = {
+      success: true,
+      metrics,
+      catalogOverrides,
+      updatedAt: new Date().toISOString(),
+    };
+    this.gamesOverviewCache = {
+      data: payload,
+      expiresAt: now + this.GAMES_OVERVIEW_TTL_MS,
+    };
+    return payload;
   }
 }

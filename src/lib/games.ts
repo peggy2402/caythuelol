@@ -47,16 +47,23 @@ export interface GameDefinition {
   }[];
 }
 
+export interface BadgeResolveContext {
+  maxOrders?: number;
+}
+
 /**
  * Thuật toán tính toán "Badge" tự động dựa trên chất lượng & số liệu thực tế nền tảng LEORANK:
- * - "HOT": Nhiều đơn + Nhiều boosters + Nhiều đánh giá + Tỉ lệ vote cao
- * - "Xu hướng": Số lượng đơn tăng trưởng mạnh gần đây
- * - "Đề xuất": Chất lượng cao (uy tín), tỉ lệ vote cao vượt trội
- * - "Phổ biến": Nhiều đơn đặt liên tục
+ * - "HOT": Dẫn đầu đơn hàng toàn sàn (>= 2 đơn) hoặc đạt ngưỡng quy mô lớn (>= 20 đơn, >= 3 boosters, rating >= 4.7)
+ * - "Đề xuất": Chất lượng cao (rating >= 4.8 và có đánh giá) hoặc đội ngũ Booster uy tín
+ * - "Xu hướng": Có đơn phát sinh gần đây trong 30 ngày
+ * - "Phổ Biến": Có đơn tích lũy hoặc >= 2 Booster sẵn sàng
  * - "Mới": Tựa game mới ra mắt / mới thêm vào sàn
- * - Fallback: Nếu badgeMode === 'MANUAL', tôn trọng nhãn thủ công của Staff.
+ * - Chỉ giữ nhãn thủ công nếu Staff chủ động bật badgeMode === 'MANUAL'.
  */
-export function resolveGameBadge(game: GameDefinition): CalculatedBadgeResult {
+export function resolveGameBadge(
+  game: GameDefinition,
+  context?: BadgeResolveContext,
+): CalculatedBadgeResult {
   // 1. Nếu Staff chủ động chọn MANUAL Override
   if (game.badgeMode === 'MANUAL' && game.badge) {
     return {
@@ -69,9 +76,9 @@ export function resolveGameBadge(game: GameDefinition): CalculatedBadgeResult {
   const m = game.metrics;
   if (!m) {
     return {
-      badge: game.badge || null,
-      reason: game.badge ? 'Cấu hình fallback mặc định' : 'Chưa có số liệu',
-      isAuto: false,
+      badge: null,
+      reason: 'Chưa có số liệu thực tế',
+      isAuto: true,
     };
   }
 
@@ -79,22 +86,28 @@ export function resolveGameBadge(game: GameDefinition): CalculatedBadgeResult {
     m.isNew ||
     (m.createdAt && Date.now() - new Date(m.createdAt).getTime() < 45 * 24 * 60 * 60 * 1000);
 
-  // 2. "HOT": Nhiều đơn + Nhiều boosters + Nhiều đánh giá + Tỉ lệ vote cao
+  const maxOrders = Number(context?.maxOrders || 0);
+  const isTopOrderedGame =
+    maxOrders >= 2 && (m.totalOrders >= maxOrders || m.recentOrders >= maxOrders);
+
+  // 2. "HOT": Đạt quy mô lớn HOẶC đang dẫn đầu đơn hàng thực tế trên sàn (>= 2 đơn)
   if (
-    m.totalOrders >= 25 &&
-    m.activeBoosters >= 6 &&
-    m.totalReviews >= 8 &&
-    m.averageRating >= 4.8
+    (m.totalOrders >= 20 && m.activeBoosters >= 3 && m.averageRating >= 4.7) ||
+    (isTopOrderedGame && m.totalOrders >= 2)
   ) {
+    const ratingPart = m.totalReviews > 0 ? ` • ${m.averageRating.toFixed(1)}★ (${m.totalReviews} đánh giá)` : '';
     return {
       badge: 'HOT',
-      reason: `Nhiều đơn (${m.totalOrders}), ${m.activeBoosters} boosters, ${m.totalReviews} đánh giá (${m.averageRating.toFixed(1)}★)`,
+      reason: `Dẫn đầu đơn thực tế (${m.totalOrders} đơn${m.activeBoosters > 0 ? ` • ${m.activeBoosters} boosters` : ''}${ratingPart})`,
       isAuto: true,
     };
   }
 
   // 3. "Đề xuất": Chất lượng cao (uy tín), tỉ lệ vote cao
-  if (m.averageRating >= 4.85 && m.totalReviews >= 5) {
+  if (
+    (m.averageRating >= 4.8 && m.totalReviews >= 1) ||
+    (m.activeBoosters >= 2 && m.averageRating >= 4.7)
+  ) {
     return {
       badge: 'Đề xuất',
       reason: `Chất lượng cao (${m.averageRating.toFixed(1)}★), ${m.totalReviews} lượt đánh giá uy tín`,
@@ -102,20 +115,23 @@ export function resolveGameBadge(game: GameDefinition): CalculatedBadgeResult {
     };
   }
 
-  // 4. "Phổ biến": Nhiều đơn đặt liên tục
-  if (m.recentOrders >= 12 || m.totalOrders >= 20) {
+  // 4. "Xu hướng": Có đơn phát sinh gần đây trong 30 ngày
+  if (m.recentOrders >= 1) {
     return {
-      badge: 'Phổ Biến',
-      reason: `Khách hàng đặt liên tục (${m.recentOrders} đơn gần đây / ${m.totalOrders} tổng đơn)`,
+      badge: 'Xu hướng',
+      reason: `Có ${m.recentOrders} đơn phát sinh trong 30 ngày qua`,
       isAuto: true,
     };
   }
 
-  // 5. "Xu hướng": Nhiều đơn tăng trưởng nhanh
-  if (m.recentOrders >= 6 || m.totalOrders >= 10) {
+  // 5. "Phổ Biến": Có đơn tích lũy hoặc nhiều Booster sẵn sàng
+  if (m.totalOrders >= 1 || m.activeBoosters >= 2) {
     return {
-      badge: 'Xu hướng',
-      reason: `Nhiều đơn tăng nhanh gần đây (${m.recentOrders} đơn)`,
+      badge: 'Phổ Biến',
+      reason:
+        m.totalOrders >= 1
+          ? `Đã có ${m.totalOrders} đơn đặt hàng`
+          : `Có ${m.activeBoosters} Booster sẵn sàng nhận đơn`,
       isAuto: true,
     };
   }
@@ -129,20 +145,15 @@ export function resolveGameBadge(game: GameDefinition): CalculatedBadgeResult {
     };
   }
 
-  // 7. Fallback về manual badge nếu có
-  if (game.badge) {
-    return {
-      badge: game.badge,
-      reason: 'Nhãn mặc định fallback',
-      isAuto: false,
-    };
-  }
-
   return {
     badge: null,
-    reason: 'Chưa đủ điều kiện xếp hạng nhãn',
+    reason: 'Chưa có đơn hàng hoặc số liệu nổi bật',
     isAuto: true,
   };
+}
+
+export function getMaxOrdersFromGames(games: GameDefinition[]): number {
+  return games.reduce((max, g) => Math.max(max, g.metrics?.totalOrders || 0), 0);
 }
 
 export const GAMES_CATALOG: GameDefinition[] = [
@@ -156,8 +167,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-blue-600 to-cyan-600',
     accentColor: 'text-blue-400',
     banner: '/images/games/lol-card.jpg',
-    badge: 'HOT',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Iron',
@@ -192,8 +202,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-amber-600 to-orange-600',
     accentColor: 'text-amber-400',
     banner: '/images/games/tft-card.jpg',
-    badge: 'Đề xuất',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Iron',
@@ -226,8 +235,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-rose-600 to-red-600',
     accentColor: 'text-rose-400',
     banner: '/images/games/val-card.jpg',
-    badge: 'Phổ Biến',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Iron',
@@ -258,8 +266,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-amber-500 to-yellow-600',
     accentColor: 'text-amber-400',
     banner: '/images/games/cs2-card.jpg',
-    badge: 'Xu hướng',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Silver I - Elite',
@@ -406,8 +413,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-emerald-600 to-teal-700',
     accentColor: 'text-emerald-400',
     banner: '/images/games/deltaforce-card.jpg',
-    badge: 'Mới',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Bronze',
@@ -434,8 +440,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-purple-600 to-pink-600',
     accentColor: 'text-purple-400',
     banner: '/images/games/marvelrivals-card.jpg',
-    badge: 'Xu hướng',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Bronze',
@@ -465,8 +470,7 @@ export const GAMES_CATALOG: GameDefinition[] = [
     gradient: 'from-stone-700 to-amber-900',
     accentColor: 'text-amber-500',
     banner: '/images/games/poe2-card.jpg',
-    badge: 'Mới',
-    badgeMode: 'MANUAL',
+    badgeMode: 'AUTO',
     active: true,
     standardRanks: [
       'Act 1-6 Campaign',
@@ -724,6 +728,72 @@ export function resetStoredGamesCatalog(): void {
     window.dispatchEvent(new Event('games-catalog-updated'));
   } catch (err) {
     console.error('Failed to reset games catalog:', err);
+  }
+}
+
+/**
+ * Tải danh sách Game Catalog kèm metrics thực tế từ Public API (/api/public/games-overview)
+ * để mọi trang công khai (Trang chủ, /services) hiển thị Badge 100% Data-Driven.
+ */
+export async function fetchPublicGamesCatalog(): Promise<GameDefinition[]> {
+  const baseCatalog = getStoredGamesCatalog();
+  if (typeof window === 'undefined') return baseCatalog;
+
+  try {
+    const res = await fetch('/api/public/games-overview', { cache: 'no-store' });
+    if (!res.ok) return baseCatalog;
+    const data = await res.json();
+    const metricsMap: Record<string, GameMetrics> = data?.metrics || {};
+    const overrides: any[] = Array.isArray(data?.catalogOverrides) ? data.catalogOverrides : [];
+
+    // Gộp theo thứ tự override của Admin (nếu có), sau đó bổ sung game mới trong GAMES_CATALOG
+    const overrideMap = new Map(overrides.map((o) => [String(o.id).toLowerCase(), o]));
+    const orderedIds = [
+      ...overrides.map((o) => String(o.id).toLowerCase()),
+      ...GAMES_CATALOG.map((g) => g.id.toLowerCase()).filter((id) => !overrideMap.has(id)),
+    ];
+
+    const merged: GameDefinition[] = [];
+    for (const id of orderedIds) {
+      const def = GAMES_CATALOG.find((g) => g.id.toLowerCase() === id);
+      if (!def) continue;
+      const ov = overrideMap.get(id);
+      const keys = [def.id, def.shortName].filter(Boolean).map((k) => String(k).toUpperCase());
+      const dbKey = keys.find((k) => metricsMap[k] !== undefined);
+      const m = dbKey
+        ? {
+            totalOrders: metricsMap[dbKey].totalOrders || 0,
+            recentOrders: metricsMap[dbKey].recentOrders || 0,
+            activeBoosters: metricsMap[dbKey].activeBoosters || 0,
+            averageRating: metricsMap[dbKey].averageRating || 0,
+            totalReviews: metricsMap[dbKey].totalReviews || 0,
+            isNew: Boolean(ov?.isNew),
+          }
+        : {
+            totalOrders: 0,
+            recentOrders: 0,
+            activeBoosters: 0,
+            averageRating: 0,
+            totalReviews: 0,
+            isNew: Boolean(ov?.isNew),
+          };
+
+      merged.push({
+        ...def,
+        ...(ov?.name ? { name: ov.name } : {}),
+        ...(ov?.shortName ? { shortName: ov.shortName } : {}),
+        ...(ov?.desc ? { desc: ov.desc } : {}),
+        ...(ov?.bannerUrl ? { bannerUrl: ov.bannerUrl } : {}),
+        ...(ov?.banner ? { banner: ov.banner } : {}),
+        active: ov ? ov.active !== false : def.active,
+        badgeMode: ov?.badgeMode === 'MANUAL' && ov?.badge ? 'MANUAL' : 'AUTO',
+        badge: ov?.badgeMode === 'MANUAL' ? ov?.badge : undefined,
+        metrics: m,
+      });
+    }
+    return merged.length > 0 ? merged : baseCatalog;
+  } catch {
+    return baseCatalog;
   }
 }
 

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 11:09 (GMT+7)
+Last updated: 2026-12-19 12:56 (GMT+7)
 
 Purpose:
 
@@ -1948,11 +1948,37 @@ caythuelol/
   - `src/app/b/[username]/page.tsx`: Thêm `z-20` cho badge `ONLINE` / `TẠM NGHỈ` để luôn nổi trên khung avatar.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
+
+- **Nguyên nhân:** 7 game mặc định trong `GAMES_CATALOG` (`src/lib/games.ts`) bị gán cứng `badgeMode: 'MANUAL'`, Trang chủ & `/services` chỉ đọc `localStorage`/catalog tĩnh mà không lấy số liệu thật từ Backend, và ngưỡng `resolveGameBadge` quá cao (`>= 25` đơn) khiến Liên Quân (`AOV` có 2 đơn thật) không lên `HOT`.
+- **Backend (`backend/src/`):**
+  - `common/utils/game-metrics.util.ts`: Tách helper dùng chung `computeGameMetricsMap` chuẩn hóa alias game (`LMHT`→`LOL`, `LIENQUAN`→`AOV`, `DTCL`→`TFT`...) và đếm chính xác `activeBoosters` từ cả `BoosterProfile` lẫn `User.booster_info`.
+  - `modules/admin/services/admin-analytics.service.ts`: Tái sử dụng `computeGameMetricsMap` trong `getGameMetrics()`.
+  - `modules/public/services/public-config.service.ts`, `public.service.ts`, `public.controller.ts`: Thêm endpoint công khai `GET /api/public/games-overview` (cache 30s) trả về `metrics` thực tế & `catalogOverrides`.
+- **Frontend (`src/`):**
+  - `lib/games.ts`: Xóa toàn bộ `badgeMode: 'MANUAL'` & badge hardcode mặc định; nâng cấp `resolveGameBadge(game, { maxOrders })` theo vị thế thực tế (`AOV` 2 đơn dẫn đầu sàn → `HOT`, game 0 đơn → `null`), bổ sung `fetchPublicGamesCatalog()`.
+  - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
+  - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
 ### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
 
 - **Thay đổi:**
   - `src/components/RelatedBoosters.tsx`: Thay thế vòng tròn `<BoosterAvatar />` tĩnh bằng `<BoosterAvatarFrame shape="circle" />` đọc `cosmetics.avatarFrame` / `booster_info.cosmetics.avatarFrame` và nâng chấm trạng thái online/offline lên `z-20` để không bị khung ảnh che khuất.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
+
+- **Nguyên nhân:** 7 game mặc định trong `GAMES_CATALOG` (`src/lib/games.ts`) bị gán cứng `badgeMode: 'MANUAL'`, Trang chủ & `/services` chỉ đọc `localStorage`/catalog tĩnh mà không lấy số liệu thật từ Backend, và ngưỡng `resolveGameBadge` quá cao (`>= 25` đơn) khiến Liên Quân (`AOV` có 2 đơn thật) không lên `HOT`.
+- **Backend (`backend/src/`):**
+  - `common/utils/game-metrics.util.ts`: Tách helper dùng chung `computeGameMetricsMap` chuẩn hóa alias game (`LMHT`→`LOL`, `LIENQUAN`→`AOV`, `DTCL`→`TFT`...) và đếm chính xác `activeBoosters` từ cả `BoosterProfile` lẫn `User.booster_info`.
+  - `modules/admin/services/admin-analytics.service.ts`: Tái sử dụng `computeGameMetricsMap` trong `getGameMetrics()`.
+  - `modules/public/services/public-config.service.ts`, `public.service.ts`, `public.controller.ts`: Thêm endpoint công khai `GET /api/public/games-overview` (cache 30s) trả về `metrics` thực tế & `catalogOverrides`.
+- **Frontend (`src/`):**
+  - `lib/games.ts`: Xóa toàn bộ `badgeMode: 'MANUAL'` & badge hardcode mặc định; nâng cấp `resolveGameBadge(game, { maxOrders })` theo vị thế thực tế (`AOV` 2 đơn dẫn đầu sàn → `HOT`, game 0 đơn → `null`), bổ sung `fetchPublicGamesCatalog()`.
+  - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
+  - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
 
@@ -1992,3 +2018,16 @@ caythuelol/
   - `src/components/BoosterOnlineDot.tsx`: Tạo client component lắng nghe `socket.emit('check_online', userId)` & `user_status` realtime, hiển thị chấm tròn gọn gàng ở góc dưới phải avatar (`bg-emerald-500` phát sáng khi online, `bg-zinc-600` khi offline).
   - `src/app/b/[username]/page.tsx`: Thay pill `ONLINE` / `TẠM NGHỈ` đè khung avatar bằng `<BoosterOnlineDot userId={String(data.user?._id || '')} />`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
+
+- **Nguyên nhân:** 7 game mặc định trong `GAMES_CATALOG` (`src/lib/games.ts`) bị gán cứng `badgeMode: 'MANUAL'`, Trang chủ & `/services` chỉ đọc `localStorage`/catalog tĩnh mà không lấy số liệu thật từ Backend, và ngưỡng `resolveGameBadge` quá cao (`>= 25` đơn) khiến Liên Quân (`AOV` có 2 đơn thật) không lên `HOT`.
+- **Backend (`backend/src/`):**
+  - `common/utils/game-metrics.util.ts`: Tách helper dùng chung `computeGameMetricsMap` chuẩn hóa alias game (`LMHT`→`LOL`, `LIENQUAN`→`AOV`, `DTCL`→`TFT`...) và đếm chính xác `activeBoosters` từ cả `BoosterProfile` lẫn `User.booster_info`.
+  - `modules/admin/services/admin-analytics.service.ts`: Tái sử dụng `computeGameMetricsMap` trong `getGameMetrics()`.
+  - `modules/public/services/public-config.service.ts`, `public.service.ts`, `public.controller.ts`: Thêm endpoint công khai `GET /api/public/games-overview` (cache 30s) trả về `metrics` thực tế & `catalogOverrides`.
+- **Frontend (`src/`):**
+  - `lib/games.ts`: Xóa toàn bộ `badgeMode: 'MANUAL'` & badge hardcode mặc định; nâng cấp `resolveGameBadge(game, { maxOrders })` theo vị thế thực tế (`AOV` 2 đơn dẫn đầu sàn → `HOT`, game 0 đơn → `null`), bổ sung `fetchPublicGamesCatalog()`.
+  - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
+  - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).

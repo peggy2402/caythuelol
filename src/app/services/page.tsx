@@ -3,7 +3,13 @@
 import { useState, useMemo, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import { Gamepad2, ChevronDown, ChevronUp } from 'lucide-react';
-import { GAMES_CATALOG, getStoredGamesCatalog, type GameDefinition } from '@/lib/games';
+import {
+  fetchPublicGamesCatalog,
+  getMaxOrdersFromGames,
+  GAMES_CATALOG,
+  getStoredGamesCatalog,
+  type GameDefinition,
+} from '@/lib/games';
 import ServicesHero, { CategoryKey } from '@/components/services/ServicesHero';
 import GameCard from '@/components/services/GameCard';
 import EscrowGuarantees from '@/components/services/EscrowGuarantees';
@@ -18,20 +24,26 @@ export default function ServicesHubPage() {
   const [displayCount, setDisplayCount] = useState<number>(INITIAL_DISPLAY_COUNT);
   const [games, setGames] = useState<GameDefinition[]>(GAMES_CATALOG);
 
-  // Đồng bộ cấu hình Game từ localStorage hoặc Backend được Staff cấu hình
+  // Đồng bộ cấu hình Game & metrics thực tế từ Public API
   useEffect(() => {
-    const loadGames = () => {
+    let active = true;
+    const loadGames = async () => {
       setGames(getStoredGamesCatalog());
+      const liveGames = await fetchPublicGamesCatalog();
+      if (active) setGames(liveGames);
     };
     loadGames();
 
     window.addEventListener('games-catalog-updated', loadGames);
     window.addEventListener('storage', loadGames);
     return () => {
+      active = false;
       window.removeEventListener('games-catalog-updated', loadGames);
       window.removeEventListener('storage', loadGames);
     };
   }, []);
+
+  const maxOrders = useMemo(() => getMaxOrdersFromGames(games), [games]);
 
   // Filter games based on search, category and active status
   const filteredGames = useMemo(() => {
@@ -108,7 +120,7 @@ export default function ServicesHubPage() {
         {/* 2. Games Grid (2 Cột gọn mượt trên Mobile, 4 Cột trên Desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {visibleGames.map((game, idx) => (
-            <GameCard key={game.id} game={game} priority={idx < 4} />
+            <GameCard key={game.id} game={game} priority={idx < 4} maxOrders={maxOrders} />
           ))}
         </div>
 
