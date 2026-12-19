@@ -92,7 +92,7 @@ export default function OrderPaymentCard({
         <h3 className="text-sm font-bold text-zinc-400 uppercase mb-3 flex items-center gap-2">
           <DollarSign className="w-4 h-4" /> Chi tiết tài chính & Ký quỹ
         </h3>
-        <div className="bg-zinc-950 p-3.5 sm:p-4 rounded-xl border border-zinc-800 space-y-3 text-sm">
+        <div className="bg-zinc-950 p-3 sm:p-4 rounded-xl border border-zinc-800 space-y-2.5 sm:space-y-3 text-sm">
           {Boolean(
             isBooster &&
               (order.pricing?.funding_source === 'PLATFORM' ||
@@ -195,13 +195,29 @@ export default function OrderPaymentCard({
                   <span className="text-zinc-400 flex items-center gap-1.5 min-w-0">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${isFullyPaid ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`}></span>
                     <span className="leading-snug">
-                      {isFullyPaid
-                        ? isBooster
-                          ? 'Khách đã thanh toán (Escrow giữ):'
-                          : 'Đã thanh toán (100% - Escrow giữ):'
-                        : isBooster
-                          ? 'Khách đã cọc (Escrow giữ):'
-                          : `Tiền cọc (${depositPercent}% - Escrow giữ):`}
+                      {isFullyPaid ? (
+                        isBooster ? (
+                          <>
+                            <span className="sm:hidden">Đã thanh toán (Escrow):</span>
+                            <span className="hidden sm:inline">Khách đã thanh toán (Escrow giữ):</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="sm:hidden">Đã thanh toán (Escrow):</span>
+                            <span className="hidden sm:inline">Đã thanh toán (100% - Escrow giữ):</span>
+                          </>
+                        )
+                      ) : isBooster ? (
+                        <>
+                          <span className="sm:hidden">Khách đã cọc (Escrow):</span>
+                          <span className="hidden sm:inline">Khách đã cọc (Escrow giữ):</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="sm:hidden">Tiền cọc ({depositPercent}%):</span>
+                          <span className="hidden sm:inline">{`Tiền cọc (${depositPercent}% - Escrow giữ):`}</span>
+                        </>
+                      )}
                     </span>
                   </span>
                   <span className={`font-mono font-bold whitespace-nowrap shrink-0 ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
@@ -235,7 +251,10 @@ export default function OrderPaymentCard({
             {isBooster && !isZeroSettledRefund && (
               <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 space-y-1 mt-2">
                 <div className="flex justify-between items-center gap-2">
-                  <span className="min-w-0">Trạng thái ví thu nhập:</span>
+                  <span className="min-w-0 whitespace-nowrap">
+                    <span className="sm:hidden">Ví thu nhập:</span>
+                    <span className="hidden sm:inline">Trạng thái ví thu nhập:</span>
+                  </span>
                   <span className={`font-semibold whitespace-nowrap shrink-0 ${order.payment?.booster_received_pending ? 'text-emerald-400' : 'text-amber-300'}`}>
                     {order.payment?.booster_received_pending ? 'Đã nhận vào ví khả dụng' : 'Đang tạm giữ trong Escrow'}
                   </span>

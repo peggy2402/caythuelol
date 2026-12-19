@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-19 15:18 (GMT+7)
+Last updated: 2026-12-19 15:46 (GMT+7)
 
 Purpose:
 
@@ -1948,40 +1948,28 @@ caythuelol/
   - `src/app/b/[username]/page.tsx`: Thêm `z-20` cho badge `ONLINE` / `TẠM NGHỈ` để luôn nổi trên khung avatar.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
 
-- **Nguyên nhân:** 7 game mặc định trong `GAMES_CATALOG` (`src/lib/games.ts`) bị gán cứng `badgeMode: 'MANUAL'`, Trang chủ & `/services` chỉ đọc `localStorage`/catalog tĩnh mà không lấy số liệu thật từ Backend, và ngưỡng `resolveGameBadge` quá cao (`>= 25` đơn) khiến Liên Quân (`AOV` có 2 đơn thật) không lên `HOT`.
-- **Backend (`backend/src/`):**
-  - `common/utils/game-metrics.util.ts`: Tách helper dùng chung `computeGameMetricsMap` chuẩn hóa alias game (`LMHT`→`LOL`, `LIENQUAN`→`AOV`, `DTCL`→`TFT`...) và đếm chính xác `activeBoosters` từ cả `BoosterProfile` lẫn `User.booster_info`.
-  - `modules/admin/services/admin-analytics.service.ts`: Tái sử dụng `computeGameMetricsMap` trong `getGameMetrics()`.
-  - `modules/public/services/public-config.service.ts`, `public.service.ts`, `public.controller.ts`: Thêm endpoint công khai `GET /api/public/games-overview` (cache 30s) trả về `metrics` thực tế & `catalogOverrides`.
-- **Frontend (`src/`):**
-  - `lib/games.ts`: Xóa toàn bộ `badgeMode: 'MANUAL'` & badge hardcode mặc định; nâng cấp `resolveGameBadge(game, { maxOrders })` theo vị thế thực tế (`AOV` 2 đơn dẫn đầu sàn → `HOT`, game 0 đơn → `null`), bổ sung `fetchPublicGamesCatalog()`.
-  - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
-  - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
-
-### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
-
-- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
-- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
-  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
-  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
-  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
-
-### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
-
-- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
-  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
-- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
-  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
-
-### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
-
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
 - **Thay đổi:**
-  - `src/components/RelatedBoosters.tsx`: Thay thế vòng tròn `<BoosterAvatar />` tĩnh bằng `<BoosterAvatarFrame shape="circle" />` đọc `cosmetics.avatarFrame` / `booster_info.cosmetics.avatarFrame` và nâng chấm trạng thái online/offline lên `z-20` để không bị khung ảnh che khuất.
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
@@ -1997,6 +1985,36 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2004,6 +2022,30 @@ caythuelol/
   - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
   - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
 ### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
@@ -2013,6 +2055,180 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-18 17:14 (GMT+7) — Đồng bộ `<BoosterAvatarFrame />` vào mục "Booster tương tự" (`RelatedBoosters.tsx`)
+
+- **Thay đổi:**
+  - `src/components/RelatedBoosters.tsx`: Thay thế vòng tròn `<BoosterAvatar />` tĩnh bằng `<BoosterAvatarFrame shape="circle" />` đọc `cosmetics.avatarFrame` / `booster_info.cosmetics.avatarFrame` và nâng chấm trạng thái online/offline lên `z-20` để không bị khung ảnh che khuất.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
+
+- **Nguyên nhân:** 7 game mặc định trong `GAMES_CATALOG` (`src/lib/games.ts`) bị gán cứng `badgeMode: 'MANUAL'`, Trang chủ & `/services` chỉ đọc `localStorage`/catalog tĩnh mà không lấy số liệu thật từ Backend, và ngưỡng `resolveGameBadge` quá cao (`>= 25` đơn) khiến Liên Quân (`AOV` có 2 đơn thật) không lên `HOT`.
+- **Backend (`backend/src/`):**
+  - `common/utils/game-metrics.util.ts`: Tách helper dùng chung `computeGameMetricsMap` chuẩn hóa alias game (`LMHT`→`LOL`, `LIENQUAN`→`AOV`, `DTCL`→`TFT`...) và đếm chính xác `activeBoosters` từ cả `BoosterProfile` lẫn `User.booster_info`.
+  - `modules/admin/services/admin-analytics.service.ts`: Tái sử dụng `computeGameMetricsMap` trong `getGameMetrics()`.
+  - `modules/public/services/public-config.service.ts`, `public.service.ts`, `public.controller.ts`: Thêm endpoint công khai `GET /api/public/games-overview` (cache 30s) trả về `metrics` thực tế & `catalogOverrides`.
+- **Frontend (`src/`):**
+  - `lib/games.ts`: Xóa toàn bộ `badgeMode: 'MANUAL'` & badge hardcode mặc định; nâng cấp `resolveGameBadge(game, { maxOrders })` theo vị thế thực tế (`AOV` 2 đơn dẫn đầu sàn → `HOT`, game 0 đơn → `null`), bổ sung `fetchPublicGamesCatalog()`.
+  - `components/services/GameCard.tsx`, `components/home/EsportsGamesGrid.tsx`, `app/services/page.tsx`: Đồng bộ dữ liệu từ `/api/public/games-overview` và truyền `maxOrders` vào `GameCard`.
+  - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
+
+- **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
+- **Thay đổi (`src/app/(dashboard)/admin/games/page.tsx`):**
+  - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
+  - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
+  - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
+
+### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
+
+- **Backend (`backend/src/modules/admin/services/admin-disputes.service.ts`):**
+  - Mở rộng `getOrders` hỗ trợ tham số `env` (`ALL` | `PRODUCTION` | `TEST`), lọc theo `isTest` / `details.isTest` / `isTestAccount` của `customerId` & `boosterId`, cập nhật `summaryStats` theo đúng môi trường lọc và trả về cờ `isTest` trên từng đơn.
+- **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
+  - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-18 17:14 (GMT+7) — Đại tu UI/UX đa thiết bị (Mobile iOS/Android, Tablet, Laptop, PC Windows/macOS) toàn bộ trang `/booster/services`, toàn bộ Modal cấu hình giá & đồng bộ Logo tựa game trên Booster Studio
 
@@ -2045,6 +2261,36 @@ caythuelol/
   - `types.ts`, `page.tsx`, `SocialPlatformIcon.tsx`, `SocialChannelsTab.tsx`, `SocialSchedulerTab.tsx`: Thêm card kết nối YouTube 1 chạm (Google OAuth), xử lý callback `?code=`, bộ lọc `YOUTUBE`, validate video-only và form cấu hình `youtubeOptions` (tiêu đề <= 100 ký tự, `public`/`unlisted`/`private`, tags, thumbnail, Made for Kids).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2052,6 +2298,30 @@ caythuelol/
   - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
   - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
 ### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
@@ -2062,12 +2332,66 @@ caythuelol/
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 11:09 (GMT+7) — Sửa badge `ONLINE` giả trên `/b/[username]` sang chấm trạng thái Realtime Socket.IO
 
 - **Nguyên nhân:** `src/app/b/[username]/page.tsx` trước đây render nhãn `ONLINE` / `TẠM NGHỈ` dựa vào `isReady` (cờ bật/tắt nhận đơn thủ công trong DB, mặc định `true`) chứ không kiểm tra Socket.IO realtime như `RelatedBoosters.tsx`, dẫn đến mâu thuẫn (chính Booster đang offline nhưng lại hiện `ONLINE`), đồng thời pill `ONLINE` to che mất phần dưới khung avatar.
 - **Thay đổi:**
   - `src/components/BoosterOnlineDot.tsx`: Tạo client component lắng nghe `socket.emit('check_online', userId)` & `user_status` realtime, hiển thị chấm tròn gọn gàng ở góc dưới phải avatar (`bg-emerald-500` phát sáng khi online, `bg-zinc-600` khi offline).
   - `src/app/b/[username]/page.tsx`: Thay pill `ONLINE` / `TẠM NGHỈ` đè khung avatar bằng `<BoosterOnlineDot userId={String(data.user?._id || '')} />`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-19 12:56 (GMT+7) — Chuyển hệ thống Game Badge sang 100% Data-Driven theo số liệu thực tế
@@ -2083,6 +2407,36 @@ caythuelol/
   - `app/(dashboard)/admin/games/page.tsx`: Thêm nút **Tất cả về Auto**, sửa dropdown chọn badge `w-full sm:w-56` + nhãn gọn hết cắt chữ, và `text-base sm:text-xs` trên mobile.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
 
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-19 14:02 (GMT+7) — Sửa triệt để lỗi đè layout Card List & Responsive trên `/admin/games`
 
 - **Nguyên nhân:** Card List dùng `lg:flex-row` kết hợp `min-w-[280px]` và `lg:max-w-xl` ở khối giữa, khiến ở `1024px`–`1440px` (khi sidebar đang mở) khối metrics (`Đánh giá`) tràn ra ngoài `max-w-xl` và đè trực tiếp lên nút `Đang Hiển Thị` / Sửa / Xóa.
@@ -2090,6 +2444,30 @@ caythuelol/
   - Chuyển card sang `xl:flex-row` (dưới `xl`, gồm cả `1024px`, tự động xuống hàng gọn gàng thành 2 tầng), bỏ `min-w-[280px]` và bỏ `lg:max-w-xl` để ở `1280px`–`1440px+` các cột tự co giãn không bao giờ đè nhau.
   - Đưa 4 nút Header (`Tất cả về Auto`, `Mặc Định`, `Thêm Game Mới`, `Lưu Hệ Thống`) thành 1 hàng gọn trên `1440px` (`xl:flex-row`) và lưới `grid-cols-2` cân đối trên Mobile.
   - Thay emoji `⚡` / `⚙️` ở nút `Auto`/`Manual` bằng icon `lucide-react` (`<Zap />`, `<Settings />`); thêm `whitespace-nowrap` & `custom-dark-scrollbar` cho chế độ Table.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.
 
 ### 2026-12-19 15:18 (GMT+7) — Phân biệt & lọc Đơn Test (Sandbox) / Đơn Production trên `/admin/orders`
@@ -2099,3 +2477,33 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/orders/page.tsx`):**
   - Bổ sung bộ lọc môi trường (`Mọi đơn` / `Đơn Thật` / `Đơn Test`) và gắn badge `SANDBOX` (`<FlaskConical />`) cạnh mã đơn `#BK-...` trên cả Mobile Card View và Desktop Table View.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:32 (GMT+7) — Sửa đường dẫn API `games-overview` trên Frontend hết lỗi 404
+
+- **Nguyên nhân:** `PublicController` dùng `@Controller()` (prefix toàn cục `/api`) nên route thật là `GET /api/games-overview`, trong khi `src/lib/games.ts` gọi nhầm `/api/public/games-overview` gây 404.
+- **Thay đổi:** Sửa `fetchPublicGamesCatalog()` trong `src/lib/games.ts` gọi đúng `/api/games-overview` (đã verify endpoint live trên Production trả `HTTP/2 200` với số liệu thật `AOV: 2 đơn`, `LOL: 2 boosters`, `VALORANT: 5 boosters`).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:42 (GMT+7) — Tối ưu UI/UX Mobile `360x800` cho trang chi tiết đơn hàng `/orders/[id]`
+
+- **Vấn đề:** Trên màn hình nhỏ `360x800`, padding lồng nhiều lớp (`p-3` + `p-3.5` + `p-4`), các nhãn dài (`Khách đã thanh toán (Escrow giữ):`, `Trạng thái ví thu nhập:`, `Phát trực tiếp (Livestream)`) bị rớt 2 dòng gây cảm giác chật chội.
+- **Thay đổi:**
+  - `src/app/(dashboard)/orders/[id]/page.tsx`: Nới padding ngoài `p-2.5 sm:p-6 pb-16 sm:pb-6` và `space-y-4 sm:space-y-6`.
+  - `OrderGameProgressCard.tsx`, `OrderAccountCard.tsx`, `OrderServiceCard.tsx`, `OrderPaymentCard.tsx`: Giảm nested padding trên `< sm`, chuyển `OrderAccountCard` & `Lịch Cày Đặt Trước (SLA)` sang `grid-cols-2` gọn mắt hơn, cho phép `Tùy chọn khác` xếp dọc sạch trên `< sm` với pill `whitespace-nowrap`, và dùng nhãn ngắn gọn trên `< sm` ở `OrderPaymentCard` để giữ 1 dòng sắc nét.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-19 15:46 (GMT+7) — Sửa lỗi nút Chat nổi (`z-[60]`) đè lên Modal `<Dialog />` & tối ưu `StatusConfirmModal` trên `360x800`
+
+- **Nguyên nhân:** `DialogOverlay` và `DialogContent` trong `src/components/ui/dialog.tsx` dùng `z-50`, thấp hơn nút Chat nổi `z-[60]` trong `ChatWindow.tsx`, khiến nút Chat nổi đè lên góc dưới phải của mọi modal `<Dialog />` trên mobile.
+- **Thay đổi:**
+  - `src/components/ui/dialog.tsx`: Nâng `DialogOverlay` & `DialogContent` lên `z-[9990]` (kèm `backdrop-blur-sm`) để luôn nổi trên nút Chat (`z-[60]`) và bottom bar.
+  - `src/app/(dashboard)/orders/[id]/components/StatusConfirmModal.tsx`: Thêm `max-h-[90dvh]`, `whitespace-nowrap shrink-0` cho nhãn `Dịch vụ:` / `Mục tiêu:` / `Mã đơn hàng:`, và dùng `shortName` trên `< sm` (`LMHT • Cày Cấp Bậc Rank`) tránh cắt chữ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

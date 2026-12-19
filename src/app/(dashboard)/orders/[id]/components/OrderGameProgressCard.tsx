@@ -47,7 +47,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   const isCoachingOrder = order.serviceType === 'COACHING' || Boolean(order.details?.is_coaching);
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-4">
+    <div className="bg-zinc-900 border border-zinc-800 p-3 sm:p-5 rounded-xl sm:rounded-2xl animate-in fade-in duration-300 space-y-3 sm:space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
@@ -86,7 +86,7 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
       </div>
 
       {/* Rank / Match / Level / Coaching Progression Display */}
-      <div className="bg-zinc-950/70 p-4 rounded-xl border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-zinc-950/70 p-3 sm:p-4 rounded-xl border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         {isCoachingOrder ? (() => {
           const hours = Number(order.details?.hours || order.details?.steps_count || 1);
           const unit = order.details?.unit || 'Giờ';
