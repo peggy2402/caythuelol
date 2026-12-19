@@ -23,7 +23,7 @@ export default function ServiceSeoContent({ gameId }: ServiceSeoContentProps) {
   return (
     <section
       aria-label={`Thông tin và bảng giá dịch vụ cày thuê ${game.name}`}
-      className="bg-zinc-950 border-t border-zinc-900 pt-10 pb-[calc(6.5rem+env(safe-area-inset-bottom))] xl:py-12 px-4 sm:px-6 text-zinc-300"
+      className="bg-zinc-950 border-t border-zinc-900 pt-6 sm:pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] xl:pb-12 px-3 sm:px-6 text-zinc-300"
     >
       <div className="max-w-6xl mx-auto space-y-8">
         {/* 1. Tổng quan dịch vụ cày thuê theo tựa game */}
