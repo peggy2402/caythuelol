@@ -520,7 +520,7 @@ export default function ChampionModal({
             ) : tempSelected ? (
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full border-2 border-cyan-400 overflow-hidden relative shadow-md shrink-0">
-                  <img src={tempSelected.imageUrl} alt="" className="object-cover w-full h-full" />
+                  <img src={tempSelected.imageUrl} alt={tempSelected.name || 'Tướng'} className="object-cover w-full h-full" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white truncate">{tempSelected.name}</p>

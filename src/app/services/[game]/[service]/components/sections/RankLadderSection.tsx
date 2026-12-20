@@ -257,9 +257,9 @@ export function RankLadderSection({
                 >
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1">
-                      <img src={pkg.fromImage} alt="" className="w-5 h-5 object-contain" />
+                      <img src={pkg.fromImage} alt={`${pkg.label} - Rank xuất phát`} className="w-5 h-5 object-contain" />
                       <ArrowRight size={10} className="text-zinc-500" />
-                      <img src={pkg.toImage} alt="" className="w-5 h-5 object-contain" />
+                      <img src={pkg.toImage} alt={`${pkg.label} - Rank đích`} className="w-5 h-5 object-contain" />
                     </div>
                     {pkg.isHighRank && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 whitespace-nowrap shrink-0">

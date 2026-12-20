@@ -597,7 +597,7 @@ export function PointAndStarBoostSection({
             <div className="p-3.5 rounded-xl bg-gradient-to-r from-zinc-900/90 via-zinc-900/70 to-zinc-900/90 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-black/50 border border-white/10 p-1 flex items-center justify-center shrink-0">
-                  <img src={aovOddStartStep.image} alt="" className="w-full h-full object-contain" />
+                  <img src={aovOddStartStep.image} alt={`Rank xuất phát ${aovOddStartStep.label}`} className="w-full h-full object-contain" />
                 </div>
                 <div>
                   <span className="text-[10px] uppercase font-bold text-zinc-500 block">Xuất phát</span>
@@ -619,7 +619,7 @@ export function PointAndStarBoostSection({
 
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-black/50 border border-emerald-500/40 p-1 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-                  <img src={aovOddTargetRank.targetImage} alt="" className="w-full h-full object-contain" />
+                  <img src={aovOddTargetRank.targetImage} alt={`Rank mục tiêu ${aovOddTargetRank.targetStepLabel}`} className="w-full h-full object-contain" />
                 </div>
                 <div>
                   <span className="text-[10px] uppercase font-bold text-emerald-400 block">Dự kiến đạt được</span>

@@ -142,7 +142,7 @@ export function BoosterSelectModal({
                             {b.avatar ? (
                               <Image
                                 src={b.avatar}
-                                alt=""
+                                alt={`Avatar Booster ${b.displayName || b.username}`}
                                 width={44}
                                 height={44}
                                 className="w-full h-full object-cover"
