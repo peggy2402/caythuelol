@@ -986,11 +986,11 @@ export default function BoosterApplyPage() {
           </div>
           <div>
             <span className="inline-block px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-black uppercase tracking-wider mb-2">
-              XÁC THỰC TÀI KHOẢN
+              TUYỂN DỤNG BOOSTER
             </span>
-            <h2 className="text-2xl font-black text-white">Yêu Cầu Đăng Nhập</h2>
+            <h1 className="text-2xl font-black text-white">Ứng Tuyển Booster LEORANK GG</h1>
             <p className="text-zinc-400 text-xs sm:text-sm mt-2 leading-relaxed">
-              Bạn cần đăng nhập tài khoản LeoRank để nộp hồ sơ ứng tuyển Booster hoặc theo dõi tiến độ xét duyệt hợp đồng của bạn.
+              Vui lòng đăng nhập tài khoản LeoRank để nộp hồ sơ ứng tuyển Booster hoặc theo dõi tiến độ xét duyệt hợp đồng của bạn.
             </p>
           </div>
           <div className="flex flex-col gap-2.5 pt-2">

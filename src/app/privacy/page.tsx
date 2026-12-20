@@ -5,7 +5,7 @@ import BackButton from '@/components/BackButton';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Chính Sách Bảo Mật | LEORANK',
+  title: 'Chính Sách Bảo Mật',
   description: 'Chính sách bảo vệ dữ liệu cá nhân, cam kết mã hóa mật khẩu AES-256, quy trình 04 bước xóa/hạn chế xử lý dữ liệu và an toàn thông tin người dùng tại LEORANK.',
   alternates: { canonical: '/privacy' },
   openGraph: {

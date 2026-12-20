@@ -15,9 +15,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       blog.coverImage ||
       `/api/og/blog?title=${encodeURIComponent(blog.title || '')}&game=${encodeURIComponent(blog.game || 'Esports')}`;
 
+    const rawTitle = String(blog.title || '').trim();
+    const seoTitle =
+      rawTitle.length > 47
+        ? `${rawTitle.slice(0, 44).replace(/\s+\S*$/, '')}...`
+        : rawTitle;
+    const rawDesc = String(blog.excerpt || '').trim();
+    const seoDesc =
+      rawDesc.length > 155
+        ? `${rawDesc.slice(0, 152).replace(/\s+\S*$/, '')}...`
+        : rawDesc;
+
     return {
-      title: `${blog.title} | LEORANK Blog`,
-      description: blog.excerpt,
+      title: seoTitle,
+      description: seoDesc,
       alternates: {
         canonical: `/blogs/${slug}`,
       },
@@ -26,11 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         follow: true,
       },
       openGraph: {
-        title: `${blog.title} | LEORANK Blog`,
-        description: blog.excerpt,
+        title: rawTitle,
+        description: seoDesc,
         url: `/blogs/${slug}`,
         type: 'article',
-        images: [{ url: coverUrl, width: 1200, height: 630, alt: blog.title }],
+        images: [{ url: coverUrl, width: 1200, height: 630, alt: rawTitle }],
       },
     };
   } catch (error) {
