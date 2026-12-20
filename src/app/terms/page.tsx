@@ -5,8 +5,9 @@ import BackButton from '@/components/BackButton';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Điều Khoản Dịch Vụ & Quy Chế Sàn | LEORANK',
-  description: 'Điều khoản và quy chế hoạt động của nền tảng kết nối dịch vụ esports LEORANK. Quy định về vai trò trung gian, tạm giữ thanh toán, quyền và nghĩa vụ của Khách hàng và Booster.',
+  title: 'Điều Khoản Dịch Vụ & Quy Chế Sàn',
+  description:
+    'Điều khoản và quy chế hoạt động của nền tảng kết nối dịch vụ esports LEORANK: vai trò trung gian, tạm giữ thanh toán và quyền nghĩa vụ các bên.',
   alternates: { canonical: '/terms' },
   openGraph: {
     title: 'Điều Khoản Dịch Vụ & Quy Chế Sàn | LEORANK',

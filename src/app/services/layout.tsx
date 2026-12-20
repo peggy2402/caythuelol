@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Dịch Vụ Cày Thuê Game Uy Tín - Bảng Giá & Thuê Booster',
-  description: 'Hệ thống dịch vụ cày thuê game uy tín số 1 Việt Nam. Cung cấp dịch vụ leo rank, cày thuê đa game: LMHT, Liên Quân Mobile, Valorant, Tốc Chiến, ĐTCL (TFT), CS2... Bảng giá minh bạch, an toàn tuyệt đối với đội ngũ booster trình độ cao.',
+  title: 'Dịch Vụ Cày Thuê & Bảng Giá',
+  description:
+    'Bảng giá cày thuê Liên Quân, LMHT, Valorant, Tốc Chiến, ĐTCL minh bạch tại LEORANK GG. Chọn Booster xác thực và bảo vệ giao dịch Escrow.',
   keywords: [
     'dịch vụ cày thuê game',
     'bảng giá cày thuê',

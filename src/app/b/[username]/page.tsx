@@ -52,37 +52,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const rating = typeof boosterData?.rating === 'number' && boosterData.rating > 0 ? boosterData.rating : 0;
   const completedOrders = boosterData?.completed_orders || 0;
 
-  const statsText = rating > 0
-    ? `⭐ ${rating.toFixed(1)} (${completedOrders} đơn)`
-    : `⭐ 0/0 (${completedOrders} đơn)`;
-
   const ogImage = user.profile?.avatar && user.profile.avatar.trim() ? user.profile.avatar : '/og-image.png';
+  const seoTitle =
+    rating > 0
+      ? `Booster ${user.username} (${rating.toFixed(1)}/5)`
+      : `Hồ Sơ Booster ${user.username}`;
+  const rawBio = String(boosterData?.bio || '').trim();
+  const seoDesc =
+    rawBio.length >= 60
+      ? rawBio.length > 155
+        ? `${rawBio.slice(0, 152).replace(/\s+\S*$/, '')}...`
+        : rawBio
+      : `Xem hồ sơ, bảng giá dịch vụ và đánh giá thực tế của Booster ${user.username}${completedOrders > 0 ? ` (${completedOrders} đơn hoàn thành)` : ''} trên LEORANK GG.`;
 
   return {
-    title: `${user.username} ${statsText} - Booster Chuyên Nghiệp | LeoRank`,
-    description:
-      boosterData?.bio ||
-      `Thuê ${user.username} cày thuê LMHT uy tín, giá rẻ, tốc độ cao. Xem bảng giá và đánh giá chi tiết trên LeoRank.`,
+    title: seoTitle,
+    description: seoDesc,
     alternates: {
       canonical: `/b/${user.username}`,
     },
     openGraph: {
-      title: `Thuê Booster ${user.username} ${statsText} | LeoRank`,
-      description: boosterData?.bio || `Xem hồ sơ, bảng giá và đánh giá của ${user.username}. Đội ngũ Booster rank Thách Đấu uy tín số 1 Việt Nam.`,
+      title: `${seoTitle} | LEORANK GG`,
+      description: seoDesc,
       images: [
         {
           url: ogImage,
           width: 1200,
           height: 630,
-          alt: `Hồ sơ Booster ${user.username} - LeoRank`,
+          alt: `Hồ sơ Booster ${user.username} - LEORANK GG`,
         },
       ],
       type: 'profile',
     },
     twitter: {
       card: 'summary_large_image',
-      title: `Thuê Booster ${user.username} ${statsText} | LeoRank`,
-      description: boosterData?.bio || `Xem hồ sơ và bảng giá của Booster ${user.username} trên LeoRank.`,
+      title: `${seoTitle} | LEORANK GG`,
+      description: seoDesc,
       images: [ogImage],
     },
   };

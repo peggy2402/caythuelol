@@ -46,11 +46,15 @@ export async function generateMetadata({
   const gameName = gameDef?.name || game.toUpperCase();
 
   const custom = GAME_HUB_SEO[key];
+  const displayName =
+    gameName.length > 14 && gameDef?.shortName ? gameDef.shortName : gameName;
   const title =
-    custom?.title || `Cày Thuê ${gameName} Uy Tín, Bảng Giá Dịch Vụ`;
-  const description =
+    custom?.title || `Cày Thuê ${displayName} Uy Tín, Bảng Giá`;
+  const rawDesc =
     custom?.description ||
-    `Đặt dịch vụ cày thuê ${gameName} chuyên nghiệp tại LeoRank. Xem bảng giá minh bạch, chọn Booster xác thực và được bảo vệ thanh toán Escrow 100%.`;
+    `Đặt dịch vụ cày thuê ${displayName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và bảo vệ thanh toán Escrow 100%.`;
+  const description =
+    rawDesc.length > 155 ? `${rawDesc.slice(0, 152).replace(/\s+\S*$/, '')}...` : rawDesc;
 
   return {
     title,

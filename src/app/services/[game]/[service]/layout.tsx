@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 import { GAMES_CATALOG } from '@/lib/games';
 
 const SERVICE_TITLES: Record<string, string> = {
-  'rank-boost': 'Cày Cấp Bậc (Rank Boost)',
-  'star-boost': 'Cày Sao Cao Thủ & Chiến Tướng',
-  'net-wins': 'Cày Trận Thắng (Net Wins)',
-  'placements': 'Cày 5 Trận Phân Hạng Đầu Mùa',
+  'rank-boost': 'Cày Rank',
+  'star-boost': 'Cày Sao Cao Thủ',
+  'net-wins': 'Cày Trận Thắng',
+  'placements': 'Cày Phân Hạng Đầu Mùa',
   'promotion': 'Cày Chuỗi Thăng Hạng',
   'champion-mastery': 'Cày Thông Thạo Tướng',
-  'arena': 'Cày Chế Độ Võ Đài (Arena)',
-  'leveling': 'Cày Cấp Độ Tài Khoản (Leveling)',
+  'arena': 'Cày Võ Đài (Arena)',
+  'leveling': 'Cày Level Tài Khoản',
   'coaching': 'Coaching 1-1 Leo Rank',
 };
 
@@ -62,10 +62,12 @@ export async function generateMetadata({
   const serviceName = SERVICE_TITLES[serviceKey] || service.replace(/-/g, ' ');
 
   const customRankSeo = serviceKey === 'rank-boost' ? RANK_BOOST_SEO[gameKey] : undefined;
-  const title = customRankSeo?.title || `${serviceName} ${shortName} Uy Tín, Giá Rẻ`;
-  const description =
+  const title = customRankSeo?.title || `${serviceName} ${shortName} Uy Tín`;
+  const rawDesc =
     customRankSeo?.description ||
-    `Đặt dịch vụ ${serviceName} ${gameName} tại LeoRank. Xem bảng giá minh bạch, chọn Booster xác thực và được bảo vệ giao dịch Escrow 100%.`;
+    `Đặt dịch vụ ${serviceName} ${shortName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và bảo vệ giao dịch Escrow 100%.`;
+  const description =
+    rawDesc.length > 155 ? `${rawDesc.slice(0, 152).replace(/\s+\S*$/, '')}...` : rawDesc;
 
   return {
     title,

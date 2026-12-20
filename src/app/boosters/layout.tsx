@@ -1,9 +1,9 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Danh Sách Booster Cày Thuê Chuyên Nghiệp - Thuê Booster Rank Cao',
+  title: 'Danh Sách Booster Chuyên Nghiệp',
   description:
-    'Khám phá danh sách Booster cày thuê rank Thách Đấu, Cao Thủ hàng đầu Việt Nam tại LeoRank. Xem hồ sơ minh bạch, tỷ lệ thắng, đánh giá từ khách hàng thật và thuê ngay.',
+    'Xem hồ sơ, tỷ lệ thắng và đánh giá thực tế của đội ngũ Booster Liên Quân, LMHT, Valorant, ĐTCL tại LEORANK GG trước khi đặt đơn.',
   keywords: [
     'danh sách booster',
     'thuê booster lmht',
