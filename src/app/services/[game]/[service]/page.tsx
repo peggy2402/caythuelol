@@ -11,6 +11,7 @@ import BackButton from '@/components/BackButton';
 import ServerFlag from '@/components/ServerFlag';
 import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
 import { sanitizeLookupErrorMessage } from '@/lib/api';
+import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
 import UserBadge from '@/components/UserBadge';
 import {
@@ -2186,8 +2187,22 @@ function ServiceBookingContent() {
     }
   };
 
+  // Đẩy sự kiện view_service lên GTM dataLayer (không chứa dữ liệu nhạy cảm)
+  useEffect(() => {
+    if (!game?.id || !serviceSlug) return;
+    trackSeoEvent('view_service', {
+      game_id: game.id,
+      service_slug: serviceSlug,
+    });
+  }, [game?.id, serviceSlug]);
+
   // Xử lý Đặt hàng & Escrow Hold
   const handlePlaceOrder = async () => {
+    trackSeoEvent('begin_checkout', {
+      game_id: game.id,
+      service_slug: serviceSlug,
+      value: finalPrice,
+    });
     const userStr = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
 
@@ -3134,8 +3149,15 @@ function ServiceBookingContent() {
           />
         </div>
 
-        {/* Hướng dẫn chi tiết & FAQ chuẩn SEO (có JSON-LD FAQPage) */}
-        <ServiceSeoGuideAndFaq gameId={game.id} gameName={game.name} />
+        {/* Hướng dẫn chi tiết & FAQ chuẩn SEO (có JSON-LD FAQPage & BreadcrumbList) */}
+        <ServiceSeoGuideAndFaq
+          gameId={game.id}
+          gameName={game.name}
+          serviceSlug={serviceSlug}
+          serviceName={
+            game.defaultServices?.find((s) => s.slug === serviceSlug)?.name || serviceSlug
+          }
+        />
 
         {/* ========================================================================= */}
         {/* MODALS: CHỌN RANK, SERVER, LOẠI TÀI KHOẢN, BOOSTER                     */}

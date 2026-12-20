@@ -6,6 +6,48 @@ interface ServiceSeoContentProps {
   gameId: string;
 }
 
+const GAME_SPECIFIC_HIGHLIGHTS: Record<
+  string,
+  { intro: string; bullets: string[] }
+> = {
+  aov: {
+    intro:
+      'Với Liên Quân Mobile (AOV), hệ thống hỗ trợ tính giá theo từng bậc rank (Đồng III đến Chiến Tướng / Huyền Thoại) hoặc theo từng Sao lẻ ở mốc Cao Thủ+, hỗ trợ đăng nhập qua Garena, Facebook, Apple ID và Google.',
+    bullets: [
+      'Chọn mốc Rank hiện tại, Rank mong muốn hoặc số Sao cần cày để xem giá niêm yết theo từng chặng.',
+      'Hỗ trợ tùy chọn Cày Siêu Tốc, Chơi cùng Booster (Duo), Đặt lịch khung giờ tránh trùng lúc bạn đăng nhập.',
+      'Theo dõi lịch sử trận thắng/thua, số sao cộng từng trận và trạng thái đơn hàng trực tiếp trên hệ thống.',
+    ],
+  },
+  lol: {
+    intro:
+      'Với Liên Minh Huyền Thoại (LMHT), hệ thống hỗ trợ kiểm tra Riot ID trực tiếp để xác nhận bậc Rank hiện tại và mức cộng điểm LP, áp dụng cho cả chế độ Đơn/Đôi và Linh Hoạt.',
+    bullets: [
+      'Tùy chọn vị trí đi đường (Top, Rừng, Mid, AD, Support), chỉ định tướng ưu tiên hoặc xem livestream quá trình cày.',
+      'Tự động đối chiếu lịch sử trận đấu theo Match ID để minh bạch tiến độ từng ván.',
+      'Hỗ trợ cày Rank, cày Trận Thắng (Net Wins), 5 trận Phân Hạng, Thông Thạo Tướng và Coaching 1-1.',
+    ],
+  },
+  valorant: {
+    intro:
+      'Với Valorant, hệ thống đọc dữ liệu Riot ID & Tracker.gg để xác định đúng Rank hiện tại (Iron đến Radiant) và mức điểm RR cộng mỗi trận, giúp báo giá chính xác theo từng chặng.',
+    bullets: [
+      'Hỗ trợ tùy chọn Đặc vụ (Agent) chỉ định, Duo cùng Booster không cần giao mật khẩu hoặc Đặt lịch giờ chơi.',
+      'Hiển thị chi tiết K/D/A, bản đồ, điểm số và biến động RR của từng trận đấu ngay trong trang chi tiết đơn.',
+      'Hỗ trợ cày Rank Boost, Net Wins, Phân Hạng đầu mùa và Coaching 1-1.',
+    ],
+  },
+  tft: {
+    intro:
+      'Với Đấu Trường Chân Lý (ĐTCL / TFT), bạn có thể đặt cày Rank Boost theo bậc hoặc theo trận thắng với đội ngũ Booster am hiểu meta từng mùa.',
+    bullets: [
+      'Tính giá minh bạch theo từng chặng từ Sắt đến Thách Đấu trước khi thanh toán.',
+      'Có thể đặt khung giờ chơi ưu tiên và trao đổi trực tiếp với Booster trong phòng chat đơn hàng.',
+      'Thanh toán qua ví ký quỹ Escrow, chỉ giải ngân khi hoàn thành đúng mục tiêu.',
+    ],
+  },
+};
+
 /**
  * Khối nội dung SEO render phía Server (SSR) giúp Googlebot đọc đầy đủ
  * bảng giá tham khảo, hệ thống bậc Rank, máy chủ và internal links của từng tựa game
@@ -15,16 +57,47 @@ export default function ServiceSeoContent({ gameId }: ServiceSeoContentProps) {
   const game = getGameById(gameId);
   if (!game) return null;
 
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
   const activeServices = (game.defaultServices || []).filter((s) => Boolean(s.slug));
   const otherGames = GAMES_CATALOG.filter((g) => g.active !== false && g.id !== game.id).slice(0, 5);
   const firstRank = game.standardRanks?.[0];
   const lastRank = game.standardRanks?.[game.standardRanks.length - 1];
+  const gameHighlight = GAME_SPECIFIC_HIGHLIGHTS[game.id.toLowerCase()];
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Trang chủ',
+        item: baseUrl,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Sàn Dịch Vụ',
+        item: `${baseUrl}/services`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: game.name,
+        item: `${baseUrl}/services/${game.id}`,
+      },
+    ],
+  };
 
   return (
     <section
       aria-label={`Thông tin và bảng giá dịch vụ cày thuê ${game.name}`}
       className="bg-zinc-950 border-t border-zinc-900 pt-6 sm:pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] xl:pb-12 px-3 sm:px-6 text-zinc-300"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
       <div className="max-w-6xl mx-auto space-y-8">
         {/* 1. Tổng quan dịch vụ cày thuê theo tựa game */}
         <div className="rounded-2xl bg-zinc-900/50 border border-zinc-800/80 p-5 sm:p-7 space-y-4">
@@ -34,16 +107,29 @@ export default function ServiceSeoContent({ gameId }: ServiceSeoContentProps) {
           </div>
 
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Dịch vụ Cày Thuê {game.name} ({game.shortName}) Uy Tín, Minh Bạch Giá tại LEORANK
+            Dịch vụ Cày Thuê {game.name} ({game.shortName}) tại LEORANK
           </h2>
 
           <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-            LEORANK cung cấp giải pháp kết nối khách hàng với đội ngũ Booster chuyên nghiệp cho tựa game{' '}
+            LEORANK cung cấp giải pháp kết nối khách hàng với đội ngũ Booster cho tựa game{' '}
             <strong className="text-zinc-200">{game.name}</strong>
             {firstRank && lastRank ? ` từ bậc ${firstRank} đến ${lastRank}` : ''}. Bảng giá cày thuê{' '}
             {game.shortName} được niêm yết công khai theo từng chặng rank, từng điểm số hoặc từng trận thắng giúp bạn
-            dễ dàng tối ưu chi phí với mức giá hợp lý và theo dõi tiến độ trực tiếp theo thời gian thực.
+            chủ động kiểm tra chi phí và theo dõi tiến độ theo thời gian thực.
           </p>
+
+          {gameHighlight && (
+            <div className="rounded-xl bg-zinc-950/60 border border-zinc-800/80 p-4 space-y-2">
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                {gameHighlight.intro}
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-xs text-zinc-400">
+                {gameHighlight.bullets.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/70">

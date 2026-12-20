@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-20 22:45 (GMT+7)
+Last updated: 2026-12-21 00:05 (GMT+7)
 
 Purpose:
 
@@ -3014,4 +3014,15 @@ caythuelol/
   - Tạo `layout.tsx` riêng (kèm `canonical`, `title`, `description`) cho `/blogs`, `/vip`, `/download`, `/contact` và `/boosters/apply` (sửa lỗi trỏ nhầm canonical về `/boosters`); bổ sung `<h1>` cho trạng thái chưa đăng nhập ở `src/app/boosters/apply/page.tsx`.
 - **Triển khai P1 (Rút gọn Title `<= 60` ký tự & Description `<= 155` ký tự):**
   - Tối ưu `title`/`description` tại `services/layout.tsx`, `boosters/layout.tsx`, `terms/page.tsx`, `privacy/page.tsx`, `blogs/[slug]/page.tsx`, `b/[username]/page.tsx` (bỏ emoji `⭐` và `(0 đơn)` khỏi SEO title), `services/[game]/layout.tsx`, `services/[game]/[service]/layout.tsx`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+
+### 2026-12-21 00:05 (GMT+7) — Hoàn thiện các task SEO còn lại (`P0-5`, `P1-4`, `P2-1`, `P2-3`)
+
+- **`P1-4` (Alt ảnh trên trang công khai):** Bổ sung `alt` mô tả đúng ngữ cảnh cho `BoosterSelectModal.tsx`, `PointAndStarBoostSection.tsx`, `RankLadderSection.tsx` và `ChampionModal.tsx`.
+- **`P0-5` & `P2-1` (Nội dung SEO riêng từng game & `BreadcrumbList` JSON-LD):**
+  - `src/components/seo/ServiceSeoContent.tsx`: Bổ sung nội dung đặc thù thực tế cho từng game (`aov`, `lol`, `valorant`, `tft`) và schema `BreadcrumbList` JSON-LD cho `/services/[game]`.
+  - `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`: Bổ sung schema `BreadcrumbList` JSON-LD 4 cấp cho `/services/[game]/[service]`.
+- **`P2-3` (Event tracking an toàn qua GTM `dataLayer`):**
+  - Tạo `src/lib/analytics.ts` (`trackSeoEvent`) đẩy `view_service` và `begin_checkout` lên `window.dataLayer` tại `src/app/services/[game]/[service]/page.tsx` (tuyệt đối không gửi thông tin tài khoản game hay dữ liệu nhạy cảm).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

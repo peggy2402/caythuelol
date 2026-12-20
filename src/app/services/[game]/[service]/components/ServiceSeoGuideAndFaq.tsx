@@ -12,12 +12,35 @@ interface FaqItem {
 export default function ServiceSeoGuideAndFaq({
   gameId,
   gameName,
+  serviceSlug,
+  serviceName,
 }: {
   gameId: string;
   gameName: string;
+  serviceSlug?: string;
+  serviceName?: string;
 }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const isAov = gameId.toLowerCase() === 'aov';
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+
+  const breadcrumbJsonLd = serviceSlug
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: baseUrl },
+          { '@type': 'ListItem', position: 2, name: 'Sàn Dịch Vụ', item: `${baseUrl}/services` },
+          { '@type': 'ListItem', position: 3, name: gameName, item: `${baseUrl}/services/${gameId}` },
+          {
+            '@type': 'ListItem',
+            position: 4,
+            name: serviceName || serviceSlug,
+            item: `${baseUrl}/services/${gameId}/${serviceSlug}`,
+          },
+        ],
+      }
+    : null;
 
   const faqs: FaqItem[] = [
     {
@@ -59,6 +82,12 @@ export default function ServiceSeoGuideAndFaq({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
+      {breadcrumbJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        />
+      )}
 
       {/* Hướng dẫn nhanh & Chính sách bảo vệ giao dịch */}
       <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 sm:p-6 space-y-3">
