@@ -3,33 +3,46 @@ import { GAMES_CATALOG } from '@/lib/games';
 
 const SERVICE_TITLES: Record<string, string> = {
   'rank-boost': 'Cày Cấp Bậc (Rank Boost)',
+  'star-boost': 'Cày Sao Cao Thủ & Chiến Tướng',
   'net-wins': 'Cày Trận Thắng (Net Wins)',
-  'placements': 'Cày 5 Trận Phân Hạng Đầu Mùa (Placements)',
+  'placements': 'Cày 5 Trận Phân Hạng Đầu Mùa',
+  'promotion': 'Cày Chuỗi Thăng Hạng',
   'champion-mastery': 'Cày Thông Thạo Tướng',
   'arena': 'Cày Chế Độ Võ Đài (Arena)',
   'leveling': 'Cày Cấp Độ Tài Khoản (Leveling)',
+  'coaching': 'Coaching 1-1 Leo Rank',
 };
 
 const RANK_BOOST_SEO: Record<string, { title: string; description: string }> = {
   aov: {
-    title: 'Cày thuê Liên Quân uy tín, bảng giá theo rank | LeoRank',
+    title: 'Cày Rank Liên Quân Giá Rẻ Từ Đồng Đến Chiến Tướng',
     description:
-      'Cày thuê rank Liên Quân từ Đồng III đến Huyền Thoại. Xem giá từng chặng, chọn Booster và đặt dịch vụ với bảo vệ giao dịch Escrow tại LeoRank.',
+      'Đặt cày rank Liên Quân từ Đồng III đến Huyền Thoại, tính giá theo từng bậc hoặc từng sao. Chọn Booster xác thực và bảo vệ giao dịch Escrow 100%.',
   },
   lol: {
-    title: 'Cày thuê Liên Minh (LMHT) uy tín, bảng giá | LeoRank',
+    title: 'Cày Rank LMHT (LOL) Siêu Tốc Từ Sắt Đến Thách Đấu',
     description:
-      'Cày thuê rank LMHT từ Sắt IV đến Thách Đấu. Tính giá minh bạch theo bậc, chọn Booster xác thực và được bảo vệ Escrow 100% tại LeoRank.',
+      'Đặt cày rank Liên Minh Huyền Thoại từ Sắt IV đến Thách Đấu. Tính giá minh bạch theo LP, chọn Booster Thách Đấu và được bảo vệ Escrow 100%.',
   },
   valorant: {
-    title: 'Cày thuê Valorant uy tín, kéo rank Radiant | LeoRank',
+    title: 'Kéo Rank Valorant Giá Rẻ Từ Iron Đến Radiant',
     description:
-      'Cày thuê rank Valorant từ Iron đến Radiant. Xem giá từng bậc, kiểm tra MMR Riot trực tiếp và đặt đơn an toàn qua Escrow tại LeoRank.',
+      'Đặt cày rank Valorant từ Iron đến Radiant. Kiểm tra MMR Riot trực tiếp, tùy chọn Duo/Agent và đặt đơn an toàn qua ký quỹ Escrow tại LeoRank.',
   },
   tft: {
-    title: 'Cày thuê TFT (ĐTCL) uy tín, lên Thách Đấu | LeoRank',
+    title: 'Cày Rank ĐTCL (TFT) Siêu Tốc Lên Cao Thủ - Thách Đấu',
     description:
-      'Cày thuê rank Đấu Trường Chân Lý (TFT) nhanh chóng, minh bạch giá từng bậc. Chọn Booster uy tín với bảo vệ giao dịch Escrow tại LeoRank.',
+      'Đặt cày rank Đấu Trường Chân Lý (TFT) mùa mới nhanh chóng, minh bạch giá từng bậc. Chọn Booster uy tín với bảo vệ giao dịch Escrow.',
+  },
+  wildrift: {
+    title: 'Cày Rank Tốc Chiến Uy Tín Từ Sắt Đến Thách Đấu',
+    description:
+      'Đặt cày rank Liên Minh Tốc Chiến giá tốt, theo dõi tiến độ từng trận và bảo vệ thanh toán Escrow 100% tại LeoRank.',
+  },
+  fconline: {
+    title: 'Cày Rank FC Online (FO4) 1vs1 & Giả Lập Uy Tín',
+    description:
+      'Đặt cày xếp hạng FC Online nhanh chóng, bảo mật tài khoản tuyệt đối và hoàn tiền minh bạch qua Escrow tại LeoRank.',
   },
 };
 
@@ -49,7 +62,7 @@ export async function generateMetadata({
   const serviceName = SERVICE_TITLES[serviceKey] || service.replace(/-/g, ' ');
 
   const customRankSeo = serviceKey === 'rank-boost' ? RANK_BOOST_SEO[gameKey] : undefined;
-  const title = customRankSeo?.title || `${serviceName} ${shortName} uy tín | LeoRank`;
+  const title = customRankSeo?.title || `${serviceName} ${shortName} Uy Tín, Giá Rẻ`;
   const description =
     customRankSeo?.description ||
     `Đặt dịch vụ ${serviceName} ${gameName} tại LeoRank. Xem bảng giá minh bạch, chọn Booster xác thực và được bảo vệ giao dịch Escrow 100%.`;
