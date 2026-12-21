@@ -7,16 +7,30 @@ export interface SecureStorageContract {
   getRefreshToken(): Promise<string | null>;
   saveUserJson(raw: string): Promise<void>;
   getUserJson(): Promise<string | null>;
+  getOrCreateDeviceUuid(): Promise<string>;
   clearSession(): Promise<void>;
 }
 
 const TOKEN_KEY = 'leorank_auth_token_v1';
 const REFRESH_TOKEN_KEY = 'leorank_refresh_token_v1';
 const USER_KEY = 'leorank_user_cache_v1';
+const DEVICE_UUID_KEY = 'leorank_device_uuid_v1';
 
 const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
+
+function generateDeviceUuid(): string {
+  try {
+    const webCrypto = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+    if (webCrypto && typeof webCrypto.randomUUID === 'function') {
+      return `mob_${webCrypto.randomUUID()}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return `mob_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
 
 export const secureStorage: SecureStorageContract = {
   async saveToken(token: string): Promise<void> {
@@ -52,6 +66,20 @@ export const secureStorage: SecureStorageContract = {
       return await SecureStore.getItemAsync(USER_KEY);
     } catch {
       return null;
+    }
+  },
+
+  async getOrCreateDeviceUuid(): Promise<string> {
+    try {
+      const existing = await SecureStore.getItemAsync(DEVICE_UUID_KEY);
+      if (existing && existing.trim().length >= 8) {
+        return existing.trim();
+      }
+      const created = generateDeviceUuid();
+      await SecureStore.setItemAsync(DEVICE_UUID_KEY, created, SECURE_OPTIONS);
+      return created;
+    } catch {
+      return generateDeviceUuid();
     }
   },
 

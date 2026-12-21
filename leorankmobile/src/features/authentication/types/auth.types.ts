@@ -17,6 +17,35 @@ export interface LoginResult {
   user: MobileUser;
 }
 
+export interface DeviceOtpChallenge {
+  challengeToken: string;
+  deviceUuid: string;
+  deliveryChannel: 'DEVICE' | 'EMAIL';
+  oldDeviceLabel: string;
+  newDeviceLabel: string;
+  maskedEmail: string;
+  expiresAt: string;
+  message: string;
+  rememberMe: boolean;
+}
+
+export interface EmailVerificationChallenge {
+  email: string;
+  message: string;
+}
+
+export type PasswordLoginOutcome =
+  | { kind: 'AUTHENTICATED'; session: LoginResult }
+  | { kind: 'DEVICE_OTP'; challenge: DeviceOtpChallenge }
+  | { kind: 'EMAIL_VERIFICATION'; challenge: EmailVerificationChallenge };
+
+export interface ResendDeviceOtpResult {
+  deliveryChannel: 'DEVICE' | 'EMAIL';
+  maskedEmail: string;
+  expiresAt: string;
+  message: string;
+}
+
 export interface GoogleAuthStartResult {
   authUrl: string;
   expiresAt: string;
