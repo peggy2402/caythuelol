@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-21 00:05 (GMT+7)
+Last updated: 2026-12-21 16:37 (GMT+7)
 
 Purpose:
 
@@ -3026,3 +3026,15 @@ caythuelol/
 - **`P2-3` (Event tracking an toàn qua GTM `dataLayer`):**
   - Tạo `src/lib/analytics.ts` (`trackSeoEvent`) đẩy `view_service` và `begin_checkout` lên `window.dataLayer` tại `src/app/services/[game]/[service]/page.tsx` (tuyệt đối không gửi thông tin tài khoản game hay dữ liệu nhạy cảm).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-21 16:37 (GMT+7) — Bổ sung màn hình nhập mã OTP 6 số trực tiếp trên app mobile (`leorankmobile`) cho cả Đăng nhập 1 thiết bị & Xác thực Email
+
+- **Nguyên nhân:** Khi đăng nhập trên app Expo (`leorankmobile`), nếu tài khoản đang hoạt động trên thiết bị khác (PC/Safari) hoặc chưa kích hoạt email, backend trả về `requireDeviceOtp: true` / `requireVerification: true`, nhưng `leorankmobile` trước đó chưa bắt cờ `requireDeviceOtp` và chưa có giao diện nhập OTP, buộc người dùng phải mở Safari vào web.
+- **Thay đổi (`leorankmobile/`):**
+  - `src/core/storage/secure-storage.ts`: Bổ sung `getOrCreateDeviceUuid()` lưu bền vững trong iOS Keychain / Android Keystore (không bị xóa khi đăng xuất) để định danh thiết bị tin cậy cho cơ chế Login 1 thiết bị.
+  - `src/core/errors/app-error.ts` & `src/features/authentication/types/auth.types.ts`: Bổ sung kiểu `PasswordLoginOutcome` (`AUTHENTICATED` | `DEVICE_OTP` | `EMAIL_VERIFICATION`), `DeviceOtpChallenge`, `EmailVerificationChallenge`, `ResendDeviceOtpResult` và các mã lỗi OTP chuẩn.
+  - `src/features/authentication/services/auth.service.ts` & `stores/auth.store.ts`: Xử lý đầy đủ `requireDeviceOtp` (`/auth/login/verify-device`, `/auth/login/device-otp/resend` kèm tùy chọn `preferEmail: true` để chuyển sang gửi Email dự phòng) và `requireVerification` (`/auth/verify`, `/auth/resend`), lưu cặp Access/Refresh token và kết nối Socket.IO ngay sau khi xác thực OTP thành công.
+  - `src/features/authentication/components/OtpCodeInput.tsx`: Component nhập 6 ô mã OTP chuẩn Dark Gaming hỗ trợ dán mã 6 số, iOS QuickType AutoFill (`textContentType="oneTimeCode"`), Android numeric pad và highlight ô đang nhập.
+  - `src/features/authentication/screens/LoginScreen.tsx`: Tích hợp giao diện **Xác thực thiết bị mới** & **Xác thực Email OTP** ngay trong màn hình đăng nhập (hiển thị kênh gửi mã thiết bị cũ / email ẩn danh, đồng hồ đếm ngược 5 phút, nút gửi qua Email dự phòng, nút gửi lại mã có cooldown 30s, nút quay lại đăng nhập) và sửa lỗi logo đầu trang bị cắt nhẹ dưới Dynamic Island trên iPhone (`SafeAreaView edges={['top', 'bottom']}`).
+  - `tests/unit/auth-otp.test.ts`: Bổ sung 5 unit test phủ luồng `DEVICE_OTP`, `EMAIL_VERIFICATION`, `verifyDeviceOtp`, `resendDeviceOtp` (`preferEmail`) và persistence của `deviceUuid`.
+- **Kiểm thử:** `pnpm --dir leorankmobile typecheck` (**0 lỗi**), `eslint` trên 8 file mới/sửa (**0 lỗi, 0 cảnh báo**), `auth-otp.test.ts` + 3 bộ integration tests (**9/9 PASS**), Metro bundler iOS Hermes (`127.0.0.1:8081`) biên dịch **`200 OK` (14.11 MB)**. *Chưa bấm thử trực tiếp trên máy thật iOS/Android do agent không điều khiển trực tiếp thiết bị vật lý.*

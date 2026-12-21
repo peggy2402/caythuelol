@@ -12,7 +12,11 @@ import {
   disconnectLeoRankSocket,
 } from '@/infrastructure/realtime/socket.client';
 import { authService } from '../services/auth.service';
-import type { MobileUser } from '../types/auth.types';
+import type {
+  DeviceOtpChallenge,
+  EmailVerificationChallenge,
+  MobileUser,
+} from '../types/auth.types';
 
 function bytesToHex(bytes: Uint8Array): string {
   let out = '';
@@ -39,6 +43,11 @@ interface AuthStoreState {
   user: MobileUser | null;
   signingIn: boolean;
   googleSigningIn: boolean;
+  verifyingOtp: boolean;
+  resendingOtp: boolean;
+  pendingDeviceOtp: DeviceOtpChallenge | null;
+  pendingEmailOtp: EmailVerificationChallenge | null;
+  otpInfoMessage: string | null;
   error: string | null;
 
   hydrate: () => Promise<void>;
@@ -48,6 +57,9 @@ interface AuthStoreState {
     password: string,
     rememberMe: boolean
   ) => Promise<boolean>;
+  verifyPendingOtp: (otp: string) => Promise<boolean>;
+  resendPendingOtp: (preferEmail?: boolean) => Promise<boolean>;
+  cancelPendingOtp: () => void;
   loginWithGoogle: (rememberMe: boolean) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -59,9 +71,24 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   user: null,
   signingIn: false,
   googleSigningIn: false,
+  verifyingOtp: false,
+  resendingOtp: false,
+  pendingDeviceOtp: null,
+  pendingEmailOtp: null,
+  otpInfoMessage: null,
   error: null,
 
   clearError: () => set({ error: null }),
+
+  cancelPendingOtp: () =>
+    set({
+      pendingDeviceOtp: null,
+      pendingEmailOtp: null,
+      otpInfoMessage: null,
+      error: null,
+      verifyingOtp: false,
+      resendingOtp: false,
+    }),
 
   hydrate: async () => {
     try {
@@ -114,13 +141,45 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   loginWithPassword: async (identifier, password, rememberMe) => {
-    set({ signingIn: true, error: null });
+    set({
+      signingIn: true,
+      error: null,
+      otpInfoMessage: null,
+      pendingDeviceOtp: null,
+      pendingEmailOtp: null,
+    });
     try {
-      const { token, refreshToken, user } = await authService.loginWithPassword(
+      const deviceUuid = await secureStorage.getOrCreateDeviceUuid();
+      const outcome = await authService.loginWithPassword(
         identifier,
         password,
-        rememberMe
+        rememberMe,
+        deviceUuid
       );
+
+      if (outcome.kind === 'DEVICE_OTP') {
+        set({
+          signingIn: false,
+          pendingDeviceOtp: outcome.challenge,
+          pendingEmailOtp: null,
+          otpInfoMessage: null,
+          error: null,
+        });
+        return false;
+      }
+
+      if (outcome.kind === 'EMAIL_VERIFICATION') {
+        set({
+          signingIn: false,
+          pendingDeviceOtp: null,
+          pendingEmailOtp: outcome.challenge,
+          otpInfoMessage: null,
+          error: null,
+        });
+        return false;
+      }
+
+      const { token, refreshToken, user } = outcome.session;
       await Promise.all([
         secureStorage.saveToken(token),
         ...(refreshToken ? [secureStorage.saveRefreshToken(refreshToken)] : []),
@@ -130,6 +189,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         signingIn: false,
         authenticated: true,
         user,
+        pendingDeviceOtp: null,
+        pendingEmailOtp: null,
+        otpInfoMessage: null,
         error: null,
       });
       void connectLeoRankSocket(user.id);
@@ -138,6 +200,100 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       set({
         signingIn: false,
         error: toErrorMessage(err, 'Đăng nhập thất bại. Vui lòng thử lại.'),
+      });
+      return false;
+    }
+  },
+
+  verifyPendingOtp: async (otp) => {
+    const cleanOtp = otp.replace(/\D/g, '').slice(0, 6);
+    if (cleanOtp.length !== 6) {
+      set({ error: 'Vui lòng nhập đủ 6 chữ số mã OTP.' });
+      return false;
+    }
+
+    const { pendingDeviceOtp, pendingEmailOtp } = get();
+    if (!pendingDeviceOtp && !pendingEmailOtp) {
+      return false;
+    }
+
+    set({ verifyingOtp: true, error: null, otpInfoMessage: null });
+    try {
+      const session = pendingDeviceOtp
+        ? await authService.verifyDeviceOtp({
+            challengeToken: pendingDeviceOtp.challengeToken,
+            otp: cleanOtp,
+            deviceUuid: pendingDeviceOtp.deviceUuid,
+            rememberMe: pendingDeviceOtp.rememberMe,
+          })
+        : await authService.verifyEmailOtp(pendingEmailOtp!.email, cleanOtp);
+
+      await Promise.all([
+        secureStorage.saveToken(session.token),
+        ...(session.refreshToken ? [secureStorage.saveRefreshToken(session.refreshToken)] : []),
+        secureStorage.saveUserJson(JSON.stringify(session.user)),
+      ]);
+
+      set({
+        verifyingOtp: false,
+        authenticated: true,
+        user: session.user,
+        pendingDeviceOtp: null,
+        pendingEmailOtp: null,
+        otpInfoMessage: null,
+        error: null,
+      });
+      void connectLeoRankSocket(session.user.id);
+      return true;
+    } catch (err) {
+      set({
+        verifyingOtp: false,
+        error: toErrorMessage(err, 'Mã OTP không chính xác hoặc đã hết hạn.'),
+      });
+      return false;
+    }
+  },
+
+  resendPendingOtp: async (preferEmail = false) => {
+    const { pendingDeviceOtp, pendingEmailOtp } = get();
+    if (!pendingDeviceOtp && !pendingEmailOtp) {
+      return false;
+    }
+
+    set({ resendingOtp: true, error: null, otpInfoMessage: null });
+    try {
+      if (pendingDeviceOtp) {
+        const res = await authService.resendDeviceOtp({
+          challengeToken: pendingDeviceOtp.challengeToken,
+          deviceUuid: pendingDeviceOtp.deviceUuid,
+          preferEmail,
+        });
+        set({
+          resendingOtp: false,
+          pendingDeviceOtp: {
+            ...pendingDeviceOtp,
+            deliveryChannel: res.deliveryChannel,
+            maskedEmail: res.maskedEmail || pendingDeviceOtp.maskedEmail,
+            expiresAt: res.expiresAt,
+            message: res.message,
+          },
+          otpInfoMessage: res.message,
+          error: null,
+        });
+        return true;
+      }
+
+      const res = await authService.resendEmailOtp(pendingEmailOtp!.email);
+      set({
+        resendingOtp: false,
+        otpInfoMessage: res.message,
+        error: null,
+      });
+      return true;
+    } catch (err) {
+      set({
+        resendingOtp: false,
+        error: toErrorMessage(err, 'Không thể gửi lại mã OTP. Vui lòng thử lại.'),
       });
       return false;
     }
@@ -234,6 +390,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       error: null,
       signingIn: false,
       googleSigningIn: false,
+      verifyingOtp: false,
+      resendingOtp: false,
+      pendingDeviceOtp: null,
+      pendingEmailOtp: null,
+      otpInfoMessage: null,
     });
   },
 }));

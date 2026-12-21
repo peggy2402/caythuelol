@@ -5,6 +5,8 @@ import type {
   GoogleAuthStartResult,
   LoginResult,
   MobileUser,
+  PasswordLoginOutcome,
+  ResendDeviceOtpResult,
 } from '../types/auth.types';
 import { mapMobileUser } from './auth.mapper';
 
@@ -12,22 +14,64 @@ export const authService = {
   async loginWithPassword(
     identifier: string,
     password: string,
-    rememberMe = true
-  ): Promise<LoginResult> {
+    rememberMe = true,
+    deviceUuid?: string
+  ): Promise<PasswordLoginOutcome> {
     const res = asRecord(
       await apiClient.post(
         '/auth/login',
-        { identifier: identifier.trim(), password, rememberMe, clientType: 'mobile' },
+        {
+          identifier: identifier.trim(),
+          password,
+          rememberMe,
+          clientType: 'mobile',
+          ...(deviceUuid ? { deviceUuid } : {}),
+        },
         { auth: false }
       )
     );
 
+    if (res.requireDeviceOtp) {
+      const challengeToken = asString(res.challengeToken);
+      if (!challengeToken) {
+        throw new AppError(
+          asString(res.message, 'Không thể khởi tạo phiên xác thực thiết bị mới.'),
+          400,
+          'DEVICE_OTP_INVALID'
+        );
+      }
+      const rawChannel = asString(res.deliveryChannel, 'EMAIL').toUpperCase();
+      return {
+        kind: 'DEVICE_OTP',
+        challenge: {
+          challengeToken,
+          deviceUuid: asString(res.deviceUuid, deviceUuid || ''),
+          deliveryChannel: rawChannel === 'DEVICE' ? 'DEVICE' : 'EMAIL',
+          oldDeviceLabel: asString(res.oldDeviceLabel, 'Thiết bị đang đăng nhập'),
+          newDeviceLabel: asString(res.newDeviceLabel, 'Thiết bị hiện tại'),
+          maskedEmail: asString(res.maskedEmail),
+          expiresAt: asString(res.expiresAt, new Date(Date.now() + 5 * 60 * 1000).toISOString()),
+          message: asString(
+            res.message,
+            'Vui lòng nhập mã OTP 6 chữ số để xác thực thiết bị mới.'
+          ),
+          rememberMe,
+        },
+      };
+    }
+
     if (res.requireVerification) {
-      throw new AppError(
-        'Tài khoản chưa xác thực email OTP. Vui lòng xác thực trên leorankgg.vn.',
-        403,
-        'EMAIL_UNVERIFIED'
-      );
+      const email = asString(res.email, identifier.trim());
+      return {
+        kind: 'EMAIL_VERIFICATION',
+        challenge: {
+          email,
+          message: asString(
+            res.message,
+            'Tài khoản chưa được kích hoạt. Vui lòng nhập mã OTP 6 số đã gửi tới email của bạn.'
+          ),
+        },
+      };
     }
 
     const token = asOptionalString(res.token);
@@ -40,9 +84,111 @@ export const authService = {
     }
 
     return {
+      kind: 'AUTHENTICATED',
+      session: {
+        token,
+        refreshToken: asOptionalString(res.refreshToken),
+        user: mapMobileUser(res.user),
+      },
+    };
+  },
+
+  async verifyDeviceOtp(params: {
+    challengeToken: string;
+    otp: string;
+    deviceUuid?: string;
+    rememberMe?: boolean;
+  }): Promise<LoginResult> {
+    const res = asRecord(
+      await apiClient.post(
+        '/auth/login/verify-device',
+        {
+          challengeToken: params.challengeToken,
+          otp: params.otp.trim(),
+          ...(params.deviceUuid ? { deviceUuid: params.deviceUuid } : {}),
+          rememberMe: params.rememberMe ?? true,
+          clientType: 'mobile',
+        },
+        { auth: false }
+      )
+    );
+
+    const token = asOptionalString(res.token);
+    if (!token || !res.user) {
+      throw new AppError(
+        asString(res.message, 'Mã OTP không chính xác hoặc đã hết hạn.'),
+        400,
+        'DEVICE_OTP_FAILED'
+      );
+    }
+
+    return {
       token,
       refreshToken: asOptionalString(res.refreshToken),
       user: mapMobileUser(res.user),
+    };
+  },
+
+  async resendDeviceOtp(params: {
+    challengeToken: string;
+    deviceUuid?: string;
+    preferEmail?: boolean;
+  }): Promise<ResendDeviceOtpResult> {
+    const res = asRecord(
+      await apiClient.post(
+        '/auth/login/device-otp/resend',
+        {
+          challengeToken: params.challengeToken,
+          ...(params.deviceUuid ? { deviceUuid: params.deviceUuid } : {}),
+          ...(params.preferEmail ? { preferEmail: true } : {}),
+        },
+        { auth: false }
+      )
+    );
+    const rawChannel = asString(res.deliveryChannel, params.preferEmail ? 'EMAIL' : 'DEVICE').toUpperCase();
+    return {
+      deliveryChannel: rawChannel === 'DEVICE' ? 'DEVICE' : 'EMAIL',
+      maskedEmail: asString(res.maskedEmail),
+      expiresAt: asString(res.expiresAt, new Date(Date.now() + 5 * 60 * 1000).toISOString()),
+      message: asString(res.message, 'Đã gửi lại mã OTP 6 chữ số mới.'),
+    };
+  },
+
+  async verifyEmailOtp(email: string, otp: string): Promise<LoginResult> {
+    const res = asRecord(
+      await apiClient.post(
+        '/auth/verify',
+        { email: email.trim().toLowerCase(), otp: otp.trim() },
+        { auth: false }
+      )
+    );
+
+    const token = asOptionalString(res.token);
+    if (!token || !res.user) {
+      throw new AppError(
+        asString(res.message, 'Mã OTP kích hoạt không chính xác hoặc đã hết hạn.'),
+        400,
+        'EMAIL_OTP_FAILED'
+      );
+    }
+
+    return {
+      token,
+      refreshToken: asOptionalString(res.refreshToken),
+      user: mapMobileUser(res.user),
+    };
+  },
+
+  async resendEmailOtp(email: string): Promise<{ message: string }> {
+    const res = asRecord(
+      await apiClient.post(
+        '/auth/resend',
+        { email: email.trim().toLowerCase() },
+        { auth: false }
+      )
+    );
+    return {
+      message: asString(res.message, 'Đã gửi lại mã OTP kích hoạt tới email của bạn.'),
     };
   },
 
