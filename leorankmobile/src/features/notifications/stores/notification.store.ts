@@ -12,6 +12,7 @@ interface NotificationsStoreState {
   error: string | null;
 
   refreshNotifications: () => Promise<void>;
+  prependNotification: (item: NotificationItem) => void;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   reset: () => void;
@@ -36,6 +37,20 @@ export const useNotificationsStore = create<NotificationsStoreState>((set) => ({
       logger.warn('Notifications', 'Failed to load notifications', { message });
       set({ loading: false, error: message });
     }
+  },
+
+  prependNotification: (item) => {
+    set((state) => {
+      const exists = state.notifications.some((n) => n.id === item.id);
+      if (exists) {
+        return {
+          notifications: state.notifications.map((n) => (n.id === item.id ? item : n)),
+        };
+      }
+      return {
+        notifications: [item, ...state.notifications].slice(0, 100),
+      };
+    });
   },
 
   markNotificationRead: async (id) => {
@@ -71,3 +86,4 @@ export const useNotificationsStore = create<NotificationsStoreState>((set) => ({
 registerSessionResetListener(() => {
   useNotificationsStore.getState().reset();
 });
+

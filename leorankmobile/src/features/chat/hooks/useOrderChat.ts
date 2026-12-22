@@ -4,14 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toErrorMessage } from '@/core/errors';
 import { logger } from '@/core/logger/logger';
 import { queryKeys } from '@/core/query/query-keys';
-import { orderService, type MobileOrder } from '@/features/orders';
+import { orderService, type MobileOrderDetail } from '@/features/orders';
 import { connectLeoRankSocket } from '@/infrastructure/realtime/socket.client';
 import { mapChatMessage } from '../services/chat.mapper';
 import { chatService } from '../services/chat.service';
 import type { ChatMessageItem } from '../types/chat.types';
 
 interface OrderChatPayload {
-  order: MobileOrder;
+  order: MobileOrderDetail;
   messages: ChatMessageItem[];
 }
 
@@ -21,14 +21,14 @@ export function useOrderChat(orderId: string | undefined, currentUserId: string 
 
   const queryKey = orderId ? [...queryKeys.orders.detail(orderId), 'chat'] : ['orders', 'empty'];
 
-  const { data, isLoading, refetch } = useQuery<OrderChatPayload>({
+  const { data, isLoading, isRefetching, refetch } = useQuery<OrderChatPayload>({
     queryKey,
     enabled: Boolean(orderId),
     queryFn: async () => {
       const targetId = orderId as string;
       const [orderData, msgList] = await Promise.all([
-        orderService.getOrderDetail(targetId),
-        chatService.listMessages(targetId),
+        orderService.getOrderDetailFull(targetId),
+        chatService.listMessages(targetId).catch(() => []),
       ]);
       void chatService.markMessagesRead(targetId).catch(() => undefined);
       return { order: orderData, messages: msgList };
@@ -101,6 +101,7 @@ export function useOrderChat(orderId: string | undefined, currentUserId: string 
     order: data?.order ?? null,
     messages: data?.messages ?? [],
     loading: isLoading,
+    refreshing: isRefetching,
     sending,
     sendMessage,
     reload: refetch,

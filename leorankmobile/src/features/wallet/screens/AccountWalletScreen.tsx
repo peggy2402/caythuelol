@@ -1,8 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LogOut, ShieldCheck, Smartphone, UserCircle2, Wallet } from 'lucide-react-native';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  LogOut,
+  Shield,
+  ShieldCheck,
+  Sliders,
+  Smartphone,
+  UserCircle2,
+  Wallet,
+} from 'lucide-react-native';
 
 import { env } from '@/core/config/env';
 import { platformCapabilities } from '@/core/platform';
@@ -12,10 +24,13 @@ import { NativeButton } from '@/shared/components/native-button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
 import { formatVnd } from '@/shared/utils/formatters';
+import { DepositModal } from '../components/DepositModal';
 import { TransactionRow } from '../components/TransactionRow';
+import { WithdrawModal } from '../components/WithdrawModal';
 import { useWalletStore } from '../stores/wallet.store';
 
 export function AccountWalletScreen() {
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
   const logout = useAuthStore((s) => s.logout);
@@ -25,6 +40,9 @@ export function AccountWalletScreen() {
   const refreshWallet = useWalletStore((s) => s.refreshWallet);
 
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [depositOpen, setDepositOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
 
   const handleRefresh = useCallback(async () => {
     await Promise.allSettled([refreshProfile(), refreshWallet()]);
@@ -41,6 +59,8 @@ export function AccountWalletScreen() {
 
   const balance = wallet?.balance ?? user?.walletBalance ?? 0;
   const pending = wallet?.pendingBalance ?? user?.pendingBalance ?? 0;
+  const isBooster = user?.role === 'BOOSTER';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -55,6 +75,12 @@ export function AccountWalletScreen() {
         }
       >
         <Text style={styles.pageTitle}>Ví &amp; Tài khoản</Text>
+
+        {banner ? (
+          <Pressable onPress={() => setBanner(null)} style={styles.bannerSuccess}>
+            <Text style={styles.bannerText}>{banner}</Text>
+          </Pressable>
+        ) : null}
 
         {/* User Profile Card */}
         <View style={styles.profileCard}>
@@ -76,7 +102,7 @@ export function AccountWalletScreen() {
           <Badge label={user?.role || 'CUSTOMER'} tone="emerald" />
         </View>
 
-        {/* Wallet Balance Card */}
+        {/* Wallet Balance Card + Deposit/Withdraw */}
         <View style={styles.walletCard}>
           <View style={styles.walletHeader}>
             <Wallet size={17} color={Colors.emerald} />
@@ -93,7 +119,62 @@ export function AccountWalletScreen() {
               <Text style={styles.walletValuePending}>{formatVnd(pending)}</Text>
             </View>
           </View>
+
+          <View style={styles.walletActionRow}>
+            <Pressable
+              onPress={() => setDepositOpen(true)}
+              style={({ pressed }) => [styles.depositBtn, pressed ? styles.pressed : null]}
+            >
+              <ArrowDownLeft size={16} color={Colors.white} />
+              <Text style={styles.walletBtnText}>Nạp tiền QR</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setWithdrawOpen(true)}
+              style={({ pressed }) => [styles.withdrawBtn, pressed ? styles.pressed : null]}
+            >
+              <ArrowUpRight size={16} color={Colors.amber} />
+              <Text style={styles.withdrawBtnText}>Rút tiền</Text>
+            </Pressable>
+          </View>
         </View>
+
+        {/* Role-Specific Control Center Shortcuts */}
+        {isBooster ? (
+          <Pressable
+            onPress={() => router.push('/booster/studio')}
+            style={({ pressed }) => [styles.shortcutCard, pressed ? styles.pressed : null]}
+          >
+            <View style={[styles.shortcutIcon, { backgroundColor: Colors.cyanBg, borderColor: Colors.cyanBorder }]}>
+              <Sliders size={18} color={Colors.cyan} />
+            </View>
+            <View style={styles.shortcutBody}>
+              <Text style={styles.shortcutTitle}>Booster Studio &amp; Dịch vụ</Text>
+              <Text style={styles.shortcutSub}>
+                Bật/tắt nhận đơn, bảng giá đa game, lịch làm việc &amp; mã giảm giá riêng
+              </Text>
+            </View>
+            <ChevronRight size={18} color={Colors.cyan} />
+          </Pressable>
+        ) : null}
+
+        {isAdmin ? (
+          <Pressable
+            onPress={() => router.push('/admin')}
+            style={({ pressed }) => [styles.shortcutCard, pressed ? styles.pressed : null]}
+          >
+            <View style={[styles.shortcutIcon, { backgroundColor: Colors.purpleBg, borderColor: Colors.purpleBorder }]}>
+              <Shield size={18} color={Colors.purple} />
+            </View>
+            <View style={styles.shortcutBody}>
+              <Text style={styles.shortcutTitle}>Trung tâm Quản trị Admin</Text>
+              <Text style={styles.shortcutSub}>
+                Thống kê doanh thu, duyệt rút tiền, xử lý khiếu nại, duyệt Booster &amp; Users
+              </Text>
+            </View>
+            <ChevronRight size={18} color={Colors.purple} />
+          </Pressable>
+        ) : null}
 
         {/* Recent Transactions */}
         <Text style={styles.sectionTitle}>Lịch sử giao dịch gần đây</Text>
@@ -102,7 +183,7 @@ export function AccountWalletScreen() {
             <Text style={styles.emptyTxText}>Chưa có giao dịch gần đây.</Text>
           ) : (
             wallet.transactions
-              .slice(0, 8)
+              .slice(0, 15)
               .map((tx, idx) => (
                 <TransactionRow key={tx.id || `${idx}`} tx={tx} showTopBorder={idx > 0} />
               ))
@@ -135,6 +216,29 @@ export function AccountWalletScreen() {
           onPress={() => setLogoutModalOpen(true)}
         />
       </ScrollView>
+
+      <DepositModal
+        visible={depositOpen}
+        username={user?.username || 'USER'}
+        currentBalance={balance}
+        bankInfo={wallet?.bankInfo ?? null}
+        onClose={() => setDepositOpen(false)}
+        onSuccess={() => {
+          setBanner('Nạp tiền thành công! Số dư ví đã được cập nhật.');
+          void handleRefresh();
+        }}
+      />
+
+      <WithdrawModal
+        visible={withdrawOpen}
+        availableBalance={balance}
+        initialBankInfo={wallet?.userBankInfo ?? null}
+        onClose={() => setWithdrawOpen(false)}
+        onSuccess={(msg) => {
+          setBanner(msg);
+          void handleRefresh();
+        }}
+      />
 
       <ConfirmModal
         visible={logoutModalOpen}
@@ -250,6 +354,92 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: Colors.amber,
+  },
+  walletActionRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  depositBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.emerald,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  walletBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  withdrawBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.amberBg,
+    borderWidth: 1,
+    borderColor: Colors.amberBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  withdrawBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.amber,
+  },
+  bannerSuccess: {
+    backgroundColor: Colors.emeraldBg,
+    borderWidth: 1,
+    borderColor: Colors.emeraldBorder,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  bannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#6EE7B7',
+  },
+  shortcutCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+  },
+  shortcutIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shortcutBody: {
+    flex: 1,
+  },
+  shortcutTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  shortcutSub: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  pressed: {
+    opacity: 0.85,
   },
   sectionTitle: {
     fontSize: 14,

@@ -11,6 +11,7 @@ import { Colors } from '@/design-system';
 import { DeviceSessionGuard, useAuthStore } from '@/features/authentication';
 import {
   configureForegroundNotifications,
+  RealtimeSyncBridge,
   registerForPushNotificationsAsync,
   subscribeNotificationResponses,
 } from '@/features/notifications';
@@ -67,9 +68,14 @@ export default function RootLayout() {
                 <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
                 <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
+                <Stack.Screen name="book" options={{ headerShown: false }} />
+                <Stack.Screen name="boosters" options={{ headerShown: false }} />
+                <Stack.Screen name="booster/studio" options={{ headerShown: false }} />
+                <Stack.Screen name="admin" options={{ headerShown: false }} />
               </Stack>
             )}
             <DeviceSessionGuard />
+            <RealtimeSyncBridge />
           </ErrorBoundary>
         </QueryClientProvider>
       </SafeAreaProvider>

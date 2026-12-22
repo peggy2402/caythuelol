@@ -4,12 +4,19 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  AlertTriangle,
+  ArrowDownLeft,
   Briefcase,
   ChevronRight,
   Gamepad2,
+  Landmark,
+  Shield,
   ShieldCheck,
+  ShoppingCart,
+  Sliders,
   Sparkles,
   Trophy,
+  Users,
   Wallet,
 } from 'lucide-react-native';
 
@@ -34,9 +41,11 @@ export function DashboardScreen() {
   const loadingOrders = useOrdersStore((s) => s.loadingOrders);
   const refreshOrders = useOrdersStore((s) => s.refreshOrders);
   const refreshBoosterStats = useOrdersStore((s) => s.refreshBoosterStats);
+  const refreshMarketJobs = useOrdersStore((s) => s.refreshMarketJobs);
   const refreshNotifications = useNotificationsStore((s) => s.refreshNotifications);
 
   const isBooster = user?.role === 'BOOSTER';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
 
   const loadDashboard = useCallback(async () => {
     const tasks: Promise<unknown>[] = [
@@ -45,10 +54,17 @@ export function DashboardScreen() {
       refreshNotifications(),
     ];
     if (user?.role === 'BOOSTER') {
-      tasks.push(refreshBoosterStats());
+      tasks.push(refreshBoosterStats(), refreshMarketJobs());
     }
     await Promise.allSettled(tasks);
-  }, [user?.role, refreshProfile, refreshOrders, refreshNotifications, refreshBoosterStats]);
+  }, [
+    user?.role,
+    refreshProfile,
+    refreshOrders,
+    refreshNotifications,
+    refreshBoosterStats,
+    refreshMarketJobs,
+  ]);
 
   useEffect(() => {
     void loadDashboard();
@@ -67,9 +83,13 @@ export function DashboardScreen() {
 
   const handleOpenGameFilter = useCallback(
     (gameCode: GameCode) => {
+      if (!isBooster && !isAdmin) {
+        router.push({ pathname: '/book', params: { game: gameCode } });
+        return;
+      }
       router.push({ pathname: '/(tabs)/orders', params: { game: gameCode } });
     },
-    [router]
+    [router, isBooster, isAdmin]
   );
 
   return (
@@ -93,9 +113,9 @@ export function DashboardScreen() {
             </Text>
           </View>
           <Badge
-            label={isBooster ? 'BOOSTER' : user?.role || 'CUSTOMER'}
-            tone="cyan"
-            icon={<ShieldCheck size={13} color={Colors.cyan} />}
+            label={user?.role || 'CUSTOMER'}
+            tone={isAdmin ? 'purple' : 'cyan'}
+            icon={<ShieldCheck size={13} color={isAdmin ? Colors.purple : Colors.cyan} />}
           />
         </View>
 
@@ -112,7 +132,7 @@ export function DashboardScreen() {
               <Text style={styles.heroLabel}>Số dư khả dụng</Text>
             </View>
             <Pressable onPress={() => router.push('/(tabs)/account')} style={styles.heroLink}>
-              <Text style={styles.heroLinkText}>Chi tiết ví</Text>
+              <Text style={styles.heroLinkText}>Nạp / Rút ví</Text>
               <ChevronRight size={14} color={Colors.cyan} />
             </Pressable>
           </View>
@@ -141,30 +161,128 @@ export function DashboardScreen() {
           </View>
         </LinearGradient>
 
-        {/* Booster Job Market Shortcut */}
-        {isBooster ? (
-          <Pressable
-            onPress={() => router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })}
-            style={({ pressed }) => [styles.marketBanner, pressed ? styles.pressed : null]}
-          >
-            <View style={styles.marketIconBox}>
-              <Briefcase size={18} color={Colors.amber} />
-            </View>
-            <View style={styles.marketBody}>
-              <Text style={styles.marketTitle}>Chợ nhận đơn đa tựa game</Text>
-              <Text style={styles.marketSubtitle}>
-                Xem các đơn mới đang mở và nhận đơn ngay trên điện thoại
+        {/* CUSTOMER QUICK ACTIONS */}
+        {!isBooster && !isAdmin ? (
+          <View style={styles.quickActionsGrid}>
+            <Pressable
+              onPress={() => router.push('/book')}
+              style={({ pressed }) => [styles.quickBtnPrimary, pressed ? styles.pressed : null]}
+            >
+              <ShoppingCart size={18} color={Colors.white} />
+              <Text style={styles.quickBtnPrimaryText}>Đặt đơn ngay</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/boosters')}
+              style={({ pressed }) => [styles.quickBtnSecondary, pressed ? styles.pressed : null]}
+            >
+              <Users size={17} color={Colors.cyan} />
+              <Text style={styles.quickBtnSecondaryText}>Tìm Booster</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(tabs)/account')}
+              style={({ pressed }) => [styles.quickBtnSecondary, pressed ? styles.pressed : null]}
+            >
+              <ArrowDownLeft size={17} color={Colors.emerald} />
+              <Text style={[styles.quickBtnSecondaryText, { color: Colors.emerald }]}>
+                Nạp QR
               </Text>
-            </View>
-            <ChevronRight size={18} color={Colors.amber} />
-          </Pressable>
+            </Pressable>
+          </View>
         ) : null}
 
-        {/* Multi-Game Quick Filter */}
+        {/* BOOSTER QUICK WORKSPACE */}
+        {isBooster ? (
+          <View style={styles.roleStack}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })}
+              style={({ pressed }) => [styles.marketBanner, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.marketIconBox}>
+                <Briefcase size={18} color={Colors.amber} />
+              </View>
+              <View style={styles.marketBody}>
+                <Text style={styles.marketTitle}>Chợ nhận đơn &amp; Đơn chỉ định</Text>
+                <Text style={styles.marketSubtitle}>
+                  Xem đơn mới theo tựa game bạn bật và nhận đơn ngay
+                </Text>
+              </View>
+              <ChevronRight size={18} color={Colors.amber} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/booster/studio')}
+              style={({ pressed }) => [styles.studioBanner, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.studioIconBox}>
+                <Sliders size={18} color={Colors.cyan} />
+              </View>
+              <View style={styles.marketBody}>
+                <Text style={[styles.marketTitle, { color: Colors.cyan }]}>
+                  Booster Studio &amp; Dịch vụ
+                </Text>
+                <Text style={styles.marketSubtitle}>
+                  Bật/tắt nhận đơn, bảng giá đa game, lịch cày &amp; mã giảm giá
+                </Text>
+              </View>
+              <ChevronRight size={18} color={Colors.cyan} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* ADMIN / STAFF CONTROL CENTER SHORTCUTS */}
+        {isAdmin ? (
+          <View style={styles.roleStack}>
+            <Pressable
+              onPress={() => router.push('/admin')}
+              style={({ pressed }) => [styles.adminBanner, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.adminIconBox}>
+                <Shield size={18} color={Colors.purple} />
+              </View>
+              <View style={styles.marketBody}>
+                <Text style={[styles.marketTitle, { color: Colors.purple }]}>
+                  Trung tâm Quản trị Admin
+                </Text>
+                <Text style={styles.marketSubtitle}>
+                  Doanh thu, duyệt rút tiền, phân xử khiếu nại, duyệt Booster &amp; Users
+                </Text>
+              </View>
+              <ChevronRight size={18} color={Colors.purple} />
+            </Pressable>
+
+            <View style={styles.adminQuickRow}>
+              <Pressable
+                onPress={() => router.push({ pathname: '/admin', params: { tab: 'disputes' } })}
+                style={styles.adminMiniBtn}
+              >
+                <AlertTriangle size={14} color={Colors.rose} />
+                <Text style={styles.adminMiniText}>Khiếu nại</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push({ pathname: '/admin', params: { tab: 'withdrawals' } })}
+                style={styles.adminMiniBtn}
+              >
+                <Landmark size={14} color={Colors.amber} />
+                <Text style={styles.adminMiniText}>Duyệt rút tiền</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push({ pathname: '/admin', params: { tab: 'users' } })}
+                style={styles.adminMiniBtn}
+              >
+                <Users size={14} color={Colors.cyan} />
+                <Text style={styles.adminMiniText}>Booster / Users</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Multi-Game Quick Filter / Quick Book */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleRow}>
             <Gamepad2 size={16} color={Colors.cyan} />
-            <Text style={styles.sectionTitle}>Hệ sinh thái đa tựa game</Text>
+            <Text style={styles.sectionTitle}>
+              {!isBooster && !isAdmin ? 'Đặt nhanh theo tựa game' : 'Hệ sinh thái đa tựa game'}
+            </Text>
           </View>
         </View>
 
@@ -195,7 +313,9 @@ export function DashboardScreen() {
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleRow}>
             <Trophy size={16} color={Colors.emerald} />
-            <Text style={styles.sectionTitle}>Đơn hàng gần đây</Text>
+            <Text style={styles.sectionTitle}>
+              {isAdmin ? 'Đơn hàng hệ thống mới nhất' : 'Đơn hàng gần đây'}
+            </Text>
           </View>
           <Pressable onPress={() => router.push('/(tabs)/orders')}>
             <Text style={styles.seeAllText}>Xem tất cả</Text>
@@ -210,12 +330,12 @@ export function DashboardScreen() {
             description={
               isBooster
                 ? 'Chuyển sang tab Đơn & Chợ để nhận các đơn hàng mới.'
-                : 'Các đơn đặt cày rank đa tựa game của bạn sẽ hiển thị đồng bộ tại đây.'
+                : 'Bấm "Đặt đơn ngay" ở trên để đặt dịch vụ đa tựa game đầu tiên của bạn.'
             }
           />
         ) : (
           orders
-            .slice(0, 5)
+            .slice(0, 6)
             .map((order) => (
               <OrderCard
                 key={order.id}
@@ -344,7 +464,108 @@ const styles = StyleSheet.create({
     borderColor: Colors.amberBorder,
     borderRadius: Radius.lg,
     padding: Spacing.md,
+  },
+  roleStack: {
+    gap: Spacing.sm,
     marginBottom: Spacing.lg,
+  },
+  studioBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.cyanBg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+  },
+  studioIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.purpleBg,
+    borderWidth: 1,
+    borderColor: Colors.purpleBorder,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+  },
+  adminIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.purpleBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminQuickRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  adminMiniBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  adminMiniText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  quickActionsGrid: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginBottom: Spacing.lg,
+  },
+  quickBtnPrimary: {
+    flex: 1.35,
+    height: 46,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.blue,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  quickBtnPrimaryText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  quickBtnSecondary: {
+    flex: 1,
+    height: 46,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  quickBtnSecondaryText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.cyan,
   },
   marketIconBox: {
     width: 38,

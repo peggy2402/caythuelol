@@ -175,15 +175,23 @@ export class ApiClient {
 
   post<T = unknown>(
     path: string,
-    body?: Record<string, unknown>,
+    body?: object,
     options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
   ) {
     return this.request<T>(path, { ...options, method: 'POST', body });
   }
 
+  put<T = unknown>(
+    path: string,
+    body?: object,
+    options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
+  ) {
+    return this.request<T>(path, { ...options, method: 'PUT', body });
+  }
+
   patch<T = unknown>(
     path: string,
-    body?: Record<string, unknown>,
+    body?: object,
     options: Omit<ApiRequestOptions, 'method' | 'body'> = {}
   ) {
     return this.request<T>(path, { ...options, method: 'PATCH', body });
