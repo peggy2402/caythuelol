@@ -35,6 +35,17 @@ const BUILT_IN_DEDICATED_SLUGS = new Set([
   'star-boost',
 ]);
 
+export const RETIRED_SERVICE_SLUGS = new Set([
+  'battle-pass',
+  'duo-stack-team',
+  'duo-boost',
+]);
+
+export function isRetiredServiceSlug(slug?: string): boolean {
+  if (!slug) return false;
+  return RETIRED_SERVICE_SLUGS.has(slug.toLowerCase().trim());
+}
+
 /**
  * Chuyển tên dịch vụ tiếng Việt thành slug URL sạch, không dấu.
  * VD: "Kéo rank" -> "keo-rank", "Slot cầm acc" -> "slot-cam-acc"

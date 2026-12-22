@@ -254,7 +254,13 @@ export default async function ShortProfilePage({ params }: Props) {
 
   if (Array.isArray(customServicesList) && customServicesList.length > 0) {
     customServicesList.forEach((s) => {
-      if (s.isActive === false || s.slug === 'duo-boost' || s.serviceType === 'duo-boost') return;
+      if (
+        s.isActive === false ||
+        ['duo-boost', 'battle-pass', 'duo-stack-team'].includes(
+          String(s.slug || s.serviceType || '').toLowerCase().trim()
+        )
+      )
+        return;
 
       // Nếu booster có danh sách tựa game nhận cày, chỉ hiển thị dịch vụ thuộc các game đó
       if (selectedGamesList.length > 0) {

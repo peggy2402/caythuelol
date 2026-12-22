@@ -21,6 +21,7 @@ import {
   buildServiceCode,
   resolveCustomServiceConfig,
   isBuiltInDedicatedSlug,
+  isRetiredServiceSlug,
 } from '@/lib/service-slug';
 
 import {
@@ -384,7 +385,8 @@ export default function BoosterServicesStudio() {
           if (Array.isArray(s.customServices)) {
             setCustomServices(
               s.customServices.filter(
-                (svc: any) => svc.serviceType !== 'duo-boost' && svc.slug !== 'duo-boost'
+                (svc: any) =>
+                  !isRetiredServiceSlug(svc.serviceType) && !isRetiredServiceSlug(svc.slug)
               )
             );
           }

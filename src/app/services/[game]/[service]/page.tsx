@@ -713,10 +713,13 @@ function ServiceBookingContent() {
     };
   };
 
-  // Chuyển hướng nếu khách truy cập gói cũ "duo-boost" sang "rank-boost" (đã gộp thành Add-on Duo)
+  // Chuyển hướng nếu khách truy cập gói cũ "duo-boost" sang "rank-boost" hoặc gói đã ngừng cung cấp
   useEffect(() => {
-    if (serviceSlug === 'duo-boost') {
+    const slugLower = (serviceSlug || '').toLowerCase().trim();
+    if (slugLower === 'duo-boost') {
       router.replace(`/services/${gameId}/rank-boost${boosterQuery ? `?booster=${boosterQuery}` : ''}`);
+    } else if (slugLower === 'battle-pass' || slugLower === 'duo-stack-team') {
+      router.replace(`/services/${gameId}`);
     }
   }, [serviceSlug, gameId, boosterQuery, router]);
 
