@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   BadRequestException,
   UnauthorizedException,
   ForbiddenException,
@@ -17,9 +18,12 @@ import { IUser, UserRole } from '../../database/schemas/User';
 import { IVerificationCode } from '../../database/schemas/VerificationCode';
 import { IRefreshSession } from '../../database/schemas/RefreshSession';
 import { MailService } from '../../common/mail.service';
+import { ExpoPushService } from '../../common/expo-push.service';
 import { MarketingBotService } from '../marketing/marketing-bot.service';
 import { ChatGateway } from '../chat/chat.gateway';
 import {
+  decryptShortLivedOtp,
+  encryptShortLivedOtp,
   invalidateActiveSessionCache,
   maskEmailAddress,
   maskIpAddress,
@@ -77,7 +81,41 @@ export class AuthService {
     private mailService: MailService,
     private marketingBotService: MarketingBotService,
     private chatGateway: ChatGateway,
+    @Optional() private expoPushService?: ExpoPushService,
   ) {}
+
+  private notifyOldMobileDevicePush(
+    userId: string,
+    payload: {
+      challengeToken: string;
+      otp: string;
+      deviceLabel: string;
+      ip: string;
+      requestedAt: string;
+      expiresAt: string;
+    },
+  ) {
+    if (!this.expoPushService) return;
+    this.expoPushService
+      .sendToUsers([userId], {
+        title: 'Mã OTP đăng nhập thiết bị mới',
+        body: `Mã OTP: ${payload.otp} — Yêu cầu từ ${payload.deviceLabel} (${payload.ip}). Chỉ nhập nếu chính bạn thao tác.`,
+        priority: 'high',
+        channelId: 'coaching-alarm',
+        data: {
+          type: 'DEVICE_LOGIN_OTP',
+          challengeToken: payload.challengeToken,
+          otp: payload.otp,
+          deviceLabel: payload.deviceLabel,
+          ip: payload.ip,
+          requestedAt: payload.requestedAt,
+          expiresAt: payload.expiresAt,
+        },
+      })
+      .catch((err) => {
+        this.logger.warn(`[ExpoPush] Lỗi gửi Push OTP thiết bị mới tới user ${userId}: ${err?.message}`);
+      });
+  }
 
   private signUserJwt(user: any, sessionId: string): string {
     return this.jwtService.sign({
@@ -322,7 +360,7 @@ export class AuthService {
     }
 
     const incomingDeviceId = String(dto.deviceUuid || '').trim();
-    const deviceLabel = parseDeviceLabel(meta?.userAgent);
+    const deviceLabel = parseDeviceLabel(meta?.userAgent, dto.clientType);
     const maskedIp = maskIpAddress(meta?.ip);
 
     // Cơ chế Login 1 thiết bị: Nếu tài khoản đang có phiên hoạt động trên thiết bị KHÁC -> yêu cầu OTP
@@ -337,8 +375,10 @@ export class AuthService {
       const otp = generateSecureOtpCode();
       const challengeToken = crypto.randomBytes(24).toString('hex');
       const challengeDeviceId = incomingDeviceId || `pending_${crypto.randomBytes(8).toString('hex')}`;
+      const requestedAtIso = new Date().toISOString();
       const expiresAt = new Date(Date.now() + DEVICE_OTP_TTL_MS);
       const otpHash = await bcrypt.hash(otp, 8);
+      const otpEncrypted = encryptShortLivedOtp(otp);
 
       // Đóng các popup OTP cũ (nếu có) và dọn bản ghi cũ
       const oldChallenges = await this.verificationCodeModel
@@ -355,25 +395,31 @@ export class AuthService {
         type: 'NEW_DEVICE_LOGIN',
       });
 
+      const otpPayload = {
+        challengeToken,
+        otp,
+        deviceLabel,
+        ip: maskedIp,
+        requestedAt: requestedAtIso,
+        expiresAt: expiresAt.toISOString(),
+      };
+
       // Ưu tiên bắn OTP realtime tới thiết bị cũ đang online (chỉ socket đã xác thực JWT)
       const deliveredSockets = this.chatGateway.emitDeviceLoginOtp(
         userId,
         user.active_session_id,
-        {
-          challengeToken,
-          otp,
-          deviceLabel,
-          ip: maskedIp,
-          requestedAt: new Date().toISOString(),
-          expiresAt: expiresAt.toISOString(),
-        },
+        otpPayload,
       );
+
+      // Luôn gửi kèm Push Notification ưu tiên cao tới thiết bị Mobile cũ (kể cả khi app nền / khóa màn hình)
+      this.notifyOldMobileDevicePush(userId, otpPayload);
 
       const deliveryChannel: 'DEVICE' | 'EMAIL' = deliveredSockets > 0 ? 'DEVICE' : 'EMAIL';
 
       await this.verificationCodeModel.create({
         email: user.email.toLowerCase(),
         code: otpHash,
+        otpEncrypted,
         type: 'NEW_DEVICE_LOGIN',
         userId: user._id,
         challengeToken,
@@ -413,7 +459,7 @@ export class AuthService {
       };
     }
 
-    const { token } = await this.activateSingleSession(user, {
+    const { token, sessionId } = await this.activateSingleSession(user, {
       deviceId: incomingDeviceId,
       deviceLabel,
       forceKickPrevious: false,
@@ -423,6 +469,7 @@ export class AuthService {
       success: true,
       message: 'Đăng nhập thành công',
       token,
+      sessionId,
       user: {
         _id: user._id,
         username: user.username,
@@ -515,9 +562,9 @@ export class AuthService {
     this.chatGateway.emitDeviceOtpDismissed(userId, challengeToken);
 
     const finalDeviceId = incomingDeviceId || record.deviceId || undefined;
-    const finalDeviceLabel = record.deviceLabel || parseDeviceLabel(meta?.userAgent);
+    const finalDeviceLabel = record.deviceLabel || parseDeviceLabel(meta?.userAgent, dto.clientType);
 
-    const { token } = await this.activateSingleSession(user, {
+    const { token, sessionId } = await this.activateSingleSession(user, {
       deviceId: finalDeviceId,
       deviceLabel: finalDeviceLabel,
       forceKickPrevious: true,
@@ -527,6 +574,7 @@ export class AuthService {
       success: true,
       message: 'Xác thực thiết bị mới thành công. Thiết bị cũ đã được đăng xuất.',
       token,
+      sessionId,
       user: {
         _id: user._id,
         username: user.username,
@@ -579,26 +627,32 @@ export class AuthService {
     }
 
     const otp = generateSecureOtpCode();
+    const requestedAtIso = new Date().toISOString();
     const expiresAt = new Date(Date.now() + DEVICE_OTP_TTL_MS);
     const otpHash = await bcrypt.hash(otp, 8);
+    const otpEncrypted = encryptShortLivedOtp(otp);
     const userId = String(user._id);
     const deviceLabel = record.deviceLabel || parseDeviceLabel(meta?.userAgent);
     const maskedIp = record.ip || maskIpAddress(meta?.ip);
 
+    const otpPayload = {
+      challengeToken,
+      otp,
+      deviceLabel,
+      ip: maskedIp,
+      requestedAt: requestedAtIso,
+      expiresAt: expiresAt.toISOString(),
+    };
+
     let deliveryChannel: 'DEVICE' | 'EMAIL' = 'EMAIL';
     if (!dto.preferEmail) {
-      const delivered = this.chatGateway.emitDeviceLoginOtp(userId, user.active_session_id, {
-        challengeToken,
-        otp,
-        deviceLabel,
-        ip: maskedIp,
-        requestedAt: new Date().toISOString(),
-        expiresAt: expiresAt.toISOString(),
-      });
+      const delivered = this.chatGateway.emitDeviceLoginOtp(userId, user.active_session_id, otpPayload);
+      this.notifyOldMobileDevicePush(userId, otpPayload);
       deliveryChannel = delivered > 0 ? 'DEVICE' : 'EMAIL';
     }
 
     record.code = otpHash;
+    record.otpEncrypted = otpEncrypted;
     record.attempts = 0;
     record.expiresAt = expiresAt;
     record.deliveryChannel = deliveryChannel;
@@ -639,6 +693,55 @@ export class AuthService {
     return {
       success: true,
       message: 'Đã từ chối yêu cầu đăng nhập từ thiết bị lạ.',
+    };
+  }
+
+  /**
+   * Trả về yêu cầu OTP đăng nhập thiết bị mới đang chờ (nếu có) CHỈ cho đúng phiên thiết bị cũ đang hoạt động.
+   * Giúp thiết bị cũ (Mobile vừa mở từ nền / vừa kết nối lại mạng hoặc Web vừa focus tab) không bao giờ bị lỡ mã OTP.
+   */
+  async getPendingDeviceLoginOtp(userId: string, callerSessionId?: string | null) {
+    if (!userId) {
+      return { success: true, pending: null };
+    }
+
+    const user = await this.userModel
+      .findById(userId)
+      .select('active_session_id')
+      .lean();
+
+    const activeSid = String((user as any)?.active_session_id || '').trim();
+    const reqSid = String(callerSessionId || '').trim();
+
+    if (!user || (activeSid && reqSid !== activeSid)) {
+      return { success: true, pending: null };
+    }
+
+    const record = await this.verificationCodeModel.findOne({
+      userId,
+      type: 'NEW_DEVICE_LOGIN',
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!record || !record.challengeToken || !record.otpEncrypted) {
+      return { success: true, pending: null };
+    }
+
+    const otp = decryptShortLivedOtp(record.otpEncrypted);
+    if (!otp) {
+      return { success: true, pending: null };
+    }
+
+    return {
+      success: true,
+      pending: {
+        challengeToken: record.challengeToken,
+        otp,
+        deviceLabel: record.deviceLabel || 'Thiết bị mới',
+        ip: record.ip || 'Không rõ',
+        requestedAt: new Date((record as any).updatedAt || (record as any).createdAt || Date.now()).toISOString(),
+        expiresAt: new Date(record.expiresAt).toISOString(),
+      },
     };
   }
 

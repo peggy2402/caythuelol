@@ -61,7 +61,7 @@ interface AuthStoreState {
   resendPendingOtp: (preferEmail?: boolean) => Promise<boolean>;
   cancelPendingOtp: () => void;
   loginWithGoogle: (rememberMe: boolean) => Promise<boolean>;
-  logout: () => Promise<void>;
+  logout: (noticeMessage?: string) => Promise<void>;
   clearError: () => void;
 }
 
@@ -374,7 +374,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     }
   },
 
-  logout: async () => {
+  logout: async (noticeMessage) => {
     disconnectLeoRankSocket();
     const refreshToken = await secureStorage.getRefreshToken();
     if (refreshToken) {
@@ -387,7 +387,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({
       authenticated: false,
       user: null,
-      error: null,
+      error: typeof noticeMessage === 'string' && noticeMessage.trim() ? noticeMessage.trim() : null,
       signingIn: false,
       googleSigningIn: false,
       verifyingOtp: false,
@@ -414,6 +414,10 @@ apiClient.setTokenRefresher(async () => {
       secureStorage.saveToken(res.token),
       secureStorage.saveRefreshToken(res.refreshToken),
     ]);
+    const currentUser = useAuthStore.getState().user;
+    if (currentUser?.id) {
+      void connectLeoRankSocket(currentUser.id);
+    }
     return res.token;
   } catch {
     return null;

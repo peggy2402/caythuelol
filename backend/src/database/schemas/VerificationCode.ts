@@ -16,6 +16,7 @@ export interface IVerificationCode extends Document {
   deviceLabel?: string | null;
   ip?: string | null;
   deliveryChannel?: 'DEVICE' | 'EMAIL';
+  otpEncrypted?: string | null;
   expiresAt: Date;
   attempts: number;
 }
@@ -35,6 +36,7 @@ const VerificationCodeSchema: Schema = new Schema(
     deviceLabel: { type: String, default: null },
     ip: { type: String, default: null },
     deliveryChannel: { type: String, enum: ['DEVICE', 'EMAIL'], default: 'EMAIL' },
+    otpEncrypted: { type: String, default: null },
     expiresAt: { type: Date, required: true },
     attempts: { type: Number, default: 0 },
   },

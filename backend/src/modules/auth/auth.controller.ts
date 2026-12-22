@@ -94,30 +94,33 @@ export class AuthController {
       return result;
     }
 
-    // Ứng dụng native (Desktop / Mobile): cấp Access Token ngắn hạn + Refresh Token xoay vòng, không dùng cookie
-    if (dto.clientType && (result as any).user) {
-      const pair = await this.sessionService.issueTokenPair((result as any).user, {
+    const { sessionId, ...publicResult } = result as any;
+
+    // Ứng dụng native (Desktop / Mobile): cấp Access Token ngắn hạn (có kèm sid) + Refresh Token xoay vòng
+    if (dto.clientType && publicResult.user) {
+      const pair = await this.sessionService.issueTokenPair(publicResult.user, {
         clientType: dto.clientType === 'mobile' ? 'MOBILE' : 'DESKTOP',
         rememberMe: dto.rememberMe !== false,
         deviceUuid: dto.deviceUuid,
         userAgent: String(req.headers['user-agent'] || ''),
         ip: String(req.ip || ''),
+        sessionId,
       });
-      return { ...result, ...pair };
+      return { ...publicResult, ...pair };
     }
 
     const cookieMaxAge = dto.rememberMe === false 
       ? 24 * 60 * 60 * 1000 // 1 ngày nếu không chọn Ghi nhớ đăng nhập
       : 30 * 24 * 60 * 60 * 1000; // 30 ngày nếu chọn Ghi nhớ đăng nhập
 
-    res.cookie('token', result.token, {
+    res.cookie('token', publicResult.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       maxAge: cookieMaxAge,
       path: '/',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     });
-    return result;
+    return publicResult;
   }
 
   @Public()
@@ -134,15 +137,18 @@ export class AuthController {
     };
     const result = await this.authService.verifyDeviceLoginOtp(dto, clientMeta);
 
-    if (dto.clientType && result.user) {
-      const pair = await this.sessionService.issueTokenPair(result.user, {
+    const { sessionId, ...publicResult } = result as any;
+
+    if (dto.clientType && publicResult.user) {
+      const pair = await this.sessionService.issueTokenPair(publicResult.user, {
         clientType: dto.clientType === 'mobile' ? 'MOBILE' : 'DESKTOP',
         rememberMe: dto.rememberMe !== false,
         deviceUuid: dto.deviceUuid,
         userAgent: clientMeta.userAgent,
         ip: clientMeta.ip,
+        sessionId,
       });
-      return { ...result, ...pair };
+      return { ...publicResult, ...pair };
     }
 
     const cookieMaxAge =
@@ -150,14 +156,14 @@ export class AuthController {
         ? 24 * 60 * 60 * 1000
         : 30 * 24 * 60 * 60 * 1000;
 
-    res.cookie('token', result.token, {
+    res.cookie('token', publicResult.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       maxAge: cookieMaxAge,
       path: '/',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     });
-    return result;
+    return publicResult;
   }
 
   @Public()
@@ -176,6 +182,17 @@ export class AuthController {
   @ApiOperation({ summary: 'Từ chối yêu cầu đăng nhập từ thiết bị lạ (gọi từ thiết bị đang hoạt động)' })
   async denyDeviceLogin(@ReqUser() user: any, @Body() dto: DenyDeviceOtpDto) {
     return this.authService.denyDeviceLoginOtp(String(user?.userId || ''), dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Get('login/pending-device-otp')
+  @ApiOperation({ summary: 'Lấy yêu cầu OTP thiết bị mới đang chờ (chỉ dành cho đúng phiên thiết bị cũ đang hoạt động)' })
+  async getPendingDeviceOtp(@ReqUser() user: any) {
+    return this.authService.getPendingDeviceLoginOtp(
+      String(user?.userId || ''),
+      user?.sid || null,
+    );
   }
 
   @Public()

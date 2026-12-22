@@ -14,6 +14,12 @@ export interface ExpoPushPayload {
     discordVoiceUrl?: string;
     orderId?: string;
     type?: string;
+    challengeToken?: string;
+    otp?: string;
+    deviceLabel?: string;
+    ip?: string;
+    requestedAt?: string;
+    expiresAt?: string;
   };
 }
 

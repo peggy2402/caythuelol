@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient } from '@/core/query/query-client';
 import { Colors } from '@/design-system';
-import { useAuthStore } from '@/features/authentication';
+import { DeviceSessionGuard, useAuthStore } from '@/features/authentication';
 import {
   configureForegroundNotifications,
   registerForPushNotificationsAsync,
@@ -69,6 +69,7 @@ export default function RootLayout() {
                 <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
               </Stack>
             )}
+            <DeviceSessionGuard />
           </ErrorBoundary>
         </QueryClientProvider>
       </SafeAreaProvider>
