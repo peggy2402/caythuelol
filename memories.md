@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 08:34 (GMT+7)
+Last updated: 2026-12-22 08:56 (GMT+7)
 
 Purpose:
 
@@ -3027,6 +3027,7 @@ caythuelol/
   - Tạo `src/lib/analytics.ts` (`trackSeoEvent`) đẩy `view_service` và `begin_checkout` lên `window.dataLayer` tại `src/app/services/[game]/[service]/page.tsx` (tuyệt đối không gửi thông tin tài khoản game hay dữ liệu nhạy cảm).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+<<<<<<< HEAD
 ### 2026-12-21 16:37 (GMT+7) — Bổ sung màn hình nhập mã OTP 6 số trực tiếp trên app mobile (`leorankmobile`) cho cả Đăng nhập 1 thiết bị & Xác thực Email
 
 - **Nguyên nhân:** Khi đăng nhập trên app Expo (`leorankmobile`), nếu tài khoản đang hoạt động trên thiết bị khác (PC/Safari) hoặc chưa kích hoạt email, backend trả về `requireDeviceOtp: true` / `requireVerification: true`, nhưng `leorankmobile` trước đó chưa bắt cờ `requireDeviceOtp` và chưa có giao diện nhập OTP, buộc người dùng phải mở Safari vào web.
@@ -3093,3 +3094,22 @@ caythuelol/
   - Rà soát tự động chuẩn UI/Security (`AGENTS.md`): **0 native dialog** (`Alert.alert`/`window.confirm`/`window.alert`), **0 Unicode emoji UI icons**, 100% `lucide-react-native` & Multi-Game All-to-All.
   - Metro Bundler iOS Hermes (`127.0.0.1:8081`): Biên dịch thành công **`200 OK` (14.53 MB)**.
   - *Phạm vi chưa chạy thực tế:* Chưa bấm chạm trực tiếp từng luồng trên máy thật iOS/Android Expo Go vì AI Agent không thao tác vật lý trên điện thoại; đề nghị người dùng mở Expo Go reload để kiểm tra trực quan từng màn hình.
+
+### 2026-12-22 08:45 (GMT+7) — Xử lý báo cáo SEOAUDIT 22/12 (`noindex` trang nội bộ, `sitemap.ts`, `H1` SSR, chống trùng lặp nội dung dịch vụ)
+
+- **Chống index trang riêng tư & hoàn thiện `sitemap.ts` (Lỗi #1):**
+  - Thêm `robots: { index: false, follow: false }` cho `src/app/(auth)/layout.tsx`, `src/app/(dashboard)/dashboard/layout.tsx`, `src/app/checkout/layout.tsx`.
+  - Tạo `src/app/help/layout.tsx` (`canonical: '/help'`) và bổ sung `/help`, `/services/cs2/rank-boost`, `/services/dota2/rank-boost` vào `src/app/sitemap.ts`.
+- **Sửa thiếu `H1` trong HTML SSR ở `/boosters/apply` (Lỗi #5):** Thêm `<h1>Ứng Tuyển Booster Game Chuyên Nghiệp</h1>` ngay trong trạng thái tải SSR của `src/app/boosters/apply/page.tsx`.
+- **Chống trùng lặp nội dung 50–100% giữa các trang dịch vụ & tối ưu GEO (Lỗi #2 & #15):**
+  - Nâng cấp `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx` với bộ nội dung riêng biệt cho từng `serviceSlug` (`rank-boost`, `star-boost`, `net-wins`, `placements`, `promotion`, `champion-mastery`, `arena`, `leveling`, `coaching`) kèm tiêu đề H2 dạng câu hỏi trực tiếp và trả lời ngắn 2–3 câu.
+- **Schema `Organization` (`src/app/layout.tsx`):** Bổ sung `contactPoint` hỗ trợ khách hàng tiếng Việt.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-22 08:56 (GMT+7) — Kiểm thử đối chiếu sâu 70/70 API Mobile-Backend & vá 3 lỗi lệch DTO thực tế
+
+- **Rà soát đối chiếu chéo toàn bộ 70 lời gọi API trên `leorankmobile` với 307 route NestJS Backend & biên dịch Metro cả 2 nền tảng (iOS + Android) — phát hiện & vá triệt để 3 lỗi lệch DTO:**
+  1. `leorankmobile/src/features/admin/services/admin.service.ts` (`mapAdminStats`): Backend `GET /admin/stats` trả về `adminRevenue`, `netProfitAfterTax`, `totalEscrow`, `completedOrdersCount`, `pendingDisputes` (không phải `totalRevenue` / `activeEscrow`) ➔ đã sửa ánh xạ chuẩn xác tránh hiển thị `0 đ` trên Admin Overview.
+  2. `leorankmobile/src/features/booster/services/booster.service.ts` (`updateRankShowcase`, `mapBoosterServiceSettings`): Backend `PUT /user/booster-profile` nhận camelCase `{ currentRank, highestRank }` thay vì snake_case `{ current_rank, peak_rank }` ➔ đã sửa khớp 100%.
+  3. `leorankmobile/src/features/booking/services/booking.service.ts` (`validateCoupon`): Backend `POST /coupons/validate` trả về `{ coupon: { code, value, type } }` (theo `%` hoặc số tiền cố định) và voucher điểm thưởng khách hàng dùng `POST /loyalty/vouchers/validate` ➔ đã hỗ trợ đầy đủ cả mã giảm giá Booster lẫn Voucher Loyalty kèm tính đúng số tiền giảm.
+- **Kiểm thử sau khi vá:** `pnpm typecheck` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), `28/28` Unit/Integration tests PASS, `70/70` route khớp Backend 100%, Metro Hermes iOS (`14.53 MB`) & Android (`14.52 MB`) đều **`200 OK`**.

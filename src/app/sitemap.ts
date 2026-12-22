@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/vip`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${baseUrl}/download`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${baseUrl}/boosters/apply`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
+    { url: `${baseUrl}/help`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
@@ -74,6 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { game: 'wildrift', service: 'rank-boost' },
     { game: 'wildrift', service: 'net-wins' },
     { game: 'fconline', service: 'rank-boost' },
+    { game: 'cs2', service: 'rank-boost' },
+    { game: 'dota2', service: 'rank-boost' },
   ];
   for (const item of coreGameServices) {
     addServiceUrl(item.game, item.service);

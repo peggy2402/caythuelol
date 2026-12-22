@@ -60,7 +60,7 @@ export function mapBoosterServiceSettings(raw: unknown): BoosterServiceSettingsS
       discountPercent: asNumber(couponRaw.discountPercent ?? couponRaw.percent, 5),
     },
     currentRank: asString(profile.currentRank ?? settings.currentRank, ''),
-    peakRank: asString(profile.peakRank ?? settings.peakRank, ''),
+    peakRank: asString(profile.highestRank ?? profile.peakRank ?? settings.peakRank, ''),
     rawSettings: settings,
   };
 }
@@ -156,9 +156,8 @@ export const boosterService = {
   }): Promise<{ message: string }> {
     const raw = asRecord(
       await apiClient.put('/user/booster-profile', {
-        current_rank: input.currentRank.trim(),
-        peak_rank: input.peakRank.trim(),
-        highest_rank: input.peakRank.trim(),
+        currentRank: input.currentRank.trim(),
+        highestRank: input.peakRank.trim(),
       })
     );
     return { message: asString(raw.message, 'Đã cập nhật Rank hiển thị công khai!') };

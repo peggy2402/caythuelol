@@ -27,19 +27,45 @@ export function mapAdminStats(raw: unknown): AdminOverviewStats {
 
   return {
     totalRevenue: asNumber(
-      s.totalRevenue ?? finance.totalRevenue ?? s.grossRevenue ?? s.platformRevenue,
+      s.adminRevenue ??
+        s.grossAdminRevenue ??
+        s.totalGmv ??
+        s.totalRevenue ??
+        finance.totalRevenue ??
+        s.platformRevenue,
       0
     ),
-    netProfit: asNumber(s.netProfit ?? finance.netProfit ?? s.platformProfit, 0),
-    activeEscrow: asNumber(s.activeEscrow ?? s.escrowAmount ?? finance.activeEscrow, 0),
+    netProfit: asNumber(
+      s.netProfitAfterTax ??
+        s.netAdminRevenue ??
+        s.netProfit ??
+        finance.netProfit ??
+        s.platformProfit,
+      0
+    ),
+    activeEscrow: asNumber(
+      s.totalEscrow ?? s.activeEscrow ?? s.escrowAmount ?? finance.activeEscrow,
+      0
+    ),
     totalUserBalance: asNumber(
       s.totalUserBalance ?? finance.totalUserBalance ?? s.userWalletsTotal,
       0
     ),
-    totalOrders: asNumber(s.totalOrders ?? orders.total, 0),
+    totalOrders: asNumber(
+      s.totalOrders ??
+        orders.total ??
+        asNumber(s.completedOrdersCount, 0) + asNumber(s.activeOrders, 0),
+      0
+    ),
     activeOrders: asNumber(s.activeOrders ?? orders.active ?? orders.inProgress, 0),
-    completedOrders: asNumber(s.completedOrders ?? orders.completed, 0),
-    disputedOrders: asNumber(s.disputedOrders ?? orders.disputed ?? s.openDisputes, 0),
+    completedOrders: asNumber(
+      s.completedOrdersCount ?? s.completedOrders ?? orders.completed,
+      0
+    ),
+    disputedOrders: asNumber(
+      s.pendingDisputes ?? s.disputedOrders ?? orders.disputed ?? s.openDisputes,
+      0
+    ),
     pendingWithdrawals: asNumber(
       s.pendingWithdrawals ?? s.pendingWithdrawalsCount,
       0

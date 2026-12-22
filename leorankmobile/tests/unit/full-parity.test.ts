@@ -160,7 +160,7 @@ describe('Full Web-Parity Mobile Modules', () => {
       },
       profile: {
         currentRank: 'Immortal 3',
-        peakRank: 'Radiant',
+        highestRank: 'Radiant',
       },
     });
 
@@ -174,14 +174,22 @@ describe('Full Web-Parity Mobile Modules', () => {
   it('maps Admin overview KPIs, disputes, withdrawals, booster apps, and users', () => {
     const stats = mapAdminStats({
       stats: {
-        totalRevenue: 12500000,
-        activeEscrow: 2300000,
+        adminRevenue: 12500000,
+        netProfitAfterTax: 9800000,
+        totalEscrow: 2300000,
         totalUserBalance: 8900000,
+        completedOrdersCount: 95,
+        activeOrders: 12,
+        pendingDisputes: 2,
+        pendingWithdrawals: 3,
         totalUsers: 420,
         totalBoosters: 38,
       },
     });
     assert.equal(stats.totalRevenue, 12500000);
+    assert.equal(stats.netProfit, 9800000);
+    assert.equal(stats.activeEscrow, 2300000);
+    assert.equal(stats.disputedOrders, 2);
     assert.equal(stats.totalBoosters, 38);
 
     const dispute = mapAdminDispute({
