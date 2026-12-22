@@ -140,8 +140,14 @@ export default function RootLayout({
                     "width": 1200,
                     "height": 630
                   },
-                  "description": "Hệ thống cày thuê game và kéo rank uy tín số 1 Việt Nam: LMHT, Liên Quân Mobile, Valorant, Tốc Chiến, ĐTCL, FC Online.",
-                  "email": "contact@leorankgg.vn"
+                  "description": "Nền tảng kết nối dịch vụ gaming & kéo rank chuyên nghiệp tại Việt Nam: LMHT, Liên Quân Mobile, Valorant, Tốc Chiến, ĐTCL, FC Online.",
+                  "email": "contact@leorankgg.vn",
+                  "contactPoint": {
+                    "@type": "ContactPoint",
+                    "contactType": "customer support",
+                    "email": "contact@leorankgg.vn",
+                    "availableLanguage": "Vietnamese"
+                  }
                 },
                 {
                   "@type": "WebSite",

@@ -968,6 +968,9 @@ export default function BoosterApplyPage() {
         <div className="fixed inset-0 bg-gradient-to-b from-cyan-600/10 via-transparent to-transparent pointer-events-none" />
         <div className="text-center space-y-4 relative z-10">
           <Loader2 className="w-10 h-10 animate-spin text-cyan-400 mx-auto" />
+          <h1 className="text-xl sm:text-2xl font-black text-white">
+            Ứng Tuyển Booster Game Chuyên Nghiệp
+          </h1>
           <p className="text-xs uppercase tracking-wider text-zinc-400 font-bold">Đang kiểm tra hồ sơ ứng tuyển...</p>
         </div>
       </div>
