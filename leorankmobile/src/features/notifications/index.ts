@@ -1,4 +1,5 @@
 export { NotificationsScreen } from './screens/NotificationsScreen';
+export { RealtimeSyncBridge } from './components/RealtimeSyncBridge';
 export {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
@@ -9,8 +10,14 @@ export { notificationService } from './services/notification.service';
 export {
   configureForegroundNotifications,
   registerForPushNotificationsAsync,
+  showLocalAppNotification,
   subscribeNotificationResponses,
   unregisterCurrentPushTokenAsync,
 } from './services/push-notifications.service';
-export { mapNotificationItem } from './services/notification.mapper';
-export type { NotificationItem } from './types/notification.types';
+export {
+  extractOrderIdFromLink,
+  mapNotificationItem,
+  resolveNotificationRoute,
+} from './services/notification.mapper';
+export type { NotificationFilterTab, NotificationItem } from './types/notification.types';
+

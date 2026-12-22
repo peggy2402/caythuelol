@@ -2,7 +2,7 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface ApiRequestOptions {
   method?: HttpMethod;
-  body?: Record<string, unknown>;
+  body?: object;
   headers?: Record<string, string>;
   /** Defaults to true (attaches Bearer token from secure storage). */
   auth?: boolean;

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 07:18 (GMT+7)
+Last updated: 2026-12-22 08:34 (GMT+7)
 
 Purpose:
 
@@ -3065,3 +3065,31 @@ caythuelol/
   - Web: `npx tsc --noEmit` (**0 lỗi**). *(Lưu ý: `npx eslint` ở root gặp lỗi config `@rushstack/eslint-patch` có sẵn với ESLint 9.39.5, không phải lỗi cú pháp code).*
   - Mobile (`leorankmobile`): `pnpm typecheck` (**0 lỗi**), `eslint` trên toàn bộ 8 file mới/sửa (**0 lỗi, 0 cảnh báo**), `auth-otp.test.ts` + 3 bộ integration tests (**11/11 PASS**).
   - *Phạm vi chưa chạy thực tế:* Chưa test chuyển đổi trực tiếp giữa 2 thiết bị vật lý thật (iPhone/Android + Chrome Production) vì Backend mới chưa deploy lên Render Production cho tới khi merge `dev ➔ main`.
+
+### 2026-12-22 08:34 (GMT+7) — Nâng cấp toàn diện App Mobile (`leorankmobile`) đồng bộ tính năng Web cho cả Customer, Booster, Admin & Thông báo Realtime
+
+- **Mục tiêu:** Đưa toàn bộ tính năng vận hành cốt lõi từ bản Web sang ứng dụng di động `leorankmobile` cho cả 3 vai trò (**Customer**, **Booster**, **Admin/Staff**), kèm thông báo realtime đầy đủ như Web và cập nhật tiến độ + lịch sử trận đấu trực tiếp.
+- **Thay đổi chi tiết (`leorankmobile/`):**
+  1. **Thông báo Realtime & Đồng bộ toàn cục như bản Web:**
+     - `src/features/notifications/components/RealtimeSyncBridge.tsx` & `app/_layout.tsx`: Lắng nghe bền bỉ sự kiện Socket.IO `'notification'`, `'balance_updated'`, `'wallet_update'`, `'booster_jobs_updated'` kèm tự đồng bộ khi `AppState` chuyển `'active'`; chèn ngay thông báo mới vào `useNotificationsStore` (có chống trùng), bắn Local Banner + rung Haptics, tự cập nhật lại đơn hàng/ví/chợ nhận đơn.
+     - `src/features/notifications/screens/NotificationsScreen.tsx`, `components/NotificationRow.tsx`, `services/notification.mapper.ts`, `services/push-notifications.service.ts`: Bộ lọc thông báo (`Tất cả`, `Chưa đọc`, `Đơn hàng`, `Ví & Tiền`, `Hệ thống`), icon/màu ngữ cảnh theo loại thông báo và điều hướng deep-link thông minh tới `/order/[id]`, `/(tabs)/account`, `/(tabs)/orders?mode=market`, `/booster/studio`, `/admin?tab=...`.
+  2. **Workspace Đơn hàng, Tiến độ & Lịch sử trận đấu (Đa vai trò & Đa tựa game All-to-All):**
+     - `src/features/orders/types/order.types.ts`, `services/order.mapper.ts`, `services/order.service.ts`, `stores/order.store.ts`, `src/core/api/client.ts` (bổ sung `.put()`): Ánh xạ đầy đủ `MobileOrderDetail` (tài khoản game, phụ phí, đặt cọc/còn lại, `match_history`, `timeline`, `dispute`, `rating`), hàm `computeOrderProgress` hỗ trợ `RANK_BOOST`, `NET_WINS`, `MATCHES`, `PLACEMENTS`, `LEVELING` theo đúng đơn vị từng game (`LP`, `RR`, `Sao`, `Tướng`/`Đặc vụ`/`Đội hình`) và trọn bộ API vòng đời đơn.
+     - `src/features/chat/screens/OrderDetailScreen.tsx` & `components/{OrderProgressTab,OrderMatchesTab,OrderActionModals}.tsx`: Nâng cấp chi tiết đơn thành **3 Tab Workspace (`Tiến độ` | `Trận đấu` | `Chat`)** — thanh tiến độ trực quan, ghi nhận/xóa trận đấu (`POST/DELETE /orders/:id/matches`), cập nhật Rank & LP/RR/Sao (`PATCH /orders/:id/details`), nhận/từ chối đơn chỉ định, bắt đầu cày, hoàn thành, chuyển giao đơn, khách cập nhật tài khoản/hủy đơn/thanh toán phần còn lại/mở & rút khiếu nại/đánh giá 1–5 sao, Admin tất toán/hoàn tiền/phán quyết khiếu nại. 100% sử dụng Dark Gaming Modal & `ConfirmModal` (tuyệt đối không dùng native `Alert.alert`).
+  3. **Đặt đơn đa tựa game & Chợ Booster cho Customer:**
+     - `src/features/booking/{constants/booking-catalog.ts,types/booking.types.ts,services/booking.service.ts,screens/BookOrderScreen.tsx,screens/BoostersListScreen.tsx}` + routes `app/book.tsx`, `app/boosters.tsx`: Hỗ trợ 5 tựa game (`LOL`, `VALORANT`, `TFT`, `WILDRIFT`, `AOV`), 5 gói dịch vụ, bậc Rank & máy chủ riêng từng game, chọn Booster tùy chọn, Add-ons (`Express`, `Duo`, `Streaming`, `Specific Champs`), kiểm tra mã giảm giá (`/coupons/validate`), báo giá trực tiếp từ Backend (`/pricing/quote`) và thanh toán qua ví (`/orders/checkout`).
+  4. **Nạp tiền SePay VietQR & Rút tiền ngân hàng trong Ví:**
+     - `src/features/wallet/{components/DepositModal.tsx,components/WithdrawModal.tsx,screens/AccountWalletScreen.tsx,services/wallet.mapper.ts,services/wallet.service.ts}`: Tạo lệnh nạp tiền (`POST /wallet`), hiển thị mã **SePay VietQR** (`https://qr.sepay.vn/img?...`), tự động quét kiểm tra tiền về mỗi 5s + nút kiểm tra ngay (`POST /wallet/sync-sepay`), hủy lệnh nạp (`POST /wallet/cancel`), và gửi yêu cầu rút tiền kèm lưu ngân hàng mặc định (`POST /wallet/withdraw`, `POST /user/bank-info`).
+  5. **Booster Studio & Chợ nhận đơn nâng cấp:**
+     - `src/features/booster/{types/booster.types.ts,services/booster.service.ts,screens/BoosterStudioScreen.tsx}` + route `app/booster/studio.tsx`: Công tắc Bật/Tắt Sẵn sàng nhận đơn (`PATCH /boosters/availability`), banner xử lý cảnh báo không hoạt động (`GET/POST /boosters/inactivity-status`), chọn tựa game & bật/tắt/sửa giá dịch vụ theo game (bảo toàn toàn bộ dữ liệu bảng giá chi tiết Web qua `rawSettings`), chọn nhanh khung giờ cày, tạo mã giảm giá riêng (`POST /boosters/generate-coupon`), cấu hình Rank/Peak Rank công khai.
+     - `src/features/orders/screens/OrdersScreen.tsx`: Tách rõ **Đơn chỉ định riêng** (có nút Nhận / Từ chối) và **Sàn việc làm công khai** trong chế độ Chợ nhận đơn.
+  6. **Trung tâm Quản trị Admin / Staff & Dashboard thích ứng 3 vai trò:**
+     - `src/features/admin/{types/admin.types.ts,services/admin.service.ts,screens/AdminPanelScreen.tsx}` + route `app/admin.tsx`: 5 tab quản trị (`Tổng quan` KPI doanh thu/Escrow/ví/users, `Đơn hàng`, `Khiếu nại` với phán quyết Hoàn Khách / Trả Booster, `Rút tiền` Duyệt / Từ chối, `Booster & Users` Duyệt/Từ chối hồ sơ Booster & Khóa/Mở khóa User).
+     - `src/features/orders/screens/DashboardScreen.tsx`: Thanh thao tác nhanh riêng biệt cho Customer (`Đặt đơn ngay`, `Tìm Booster`, `Nạp QR`), Booster (`Chợ nhận đơn`, `Booster Studio`), và Admin/Staff (`Admin Control Center`, lối tắt `Khiếu nại`, `Duyệt rút tiền`, `Booster / Users`).
+- **Kiểm thử & QA đa vai trò:**
+  - `pnpm --dir leorankmobile typecheck`: **0 lỗi**.
+  - `pnpm --dir leorankmobile exec eslint` trên toàn bộ 35+ file mới/sửa: **0 lỗi, 0 cảnh báo**.
+  - `tests/unit/full-parity.test.ts` + toàn bộ 8 bộ unit/integration tests có sẵn: **28/28 PASS** (0 failures).
+  - Rà soát tự động chuẩn UI/Security (`AGENTS.md`): **0 native dialog** (`Alert.alert`/`window.confirm`/`window.alert`), **0 Unicode emoji UI icons**, 100% `lucide-react-native` & Multi-Game All-to-All.
+  - Metro Bundler iOS Hermes (`127.0.0.1:8081`): Biên dịch thành công **`200 OK` (14.53 MB)**.
+  - *Phạm vi chưa chạy thực tế:* Chưa bấm chạm trực tiếp từng luồng trên máy thật iOS/Android Expo Go vì AI Agent không thao tác vật lý trên điện thoại; đề nghị người dùng mở Expo Go reload để kiểm tra trực quan từng màn hình.

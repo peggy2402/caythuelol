@@ -11,25 +11,111 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, ArrowRight, Gamepad2, Send, Server, User } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  MessageSquare,
+  RefreshCw,
+  Send,
+  Swords,
+  TrendingUp,
+} from 'lucide-react-native';
 
+import { toErrorMessage } from '@/core/errors';
 import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
-import { formatServiceLabel, getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
-import { formatVnd } from '@/shared/utils/formatters';
+import { orderService, useOrdersStore, type OrderMatchItem } from '@/features/orders';
+import { useWalletStore } from '@/features/wallet';
+import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { MessageBubble } from '../components/MessageBubble';
+import {
+  AddMatchModal,
+  DisputeModal,
+  HandoverModal,
+  RateOrderModal,
+  RejectDirectModal,
+  UpdateAccountModal,
+  UpdateProgressModal,
+} from '../components/OrderActionModals';
+import { OrderMatchesTab } from '../components/OrderMatchesTab';
+import { OrderProgressTab } from '../components/OrderProgressTab';
 import { useOrderChat } from '../hooks/useOrderChat';
 import type { ChatMessageItem } from '../types/chat.types';
+
+type OrderWorkspaceTab = 'progress' | 'matches' | 'chat';
+
+interface PendingConfirmState {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone: 'danger' | 'warning' | 'primary';
+  action: () => Promise<{ message: string }>;
+}
 
 export function OrderDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const user = useAuthStore((s) => s.user);
-  const { order, messages, loading, sending, sendMessage } = useOrderChat(id, user?.id);
+  const userRole = user?.role;
+  const refreshProfile = useAuthStore((s) => s.refreshProfile);
+  const refreshOrders = useOrdersStore((s) => s.refreshOrders);
+  const refreshWallet = useWalletStore((s) => s.refreshWallet);
 
+  const { order, messages, loading, refreshing, sending, sendMessage, reload } =
+    useOrderChat(id, user?.id);
+
+  const [activeTab, setActiveTab] = useState<OrderWorkspaceTab>('progress');
   const [draft, setDraft] = useState('');
+  const [busyAction, setBusyAction] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
+    null
+  );
+  const [confirmState, setConfirmState] = useState<PendingConfirmState | null>(null);
+
+  const [addMatchOpen, setAddMatchOpen] = useState(false);
+  const [progressModalOpen, setProgressModalOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [disputeModalOpen, setDisputeModalOpen] = useState(false);
+  const [handoverModalOpen, setHandoverModalOpen] = useState(false);
+  const [rateModalOpen, setRateModalOpen] = useState(false);
+  const [rejectDirectOpen, setRejectDirectOpen] = useState(false);
+
   const listRef = useRef<FlatList<ChatMessageItem>>(null);
+
+  const runOrderMutation = useCallback(
+    async (task: () => Promise<{ message: string }>) => {
+      setBusyAction(true);
+      setFeedback(null);
+      try {
+        const res = await task();
+        setFeedback({ tone: 'success', text: res.message });
+        await Promise.allSettled([
+          reload(),
+          refreshOrders(userRole),
+          refreshProfile(),
+          refreshWallet(),
+        ]);
+        return true;
+      } catch (err) {
+        setFeedback({
+          tone: 'error',
+          text: toErrorMessage(err, 'Không thể thực hiện thao tác lúc này.'),
+        });
+        return false;
+      } finally {
+        setBusyAction(false);
+      }
+    },
+    [reload, refreshOrders, refreshProfile, refreshWallet, userRole]
+  );
+
+  const handleConfirmSubmit = useCallback(async () => {
+    if (!confirmState) return;
+    const actionFn = confirmState.action;
+    setConfirmState(null);
+    await runOrderMutation(actionFn);
+  }, [confirmState, runOrderMutation]);
 
   const handleSend = useCallback(async () => {
     const trimmed = draft.trim();
@@ -55,6 +141,15 @@ export function OrderDetailScreen() {
 
   const game = getGameMeta(order?.gameCode);
   const statusMeta = getOrderStatusMeta(order?.status);
+  const orderId = order?.id || id || '';
+
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
+  const isAssignedBooster =
+    user?.role === 'BOOSTER' &&
+    Boolean(order?.boosterId && user?.id && order.boosterId === user.id);
+  const canManageMatches =
+    (isAssignedBooster || isAdmin) &&
+    ['IN_PROGRESS', 'APPROVED'].includes((order?.status || '').toUpperCase());
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -80,64 +175,219 @@ export function OrderDetailScreen() {
             {game.shortName} · {statusMeta.label}
           </Text>
         </View>
+
+        <Pressable
+          onPress={() => void reload()}
+          hitSlop={10}
+          style={({ pressed }) => [styles.backBtn, pressed ? styles.pressed : null]}
+        >
+          <RefreshCw size={16} color={Colors.cyan} />
+        </Pressable>
       </View>
+
+      {/* Workspace Tabs */}
+      <View style={styles.tabBar}>
+        <Pressable
+          onPress={() => setActiveTab('progress')}
+          style={[styles.tabBtn, activeTab === 'progress' ? styles.tabBtnActive : null]}
+        >
+          <TrendingUp
+            size={14}
+            color={activeTab === 'progress' ? Colors.cyan : Colors.textMuted}
+          />
+          <Text
+            style={[styles.tabText, activeTab === 'progress' ? styles.tabTextActive : null]}
+          >
+            Tiến độ
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('matches')}
+          style={[styles.tabBtn, activeTab === 'matches' ? styles.tabBtnActive : null]}
+        >
+          <Swords
+            size={14}
+            color={activeTab === 'matches' ? Colors.emerald : Colors.textMuted}
+          />
+          <Text
+            style={[styles.tabText, activeTab === 'matches' ? styles.tabTextActive : null]}
+          >
+            Trận đấu ({order?.matchHistory.length ?? 0})
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('chat')}
+          style={[styles.tabBtn, activeTab === 'chat' ? styles.tabBtnActive : null]}
+        >
+          <MessageSquare
+            size={14}
+            color={activeTab === 'chat' ? Colors.blue : Colors.textMuted}
+          />
+          <Text style={[styles.tabText, activeTab === 'chat' ? styles.tabTextActive : null]}>
+            Chat ({messages.length})
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Inline Feedback Banner */}
+      {feedback ? (
+        <Pressable
+          onPress={() => setFeedback(null)}
+          style={[
+            styles.feedbackBanner,
+            feedback.tone === 'success' ? styles.feedbackSuccess : styles.feedbackError,
+          ]}
+        >
+          <Text
+            style={[
+              styles.feedbackText,
+              feedback.tone === 'success'
+                ? styles.feedbackTextSuccess
+                : styles.feedbackTextError,
+            ]}
+          >
+            {feedback.text}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {loading ? (
         <View style={styles.loaderBox}>
           <ActivityIndicator size="large" color={Colors.cyan} />
         </View>
+      ) : activeTab === 'progress' && order ? (
+        <OrderProgressTab
+          order={order}
+          currentUserId={user?.id}
+          userRole={user?.role}
+          refreshing={refreshing}
+          busyAction={busyAction}
+          onRefresh={() => void reload()}
+          onApproveDirect={() =>
+            setConfirmState({
+              title: `Nhận đơn chỉ định #${order.orderCode}?`,
+              description:
+                'Sau khi nhận đơn, bạn có thể xem thông tin tài khoản game và tiến hành cày ngay.',
+              confirmLabel: 'Xác nhận nhận đơn',
+              tone: 'primary',
+              action: () => orderService.respondDirectOrder(orderId, 'approve'),
+            })
+          }
+          onRejectDirect={() => setRejectDirectOpen(true)}
+          onStartOrder={() =>
+            setConfirmState({
+              title: 'Bắt đầu cày đơn hàng này?',
+              description:
+                'Hệ thống sẽ chuyển trạng thái đơn sang ĐANG THỰC HIỆN và thông báo tức thì cho khách hàng.',
+              confirmLabel: 'Bắt đầu ngay',
+              tone: 'primary',
+              action: () => orderService.updateOrderStatus(orderId, 'IN_PROGRESS'),
+            })
+          }
+          onOpenUpdateProgress={() => setProgressModalOpen(true)}
+          onCompleteOrder={() =>
+            setConfirmState({
+              title: `Báo cáo hoàn thành #${order.orderCode}?`,
+              description:
+                'Xác nhận bạn đã cày đạt mục tiêu cam kết. Hệ thống sẽ thông báo cho khách hàng đối soát.',
+              confirmLabel: 'Hoàn thành đơn',
+              tone: 'primary',
+              action: () =>
+                orderService.completeOrder(orderId, {
+                  actualRank: order.currentRank || order.targetRank || undefined,
+                  actualLP: order.currentLp,
+                }),
+            })
+          }
+          onOpenHandover={() => setHandoverModalOpen(true)}
+          onOpenUpdateAccount={() => setAccountModalOpen(true)}
+          onCancelOrder={() =>
+            setConfirmState({
+              title: `Hủy đơn hàng #${order.orderCode}?`,
+              description:
+                'Đơn hàng chưa bắt đầu cày sẽ được hủy và hoàn lại 100% số tiền đã thanh toán vào ví LeoRank.',
+              confirmLabel: 'Xác nhận hủy đơn',
+              tone: 'danger',
+              action: () => orderService.cancelOrder(orderId, 'Khách hủy đơn trên ứng dụng mobile'),
+            })
+          }
+          onPayRemaining={() =>
+            setConfirmState({
+              title: 'Thanh toán phần còn lại?',
+              description: `Hệ thống sẽ trích phần còn lại từ ví khả dụng để tất toán đơn hàng #${order.orderCode}.`,
+              confirmLabel: 'Thanh toán ngay',
+              tone: 'primary',
+              action: () => orderService.payRemaining(orderId),
+            })
+          }
+          onOpenDispute={() => setDisputeModalOpen(true)}
+          onWithdrawDispute={() =>
+            setConfirmState({
+              title: 'Rút khiếu nại đơn hàng?',
+              description:
+                'Đơn hàng sẽ quay lại trạng thái hoạt động bình thường để tiếp tục xử lý.',
+              confirmLabel: 'Rút khiếu nại',
+              tone: 'warning',
+              action: () => orderService.withdrawDispute(orderId),
+            })
+          }
+          onOpenRate={() => setRateModalOpen(true)}
+          onAdminSettle={() =>
+            setConfirmState({
+              title: `Admin tất toán đơn #${order.orderCode}?`,
+              description:
+                'Giải ngân tiền công cho Booster và chuyển trạng thái đơn sang hoàn tất.',
+              confirmLabel: 'Tất toán ngay',
+              tone: 'primary',
+              action: () => orderService.adminSettleOrder(orderId),
+            })
+          }
+          onAdminRefund={() =>
+            setConfirmState({
+              title: `Admin hoàn tiền đơn #${order.orderCode}?`,
+              description:
+                'Hoàn trả tiền đã cọc/thanh toán về ví Khách hàng và đóng đơn hàng.',
+              confirmLabel: 'Hoàn tiền ngay',
+              tone: 'danger',
+              action: () => orderService.adminRefundOrder(orderId),
+            })
+          }
+          onAdminResolveDispute={(decision) =>
+            setConfirmState({
+              title:
+                decision === 'REFUND_CUSTOMER'
+                  ? 'Phán quyết: Hoàn tiền Khách?'
+                  : decision === 'PAY_BOOSTER'
+                    ? 'Phán quyết: Trả công Booster?'
+                    : 'Mở lại đơn tiếp tục cày?',
+              description: `Áp dụng quyết định xử lý khiếu nại cho đơn #${order.orderCode}.`,
+              confirmLabel: 'Xác nhận phán quyết',
+              tone: decision === 'REFUND_CUSTOMER' ? 'danger' : 'primary',
+              action: () => orderService.adminResolveDispute(orderId, decision),
+            })
+          }
+        />
+      ) : activeTab === 'matches' && order ? (
+        <OrderMatchesTab
+          order={order}
+          canManageMatches={canManageMatches}
+          refreshing={refreshing}
+          onRefresh={() => void reload()}
+          onOpenAddMatch={() => setAddMatchOpen(true)}
+          onRequestDeleteMatch={(match: OrderMatchItem) =>
+            setConfirmState({
+              title: 'Xóa trận đấu khỏi tiến độ?',
+              description: `Xóa bản ghi ${game.characterTerm} ${match.champion} (${match.result}) khỏi lịch sử đơn #${order.orderCode}?`,
+              confirmLabel: 'Xóa trận này',
+              tone: 'danger',
+              action: () => orderService.deleteOrderMatch(orderId, match.id),
+            })
+          }
+        />
       ) : (
         <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
-          {/* Compact Order Info Header */}
-          {order ? (
-            <View style={styles.orderSummary}>
-              <View style={styles.summaryTop}>
-                <View
-                  style={[
-                    styles.gameChip,
-                    { backgroundColor: game.badgeBg, borderColor: game.badgeBorder },
-                  ]}
-                >
-                  <Gamepad2 size={12} color={game.accentColor} />
-                  <Text style={[styles.gameChipText, { color: game.accentColor }]}>
-                    {game.shortName}
-                  </Text>
-                </View>
-                <Text style={styles.serviceLabel}>{formatServiceLabel(order.serviceType)}</Text>
-                <Text style={styles.priceLabel}>
-                  {formatVnd(
-                    user?.role === 'BOOSTER' && order.boosterPayout > 0
-                      ? order.boosterPayout
-                      : order.totalPrice
-                  )}
-                </Text>
-              </View>
-
-              <View style={styles.summaryMeta}>
-                {order.currentRank && order.targetRank ? (
-                  <View style={styles.metaChip}>
-                    <Text style={styles.metaText}>{order.currentRank}</Text>
-                    <ArrowRight size={12} color={Colors.cyan} />
-                    <Text style={[styles.metaText, styles.metaAccent]}>{order.targetRank}</Text>
-                  </View>
-                ) : null}
-                {order.ingameName ? (
-                  <View style={styles.metaChip}>
-                    <User size={11} color={Colors.textMuted} />
-                    <Text style={styles.metaText}>{order.ingameName}</Text>
-                  </View>
-                ) : null}
-                {order.server ? (
-                  <View style={styles.metaChip}>
-                    <Server size={11} color={Colors.textMuted} />
-                    <Text style={styles.metaText}>{order.server}</Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          ) : null}
-
-          {/* Realtime Chat Messages */}
           <FlatList
             ref={listRef}
             data={messages}
@@ -154,7 +404,6 @@ export function OrderDetailScreen() {
             }
           />
 
-          {/* Chat Composer */}
           <View style={styles.composer}>
             <TextInput
               value={draft}
@@ -183,6 +432,117 @@ export function OrderDetailScreen() {
           </View>
         </KeyboardAvoidingView>
       )}
+
+      {/* Custom Confirmation Modal */}
+      <ConfirmModal
+        visible={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel ?? 'Xác nhận'}
+        tone={confirmState?.tone ?? 'primary'}
+        loading={busyAction}
+        onClose={() => setConfirmState(null)}
+        onConfirm={() => void handleConfirmSubmit()}
+      />
+
+      {/* Action Form Modals */}
+      <AddMatchModal
+        visible={addMatchOpen}
+        game={game}
+        loading={busyAction}
+        onClose={() => setAddMatchOpen(false)}
+        onSubmit={async (payload) => {
+          const ok = await runOrderMutation(() =>
+            orderService.addOrderMatch(orderId, payload)
+          );
+          if (ok) setAddMatchOpen(false);
+        }}
+      />
+
+      {order ? (
+        <>
+          <UpdateProgressModal
+            visible={progressModalOpen}
+            game={game}
+            initialRank={order.currentRank || ''}
+            initialLp={order.currentLp}
+            initialNote={order.note || ''}
+            loading={busyAction}
+            onClose={() => setProgressModalOpen(false)}
+            onSubmit={async (payload) => {
+              const ok = await runOrderMutation(() =>
+                orderService.updateOrderDetails(orderId, payload)
+              );
+              if (ok) setProgressModalOpen(false);
+            }}
+          />
+
+          <UpdateAccountModal
+            visible={accountModalOpen}
+            initialUsername={order.accountInfo?.username || ''}
+            initialPassword={order.accountInfo?.password || ''}
+            initialServer={order.server || 'VN'}
+            initialIngame={order.ingameName || ''}
+            loading={busyAction}
+            onClose={() => setAccountModalOpen(false)}
+            onSubmit={async (payload) => {
+              const ok = await runOrderMutation(() =>
+                orderService.updateOrderAccount(orderId, payload)
+              );
+              if (ok) setAccountModalOpen(false);
+            }}
+          />
+
+          <RateOrderModal
+            visible={rateModalOpen}
+            boosterName={order.boosterName || 'Booster'}
+            loading={busyAction}
+            onClose={() => setRateModalOpen(false)}
+            onSubmit={async (stars, comment) => {
+              const ok = await runOrderMutation(() =>
+                orderService.rateOrder(orderId, stars, comment)
+              );
+              if (ok) setRateModalOpen(false);
+            }}
+          />
+        </>
+      ) : null}
+
+      <DisputeModal
+        visible={disputeModalOpen}
+        loading={busyAction}
+        onClose={() => setDisputeModalOpen(false)}
+        onSubmit={async (reason, category) => {
+          const ok = await runOrderMutation(() =>
+            orderService.createDispute(orderId, reason, category)
+          );
+          if (ok) setDisputeModalOpen(false);
+        }}
+      />
+
+      <HandoverModal
+        visible={handoverModalOpen}
+        loading={busyAction}
+        onClose={() => setHandoverModalOpen(false)}
+        onSubmit={async (reason, currentProgress) => {
+          const ok = await runOrderMutation(() =>
+            orderService.handoverOrder(orderId, reason, currentProgress)
+          );
+          if (ok) setHandoverModalOpen(false);
+        }}
+      />
+
+      <RejectDirectModal
+        visible={rejectDirectOpen}
+        loading={busyAction}
+        onClose={() => setRejectDirectOpen(false)}
+        onSubmit={async (reason) => {
+          const ok = await runOrderMutation(() =>
+            orderService.respondDirectOrder(orderId, 'reject', reason)
+          );
+          if (ok) setRejectDirectOpen(false);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -200,7 +560,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+    paddingVertical: Spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
     backgroundColor: Colors.surface,
@@ -229,72 +589,68 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 1,
   },
+  tabBar: {
+    flexDirection: 'row',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    gap: 6,
+    backgroundColor: Colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  tabBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: Radius.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  tabBtnActive: {
+    backgroundColor: Colors.surfaceElevated,
+    borderColor: Colors.cyanBorder,
+  },
+  tabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textMuted,
+  },
+  tabTextActive: {
+    color: Colors.textPrimary,
+  },
+  feedbackBanner: {
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  feedbackSuccess: {
+    backgroundColor: Colors.emeraldBg,
+    borderColor: Colors.emeraldBorder,
+  },
+  feedbackError: {
+    backgroundColor: Colors.roseBg,
+    borderColor: Colors.roseBorder,
+  },
+  feedbackText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  feedbackTextSuccess: {
+    color: '#6EE7B7',
+  },
+  feedbackTextError: {
+    color: '#FDA4AF',
+  },
   loaderBox: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  orderSummary: {
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    gap: Spacing.sm,
-  },
-  summaryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  gameChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  gameChipText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  serviceLabel: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  priceLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.emerald,
-  },
-  summaryMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  metaChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  metaText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
-  metaAccent: {
-    color: Colors.cyan,
-    fontWeight: '800',
   },
   chatContent: {
     padding: Spacing.lg,
@@ -332,7 +688,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     color: Colors.textPrimary,
-    fontSize: 14,
+    fontSize: 15,
   },
   sendBtn: {
     width: 42,
@@ -349,3 +705,4 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
 });
+

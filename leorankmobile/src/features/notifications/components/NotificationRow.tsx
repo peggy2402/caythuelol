@@ -1,6 +1,13 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Bell, ChevronRight } from 'lucide-react-native';
+import {
+  AlertTriangle,
+  Bell,
+  ChevronRight,
+  Package,
+  ShieldAlert,
+  Wallet,
+} from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { formatDateVi, formatTimeVi } from '@/shared/utils/formatters';
@@ -8,13 +15,59 @@ import type { NotificationItem } from '../types/notification.types';
 
 interface NotificationRowProps {
   item: NotificationItem;
+  hasNavigation?: boolean;
   onPress: (item: NotificationItem) => void;
+}
+
+function getTypeStyle(type: string, variant?: string) {
+  if (variant === 'error' || type.includes('DISPUTE')) {
+    return {
+      color: Colors.rose,
+      bg: Colors.roseBg,
+      border: Colors.roseBorder,
+      Icon: ShieldAlert,
+    };
+  }
+  if (variant === 'warning' || type.includes('SECURITY') || type.includes('WARNING')) {
+    return {
+      color: Colors.amber,
+      bg: Colors.amberBg,
+      border: Colors.amberBorder,
+      Icon: AlertTriangle,
+    };
+  }
+  if (type === 'PAYMENT' || type === 'WALLET' || variant === 'success') {
+    return {
+      color: Colors.emerald,
+      bg: Colors.emeraldBg,
+      border: Colors.emeraldBorder,
+      Icon: Wallet,
+    };
+  }
+  if (type === 'ORDER_UPDATE' || type.includes('ORDER')) {
+    return {
+      color: Colors.cyan,
+      bg: Colors.cyanBg,
+      border: Colors.cyanBorder,
+      Icon: Package,
+    };
+  }
+  return {
+    color: Colors.purple,
+    bg: Colors.purpleBg,
+    border: Colors.purpleBorder,
+    Icon: Bell,
+  };
 }
 
 export const NotificationRow = memo(function NotificationRow({
   item,
+  hasNavigation,
   onPress,
 }: NotificationRowProps) {
+  const visual = getTypeStyle(item.type, item.variant);
+  const Icon = visual.Icon;
+
   return (
     <Pressable
       onPress={() => onPress(item)}
@@ -24,8 +77,15 @@ export const NotificationRow = memo(function NotificationRow({
         pressed ? styles.pressed : null,
       ]}
     >
-      <View style={[styles.iconBox, !item.isRead ? styles.iconBoxUnread : null]}>
-        <Bell size={16} color={!item.isRead ? Colors.cyan : Colors.textMuted} />
+      <View
+        style={[
+          styles.iconBox,
+          !item.isRead
+            ? { backgroundColor: visual.bg, borderColor: visual.border }
+            : null,
+        ]}
+      >
+        <Icon size={16} color={!item.isRead ? visual.color : Colors.textMuted} />
       </View>
 
       <View style={styles.rowBody}>
@@ -35,7 +95,7 @@ export const NotificationRow = memo(function NotificationRow({
           </Text>
           {!item.isRead ? <View style={styles.unreadDot} /> : null}
         </View>
-        <Text style={styles.rowMessage} numberOfLines={2}>
+        <Text style={styles.rowMessage} numberOfLines={3}>
           {item.message}
         </Text>
         <Text style={styles.rowTime}>
@@ -43,7 +103,9 @@ export const NotificationRow = memo(function NotificationRow({
         </Text>
       </View>
 
-      {item.orderId ? <ChevronRight size={16} color={Colors.textMuted} /> : null}
+      {hasNavigation || item.orderId ? (
+        <ChevronRight size={16} color={Colors.textMuted} />
+      ) : null}
     </Pressable>
   );
 });
@@ -73,10 +135,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconBoxUnread: {
-    backgroundColor: Colors.cyanBg,
-    borderColor: Colors.cyanBorder,
   },
   rowBody: {
     flex: 1,
@@ -113,3 +171,4 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
 });
+

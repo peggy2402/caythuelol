@@ -8,7 +8,7 @@ import { logger } from '@/core/logger/logger';
 import { notificationService } from './notification.service';
 
 export interface PushNavigationRouter {
-  push: (href: `/order/${string}`) => void;
+  push: (href: any) => void;
 }
 
 export const COACHING_ALARM_CHANNEL_ID = 'coaching-alarm';
@@ -222,6 +222,31 @@ export async function showLocalDeviceOtpNotification(
   }
 }
 
+export async function showLocalAppNotification(input: {
+  title: string;
+  body: string;
+  data?: Record<string, unknown>;
+}): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    configureForegroundNotifications();
+    await ensureAndroidNotificationChannels();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: input.title,
+        body: input.body,
+        sound: 'default',
+        data: input.data ?? {},
+      },
+      trigger: null,
+    });
+  } catch (err) {
+    logger.debug('PUSH', 'Không thể hiển thị thông báo cục bộ', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export function handleNotificationTapData(
   rawData: Record<string, unknown> | undefined,
   router: PushNavigationRouter
@@ -252,9 +277,36 @@ export function handleNotificationTapData(
   }
 
   const link = typeof rawData.link === 'string' ? rawData.link.trim() : '';
-  const match = link.match(/^\/orders\/([a-zA-Z0-9_-]+)/);
+  const match = link.match(/\/(?:orders|booster\/my-orders|admin\/orders)\/([a-zA-Z0-9_-]+)/);
   if (match?.[1]) {
     router.push(`/order/${match[1]}`);
+    return;
+  }
+
+  const lower = link.toLowerCase();
+  if (lower.startsWith('/admin')) {
+    const tab = lower.includes('dispute')
+      ? 'disputes'
+      : lower.includes('withdraw')
+        ? 'withdrawals'
+        : lower.includes('booster')
+          ? 'boosters'
+          : lower.includes('order')
+            ? 'orders'
+            : 'overview';
+    router.push({ pathname: '/admin', params: { tab } });
+    return;
+  }
+  if (lower.includes('/booster/jobs')) {
+    router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } });
+    return;
+  }
+  if (lower.includes('/booster/services')) {
+    router.push('/booster/studio');
+    return;
+  }
+  if (lower.includes('/wallet')) {
+    router.push('/(tabs)/account');
   }
 }
 

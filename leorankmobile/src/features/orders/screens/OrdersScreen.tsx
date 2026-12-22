@@ -3,13 +3,20 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Briefcase, ClipboardList, PackageOpen } from 'lucide-react-native';
+import {
+  Briefcase,
+  ClipboardList,
+  PackageOpen,
+  Plus,
+  Shield,
+  Sparkles,
+} from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
-import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
+import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { formatVnd } from '@/shared/utils/formatters';
 import { OrderCard } from '../components/OrderCard';
 import { useOrdersStore } from '../stores/order.store';
@@ -23,8 +30,10 @@ export function OrdersScreen() {
   const params = useLocalSearchParams<{ game?: string; mode?: string }>();
   const user = useAuthStore((s) => s.user);
   const isBooster = user?.role === 'BOOSTER';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
 
   const orders = useOrdersStore((s) => s.orders);
+  const directRequests = useOrdersStore((s) => s.directRequests);
   const marketJobs = useOrdersStore((s) => s.marketJobs);
   const loadingOrders = useOrdersStore((s) => s.loadingOrders);
   const loadingMarket = useOrdersStore((s) => s.loadingMarket);
@@ -32,6 +41,7 @@ export function OrdersScreen() {
   const refreshOrders = useOrdersStore((s) => s.refreshOrders);
   const refreshMarketJobs = useOrdersStore((s) => s.refreshMarketJobs);
   const claimJob = useOrdersStore((s) => s.claimJob);
+  const respondDirectRequest = useOrdersStore((s) => s.respondDirectRequest);
 
   const paramGame: GameFilter | null =
     params.game && SUPPORTED_GAMES.some((g) => g.code === params.game)
@@ -68,6 +78,10 @@ export function OrdersScreen() {
   );
 
   const [jobToClaim, setJobToClaim] = useState<MobileOrder | null>(null);
+  const [directAction, setDirectAction] = useState<{
+    order: MobileOrder;
+    action: 'approve' | 'reject';
+  } | null>(null);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     tone: 'success' | 'error';
     text: string;
@@ -90,6 +104,11 @@ export function OrdersScreen() {
     if (selectedGame === 'ALL') return rawList;
     return rawList.filter((o) => o.gameCode === selectedGame);
   }, [rawList, selectedGame]);
+
+  const filteredDirectRequests = useMemo(() => {
+    if (selectedGame === 'ALL') return directRequests;
+    return directRequests.filter((o) => o.gameCode === selectedGame);
+  }, [directRequests, selectedGame]);
 
   const handleCardPress = useCallback(
     (order: MobileOrder) => {
@@ -114,7 +133,25 @@ export function OrdersScreen() {
     if (res.ok) {
       setBoosterMode('my-orders');
     }
-  }, [jobToClaim, claimJob]);
+  }, [jobToClaim, claimJob, setBoosterMode]);
+
+  const handleConfirmDirectAction = useCallback(async () => {
+    if (!directAction) return;
+    const { order, action } = directAction;
+    const res = await respondDirectRequest(
+      order.id,
+      action,
+      action === 'reject' ? 'Booster từ chối đơn trên ứng dụng di động' : undefined
+    );
+    setDirectAction(null);
+    setFeedbackBanner({
+      tone: res.ok ? 'success' : 'error',
+      text: res.message,
+    });
+    if (res.ok && action === 'approve') {
+      setBoosterMode('my-orders');
+    }
+  }, [directAction, respondDirectRequest, setBoosterMode]);
 
   const renderOrderItem = useCallback(
     ({ item }: { item: MobileOrder }) => (
@@ -129,15 +166,44 @@ export function OrdersScreen() {
   );
 
   const refreshing = isBooster && boosterMode === 'market' ? loadingMarket : loadingOrders;
+  const totalMarketCount = directRequests.length + marketJobs.length;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Screen Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>
-          {isBooster ? 'Quản lý đơn & Chợ việc' : 'Đơn hàng của tôi'}
-        </Text>
-        <Text style={styles.subtitle}>Lọc theo tựa game và theo dõi tiến độ trực tiếp</Text>
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerLeft}>
+            <Text style={styles.title}>
+              {isBooster
+                ? 'Quản lý đơn & Chợ việc'
+                : isAdmin
+                  ? 'Đơn hàng toàn hệ thống'
+                  : 'Đơn hàng của tôi'}
+            </Text>
+            <Text style={styles.subtitle}>Lọc theo tựa game và theo dõi tiến độ trực tiếp</Text>
+          </View>
+
+          {!isBooster && !isAdmin ? (
+            <Pressable
+              onPress={() => router.push('/book')}
+              style={({ pressed }) => [styles.ctaBtn, pressed ? styles.pressed : null]}
+            >
+              <Plus size={14} color={Colors.white} />
+              <Text style={styles.ctaBtnText}>Đặt đơn</Text>
+            </Pressable>
+          ) : null}
+
+          {isAdmin ? (
+            <Pressable
+              onPress={() => router.push('/admin')}
+              style={({ pressed }) => [styles.adminBtn, pressed ? styles.pressed : null]}
+            >
+              <Shield size={14} color={Colors.purple} />
+              <Text style={styles.adminBtnText}>Admin</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
         {/* Booster Mode Switcher */}
         {isBooster ? (
@@ -174,7 +240,7 @@ export function OrdersScreen() {
                   boosterMode === 'market' ? styles.segmentTextActive : null,
                 ]}
               >
-                Chợ nhận đơn ({marketJobs.length})
+                Chợ nhận đơn ({totalMarketCount})
               </Text>
             </Pressable>
           </View>
@@ -249,12 +315,51 @@ export function OrdersScreen() {
               tintColor={Colors.cyan}
             />
           }
+          ListHeaderComponent={
+            isBooster && boosterMode === 'market' && filteredDirectRequests.length > 0 ? (
+              <View style={styles.directWrap}>
+                <View style={styles.directHeader}>
+                  <Sparkles size={14} color={Colors.purple} />
+                  <Text style={styles.directTitle}>
+                    Đơn chỉ định riêng cho bạn ({filteredDirectRequests.length})
+                  </Text>
+                </View>
+                {filteredDirectRequests.map((reqOrder) => (
+                  <View key={reqOrder.id} style={styles.directCard}>
+                    <OrderCard
+                      order={reqOrder}
+                      showBoosterPayout
+                      onPress={(o) =>
+                        router.push({ pathname: '/order/[id]', params: { id: o.id } })
+                      }
+                    />
+                    <View style={styles.directBtns}>
+                      <Pressable
+                        onPress={() => setDirectAction({ order: reqOrder, action: 'approve' })}
+                        style={styles.directAcceptBtn}
+                      >
+                        <Text style={styles.directBtnText}>Nhận đơn chỉ định</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setDirectAction({ order: reqOrder, action: 'reject' })}
+                        style={styles.directRejectBtn}
+                      >
+                        <Text style={styles.directRejectText}>Từ chối</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null
+          }
           ListEmptyComponent={
-            <EmptyState
-              icon={<PackageOpen size={30} color={Colors.textMuted} />}
-              title="Không có đơn hàng nào"
-              description="Kéo xuống để làm mới hoặc chọn lại bộ lọc tựa game khác."
-            />
+            isBooster && boosterMode === 'market' && filteredDirectRequests.length > 0 ? null : (
+              <EmptyState
+                icon={<PackageOpen size={30} color={Colors.textMuted} />}
+                title="Không có đơn hàng nào"
+                description="Kéo xuống để làm mới hoặc chọn lại bộ lọc tựa game khác."
+              />
+            )
           }
         />
       </View>
@@ -276,6 +381,26 @@ export function OrdersScreen() {
         onClose={() => setJobToClaim(null)}
         onConfirm={() => void handleConfirmClaim()}
       />
+
+      {/* Custom Direct Order Respond Confirmation Modal */}
+      <ConfirmModal
+        visible={Boolean(directAction)}
+        title={
+          directAction?.action === 'approve'
+            ? `Nhận đơn chỉ định #${directAction.order.orderCode}?`
+            : `Từ chối đơn chỉ định #${directAction?.order.orderCode ?? ''}?`
+        }
+        description={
+          directAction?.action === 'approve'
+            ? 'Sau khi xác nhận, đơn sẽ chuyển vào danh sách Đơn của tôi để bạn bắt đầu cày ngay.'
+            : 'Đơn hàng sẽ được trả về chợ chung hoặc hoàn tiền cho khách hàng.'
+        }
+        confirmLabel={directAction?.action === 'approve' ? 'Nhận đơn ngay' : 'Từ chối đơn'}
+        tone={directAction?.action === 'approve' ? 'primary' : 'danger'}
+        loading={Boolean(claimingJobId)}
+        onClose={() => setDirectAction(null)}
+        onConfirm={() => void handleConfirmDirectAction()}
+      />
     </SafeAreaView>
   );
 }
@@ -291,6 +416,99 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  ctaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.blue,
+  },
+  ctaBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  adminBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.purpleBg,
+    borderWidth: 1,
+    borderColor: Colors.purpleBorder,
+  },
+  adminBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.purple,
+  },
+  directWrap: {
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  directHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  directTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: Colors.purple,
+  },
+  directCard: {
+    gap: 6,
+  },
+  directBtns: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    marginTop: -6,
+    marginBottom: 8,
+  },
+  directAcceptBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.emerald,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  directBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  directRejectBtn: {
+    paddingHorizontal: 16,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.roseBg,
+    borderWidth: 1,
+    borderColor: Colors.roseBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  directRejectText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: Colors.rose,
+  },
+  pressed: {
+    opacity: 0.85,
   },
   title: {
     fontSize: 20,
