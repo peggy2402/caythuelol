@@ -1273,6 +1273,8 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       customConfig: {
         playMode: 'DUO_INGAME',
         unitKind: 'MATCH',
+        pricePerMatch: 10000,
+        pricePerHour: 25000,
         minQuantity: 1,
         maxQuantity: 30,
         requireChampionSelect: false,
@@ -1569,6 +1571,8 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       customConfig: {
         playMode: 'ACCOUNT_SHARE',
         unitKind: 'MATCH',
+        pricePerMatch: 15000,
+        pricePerHour: 30000,
         minQuantity: 1,
         maxQuantity: 30,
         requireChampionSelect: false,
@@ -1590,6 +1594,8 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       customConfig: {
         playMode: 'DUO_INGAME',
         unitKind: 'MATCH',
+        pricePerMatch: 20000,
+        pricePerHour: 40000,
         minQuantity: 1,
         maxQuantity: 30,
         requireChampionSelect: false,

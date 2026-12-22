@@ -949,10 +949,14 @@ export default function BoosterServicesStudio() {
         formData.price = formData.stepOverrides?.['IRON'] || 30000;
       }
     }
+    const hasCustomPrice =
+      (formData.customConfig?.pricePerMatch || 0) > 0 ||
+      (formData.customConfig?.pricePerHour || 0) > 0;
     if (
       formData.serviceType !== 'rank-boost' &&
       formData.serviceType !== 'promotion' &&
       formData.serviceType !== 'placements' &&
+      !hasCustomPrice &&
       (!formData.price || formData.price <= 0)
     ) {
       toast.error('Vui lòng nhập đơn giá hợp lệ (> 0 VNĐ)');

@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   Crown,
-  Globe,
   ChevronDown,
   Swords,
   CheckCircle2,
@@ -23,6 +22,10 @@ interface CustomServiceSectionProps {
   pricingType: string;
   unitName: string;
   unitPrice: number;
+  customUnitMode: 'MATCH' | 'HOUR';
+  setCustomUnitMode: (mode: 'MATCH' | 'HOUR') => void;
+  pricePerMatch: number;
+  pricePerHour: number;
   quantity: number;
   setQuantity: (qty: number) => void;
   customConfig: CustomServiceConfig;
@@ -43,6 +46,10 @@ export function CustomServiceSection({
   pricingType,
   unitName,
   unitPrice,
+  customUnitMode,
+  setCustomUnitMode,
+  pricePerMatch,
+  pricePerHour,
   quantity,
   setQuantity,
   customConfig,
@@ -56,11 +63,13 @@ export function CustomServiceSection({
   onOpenChampionModal,
 }: CustomServiceSectionProps) {
   const isDuoIngame = customConfig.playMode === 'DUO_INGAME';
-  const isHourMode = customConfig.unitKind === 'HOUR';
   const isPerUnit = pricingType === 'PER_UNIT';
+  const hasMatchOption = pricePerMatch > 0;
+  const hasHourOption = pricePerHour > 0;
+  const isHourMode = isPerUnit && customUnitMode === 'HOUR';
   const minQty = Math.max(1, customConfig.minQuantity || 1);
   const maxQty = isHourMode
-    ? Math.min(24, Math.max(1, customConfig.maxQuantity || 24))
+    ? 24
     : Math.max(minQty, customConfig.maxQuantity || 30);
 
   const presets = isHourMode ? [1, 2, 4, 8, 12, 24] : [1, 3, 5, 10, 15, 20];
@@ -90,7 +99,7 @@ export function CustomServiceSection({
               {isHourMode ? <Clock size={12} /> : <Gamepad2 size={12} />}
               <span>
                 {unitPrice.toLocaleString('vi-VN')} đ / {unitName}
-                {isHourMode ? ` (Tối đa ${maxQty}h)` : ''}
+                {isHourMode ? ' (Tối đa 24h)' : ''}
               </span>
             </span>
           )}
@@ -108,6 +117,76 @@ export function CustomServiceSection({
           <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">{serviceDesc}</p>
         )}
       </div>
+
+      {/* Chọn Hình Thức Tính Giá (Theo Số Trận / Theo Giờ tối đa 24h) */}
+      {isPerUnit && (hasMatchOption || hasHourOption) && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+            Hình Thức Tính Giá
+          </div>
+          <div className={`grid gap-2.5 ${hasMatchOption && hasHourOption ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+            {hasMatchOption && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomUnitMode('MATCH');
+                  setQuantity(Math.min(30, Math.max(1, quantity)));
+                }}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  customUnitMode === 'MATCH'
+                    ? 'bg-blue-600/15 border-blue-500 ring-1 ring-blue-500/40 text-white'
+                    : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    customUnitMode === 'MATCH' ? 'bg-blue-500/20 text-blue-300' : 'bg-zinc-800 text-zinc-400'
+                  }`}>
+                    <Gamepad2 size={18} />
+                  </div>
+                  <div>
+                    <div className="text-xs sm:text-sm font-extrabold">Theo Số Trận</div>
+                    <div className="text-[11px] text-zinc-400">Tính tiền theo từng ván đấu</div>
+                  </div>
+                </div>
+                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap">
+                  {pricePerMatch.toLocaleString('vi-VN')} đ/Trận
+                </div>
+              </button>
+            )}
+
+            {hasHourOption && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomUnitMode('HOUR');
+                  setQuantity(Math.min(24, Math.max(1, quantity)));
+                }}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  customUnitMode === 'HOUR'
+                    ? 'bg-cyan-600/15 border-cyan-500 ring-1 ring-cyan-500/40 text-white'
+                    : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    customUnitMode === 'HOUR' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-zinc-800 text-zinc-400'
+                  }`}>
+                    <Clock size={18} />
+                  </div>
+                  <div>
+                    <div className="text-xs sm:text-sm font-extrabold">Theo Giờ (Max 24h)</div>
+                    <div className="text-[11px] text-zinc-400">Thuê theo giờ chơi liên tục</div>
+                  </div>
+                </div>
+                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap">
+                  {pricePerHour.toLocaleString('vi-VN')} đ/Giờ
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Bộ chọn số lượng (Số Trận / Số Giờ tối đa 24h) */}
       {isPerUnit ? (
@@ -205,7 +284,7 @@ export function CustomServiceSection({
         </div>
       )}
 
-      {/* Chọn Tướng mục tiêu (Bắt buộc cho gói Top Tướng / Thông Thạo) */}
+      {/* Chọn Tướng mục tiêu (Bắt buộc cho gói Top Tướng / Thông Thạo Liên Quân) */}
       {customConfig.requireChampionSelect && (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-amber-500/30 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">

@@ -6,6 +6,10 @@ export interface CustomServiceConfig {
   playMode: 'DUO_INGAME' | 'ACCOUNT_SHARE';
   /** Đơn vị khi pricingType === 'PER_UNIT': 'MATCH' (Trận) | 'HOUR' (Giờ) | 'CUSTOM' */
   unitKind?: 'MATCH' | 'HOUR' | 'CUSTOM';
+  /** Đơn giá theo Trận (VNĐ). Nếu > 0, khách hàng có thể chọn tính theo Số Trận */
+  pricePerMatch?: number;
+  /** Đơn giá theo Giờ (VNĐ, tối đa 24h). Nếu > 0, khách hàng có thể chọn tính theo Giờ */
+  pricePerHour?: number;
   /** Số lượng tối thiểu khách được chọn */
   minQuantity?: number;
   /** Số lượng tối đa khách được chọn (VD: Giờ -> max 24; Trận -> max 30) */
@@ -94,6 +98,8 @@ export function resolveCustomServiceConfig(svc?: {
     defaults = {
       playMode: 'DUO_INGAME',
       unitKind: isHourUnit ? 'HOUR' : 'MATCH',
+      pricePerMatch: svc?.customConfig?.pricePerMatch ?? 10000,
+      pricePerHour: svc?.customConfig?.pricePerHour ?? 25000,
       minQuantity: 1,
       maxQuantity: isHourUnit ? 24 : 30,
       requireChampionSelect: false,
@@ -105,6 +111,8 @@ export function resolveCustomServiceConfig(svc?: {
     defaults = {
       playMode: 'ACCOUNT_SHARE',
       unitKind: isHourUnit ? 'HOUR' : 'MATCH',
+      pricePerMatch: svc?.customConfig?.pricePerMatch ?? 15000,
+      pricePerHour: svc?.customConfig?.pricePerHour ?? 30000,
       minQuantity: 1,
       maxQuantity: isHourUnit ? 24 : 30,
       requireChampionSelect: false,
@@ -129,6 +137,17 @@ export function resolveCustomServiceConfig(svc?: {
     ...defaults,
     ...(svc?.customConfig || {}),
   };
+
+  // Ép chuẩn nghiệp vụ cố định cho các slug mẫu để dữ liệu cũ trên DB không làm sai luồng
+  if (slug === 'keo-rank' || slug === 'slot-cung') {
+    merged.playMode = 'DUO_INGAME';
+    merged.allowDiscordOptional = merged.allowDiscordOptional ?? true;
+  } else if (slug === 'slot-cam-acc') {
+    merged.playMode = 'ACCOUNT_SHARE';
+  } else if (slug === 'top-tuong') {
+    merged.playMode = 'ACCOUNT_SHARE';
+    merged.requireChampionSelect = true;
+  }
 
   // Đảm bảo gói tính theo Giờ luôn bị giới hạn tối đa 24 giờ
   if (merged.unitKind === 'HOUR') {

@@ -176,8 +176,9 @@ function ServiceBookingContent() {
     !isPlacements &&
     !isLeveling &&
     !isCoaching &&
+    isBuiltInDedicatedSlug(serviceSlug) &&
     (serviceSlug === 'net-wins' ||
-      serviceDef.pricingType === 'PER_UNIT' ||
+      serviceSlug === 'star-boost' ||
       (serviceDef.pricingType as string) === 'TIER_PER_POINT');
   const isAovRankOrStar = isAov && (serviceSlug === 'rank-boost' || serviceSlug === 'net-wins');
   const isPointBoost = isAovRankOrStar ? serviceSlug === 'net-wins' : isBasePointBoost;
@@ -556,6 +557,7 @@ function ServiceBookingContent() {
   const [ingameAccount, setIngameAccount] = useState('');
   const [ingamePassword, setIngamePassword] = useState('');
   const [customDiscordId, setCustomDiscordId] = useState('');
+  const [customUnitMode, setCustomUnitMode] = useState<'MATCH' | 'HOUR'>('MATCH');
   const [customQuantity, setCustomQuantity] = useState<number>(3);
   const [orderNote, setOrderNote] = useState('');
 
@@ -1092,17 +1094,48 @@ function ServiceBookingContent() {
   );
 
   const isDuoIngameCustom = isCustomService && activeCustomConfig.playMode === 'DUO_INGAME';
+  const isForcedPerUnitSlug = ['keo-rank', 'slot-cam-acc', 'slot-cung'].includes(
+    (serviceSlug || '').toLowerCase().trim()
+  );
+  const effectiveCustomPricingType = isForcedPerUnitSlug
+    ? 'PER_UNIT'
+    : resolvedCustomServiceDef?.pricingType || 'PER_UNIT';
 
-  // Đồng bộ biên số lượng hợp lệ khi gói tùy chỉnh là Giờ (tối đa 24h) hoặc Trận
+  const customPricePerMatch = useMemo(() => {
+    if (!isCustomService) return 0;
+    const cfgPrice = Number(activeCustomConfig.pricePerMatch || 0);
+    if (cfgPrice > 0) return cfgPrice;
+    const fallback = Number((resolvedCustomServiceDef as any)?.price || serviceDef.defaultPrice || 0);
+    return activeCustomConfig.unitKind !== 'HOUR' ? fallback : 0;
+  }, [isCustomService, activeCustomConfig, resolvedCustomServiceDef, serviceDef.defaultPrice]);
+
+  const customPricePerHour = useMemo(() => {
+    if (!isCustomService) return 0;
+    const cfgPrice = Number(activeCustomConfig.pricePerHour || 0);
+    if (cfgPrice > 0) return cfgPrice;
+    const fallback = Number((resolvedCustomServiceDef as any)?.price || serviceDef.defaultPrice || 0);
+    return activeCustomConfig.unitKind === 'HOUR' ? fallback : 0;
+  }, [isCustomService, activeCustomConfig, resolvedCustomServiceDef, serviceDef.defaultPrice]);
+
+  // Đồng bộ chế độ Trận/Giờ và biên số lượng hợp lệ
+  useEffect(() => {
+    if (!isCustomService) return;
+    if (customUnitMode === 'MATCH' && customPricePerMatch <= 0 && customPricePerHour > 0) {
+      setCustomUnitMode('HOUR');
+    } else if (customUnitMode === 'HOUR' && customPricePerHour <= 0 && customPricePerMatch > 0) {
+      setCustomUnitMode('MATCH');
+    }
+  }, [isCustomService, customUnitMode, customPricePerMatch, customPricePerHour]);
+
   useEffect(() => {
     if (!isCustomService) return;
     const minQ = Math.max(1, activeCustomConfig.minQuantity || 1);
     const maxQ =
-      activeCustomConfig.unitKind === 'HOUR'
-        ? Math.min(24, Math.max(1, activeCustomConfig.maxQuantity || 24))
+      customUnitMode === 'HOUR'
+        ? 24
         : Math.max(minQ, activeCustomConfig.maxQuantity || 30);
     setCustomQuantity((prev) => Math.min(maxQ, Math.max(minQ, prev)));
-  }, [isCustomService, activeCustomConfig]);
+  }, [isCustomService, customUnitMode, activeCustomConfig]);
 
   // Tính toán cày theo Sao Liên Quân (hỗ trợ cả Sao lẻ dưới Cao Thủ và lũy tiến Cao Thủ+)
   const aovStarCalc = useMemo(() => {
@@ -1182,14 +1215,33 @@ function ServiceBookingContent() {
 
   // Đơn giá mỗi trận cho Cày Theo Số Trận (Matches) hoặc Gói Tùy Chỉnh
   const unitPrice = useMemo(() => {
+    if (isCustomService) {
+      if (effectiveCustomPricingType !== 'FIXED') {
+        if (customUnitMode === 'HOUR' && customPricePerHour > 0) return customPricePerHour;
+        if (customUnitMode === 'MATCH' && customPricePerMatch > 0) return customPricePerMatch;
+      }
+      if (assignedBooster && typeof matchingBoosterService?.price === 'number' && matchingBoosterService.price > 0) {
+        return matchingBoosterService.price;
+      }
+      if (typeof (resolvedCustomServiceDef as any)?.price === 'number' && (resolvedCustomServiceDef as any).price > 0) {
+        return Number((resolvedCustomServiceDef as any).price);
+      }
+      return serviceDef.defaultPrice || 15000;
+    }
     if (assignedBooster && typeof matchingBoosterService?.price === 'number' && matchingBoosterService.price > 0) {
       return matchingBoosterService.price;
     }
-    if (isCustomService && typeof (resolvedCustomServiceDef as any)?.price === 'number' && (resolvedCustomServiceDef as any).price > 0) {
-      return Number((resolvedCustomServiceDef as any).price);
-    }
     return serviceDef.defaultPrice || 35000;
-  }, [assignedBooster, matchingBoosterService?.price, isCustomService, resolvedCustomServiceDef, serviceDef.defaultPrice]);
+  }, [
+    assignedBooster,
+    matchingBoosterService?.price,
+    isCustomService,
+    customUnitMode,
+    customPricePerHour,
+    customPricePerMatch,
+    resolvedCustomServiceDef,
+    serviceDef.defaultPrice,
+  ]);
 
   // Đơn giá mỗi trận cơ bản cho Phân Hạng Đầu Mùa (Placements)
   const placementUnitPrice = useMemo(() => {
@@ -1315,7 +1367,7 @@ function ServiceBookingContent() {
     }
 
     if (isCustomService) {
-      const isFixedCustom = resolvedCustomServiceDef?.pricingType === 'FIXED';
+      const isFixedCustom = effectiveCustomPricingType === 'FIXED';
       const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
       const baseCustomPrice = qty * unitPrice;
 
@@ -1446,6 +1498,7 @@ function ServiceBookingContent() {
   }, [
     isMatches,
     isCustomService,
+    effectiveCustomPricingType,
     isDuoIngameCustom,
     activeCustomConfig,
     resolvedCustomServiceDef,
@@ -2480,7 +2533,7 @@ function ServiceBookingContent() {
     }
 
     if (isCustomService) {
-      const isFixedCustom = resolvedCustomServiceDef?.pricingType === 'FIXED';
+      const isFixedCustom = effectiveCustomPricingType === 'FIXED';
       const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
       const baseCustomPrice = qty * unitPrice;
 
@@ -2750,14 +2803,25 @@ function ServiceBookingContent() {
           : isCustomService
             ? {
               is_custom_service: true,
-              pricingModel: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 'FIXED_TRANSITION' : 'UNIT_BASED',
+              pricingModel: effectiveCustomPricingType === 'FIXED' ? 'FIXED_TRANSITION' : 'UNIT_BASED',
               service_name: resolvedCustomServiceDef?.name || serviceDef.name,
               service_slug: serviceSlug,
               play_mode: activeCustomConfig.playMode,
-              unit: resolvedCustomServiceDef?.unitName || (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận'),
-              unit_name: resolvedCustomServiceDef?.unitName || (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận'),
-              quantity: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 1 : customQuantity,
-              steps_count: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 1 : customQuantity,
+              unit:
+                effectiveCustomPricingType === 'FIXED'
+                  ? 'Gói'
+                  : customUnitMode === 'HOUR'
+                    ? 'Giờ'
+                    : 'Trận',
+              unit_name:
+                effectiveCustomPricingType === 'FIXED'
+                  ? 'Gói'
+                  : customUnitMode === 'HOUR'
+                    ? 'Giờ'
+                    : 'Trận',
+              unit_mode: customUnitMode,
+              quantity: effectiveCustomPricingType === 'FIXED' ? 1 : customQuantity,
+              steps_count: effectiveCustomPricingType === 'FIXED' ? 1 : customQuantity,
               unit_price: unitPrice,
               unitPrice: unitPrice,
               queue_type: queueType,
@@ -3166,12 +3230,19 @@ function ServiceBookingContent() {
                 <CustomServiceSection
                   serviceName={resolvedCustomServiceDef?.name || serviceDef.name}
                   serviceDesc={resolvedCustomServiceDef?.desc || serviceDef.desc}
-                  pricingType={resolvedCustomServiceDef?.pricingType || 'PER_UNIT'}
+                  pricingType={effectiveCustomPricingType}
                   unitName={
-                    resolvedCustomServiceDef?.unitName ||
-                    (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận')
+                    effectiveCustomPricingType === 'FIXED'
+                      ? 'Gói'
+                      : customUnitMode === 'HOUR'
+                        ? 'Giờ'
+                        : 'Trận'
                   }
                   unitPrice={unitPrice}
+                  customUnitMode={customUnitMode}
+                  setCustomUnitMode={setCustomUnitMode}
+                  pricePerMatch={customPricePerMatch}
+                  pricePerHour={customPricePerHour}
                   quantity={customQuantity}
                   setQuantity={setCustomQuantity}
                   customConfig={activeCustomConfig}
@@ -3384,10 +3455,13 @@ function ServiceBookingContent() {
             discordId={isCustomService ? customDiscordId : discordId}
             isCustomService={isCustomService}
             customServiceName={resolvedCustomServiceDef?.name || serviceDef.name}
-            customPricingType={resolvedCustomServiceDef?.pricingType || 'PER_UNIT'}
+            customPricingType={effectiveCustomPricingType}
             customUnitName={
-              resolvedCustomServiceDef?.unitName ||
-              (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận')
+              effectiveCustomPricingType === 'FIXED'
+                ? 'Gói'
+                : customUnitMode === 'HOUR'
+                  ? 'Giờ'
+                  : 'Trận'
             }
             customQuantity={customQuantity}
             isDuoIngameCustom={isDuoIngameCustom}
