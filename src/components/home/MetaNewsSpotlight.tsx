@@ -173,12 +173,12 @@ export default function MetaNewsSpotlight() {
             >
               {/* Media Thumbnail Container */}
               <div className="relative w-full aspect-[16/9.5] bg-zinc-950 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={featuredPost.thumbnail || '/images/games/lol-card.jpg'}
                   alt={featuredPost.title}
-                  loading="eager"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-85 group-hover:opacity-100"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-700 opacity-85 group-hover:opacity-100"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
                 <div className="absolute top-4 left-4 flex items-center gap-2">
@@ -253,11 +253,12 @@ export default function MetaNewsSpotlight() {
                     >
                       {/* Thumbnail with Rank Number Overlay */}
                       <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-xl overflow-hidden bg-zinc-950 shrink-0 border border-white/10 shadow-md">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={thumb}
+                        <Image
+                          src={thumb || '/images/games/lol-card.jpg'}
                           alt={art.title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80 group-hover:opacity-100"
+                          fill
+                          sizes="72px"
+                          className="object-cover group-hover:scale-110 transition-transform duration-500 opacity-80 group-hover:opacity-100"
                         />
                         <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-xs font-mono text-[9px] font-black text-cyan-400">
                           {rankNum}

@@ -431,6 +431,11 @@ export default function Banner({ className = '' }: BannerProps) {
                 }}
                 src={slide.imageUrl}
                 alt={`LeoRank Banner ${realIdx + 1}`}
+                width={1200}
+                height={400}
+                loading={realIdx === 0 ? 'eager' : 'lazy'}
+                decoding={realIdx === 0 ? 'sync' : 'async'}
+                fetchPriority={realIdx === 0 ? 'high' : 'auto'}
                 onLoad={(e) => recordImageDims(realIdx, e.currentTarget)}
                 className="block w-full h-full object-cover object-center scale-[1.012] transition-transform duration-500 group-hover:scale-[1.022]"
                 draggable={false}

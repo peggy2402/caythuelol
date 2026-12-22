@@ -18,6 +18,8 @@ export function ProviderLogo({
         <img
           src="/images/logo-aov/logo-garena.png"
           alt="Garena"
+          width={20}
+          height={20}
           className={`${className} object-contain shrink-0`}
         />
       );
@@ -65,6 +67,8 @@ export function ProviderLogo({
         <img
           src="/images/logo-riot.png"
           alt="Riot Games"
+          width={20}
+          height={20}
           className={`${className} object-contain shrink-0`}
         />
       );

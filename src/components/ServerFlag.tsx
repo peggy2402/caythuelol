@@ -60,6 +60,8 @@ export default function ServerFlag({ code, className, size = 'md' }: ServerFlagP
     <img
       src={flag.src}
       alt={flag.alt}
+      width={24}
+      height={24}
       draggable={false}
       className={cn(
         'inline-block shrink-0 object-contain select-none',

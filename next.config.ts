@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       // Cho phép mọi URL avatar từ bất kỳ domain nào
       {
