@@ -31,6 +31,7 @@ import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { useOrdersStore } from '@/features/orders';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import {
   getGameMeta,
   SUPPORTED_GAMES,
@@ -362,6 +363,7 @@ export function BoosterStudioScreen() {
                           : null,
                       ]}
                     >
+                      <GameLogo gameCode={g.code} size={20} />
                       <Text
                         style={[
                           styles.gameToggleText,
@@ -399,6 +401,7 @@ export function BoosterStudioScreen() {
                       onPress={() => setActiveGameTab(code)}
                       style={[styles.subTab, active ? styles.subTabActive : null]}
                     >
+                      <GameLogo gameCode={code} size={18} />
                       <Text style={[styles.subTabText, active ? styles.subTabTextActive : null]}>
                         {meta.shortName}
                       </Text>
@@ -759,8 +762,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   gameToggleChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: Radius.full,
     backgroundColor: Colors.bg,
     borderWidth: 1,
@@ -768,7 +774,7 @@ const styles = StyleSheet.create({
   },
   gameToggleText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: Colors.textSecondary,
   },
   gameTabsRow: {
@@ -776,7 +782,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   subTab: {
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.md,
     backgroundColor: Colors.bg,

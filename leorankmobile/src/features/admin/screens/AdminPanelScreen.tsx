@@ -34,6 +34,7 @@ import { OrderCard, type MobileOrder } from '@/features/orders';
 import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { getGameMeta } from '@/shared/constants/games';
 import { formatDateVi, formatTimeVi, formatVnd } from '@/shared/utils/formatters';
 import { adminService } from '../services/admin.service';
@@ -395,9 +396,12 @@ export function AdminPanelScreen() {
                 return (
                   <View key={d.id} style={styles.itemCard}>
                     <View style={styles.itemTop}>
-                      <Text style={styles.itemTitle}>
-                        #{d.orderCode} · {game.shortName}
-                      </Text>
+                      <View style={styles.gameTitleRow}>
+                        <GameLogo gameCode={d.gameCode} size={20} />
+                        <Text style={styles.itemTitle}>
+                          #{d.orderCode} · {game.shortName}
+                        </Text>
+                      </View>
                       <Text style={styles.priceVal}>{formatVnd(d.amount)}</Text>
                     </View>
                     <Text style={styles.itemSub}>
@@ -550,7 +554,17 @@ export function AdminPanelScreen() {
                       <Text style={styles.itemSub}>
                         {app.email} · Rank: {app.currentRank}
                       </Text>
-                      <Text style={styles.itemSub}>Game: {app.games.join(', ')}</Text>
+                      <View style={styles.appGamesRow}>
+                        {app.games.map((gCode) => {
+                          const gMeta = getGameMeta(gCode);
+                          return (
+                            <View key={gCode} style={styles.appGamePill}>
+                              <GameLogo gameCode={gCode} size={16} />
+                              <Text style={styles.appGameText}>{gMeta.shortName}</Text>
+                            </View>
+                          );
+                        })}
+                      </View>
                       <View style={styles.btnRow}>
                         <Pressable
                           disabled={busy}
@@ -863,6 +877,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  gameTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flexShrink: 1,
+  },
+  appGamesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  appGamePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  appGameText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary,
   },
   itemTitle: {
     fontSize: 14,

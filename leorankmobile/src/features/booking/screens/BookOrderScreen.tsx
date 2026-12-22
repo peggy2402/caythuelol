@@ -34,6 +34,7 @@ import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { useOrdersStore } from '@/features/orders';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import {
   getGameMeta,
   SUPPORTED_GAMES,
@@ -414,6 +415,7 @@ export function BookOrderScreen() {
             {game.displayName} · Thanh toán an toàn qua ví LeoRank
           </Text>
         </View>
+        <GameLogo gameCode={gameCode} size={32} />
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
@@ -465,6 +467,7 @@ export function BookOrderScreen() {
                         : null,
                     ]}
                   >
+                    <GameLogo gameCode={g.code} size={22} />
                     <Text
                       style={[
                         styles.gameChipText,
@@ -1022,8 +1025,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   gameChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: Radius.full,
     backgroundColor: Colors.bg,
     borderWidth: 1,

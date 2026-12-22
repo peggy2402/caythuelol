@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 10:57 (GMT+7)
+Last updated: 2026-12-22 11:11 (GMT+7)
 
 Purpose:
 
@@ -3203,3 +3203,14 @@ caythuelol/
   - `src/features/orders/components/OrderCard.tsx` & `src/shared/utils/formatters.ts`: Gắn `<GameLogo />` chính thức, dải màu nhấn cạnh trái theo từng game, chấm live cho đơn đang chạy, và thêm `formatRankDisplay()` chuyển `0★` ➔ `0 Sao` sạch ký tự Unicode thô.
   - `tests/unit/games-formatters.test.ts`: Bổ sung unit test cho `formatRankDisplay()`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **39/39** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra hiển thị trực quan).*
+
+### 2026-12-22 11:11 (GMT+7) — Đồng bộ 1:1 toàn bộ 18 Logo tựa game chính thức từ `/public/images/game-logos/` sang toàn bộ màn hình LeoRank Mobile
+
+- **Mục tiêu:** Đảm bảo 100% các tựa game hiển thị trên LeoRank Mobile dùng đúng ảnh logo gốc từ `/public/images/game-logos/` (khớp hoàn toàn với `src/components/GameLogo.tsx` & `src/lib/games.ts` trên Web về cả ảnh, màu nền, viền khung và chế độ `contain`/`cover`) thay vì chỉ 5 game hoặc chữ/icon tay cầm chung.
+- **Thay đổi (`leorankmobile/`):**
+  - `assets/games/*.png`: Đồng bộ & tối ưu toàn bộ **18 logo chính thức** từ `public/images/game-logos/` bằng `sharp` (128×128 PNG sắc nét): `lol`, `tft`, `valorant`, `valmobile`, `aov`, `wildrift`, `cs2`, `dota2`, `overwatch2`, `pubgmobile`, `pubg`, `freefire`, `codm`, `deltaforce`, `marvelrivals`, `poe2`, `naraka`, `truykich2`.
+  - `src/shared/components/ui/GameLogo.tsx`: Khớp 1:1 màu nền (`#0A1428` LMHT, `#111827` VALORANT, `#0F0F12` Dota 2, `#FFFFFF` Overwatch 2 & Marvel Rivals), viền màu đặc trưng và `contentFit` (`contain`/`cover`) giống bản Web.
+  - `src/shared/constants/games.ts` & `src/features/booking/constants/booking-catalog.ts`: Mở rộng `GameCode`, `SUPPORTED_GAMES`, `normalizeGameCode` (đầy đủ alias `LMHT`/`VAL`/`DTCL`/`WR`/`LQ`/`LQM`/`CSGO`/`OW2`/`PUBGM`/`FF`/`DF`/`MR`/`TK2`...), máy chủ, nền tảng tài khoản và thang rank cho cả 18 tựa game (tránh nhầm game khác về `LOL`).
+  - Gắn `<GameLogo />` đồng bộ trên **toàn bộ màn hình Mobile**: `DashboardScreen.tsx`, `OrderCard.tsx`, `OrdersScreen.tsx` (chip lọc), `BookOrderScreen.tsx` (header + chip chọn game), `BoostersListScreen.tsx` (bộ lọc + badge game của Booster), `BoosterStudioScreen.tsx` (bật/tắt game & tab dịch vụ), `OrderDetailScreen.tsx` + `OrderProgressTab.tsx` (header & thẻ tiến độ), `AdminPanelScreen.tsx` (thẻ khiếu nại & đơn đăng ký Booster).
+  - `tests/unit/games-formatters.test.ts`: Bổ sung kiểm thử chuẩn hóa đủ 18 tựa game và các bí danh.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **39/39** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan).*

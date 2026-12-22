@@ -15,8 +15,9 @@ import {
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
-import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
+import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { formatVnd } from '@/shared/utils/formatters';
 import { OrderCard } from '../components/OrderCard';
 import { useOrdersStore } from '../stores/order.store';
@@ -271,6 +272,7 @@ export function OrdersScreen() {
                 onPress={() => setSelectedGame(g.code)}
                 style={[styles.filterChip, active ? styles.filterChipActive : null]}
               >
+                <GameLogo gameCode={g.code} size={18} />
                 <Text style={[styles.filterText, active ? styles.filterTextActive : null]}>
                   {g.shortName}
                 </Text>
@@ -558,8 +560,11 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   filterChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: Radius.full,
     backgroundColor: Colors.surface,
     borderWidth: 1,

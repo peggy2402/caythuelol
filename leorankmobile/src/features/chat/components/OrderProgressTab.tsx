@@ -18,7 +18,6 @@ import {
   Eye,
   EyeOff,
   Flag,
-  Gamepad2,
   KeyRound,
   Play,
   ShieldCheck,
@@ -35,6 +34,7 @@ import {
   type MobileOrderDetail,
 } from '@/features/orders';
 import { Badge } from '@/shared/components/ui/Badge';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import {
   formatServiceLabel,
   getGameMeta,
@@ -147,13 +147,13 @@ export function OrderProgressTab({
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <View style={styles.cardHeaderLeft}>
+            <GameLogo gameCode={order.gameCode} size={22} />
             <View
               style={[
                 styles.gameChip,
                 { backgroundColor: game.badgeBg, borderColor: game.badgeBorder },
               ]}
             >
-              <Gamepad2 size={12} color={game.accentColor} />
               <Text style={[styles.gameChipText, { color: game.accentColor }]}>
                 {game.shortName}
               </Text>
