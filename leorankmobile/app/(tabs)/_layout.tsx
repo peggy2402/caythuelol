@@ -1,18 +1,36 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Bell, ClipboardList, LayoutDashboard, Wallet } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/design-system';
+import { Colors, Radius } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { useNotificationsStore } from '@/features/notifications';
 
+function TabIconWrap({
+  focused,
+  children,
+}: {
+  focused: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={[styles.iconPill, focused ? styles.iconPillActive : null]}>
+      {children}
+    </View>
+  );
+}
+
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const notifications = useNotificationsStore((s) => s.notifications);
   const refreshNotifications = useNotificationsStore((s) => s.refreshNotifications);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 10);
+  const tabBarHeight = 58 + bottomInset;
 
   useEffect(() => {
     if (user?.id) {
@@ -24,7 +42,14 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [
+          styles.tabBar,
+          {
+            height: tabBarHeight,
+            paddingBottom: bottomInset,
+          },
+        ],
+        tabBarItemStyle: styles.tabItem,
         tabBarActiveTintColor: Colors.cyan,
         tabBarInactiveTintColor: Colors.textMuted,
         tabBarLabelStyle: styles.tabLabel,
@@ -34,31 +59,41 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Tổng quan',
-          tabBarIcon: ({ color, size }) => <LayoutDashboard size={size - 2} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <LayoutDashboard size={20} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+            </TabIconWrap>
+          ),
         }}
       />
       <Tabs.Screen
         name="orders"
         options={{
           title: user?.role === 'BOOSTER' ? 'Đơn & Chợ' : 'Đơn hàng',
-          tabBarIcon: ({ color, size }) => <ClipboardList size={size - 2} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <ClipboardList size={20} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+            </TabIconWrap>
+          ),
         }}
       />
       <Tabs.Screen
         name="notifications"
         options={{
           title: 'Thông báo',
-          tabBarIcon: ({ color, size }) => (
-            <View>
-              <Bell size={size - 2} color={color} />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {unreadCount > 9 ? '9+' : String(unreadCount)}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <View>
+                <Bell size={20} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+                {unreadCount > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {unreadCount > 9 ? '9+' : String(unreadCount)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </TabIconWrap>
           ),
         }}
       />
@@ -66,7 +101,11 @@ export default function TabsLayout() {
         name="account"
         options={{
           title: 'Ví & Tôi',
-          tabBarIcon: ({ color, size }) => <Wallet size={size - 2} color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <Wallet size={20} color={color} strokeWidth={focused ? 2.2 : 1.8} />
+            </TabIconWrap>
+          ),
         }}
       />
     </Tabs>
@@ -78,29 +117,46 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.tabBarBg,
     borderTopColor: Colors.border,
     borderTopWidth: 1,
-    height: 64,
-    paddingBottom: 8,
     paddingTop: 6,
+  },
+  tabItem: {
+    paddingTop: 2,
+    paddingBottom: 2,
   },
   tabLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
+    lineHeight: 15,
+    marginTop: 2,
+  },
+  iconPill: {
+    width: 44,
+    height: 30,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconPillActive: {
+    backgroundColor: 'rgba(34, 211, 238, 0.12)',
   },
   badge: {
     position: 'absolute',
-    top: -4,
+    top: -5,
     right: -8,
     minWidth: 16,
     height: 16,
     borderRadius: 8,
     backgroundColor: Colors.rose,
+    borderWidth: 1.5,
+    borderColor: Colors.tabBarBg,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: '900',
+    fontWeight: '700',
     color: Colors.white,
+    lineHeight: 11,
   },
 });

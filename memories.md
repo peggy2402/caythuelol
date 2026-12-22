@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 10:30 (GMT+7)
+Last updated: 2026-12-22 10:57 (GMT+7)
 
 Purpose:
 
@@ -3188,3 +3188,18 @@ caythuelol/
   - `src/features/wallet/screens/AccountWalletScreen.tsx`, `src/features/orders/screens/DashboardScreen.tsx`, `src/features/booking/screens/BoostersListScreen.tsx`: Đồng bộ hiển thị `<UserAvatar />` trên Tài khoản/Ví, tiêu đề Trang chủ (chạm mở Ví & Tài khoản) và Danh sách Booster.
   - `tests/unit/mappers.test.ts` & `tests/unit/env.test.ts`: Bổ sung unit test cho `resolveAvatarUrl`, `buildDiscordAvatarUrl`, avatar `/media/...` và fallback Discord OAuth khi `profile.avatar` là `/default-avatar.png`; đồng bộ assertion `DEFAULT_SOCKET_URL` (`https://api.leorankgg.vn`) trong `env.test.ts`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ file sửa/tạo mới (**0 lỗi, 0 cảnh báo**), **38/38** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`** kèm asset `default-avatar.png`. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra hiển thị trực quan).*
+
+### 2026-12-22 10:57 (GMT+7) — Nâng cấp toàn diện UI/UX trang Tổng quan (Dashboard), thẻ Đơn hàng, thanh Tab Bar & Logo đa tựa game trên LeoRank Mobile (iOS, Android, macOS, Windows Web)
+
+- **Vấn đề đã khắc phục:**
+  1. Thanh Bottom Tab Bar (`Tổng quan`, `Đơn hàng`, `Thông báo`, `Ví & Tôi`) bị cắt chân chữ sát mép dưới do thiếu chiều cao & safe-area bottom inset.
+  2. Mục *"Đặt nhanh theo tựa game"* và thẻ Đơn hàng trước đây chỉ hiển thị chữ/icon tay cầm chung, thiếu logo chính thức của từng game và bị cắt cụt chữ `"Tốc Chi..."` ở mép phải.
+  3. Cụm 3 nút thao tác nhanh (`Đặt đơn ngay`, `Tìm Booster`, `Nạp QR`) chật chội, thiếu phân cấp trực quan; thanh cuộn mặc định màu xám dày trên Windows Web và độ đậm chữ `fontWeight: '900'` gây nhòe nét; khoảng trống đen lớn ở đáy màn hình khi mới có 1 đơn hàng.
+- **Thay đổi (`leorankmobile/`):**
+  - `assets/games/{lol,valorant,tft,wildrift,aov}.png` & `src/shared/components/ui/GameLogo.tsx`: Đóng gói 5 logo chính thức chuẩn 128×128 PNG của từng tựa game (`LMHT`, `VALORANT`, `ĐTCL`, `Tốc Chiến`, `Liên Quân`) và tạo component `<GameLogo />` dùng chung hiển thị 0ms.
+  - `app/(tabs)/_layout.tsx`: Dùng `useSafeAreaInsets()` tính `tabBarHeight = 58 + Math.max(insets.bottom, 10/14)` cùng `lineHeight: 15` và khung pill sáng cho tab đang chọn, khắc phục triệt để lỗi cắt chữ trên mọi HĐH (iOS/Android/Web).
+  - `app/_layout.tsx`: Chèn CSS dark custom scrollbar mảnh & font-smoothing trên Expo Web (`Platform.OS === 'web'`) để loại bỏ thanh cuộn xám thô trên Windows.
+  - `src/features/orders/screens/DashboardScreen.tsx`: Thiết kế lại hoàn chỉnh bố cục trang Tổng quan — Header gọn có chấm online trên avatar + nhãn vai trò tiếng Việt (`Khách hàng`/`Booster`/`Quản trị`) + nút chuông Thông báo nhanh; Hero Wallet Card có nút ẩn/hiện số dư (`Eye`/`EyeOff`), số tabular-nums sắc nét và pill `Nạp / Rút`; cụm hành động Khách hàng tách CTA chính gradient full-width (`Đặt dịch vụ cày thuê`) + 2 thẻ phụ cân đối (`Tìm Booster`, `Nạp tiền QR`); carousel chọn game ngang (`width: 96`, `snapToInterval`) hiển thị logo từng game rõ nét; thanh cam kết `Escrow 100% • Bảo mật VPN • Hỗ trợ 24/7` ở đáy; căn giữa `maxWidth: 560` đẹp từ mobile 360px đến Desktop.
+  - `src/features/orders/components/OrderCard.tsx` & `src/shared/utils/formatters.ts`: Gắn `<GameLogo />` chính thức, dải màu nhấn cạnh trái theo từng game, chấm live cho đơn đang chạy, và thêm `formatRankDisplay()` chuyển `0★` ➔ `0 Sao` sạch ký tự Unicode thô.
+  - `tests/unit/games-formatters.test.ts`: Bổ sung unit test cho `formatRankDisplay()`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **39/39** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra hiển thị trực quan).*

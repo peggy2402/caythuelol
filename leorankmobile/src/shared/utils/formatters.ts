@@ -28,3 +28,16 @@ export function formatTimeVi(iso?: string | null): string {
   if (Number.isNaN(d.getTime())) return '';
   return timeFormatter.format(d);
 }
+
+/**
+ * Chuẩn hóa hiển thị bậc rank từ Backend (loại bỏ ký tự sao Unicode thô như `0★` -> `0 Sao`).
+ */
+export function formatRankDisplay(rank?: string | null): string {
+  if (!rank) return '';
+  return rank
+    .replace(/\s*[★⭐]\s*/g, ' Sao ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
