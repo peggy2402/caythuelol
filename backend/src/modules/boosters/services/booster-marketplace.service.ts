@@ -200,15 +200,6 @@ export class BoosterMarketplaceService {
           depositPercent: 50,
         },
         {
-          serviceType: 'battle-pass',
-          name: 'Cày Battle Pass / Hợp Đồng Đặc Vụ',
-          desc: 'Cầm acc cày XP hoàn thành Battle Pass (Cấp 1–50) hoặc mở khóa Đặc vụ / phụ kiện Agent Gear — thanh toán trọn gói.',
-          pricingType: 'FIXED',
-          defaultPrice: 140000,
-          allowDeposit: false,
-          depositPercent: 100,
-        },
-        {
           serviceType: 'keo-rank',
           slug: 'keo-rank',
           name: 'Kéo Rank Valorant (Chơi Cùng Không Cần Mật Khẩu)',

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 22:35 (GMT+7)
+Last updated: 2026-12-22 22:38 (GMT+7)
 
 Purpose:
 
@@ -3246,6 +3246,11 @@ caythuelol/
   - **Chống Booster tự đặt / đặt chéo đơn Booster khác:** Thêm kiểm tra `user.role === UserRole.BOOSTER` tại `backend/src/modules/orders/services/order-checkout.service.ts` (`ForbiddenException`) và `handlePlaceOrder` ở Frontend.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
+
+- **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
 - **Nguyên nhân đã sửa:** `ServiceUpsertModal.tsx` dùng `!isBuiltInDedicatedSlug(...)` cho `isExtensibleCustom` nên `battle-pass` (`FIXED`) bị hiển thị nhầm form `Giá / Số Trận` (`140.000 đ/Trận`) & `Giá / Giờ`.
@@ -3253,4 +3258,9 @@ caythuelol/
   - `src/lib/games.ts` & `backend/src/modules/boosters/services/booster-marketplace.service.ts`: Bổ sung mẫu `keo-rank` (**Kéo Rank Valorant — Chơi Cùng Không Cần Mật Khẩu**, hỗ trợ Giá/Trận & Giá/Giờ tối đa 24h) cho `VALORANT`, đồng thời làm rõ mô tả `battle-pass` (Cầm acc cày XP Battle Pass 1–50 / mở khóa Đặc vụ — trọn gói).
   - `ServiceUpsertModal.tsx`: Giới hạn `isExtensibleCustom` chỉ áp dụng cho `['keo-rank', 'slot-cam-acc', 'slot-cung', 'top-tuong', 'custom']`, trả `battle-pass` về đúng form **Giá Trọn Gói Dịch Vụ (VNĐ)**.
   - `layout.tsx` & `ServiceSeoGuideAndFaq.tsx`: Bổ sung tiêu đề SEO & FAQ cho `battle-pass`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
+
+- **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).

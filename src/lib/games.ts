@@ -1345,15 +1345,6 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       iconName: 'Target',
     },
     {
-      slug: 'battle-pass',
-      name: 'Cày Battle Pass / Hợp Đồng Đặc Vụ',
-      desc: 'Cầm acc cày XP hoàn thành Battle Pass (Cấp 1–50) hoặc mở khóa Đặc vụ / phụ kiện Agent Gear — thanh toán trọn gói.',
-      pricingType: 'FIXED',
-      defaultPrice: 140000,
-      depositPercent: 100,
-      iconName: 'Zap',
-    },
-    {
       slug: 'keo-rank',
       serviceType: 'keo-rank',
       name: 'Kéo Rank Valorant (Chơi Cùng Không Cần Mật Khẩu)',

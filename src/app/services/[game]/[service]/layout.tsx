@@ -11,7 +11,6 @@ const SERVICE_TITLES: Record<string, string> = {
   'arena': 'Cày Võ Đài (Arena)',
   'leveling': 'Cày Level Tài Khoản',
   'coaching': 'Coaching 1-1 Leo Rank',
-  'battle-pass': 'Cày Battle Pass & Mở Khóa Đặc Vụ',
   'keo-rank': 'Kéo Rank (Chơi Cùng)',
   'slot-cam-acc': 'Slot Cầm Acc',
   'slot-cung': 'Slot Cứng (Chơi Cùng)',
