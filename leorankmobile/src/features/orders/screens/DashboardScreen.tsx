@@ -25,6 +25,7 @@ import { useAuthStore } from '@/features/authentication';
 import { useNotificationsStore } from '@/features/notifications';
 import { Badge } from '@/shared/components/ui/Badge';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { formatVnd } from '@/shared/utils/formatters';
 import { OrderCard } from '../components/OrderCard';
@@ -108,12 +109,18 @@ export function DashboardScreen() {
       >
         {/* Top Greeting */}
         <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <Text style={styles.welcomeLabel}>Chào mừng trở lại</Text>
-            <Text style={styles.username} numberOfLines={1}>
-              {user?.username || 'Game thủ LeoRank'}
-            </Text>
-          </View>
+          <Pressable
+            onPress={() => router.push('/(tabs)/account')}
+            style={styles.headerUserRow}
+          >
+            <UserAvatar uri={user?.avatarUrl} size={44} />
+            <View style={styles.headerLeft}>
+              <Text style={styles.welcomeLabel}>Chào mừng trở lại</Text>
+              <Text style={styles.username} numberOfLines={1}>
+                {user?.username || 'Game thủ LeoRank'}
+              </Text>
+            </View>
+          </Pressable>
           <Badge
             label={user?.role || 'CUSTOMER'}
             tone={isAdmin ? 'purple' : 'cyan'}
@@ -366,10 +373,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  headerUserRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
   },
   headerLeft: {
     flex: 1,
-    marginRight: Spacing.md,
   },
   welcomeLabel: {
     fontSize: 12,

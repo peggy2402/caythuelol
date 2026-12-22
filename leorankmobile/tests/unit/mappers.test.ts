@@ -6,6 +6,7 @@ import { mapChatMessage } from '@/features/chat/services/chat.mapper';
 import { mapNotificationItem } from '@/features/notifications/services/notification.mapper';
 import { mapBoosterStats, mapMobileOrder } from '@/features/orders/services/order.mapper';
 import { mapWalletSummary } from '@/features/wallet/services/wallet.mapper';
+import { buildDiscordAvatarUrl, resolveAvatarUrl } from '@/shared/utils/media-url';
 
 describe('Feature DTO Mappers', () => {
   it('maps user payload with snake_case wallet fields', () => {
@@ -92,5 +93,49 @@ describe('Feature DTO Mappers', () => {
     assert.equal(wallet.balance, 500000);
     assert.equal(wallet.transactions.length, 1);
     assert.equal(wallet.transactions[0].type, 'DEPOSIT');
+  });
+
+  it('resolves relative /media, /default-avatar.png, top-level avatar, and Discord avatars cleanly', () => {
+    assert.equal(resolveAvatarUrl('/default-avatar.png'), null);
+    assert.equal(resolveAvatarUrl('https://www.leorankgg.vn/default-avatar.png'), null);
+    assert.equal(
+      resolveAvatarUrl('/media/image/upload/v1/avatar.jpg'),
+      'https://res.cloudinary.com/dgepbbgpb/image/upload/v1/avatar.jpg'
+    );
+    assert.equal(
+      resolveAvatarUrl('http://res.cloudinary.com/dgepbbgpb/avatar.png'),
+      'https://res.cloudinary.com/dgepbbgpb/avatar.png'
+    );
+    assert.equal(
+      buildDiscordAvatarUrl('123456', 'abc_hash'),
+      'https://cdn.discordapp.com/avatars/123456/abc_hash.png?size=128'
+    );
+
+    const userWithRelativeMedia = mapMobileUser({
+      _id: 'u9',
+      username: 'vietvq',
+      email: 'voviet@gmail.com',
+      role: 'CUSTOMER',
+      avatar: '/media/image/upload/v1/vietvq.png',
+    });
+    assert.equal(
+      userWithRelativeMedia.avatarUrl,
+      'https://res.cloudinary.com/dgepbbgpb/image/upload/v1/vietvq.png'
+    );
+
+    const userWithDiscord = mapMobileUser({
+      _id: 'u10',
+      username: 'discord_user',
+      email: 'd@gmail.com',
+      role: 'CUSTOMER',
+      profile: {
+        avatar: '/default-avatar.png',
+        discord_oauth: { discord_user_id: '999', avatar: 'hash_xyz' },
+      },
+    });
+    assert.equal(
+      userWithDiscord.avatarUrl,
+      'https://cdn.discordapp.com/avatars/999/hash_xyz.png?size=128'
+    );
   });
 });

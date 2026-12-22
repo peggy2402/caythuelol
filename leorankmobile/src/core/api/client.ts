@@ -1,4 +1,5 @@
 import { env } from '../config/env';
+import { AppError } from '../errors';
 import { logger } from '../logger/logger';
 import {
   createAuthInterceptor,
@@ -45,6 +46,8 @@ function buildDebugCurl(ctx: ApiRequestContext, body?: unknown): string {
   return parts.join(' \\\n  ');
 }
 
+const defaultFetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init);
+
 export class ApiClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
@@ -57,7 +60,7 @@ export class ApiClient {
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
     this.timeoutMs = config.timeoutMs;
-    this.fetchImpl = config.fetchImpl ?? fetch;
+    this.fetchImpl = config.fetchImpl ?? defaultFetchImpl;
     this.attachAuth = createAuthInterceptor(config.getToken);
   }
 
@@ -117,7 +120,8 @@ export class ApiClient {
 
     const startedAt = Date.now();
     try {
-      const response = await this.fetchImpl(context.url, {
+      const fetchFn = this.fetchImpl;
+      const response = await fetchFn(context.url, {
         method: context.method,
         headers: context.headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
@@ -160,6 +164,11 @@ export class ApiClient {
 
       return payload as T;
     } catch (err) {
+      if (env.isDev && !(err instanceof AppError)) {
+        logger.warn('HTTP', `${context.method} ${context.url} failed before HTTP response`, {
+          error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+        });
+      }
       throw normalizeTransportError(err);
     } finally {
       clearTimeout(timeoutId);

@@ -12,7 +12,7 @@ describe('core/config/env — buildEnvConfig', () => {
 
     assert.equal(cfg.appEnv, 'production');
     assert.equal(cfg.siteUrl, 'https://www.leorankgg.vn');
-    assert.equal(cfg.socketUrl, 'https://www.leorankgg.vn');
+    assert.equal(cfg.socketUrl, 'https://api.leorankgg.vn');
     assert.equal(cfg.apiTimeoutMs, 15_000);
     assert.equal(cfg.appVersion, '0.1.0');
   });
@@ -44,6 +44,6 @@ describe('core/config/env — buildEnvConfig', () => {
 
     assert.equal(cfg.appEnv, 'development');
     assert.equal(cfg.siteUrl, 'https://www.leorankgg.vn');
-    assert.equal(cfg.socketUrl, 'https://www.leorankgg.vn');
+    assert.equal(cfg.socketUrl, 'https://api.leorankgg.vn');
   });
 });

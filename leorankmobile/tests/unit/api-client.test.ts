@@ -80,4 +80,23 @@ describe('core/api/client — ApiClient & interceptors', () => {
       }
     );
   });
+
+  it('invokes fetch without binding `this` to ApiClient (prevents Chrome Illegal invocation on Web)', async () => {
+    const strictBrowserFetch = async function (this: unknown) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    } as typeof fetch;
+
+    const client = new ApiClient({
+      baseUrl: 'https://www.leorankgg.vn',
+      timeoutMs: 5000,
+      getToken: async () => null,
+      fetchImpl: strictBrowserFetch,
+    });
+
+    const data = await client.get<{ ok: boolean }>('/health', { auth: false });
+    assert.equal(data.ok, true);
+  });
 });

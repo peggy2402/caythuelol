@@ -7,6 +7,7 @@ import {
   asString,
 } from '@/core/api';
 import { normalizeGameCode, type GameCode } from '@/shared/constants/games';
+import { resolveAvatarUrl } from '@/shared/utils/media-url';
 import type {
   BookingQuoteSummary,
   BoosterMarketplaceItem,
@@ -37,7 +38,7 @@ export function mapBoosterItem(raw: unknown): BoosterMarketplaceItem {
   return {
     id: asString(b._id ?? b.id),
     username: asString(b.username, 'LeoRank Pro'),
-    avatarUrl: asOptionalString(profile.avatar ?? b.avatar),
+    avatarUrl: resolveAvatarUrl(asOptionalString(profile.avatar ?? b.avatar)),
     rating: asNumber(info.rating ?? b.rating, 5),
     completedOrders: asNumber(info.completed_orders ?? b.completedOrders, 0),
     isReady: info.isReady !== false,
