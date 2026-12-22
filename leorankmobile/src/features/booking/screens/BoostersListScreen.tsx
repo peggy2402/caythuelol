@@ -13,6 +13,7 @@ import {
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import { getGameMeta, SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { bookingService } from '../services/booking.service';
@@ -117,6 +118,7 @@ export function BoostersListScreen() {
                 onPress={() => setSelectedGame(g.code)}
                 style={[styles.chip, active ? styles.chipActive : null]}
               >
+                <GameLogo gameCode={g.code} size={18} />
                 <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
                   {g.shortName}
                 </Text>
@@ -196,6 +198,7 @@ export function BoostersListScreen() {
                           { backgroundColor: meta.badgeBg, borderColor: meta.badgeBorder },
                         ]}
                       >
+                        <GameLogo gameCode={gCode} size={16} />
                         <Text style={[styles.gamePillText, { color: meta.accentColor }]}>
                           {meta.shortName}
                         </Text>
@@ -287,7 +290,10 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   chip: {
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.full,
     backgroundColor: Colors.surface,
@@ -375,14 +381,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   gamePill: {
-    paddingHorizontal: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: Radius.full,
     borderWidth: 1,
   },
   gamePillText: {
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 10.5,
+    fontWeight: '700',
   },
   hireBtn: {
     height: 42,

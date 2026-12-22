@@ -19,6 +19,19 @@ export const GAME_SERVERS: Record<GameCode, readonly string[]> = {
   TFT: ['VN', 'KR', 'SG', 'NA', 'EUW'],
   WILDRIFT: ['SEA / VN', 'KR', 'JP', 'NA'],
   AOV: ['VN (Mặt Trời)', 'TH', 'TW'],
+  VALMOBILE: ['SEA / VN', 'CN', 'Global'],
+  CS2: ['SEA / SG', 'HK', 'EU', 'NA'],
+  DOTA2: ['SEA', 'JP', 'EUW', 'NA'],
+  OVERWATCH2: ['Asia', 'Americas', 'Europe'],
+  PUBGMOBILE: ['VN (VNG)', 'Asia', 'KRJP'],
+  PUBG: ['SEA', 'AS', 'KR', 'EU'],
+  FREEFIRE: ['VN', 'SG', 'TH'],
+  CODM: ['VN (VNG)', 'Garena SEA'],
+  DELTAFORCE: ['SEA / Global', 'CN'],
+  MARVELRIVALS: ['Asia / SG', 'Tokyo', 'NA', 'EU'],
+  POE2: ['Singapore', 'Japan', 'EU', 'NA'],
+  NARAKA: ['SEA', 'AS', 'NA', 'EU'],
+  TRUYKICH2: ['VN (Miền Bắc)', 'VN (Miền Nam)'],
 };
 
 export const GAME_ACCOUNT_PLATFORMS: Record<GameCode, string> = {
@@ -27,6 +40,19 @@ export const GAME_ACCOUNT_PLATFORMS: Record<GameCode, string> = {
   TFT: 'Riot',
   WILDRIFT: 'Riot',
   AOV: 'Garena',
+  VALMOBILE: 'Riot / QQ',
+  CS2: 'Steam',
+  DOTA2: 'Steam',
+  OVERWATCH2: 'Battle.net',
+  PUBGMOBILE: 'VNG / Facebook',
+  PUBG: 'Steam',
+  FREEFIRE: 'Garena / Facebook',
+  CODM: 'VNG / Garena',
+  DELTAFORCE: 'Level Infinite / Steam',
+  MARVELRIVALS: 'Steam / NetEase',
+  POE2: 'Steam / GGG',
+  NARAKA: 'Steam / Epic',
+  TRUYKICH2: 'VTC / Truy Kích 2',
 };
 
 const LOL_LADDER: RankLadderStep[] = [
@@ -112,9 +138,20 @@ const WILDRIFT_LADDER: RankLadderStep[] = [
   { id: 'GRANDMASTER', tier: 'GRANDMASTER', label: 'Đại Cao Thủ', stepPrice: 550000 },
 ];
 
+const GENERIC_SHOOTER_LADDER: RankLadderStep[] = [
+  { id: 'BRONZE', tier: 'BRONZE', label: 'Đồng / Bronze', stepPrice: 40000 },
+  { id: 'SILVER', tier: 'SILVER', label: 'Bạc / Silver', stepPrice: 55000 },
+  { id: 'GOLD', tier: 'GOLD', label: 'Vàng / Gold', stepPrice: 75000 },
+  { id: 'PLATINUM', tier: 'PLATINUM', label: 'Bạch Kim / Platinum', stepPrice: 110000 },
+  { id: 'DIAMOND', tier: 'DIAMOND', label: 'Kim Cương / Diamond', stepPrice: 170000 },
+  { id: 'MASTER', tier: 'MASTER', label: 'Cao Thủ / Master', stepPrice: 280000 },
+  { id: 'GRANDMASTER', tier: 'GRANDMASTER', label: 'Đại Cao Thủ / Apex', stepPrice: 450000 },
+];
+
 export function getRankLadderForGame(game: GameCode): RankLadderStep[] {
   switch (game) {
     case 'VALORANT':
+    case 'VALMOBILE':
       return VALORANT_LADDER;
     case 'AOV':
       return AOV_LADDER;
@@ -122,8 +159,9 @@ export function getRankLadderForGame(game: GameCode): RankLadderStep[] {
       return WILDRIFT_LADDER;
     case 'TFT':
     case 'LOL':
-    default:
       return LOL_LADDER;
+    default:
+      return GENERIC_SHOOTER_LADDER;
   }
 }
 
@@ -132,8 +170,12 @@ export function getDefaultUnitPriceForService(
   serviceType: BookingServiceType
 ): number {
   if (serviceType === 'LEVELING') return 15000;
-  if (serviceType === 'PLACEMENTS') return game === 'VALORANT' ? 45000 : 35000;
-  if (serviceType === 'NET_WINS') return game === 'VALORANT' ? 50000 : 40000;
+  if (serviceType === 'PLACEMENTS') {
+    return game === 'VALORANT' || game === 'VALMOBILE' ? 45000 : 35000;
+  }
+  if (serviceType === 'NET_WINS') {
+    return game === 'VALORANT' || game === 'VALMOBILE' ? 50000 : 40000;
+  }
   return 30000;
 }
 

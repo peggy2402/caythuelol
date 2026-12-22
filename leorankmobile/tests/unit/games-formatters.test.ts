@@ -6,16 +6,32 @@ import {
   getGameMeta,
   getOrderStatusMeta,
   normalizeGameCode,
+  SUPPORTED_GAMES,
 } from '@/shared/constants/games';
 import { formatDateVi, formatRankDisplay, formatVnd } from '@/shared/utils/formatters';
 
 describe('shared/constants/games — Multi-Game All-to-All catalog', () => {
-  it('normalizes aliases accurately across all supported games', () => {
+  it('normalizes aliases accurately across all 18 supported games', () => {
+    assert.equal(SUPPORTED_GAMES.length, 18);
     assert.equal(normalizeGameCode('lmht'), 'LOL');
     assert.equal(normalizeGameCode('val'), 'VALORANT');
+    assert.equal(normalizeGameCode('valmobile'), 'VALMOBILE');
     assert.equal(normalizeGameCode('dtcl'), 'TFT');
     assert.equal(normalizeGameCode('wr'), 'WILDRIFT');
     assert.equal(normalizeGameCode('lq'), 'AOV');
+    assert.equal(normalizeGameCode('lqm'), 'AOV');
+    assert.equal(normalizeGameCode('csgo'), 'CS2');
+    assert.equal(normalizeGameCode('dota'), 'DOTA2');
+    assert.equal(normalizeGameCode('ow2'), 'OVERWATCH2');
+    assert.equal(normalizeGameCode('pubgm'), 'PUBGMOBILE');
+    assert.equal(normalizeGameCode('pubg'), 'PUBG');
+    assert.equal(normalizeGameCode('ff'), 'FREEFIRE');
+    assert.equal(normalizeGameCode('codm'), 'CODM');
+    assert.equal(normalizeGameCode('df'), 'DELTAFORCE');
+    assert.equal(normalizeGameCode('mr'), 'MARVELRIVALS');
+    assert.equal(normalizeGameCode('poe2'), 'POE2');
+    assert.equal(normalizeGameCode('naraka'), 'NARAKA');
+    assert.equal(normalizeGameCode('tk2'), 'TRUYKICH2');
     assert.equal(normalizeGameCode(null), 'LOL');
   });
 

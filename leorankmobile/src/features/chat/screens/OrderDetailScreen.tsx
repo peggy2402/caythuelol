@@ -27,6 +27,7 @@ import { useAuthStore } from '@/features/authentication';
 import { orderService, useOrdersStore, type OrderMatchItem } from '@/features/orders';
 import { useWalletStore } from '@/features/wallet';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { MessageBubble } from '../components/MessageBubble';
 import {
@@ -162,6 +163,8 @@ export function OrderDetailScreen() {
         >
           <ArrowLeft size={20} color={Colors.textPrimary} />
         </Pressable>
+
+        <GameLogo gameCode={order?.gameCode} size={32} />
 
         <View style={styles.topTitleWrap}>
           <Text style={styles.topTitle} numberOfLines={1}>
