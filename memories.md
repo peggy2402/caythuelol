@@ -3106,6 +3106,7 @@ caythuelol/
 - **Schema `Organization` (`src/app/layout.tsx`):** Bổ sung `contactPoint` hỗ trợ khách hàng tiếng Việt.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+<<<<<<< HEAD
 ### 2026-12-22 08:56 (GMT+7) — Kiểm thử đối chiếu sâu 70/70 API Mobile-Backend & vá 3 lỗi lệch DTO thực tế
 
 - **Rà soát đối chiếu chéo toàn bộ 70 lời gọi API trên `leorankmobile` với 307 route NestJS Backend & biên dịch Metro cả 2 nền tảng (iOS + Android) — phát hiện & vá triệt để 3 lỗi lệch DTO:**
@@ -3114,6 +3115,7 @@ caythuelol/
   3. `leorankmobile/src/features/booking/services/booking.service.ts` (`validateCoupon`): Backend `POST /coupons/validate` trả về `{ coupon: { code, value, type } }` (theo `%` hoặc số tiền cố định) và voucher điểm thưởng khách hàng dùng `POST /loyalty/vouchers/validate` ➔ đã hỗ trợ đầy đủ cả mã giảm giá Booster lẫn Voucher Loyalty kèm tính đúng số tiền giảm.
 - **Kiểm thử sau khi vá:** `pnpm typecheck` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), `28/28` Unit/Integration tests PASS, `70/70` route khớp Backend 100%, Metro Hermes iOS (`14.53 MB`) & Android (`14.52 MB`) đều **`200 OK`**.
 
+<<<<<<< HEAD
 ### 2026-12-22 09:24 (GMT+7) — Xây dựng luồng khởi động chuẩn đa hệ điều hành (Splash ➔ Onboarding ➔ Login ➔ Home) trên `leorankmobile`
 
 - **Luồng điều hướng 3 kịch bản chuẩn xác:**
@@ -3134,3 +3136,12 @@ caythuelol/
   - Rà soát chuẩn UI (`AGENTS.md`): **0 native dialog**, **0 Unicode emoji UI icons**.
   - Metro Bundler Hermes **iOS & Android**: đều biên dịch **`200 OK`**.
   - *Phạm vi chưa chạy thực tế:* Chưa chạm/vuốt trực tiếp trên thiết bị vật lý iPhone/Android (đề nghị Reload Expo Go trên máy thật để kiểm tra trực quan trải nghiệm vuốt & hiệu ứng Splash).
+
+### 2026-12-22 09:20 (GMT+7) — Tối ưu Hiệu năng LCP/CLS & Định dạng ảnh AVIF/WebP (SEOAUDIT v2)
+
+- **Thay đổi:**
+  - `next.config.ts`: Bật `formats: ["image/avif", "image/webp"]` cho hệ thống `next/image` tự động nén AVIF/WebP.
+  - `src/components/home/MetaNewsSpotlight.tsx`: Chuyển ảnh bài viết nổi bật & danh sách bài phụ sang `<Image fill sizes="..." />` để hưởng AVIF/WebP và chống xô lệch CLS.
+  - `src/components/home/Banner.tsx`: Khai báo `width={1200} height={400}` và `fetchPriority="high"` / `loading="eager"` cho slide banner đầu tiên (tối ưu LCP, giảm CLS).
+  - `src/components/ServerFlag.tsx` & `src/app/services/[game]/[service]/components/ProviderLogo.tsx`: Khai báo rõ `width`/`height` cho toàn bộ ảnh cờ server và logo tài khoản dùng chung trên hàng chục trang dịch vụ.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
