@@ -149,4 +149,36 @@ describe('App Startup Flow: Splash -> Onboarding -> Login -> Home', () => {
     assert.equal(await secureStorage.getHasCompletedOnboarding(), true);
     assert.equal(await useOnboardingStore.getState().hydrateOnboarding(), true);
   });
+
+  it('uses window.localStorage cleanly when running in Expo Web preview', async () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+    const g = globalThis as unknown as { window?: { localStorage?: unknown } };
+    const prevWindow = g.window;
+    g.window = { localStorage: fakeStorage };
+    try {
+      await secureStorage.setHasCompletedOnboarding(true);
+      await secureStorage.saveToken('web-jwt-123');
+      assert.equal(await secureStorage.getHasCompletedOnboarding(), true);
+      assert.equal(await secureStorage.getToken(), 'web-jwt-123');
+
+      await secureStorage.clearSession();
+      assert.equal(await secureStorage.getToken(), null);
+      assert.equal(await secureStorage.getHasCompletedOnboarding(), true);
+    } finally {
+      if (prevWindow === undefined) {
+        delete g.window;
+      } else {
+        g.window = prevWindow;
+      }
+    }
+  });
 });

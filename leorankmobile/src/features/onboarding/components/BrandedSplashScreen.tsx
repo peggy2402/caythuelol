@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -16,6 +17,7 @@ import { env } from '@/core/config/env';
 import { Colors, Radius, Spacing } from '@/design-system';
 
 const BRAND_LOGO = require('../../../../assets/logo.png');
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export interface BrandedSplashScreenProps {
   readyToExit: boolean;
@@ -62,13 +64,13 @@ export function BrandedSplashScreen({
       toValue: 1,
       duration: 140,
       easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start(() => {
       Animated.timing(anim.containerOpacity, {
         toValue: 0,
         duration: 240,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }).start(() => {
         onFinishRef.current();
       });
@@ -86,33 +88,33 @@ export function BrandedSplashScreen({
         toValue: 1,
         tension: 65,
         friction: 8,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(anim.logoOpacity, {
         toValue: 1,
         duration: 380,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(anim.textTranslateY, {
         toValue: 0,
         duration: 420,
         delay: 120,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(anim.textOpacity, {
         toValue: 1,
         duration: 420,
         delay: 120,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(anim.progressScaleX, {
         toValue: 0.78,
         duration: MIN_SPLASH_MS,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
     ]).start();
 

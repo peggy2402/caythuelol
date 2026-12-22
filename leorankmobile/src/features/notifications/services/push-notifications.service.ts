@@ -19,7 +19,7 @@ let handlerConfigured = false;
 let sessionResetBound = false;
 
 export function configureForegroundNotifications(): void {
-  if (handlerConfigured) return;
+  if (Platform.OS === 'web' || handlerConfigured) return;
   handlerConfigured = true;
 
   Notifications.setNotificationHandler({
@@ -311,6 +311,9 @@ export function handleNotificationTapData(
 }
 
 export function subscribeNotificationResponses(router: PushNavigationRouter): () => void {
+  if (Platform.OS === 'web') {
+    return () => {};
+  }
   const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
     const data = notification.request.content.data as Record<string, unknown> | undefined;
     const otpPayload = parseDeviceOtpNotificationData(data);
