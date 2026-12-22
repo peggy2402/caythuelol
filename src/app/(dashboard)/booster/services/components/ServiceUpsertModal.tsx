@@ -36,6 +36,12 @@ import {
 } from '@/lib/aov';
 import { renderWithStarIcon } from '@/app/services/[game]/[service]/components/StarIcon';
 import { GameLogo } from '@/components/GameLogo';
+import {
+  slugifyServiceName,
+  buildServiceCode,
+  resolveCustomServiceConfig,
+  isBuiltInDedicatedSlug,
+} from '@/lib/service-slug';
 import { CustomService } from './servicesTypes';
 
 interface ServiceUpsertModalProps {
@@ -122,6 +128,24 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
   const [selectedRankTier, setSelectedRankTier] = useState<string>('ALL');
 
   const modalGameCode = (formData.gameCode || activeGameCode || 'LOL').toUpperCase();
+  const isTemplateInList = availableServiceTypes.some(
+    (t) => (t.serviceType || t.slug) === formData.serviceType
+  );
+  const isExtensibleCustom =
+    formData.serviceType === 'custom' ||
+    !isBuiltInDedicatedSlug(formData.serviceType || formData.slug);
+  const previewSlug =
+    formData.serviceType === 'custom' || !isTemplateInList
+      ? slugifyServiceName(formData.name || 'goi-tuy-chinh', 'custom')
+      : formData.slug || formData.serviceType || 'custom';
+  const previewCode = buildServiceCode(modalGameCode, previewSlug);
+  const activeCustomConfig = resolveCustomServiceConfig({
+    slug: previewSlug,
+    serviceType: formData.serviceType,
+    unitName: formData.unitName,
+    pricingType: formData.pricingType,
+    customConfig: formData.customConfig,
+  });
   const modalGameDef = useMemo(
     () => GAMES_CATALOG.find((g) => g.id.toUpperCase() === modalGameCode),
     [modalGameCode]
@@ -294,7 +318,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                   )}
                 </label>
                 <select
-                  value={formData.serviceType || 'rank-boost'}
+                  value={isTemplateInList ? formData.serviceType || 'rank-boost' : 'custom'}
                   onChange={(e) => onSelectTemplate(e.target.value)}
                   className={`w-full min-h-[44px] bg-zinc-950 border rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-bold outline-none shadow-inner transition-colors ${
                     isDuplicate
@@ -357,11 +381,33 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="VD: Cày Rank Siêu Tốc, Cày Điểm, Phân Hạng..."
+                  placeholder="VD: Kéo rank, Slot cứng, Top tướng..."
                   value={formData.name || ''}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    const nextSlug =
+                      formData.serviceType === 'custom' || !isTemplateInList
+                        ? slugifyServiceName(nextName, 'custom')
+                        : formData.slug;
+                    setFormData({
+                      ...formData,
+                      name: nextName,
+                      slug: nextSlug,
+                      serviceCode: buildServiceCode(modalGameCode, nextSlug),
+                    });
+                  }}
                   className="w-full min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
                 />
+                {isExtensibleCustom && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+                    <span className="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 font-mono text-cyan-300">
+                      Mã: {previewCode}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 font-mono text-zinc-300 truncate max-w-full">
+                      URL: /services/{modalGameCode.toLowerCase()}/{previewSlug}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Mô Tả */}
@@ -1564,21 +1610,26 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 </div>
               )}
 
-              {/* TRƯỜNG HỢP 8: GÓI TÙY CHỈNH (CUSTOM) */}
-              {formData.serviceType === 'custom' && (
+              {/* TRƯỜNG HỢP 8: GÓI TÙY CHỈNH & DỊCH VỤ MỞ RỘNG (Kéo rank, Slot cứng, Slot cầm acc, Top tướng...) */}
+              {isExtensibleCustom && (
                 <div className="space-y-4">
                   <div className="p-3.5 rounded-2xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">
-                    <div className="font-bold text-white text-xs mb-1">
-                      Mô Hình Giá Gói Tùy Chỉnh
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-white text-xs">
+                        Cấu Hình Giá &amp; Luồng Đặt Đơn
+                      </span>
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                        {previewCode}
+                      </span>
                     </div>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Chọn hình thức tính giá rõ ràng để khách hàng dễ đặt đơn.
+                      Tùy chỉnh đơn vị tính giá (theo Trận, theo Giờ tối đa 24h, hoặc Trọn gói) và yêu cầu thông tin tài khoản của khách.
                     </p>
                   </div>
 
                   <div>
                     <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                      Hình Thức Tính Giá
+                      1. Hình Thức Tính Giá
                     </label>
                     <div className="grid grid-cols-3 gap-2">
                       <button
@@ -1587,48 +1638,70 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                           setFormData({
                             ...formData,
                             pricingType: 'PER_UNIT',
-                            unitName: 'Trận thắng',
+                            unitName: 'Trận',
+                            customConfig: {
+                              ...activeCustomConfig,
+                              unitKind: 'MATCH',
+                              minQuantity: 1,
+                              maxQuantity: 30,
+                            },
                           })
                         }
-                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
+                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
                           formData.pricingType === 'PER_UNIT' &&
-                          (formData.unitName === 'Trận' || formData.unitName === 'Trận thắng')
+                          activeCustomConfig.unitKind !== 'HOUR'
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        <span className="sm:hidden">Số trận</span>
-                        <span className="hidden sm:inline">Theo Số Trận Thắng</span>
+                        Giá / Số Trận
                       </button>
                       <button
                         type="button"
                         onClick={() =>
-                          setFormData({ ...formData, pricingType: 'PER_UNIT', unitName: 'Giờ' })
+                          setFormData({
+                            ...formData,
+                            pricingType: 'PER_UNIT',
+                            unitName: 'Giờ',
+                            customConfig: {
+                              ...activeCustomConfig,
+                              unitKind: 'HOUR',
+                              minQuantity: 1,
+                              maxQuantity: 24,
+                            },
+                          })
                         }
-                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
+                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
                           formData.pricingType === 'PER_UNIT' &&
-                          formData.unitName !== 'Trận' &&
-                          formData.unitName !== 'Trận thắng'
+                          activeCustomConfig.unitKind === 'HOUR'
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        <span className="sm:hidden">Thời gian</span>
-                        <span className="hidden sm:inline">Theo Thời Gian</span>
+                        Giá / Giờ (Max 24h)
                       </button>
                       <button
                         type="button"
                         onClick={() =>
-                          setFormData({ ...formData, pricingType: 'FIXED', unitName: 'Gói' })
+                          setFormData({
+                            ...formData,
+                            pricingType: 'FIXED',
+                            unitName: 'Gói',
+                            customConfig: {
+                              ...activeCustomConfig,
+                              unitKind: 'CUSTOM',
+                              minQuantity: 1,
+                              maxQuantity: 1,
+                            },
+                          })
                         }
-                        className={`min-h-[42px] px-2 py-2.5 rounded-xl border text-center text-xs transition-all cursor-pointer ${
+                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
                           formData.pricingType === 'FIXED'
                             ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
                             : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                         }`}
                       >
-                        <span className="sm:hidden">Trọn gói</span>
-                        <span className="hidden sm:inline">Trọn Gói Cố Định</span>
+                        Trọn Gói
                       </button>
                     </div>
                   </div>
@@ -1640,7 +1713,7 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       </label>
                       <input
                         type="text"
-                        placeholder="VD: Trận, Giờ, Nhiệm vụ"
+                        placeholder="VD: Trận, Giờ, Gói"
                         value={formData.unitName || ''}
                         onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
                         className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
@@ -1669,11 +1742,131 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {/* 2. Chế độ chơi & Bảo mật tài khoản */}
+                  <div>
+                    <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                      2. Chế Độ Tài Khoản Khách Hàng
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            customConfig: {
+                              ...activeCustomConfig,
+                              playMode: 'DUO_INGAME',
+                              allowDiscordOptional: true,
+                            },
+                          })
+                        }
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          activeCustomConfig.playMode === 'DUO_INGAME'
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
+                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        <div className="font-bold text-xs flex items-center gap-1.5">
+                          <Users size={14} className="text-emerald-400 shrink-0" />
+                          <span>Chơi cùng / Kéo rank (Không cần Pass)</span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                          Khách chỉ điền Ingame + Check Rank tự động + Discord (tùy chọn). Tự ẩn nút Duo &amp; Livestream.
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            customConfig: {
+                              ...activeCustomConfig,
+                              playMode: 'ACCOUNT_SHARE',
+                            },
+                          })
+                        }
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          activeCustomConfig.playMode === 'ACCOUNT_SHARE'
+                            ? 'bg-amber-500/15 border-amber-500/50 text-white'
+                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        <div className="font-bold text-xs flex items-center gap-1.5">
+                          <ShieldCheck size={14} className="text-amber-400 shrink-0" />
+                          <span>Cầm Acc Cày Hộ (Cần Tài Khoản)</span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                          Khách điền Loại Tài Khoản, Tên đăng nhập &amp; Mật khẩu để Booster đăng nhập cày (Slot cầm acc, Top tướng...).
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3. Tùy chọn bổ sung trong form đặt đơn */}
+                  <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/90 space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase text-zinc-400">
+                      3. Tùy Chọn Trên Trang Đặt Đơn
+                    </div>
+                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                      <span>Bắt buộc khách chọn Tướng (VD: Cày Top tướng)</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(activeCustomConfig.requireChampionSelect)}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            customConfig: {
+                              ...activeCustomConfig,
+                              requireChampionSelect: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                      <span>Cho phép khách &quot;Đặt lịch cày&quot; (Hẹn khung giờ chơi)</span>
+                      <input
+                        type="checkbox"
+                        checked={activeCustomConfig.allowSchedule !== false}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            customConfig: {
+                              ...activeCustomConfig,
+                              allowSchedule: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                      <span>Hiển thị ô Discord ID (Tùy chọn)</span>
+                      <input
+                        type="checkbox"
+                        checked={activeCustomConfig.allowDiscordOptional !== false}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            customConfig: {
+                              ...activeCustomConfig,
+                              allowDiscordOptional: e.target.checked,
+                            },
+                          })
+                        }
+                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                      />
+                    </label>
+                  </div>
                 </div>
               )}
 
               {/* TRƯỜNG HỢP 9: CÁC DỊCH VỤ TRỌN GÓI CỐ ĐỊNH KHÁC */}
-              {formData.serviceType !== 'rank-boost' &&
+              {!isExtensibleCustom &&
+                formData.serviceType !== 'rank-boost' &&
                 formData.serviceType !== 'net-wins' &&
                 formData.serviceType !== 'coaching' &&
                 formData.serviceType !== 'mastery' &&
@@ -1681,7 +1874,6 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 formData.serviceType !== 'placements' &&
                 formData.serviceType !== 'matches' &&
                 formData.serviceType !== 'promotion' &&
-                formData.serviceType !== 'custom' &&
                 formData.pricingType === 'FIXED' && (
                   <div className="space-y-3">
                     <div>
@@ -1716,7 +1908,8 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 )}
 
               {/* TRƯỜNG HỢP 10: CÁC DỊCH VỤ PER_UNIT CHUNG KHÁC */}
-              {formData.serviceType !== 'rank-boost' &&
+              {!isExtensibleCustom &&
+                formData.serviceType !== 'rank-boost' &&
                 formData.serviceType !== 'net-wins' &&
                 formData.serviceType !== 'coaching' &&
                 formData.serviceType !== 'mastery' &&
@@ -1724,7 +1917,6 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                 formData.serviceType !== 'placements' &&
                 formData.serviceType !== 'matches' &&
                 formData.serviceType !== 'promotion' &&
-                formData.serviceType !== 'custom' &&
                 formData.pricingType === 'PER_UNIT' && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

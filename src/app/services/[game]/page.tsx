@@ -9,6 +9,7 @@ import Banner from '@/components/home/Banner';
 import BackButton from '@/components/BackButton';
 import { Loader2 } from 'lucide-react';
 import { getGameById, GAMES_CATALOG, getServiceMeta, STANDARD_SERVICE_TEMPLATES } from '@/lib/games';
+import { slugifyServiceName } from '@/lib/service-slug';
 
 import {
   MarketplaceService,
@@ -178,7 +179,11 @@ function GameServicesContent() {
         }
       }
 
-      const sType = s.serviceType || s.slug || 'custom';
+      const rawType = s.serviceType || s.slug || 'custom';
+      const sType =
+        rawType === 'custom' && s.name
+          ? slugifyServiceName(s.name, 'custom')
+          : slugifyServiceName(rawType, 'custom');
       if (normGame === 'AOV' && sType.toLowerCase() === 'coaching') continue;
       const meta = getServiceMeta(game.id, sType);
 
@@ -270,9 +275,14 @@ function GameServicesContent() {
       });
 
       return activeForGame.map((s) => {
-        const meta = getServiceMeta(normGame, s.serviceType || s.slug || '');
+        const rawSlug = s.slug || s.serviceType || '';
+        const resolvedSlug =
+          rawSlug === 'custom' && s.name
+            ? slugifyServiceName(s.name, 'custom')
+            : slugifyServiceName(rawSlug || 'rank-boost', 'rank-boost');
+        const meta = getServiceMeta(normGame, resolvedSlug);
         return {
-          slug: s.serviceType || s.slug || 'rank-boost',
+          slug: resolvedSlug,
           name: meta?.name || s.name || 'Dịch vụ cày thuê',
           desc: meta?.desc || s.desc || 'Dịch vụ được cung cấp bởi Booster.',
           pricingType: meta?.pricingType || s.pricingType,

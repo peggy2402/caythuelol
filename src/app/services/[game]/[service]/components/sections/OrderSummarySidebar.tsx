@@ -34,6 +34,12 @@ interface OrderSummarySidebarProps {
   coachingHours?: number;
   coachingUnit?: string;
   discordId?: string;
+  isCustomService?: boolean;
+  customServiceName?: string;
+  customPricingType?: string;
+  customUnitName?: string;
+  customQuantity?: number;
+  isDuoIngameCustom?: boolean;
   isPointBoost: boolean;
   isAov: boolean;
   isValorant: boolean;
@@ -102,6 +108,12 @@ export function OrderSummarySidebar({
   coachingHours = 2,
   coachingUnit = 'Giờ',
   discordId = '',
+  isCustomService = false,
+  customServiceName = 'Dịch Vụ Tùy Chỉnh',
+  customPricingType = 'PER_UNIT',
+  customUnitName = 'Trận',
+  customQuantity = 1,
+  isDuoIngameCustom = false,
   isPointBoost,
   isAov,
   isValorant,
@@ -234,6 +246,8 @@ export function OrderSummarySidebar({
               <span className="min-w-0 flex-1 leading-snug">
                 {isCoaching
                   ? 'Tóm Tắt Huấn Luyện Coaching 1-1'
+                  : isCustomService
+                  ? `Tóm Tắt: ${customServiceName}`
                   : isPromotion
                   ? 'Tóm Tắt Chuỗi Thăng Hạng'
                   : isLeveling
@@ -251,6 +265,10 @@ export function OrderSummarySidebar({
               <span className="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 whitespace-nowrap shrink-0">
                 {isCoaching
                   ? `${coachingHours} ${coachingUnit}`
+                  : isCustomService
+                  ? customPricingType === 'FIXED'
+                    ? 'Trọn gói'
+                    : `${customQuantity} ${customUnitName}`
                   : isPromotion
                   ? 'Chuỗi Thăng Hạng'
                   : isLeveling
@@ -307,6 +325,46 @@ export function OrderSummarySidebar({
                   <span className="shrink-0">Bảo mật:</span>
                   <span className="font-semibold text-emerald-400 text-right">Không cần mật khẩu game</span>
                 </div>
+              </>
+            ) : isCustomService ? (
+              <>
+                <div className="flex justify-between items-start gap-2 text-zinc-300">
+                  <span className="shrink-0">Gói dịch vụ:</span>
+                  <span className="font-bold text-cyan-300 text-right min-w-0 break-words">
+                    {customServiceName}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Số lượng:</span>
+                  <span className="font-bold text-white font-mono whitespace-nowrap shrink-0">
+                    {customPricingType === 'FIXED'
+                      ? 'Trọn gói 100%'
+                      : `${customQuantity} ${customUnitName}`}
+                  </span>
+                </div>
+                {customPricingType !== 'FIXED' && (
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Đơn giá:</span>
+                    <span className="font-mono text-zinc-200 whitespace-nowrap shrink-0">
+                      {unitPrice.toLocaleString('vi-VN')} đ / {customUnitName}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center gap-2 text-zinc-400">
+                  <span className="shrink-0">Máy chủ:</span>
+                  <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">
+                    <ServerFlag code={currentServerObj.code} size="sm" />
+                    <span className="truncate">{currentServerObj.name} ({currentServerObj.code})</span>
+                  </span>
+                </div>
+                {isDuoIngameCustom && (
+                  <div className="flex justify-between items-center gap-2 text-zinc-400">
+                    <span className="shrink-0">Bảo mật:</span>
+                    <span className="font-semibold text-emerald-400 text-right">
+                      Chơi cùng — Không cần mật khẩu
+                    </span>
+                  </div>
+                )}
               </>
             ) : isPromotion ? (
               <>
