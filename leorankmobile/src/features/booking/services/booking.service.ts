@@ -105,11 +105,45 @@ export const bookingService = {
     orderAmount: number;
     boosterId?: string;
   }): Promise<CouponValidationResult> {
+    const normalizedCode = input.code.trim().toUpperCase();
+
+    // 1. Nếu đã chọn Booster cụ thể -> kiểm tra mã giảm giá của Booster trước (/coupons/validate)
+    if (input.boosterId) {
+      try {
+        const raw = asRecord(
+          await apiClient.post('/coupons/validate', {
+            code: normalizedCode,
+            boosterId: input.boosterId,
+          })
+        );
+        const coupon = asRecord(raw.coupon);
+        const val = asNumber(coupon.value, 0);
+        const type = asString(coupon.type, 'PERCENTAGE').toUpperCase();
+        const computedDiscount =
+          val > 0
+            ? type === 'FIXED' || type === 'FIXED_AMOUNT'
+              ? Math.min(input.orderAmount, Math.round(val))
+              : Math.round((input.orderAmount * val) / 100)
+            : asNumber(raw.discountAmount ?? raw.discount_amount, 0);
+
+        if (raw.success !== false && computedDiscount > 0) {
+          return {
+            valid: true,
+            code: normalizedCode,
+            discountAmount: computedDiscount,
+            message: asString(raw.message, `Áp dụng mã ${normalizedCode} thành công!`),
+          };
+        }
+      } catch {
+        // Fallback sang voucher khách hàng bên dưới
+      }
+    }
+
+    // 2. Kiểm tra Voucher điểm thưởng / tài khoản khách hàng (/loyalty/vouchers/validate)
     const raw = asRecord(
-      await apiClient.post('/coupons/validate', {
-        code: input.code.trim().toUpperCase(),
+      await apiClient.post('/loyalty/vouchers/validate', {
+        code: normalizedCode,
         orderAmount: input.orderAmount,
-        boosterId: input.boosterId,
       })
     );
     const discountAmount = asNumber(
@@ -117,8 +151,8 @@ export const bookingService = {
       0
     );
     return {
-      valid: raw.valid !== false && discountAmount >= 0,
-      code: input.code.trim().toUpperCase(),
+      valid: raw.valid !== false && discountAmount > 0,
+      code: normalizedCode,
       discountAmount,
       message: asString(raw.message, 'Áp dụng mã giảm giá thành công!'),
     };

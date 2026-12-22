@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 08:34 (GMT+7)
+Last updated: 2026-12-22 08:56 (GMT+7)
 
 Purpose:
 
@@ -3093,3 +3093,11 @@ caythuelol/
   - Rà soát tự động chuẩn UI/Security (`AGENTS.md`): **0 native dialog** (`Alert.alert`/`window.confirm`/`window.alert`), **0 Unicode emoji UI icons**, 100% `lucide-react-native` & Multi-Game All-to-All.
   - Metro Bundler iOS Hermes (`127.0.0.1:8081`): Biên dịch thành công **`200 OK` (14.53 MB)**.
   - *Phạm vi chưa chạy thực tế:* Chưa bấm chạm trực tiếp từng luồng trên máy thật iOS/Android Expo Go vì AI Agent không thao tác vật lý trên điện thoại; đề nghị người dùng mở Expo Go reload để kiểm tra trực quan từng màn hình.
+
+### 2026-12-22 08:56 (GMT+7) — Kiểm thử đối chiếu sâu 70/70 API Mobile-Backend & vá 3 lỗi lệch DTO thực tế
+
+- **Rà soát đối chiếu chéo toàn bộ 70 lời gọi API trên `leorankmobile` với 307 route NestJS Backend & biên dịch Metro cả 2 nền tảng (iOS + Android) — phát hiện & vá triệt để 3 lỗi lệch DTO:**
+  1. `leorankmobile/src/features/admin/services/admin.service.ts` (`mapAdminStats`): Backend `GET /admin/stats` trả về `adminRevenue`, `netProfitAfterTax`, `totalEscrow`, `completedOrdersCount`, `pendingDisputes` (không phải `totalRevenue` / `activeEscrow`) ➔ đã sửa ánh xạ chuẩn xác tránh hiển thị `0 đ` trên Admin Overview.
+  2. `leorankmobile/src/features/booster/services/booster.service.ts` (`updateRankShowcase`, `mapBoosterServiceSettings`): Backend `PUT /user/booster-profile` nhận camelCase `{ currentRank, highestRank }` thay vì snake_case `{ current_rank, peak_rank }` ➔ đã sửa khớp 100%.
+  3. `leorankmobile/src/features/booking/services/booking.service.ts` (`validateCoupon`): Backend `POST /coupons/validate` trả về `{ coupon: { code, value, type } }` (theo `%` hoặc số tiền cố định) và voucher điểm thưởng khách hàng dùng `POST /loyalty/vouchers/validate` ➔ đã hỗ trợ đầy đủ cả mã giảm giá Booster lẫn Voucher Loyalty kèm tính đúng số tiền giảm.
+- **Kiểm thử sau khi vá:** `pnpm typecheck` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), `28/28` Unit/Integration tests PASS, `70/70` route khớp Backend 100%, Metro Hermes iOS (`14.53 MB`) & Android (`14.52 MB`) đều **`200 OK`**.
