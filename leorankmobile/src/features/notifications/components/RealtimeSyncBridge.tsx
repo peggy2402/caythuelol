@@ -2,9 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
-import { useAuthStore } from '@/features/authentication';
-import { useOrdersStore } from '@/features/orders';
-import { useWalletStore } from '@/features/wallet';
+import { useAuthStore } from '@/features/authentication/stores/auth.store';
+import { useOrdersStore } from '@/features/orders/stores/order.store';
+import { useWalletStore } from '@/features/wallet/stores/wallet.store';
 import {
   connectLeoRankSocket,
   onLeoRankSocketEvent,

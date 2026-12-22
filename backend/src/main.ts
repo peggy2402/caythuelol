@@ -57,10 +57,14 @@ async function bootstrap() {
   // CORS configuration
   const allowedOrigins = (
     process.env.CORS_ORIGINS ||
-    'https://www.leorankgg.vn,https://leorankgg.vn,https://www.leorank.site,https://leorank.site,http://localhost:3000'
+    'https://www.leorankgg.vn,https://leorankgg.vn,https://www.leorank.site,https://leorank.site,http://localhost:3000,http://localhost:8081,http://127.0.0.1:8081,http://localhost:19006'
   )
     .split(',')
-    .map((origin) => origin.trim());
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  const isLocalExpoOrWebOrigin = (origin: string) =>
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:(3000|8081|19000|19006))?$/i.test(origin);
 
   app.enableCors({
     origin: (origin, callback) => {
@@ -70,6 +74,7 @@ async function bootstrap() {
         allowedOrigins.includes(origin) ||
         origin.endsWith('.leorankgg.vn') ||
         origin.endsWith('.leorank.site') ||
+        isLocalExpoOrWebOrigin(origin) ||
         process.env.NODE_ENV !== 'production'
       ) {
         return callback(null, true);
