@@ -421,6 +421,7 @@ export class BoosterWorkspaceService {
         if (!s) continue;
         const sGame = normalizeGameCode(s.gameCode);
         const sSlug = (s.slug || s.serviceType || '').toLowerCase().trim();
+        if (['battle-pass', 'duo-stack-team', 'duo-boost'].includes(sSlug)) continue;
         const sName = (s.name || '').toLowerCase().trim();
         const key =
           sSlug && sSlug !== 'custom'

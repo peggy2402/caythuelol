@@ -135,7 +135,7 @@ export const getBoosterGameEntries = (booster: any): Array<{ code: string; label
       .filter((s: any) => {
         if (!s || s.isActive === false) return false;
         const slug = String(s.slug || s.serviceType || '').toLowerCase();
-        if (slug === 'duo-boost') return false;
+        if (['duo-boost', 'battle-pass', 'duo-stack-team'].includes(slug)) return false;
         const gCode = s.gameCode || s.game || 'LOL';
         if (selectedGameSet.size > 0 && !selectedGameSet.has(normalizeGameKey(gCode))) {
           return false;

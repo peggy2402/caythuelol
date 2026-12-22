@@ -599,8 +599,11 @@ export class BoosterMarketplaceService {
           if (s.isActive === false) continue;
 
           const serviceGameCode = normalizeGameCode(s.gameCode);
-          const sTypeLower = String(s.serviceType || s.slug || '').toLowerCase();
-          if (serviceGameCode === 'AOV' && sTypeLower === 'coaching') {
+          const sTypeLower = String(s.serviceType || s.slug || '').toLowerCase().trim();
+          if (
+            ['battle-pass', 'duo-stack-team', 'duo-boost'].includes(sTypeLower) ||
+            (serviceGameCode === 'AOV' && sTypeLower === 'coaching')
+          ) {
             continue;
           }
 

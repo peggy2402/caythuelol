@@ -9,7 +9,7 @@ import Banner from '@/components/home/Banner';
 import BackButton from '@/components/BackButton';
 import { Loader2 } from 'lucide-react';
 import { getGameById, GAMES_CATALOG, getServiceMeta, STANDARD_SERVICE_TEMPLATES } from '@/lib/games';
-import { slugifyServiceName } from '@/lib/service-slug';
+import { slugifyServiceName, isRetiredServiceSlug } from '@/lib/service-slug';
 
 import {
   MarketplaceService,
@@ -137,7 +137,7 @@ function GameServicesContent() {
       [];
 
     for (const t of standardTemplates) {
-      if (t.slug === 'duo-boost' || (t as any).serviceType === 'duo-boost') continue;
+      if (isRetiredServiceSlug(t.slug) || isRetiredServiceSlug((t as any).serviceType)) continue;
       map.set(t.slug, {
         serviceType: t.slug,
         name: t.name,
@@ -152,7 +152,7 @@ function GameServicesContent() {
 
     for (const s of services) {
       if (s.isActive === false) continue;
-      if (s.slug === 'duo-boost' || s.serviceType === 'duo-boost') continue;
+      if (isRetiredServiceSlug(s.slug) || isRetiredServiceSlug(s.serviceType)) continue;
 
       const sGame = (s.gameCode || 'LOL').toUpperCase();
       const matchGame =
@@ -184,6 +184,7 @@ function GameServicesContent() {
         rawType === 'custom' && s.name
           ? slugifyServiceName(s.name, 'custom')
           : slugifyServiceName(rawType, 'custom');
+      if (isRetiredServiceSlug(sType)) continue;
       if (normGame === 'AOV' && sType.toLowerCase() === 'coaching') continue;
       const meta = getServiceMeta(game.id, sType);
 
@@ -271,7 +272,7 @@ function GameServicesContent() {
           (normGame === 'AOV' && ['LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(sGame));
         const sType = (s.serviceType || s.slug || '').toLowerCase();
         if (normGame === 'AOV' && sType === 'coaching') return false;
-        return matchGame && s.isActive !== false && s.serviceType !== 'duo-boost' && s.slug !== 'duo-boost';
+        return matchGame && s.isActive !== false && !isRetiredServiceSlug(sType);
       });
 
       return activeForGame.map((s) => {
@@ -305,7 +306,7 @@ function GameServicesContent() {
         (normGame === 'AOV' && ['LIENQUAN', 'LQM', 'ARENA_OF_VALOR'].includes(sGame));
       const sType = (s.serviceType || s.slug || '').toLowerCase();
       if (normGame === 'AOV' && sType === 'coaching') return false;
-      return matchBooster && matchGame && s.isActive !== false && s.serviceType !== 'duo-boost' && s.slug !== 'duo-boost';
+      return matchBooster && matchGame && s.isActive !== false && !isRetiredServiceSlug(sType);
     });
 
     if (marketplaceActive.length > 0) {
