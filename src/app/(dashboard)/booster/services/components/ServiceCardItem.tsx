@@ -316,24 +316,45 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
           );
         })()}
 
-        {/* TRƯỜNG HỢP 3: THEO ĐƠN VỊ (CÀY TRẬN / COACHING / THÔNG THẠO) */}
+        {/* TRƯỜNG HỢP 3: THEO ĐƠN VỊ (CÀY TRẬN / GIỜ / COACHING / THÔNG THẠO) */}
         {isPerUnit && (
           <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/80 space-y-1.5 mb-3">
             <div className="flex items-center justify-between text-xs">
               <span className="text-zinc-400 font-medium">Hình thức tính giá:</span>
-              <span className="text-purple-300 font-bold">Theo từng {svc.unitName || 'Trận'}</span>
+              <span className="text-purple-300 font-bold">
+                {(svc.customConfig?.pricePerMatch || 0) > 0 && (svc.customConfig?.pricePerHour || 0) > 0
+                  ? 'Theo Trận & Theo Giờ'
+                  : `Theo từng ${svc.unitName || 'Trận'}`}
+              </span>
             </div>
-            <div className="flex items-baseline justify-between gap-2 pt-0.5">
-              <span className="text-[11px] text-zinc-400">Đơn giá niêm yết:</span>
-              <div className="flex items-baseline gap-1 whitespace-nowrap">
-                <span className="text-base sm:text-lg font-black font-mono text-purple-400 tabular-nums">
-                  {(svc.price || 0).toLocaleString('vi-VN')}
-                </span>
-                <span className="text-xs text-zinc-400 font-medium font-sans">
-                  đ/{svc.unitName || 'Trận'}
-                </span>
+            {(svc.customConfig?.pricePerMatch || 0) > 0 && (svc.customConfig?.pricePerHour || 0) > 0 ? (
+              <div className="space-y-1 pt-0.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="text-zinc-400">Theo Số Trận:</span>
+                  <span className="font-black font-mono text-purple-400 tabular-nums">
+                    {(svc.customConfig?.pricePerMatch || 0).toLocaleString('vi-VN')} đ/Trận
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="text-zinc-400">Theo Giờ (Max 24h):</span>
+                  <span className="font-black font-mono text-cyan-400 tabular-nums">
+                    {(svc.customConfig?.pricePerHour || 0).toLocaleString('vi-VN')} đ/Giờ
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-baseline justify-between gap-2 pt-0.5">
+                <span className="text-[11px] text-zinc-400">Đơn giá niêm yết:</span>
+                <div className="flex items-baseline gap-1 whitespace-nowrap">
+                  <span className="text-base sm:text-lg font-black font-mono text-purple-400 tabular-nums">
+                    {(svc.price || 0).toLocaleString('vi-VN')}
+                  </span>
+                  <span className="text-xs text-zinc-400 font-medium font-sans">
+                    đ/{svc.unitName || 'Trận'}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

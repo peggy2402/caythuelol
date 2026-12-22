@@ -9,7 +9,6 @@ import {
   Minus,
   Plus,
   Crown,
-  Globe,
   ChevronDown,
   Swords,
   CheckCircle2,
@@ -18,11 +17,16 @@ import ServerFlag from '@/components/ServerFlag';
 import type { CustomServiceConfig } from '@/lib/service-slug';
 
 interface CustomServiceSectionProps {
+  serviceSlug: string;
   serviceName: string;
   serviceDesc: string;
   pricingType: string;
   unitName: string;
   unitPrice: number;
+  customUnitMode: 'MATCH' | 'HOUR';
+  setCustomUnitMode: (mode: 'MATCH' | 'HOUR') => void;
+  pricePerMatch: number;
+  pricePerHour: number;
   quantity: number;
   setQuantity: (qty: number) => void;
   customConfig: CustomServiceConfig;
@@ -38,11 +42,16 @@ interface CustomServiceSectionProps {
 }
 
 export function CustomServiceSection({
+  serviceSlug,
   serviceName,
   serviceDesc,
   pricingType,
   unitName,
   unitPrice,
+  customUnitMode,
+  setCustomUnitMode,
+  pricePerMatch,
+  pricePerHour,
   quantity,
   setQuantity,
   customConfig,
@@ -55,15 +64,41 @@ export function CustomServiceSection({
   selectedChampions,
   onOpenChampionModal,
 }: CustomServiceSectionProps) {
+  const normalizedSlug = (serviceSlug || '').toLowerCase().trim();
   const isDuoIngame = customConfig.playMode === 'DUO_INGAME';
-  const isHourMode = customConfig.unitKind === 'HOUR';
   const isPerUnit = pricingType === 'PER_UNIT';
+  const hasMatchOption = pricePerMatch > 0;
+  const hasHourOption = pricePerHour > 0;
+  const isHourMode = isPerUnit && customUnitMode === 'HOUR';
   const minQty = Math.max(1, customConfig.minQuantity || 1);
   const maxQty = isHourMode
-    ? Math.min(24, Math.max(1, customConfig.maxQuantity || 24))
-    : Math.max(minQty, customConfig.maxQuantity || 30);
+    ? 24
+    : Math.max(20, customConfig.maxQuantity || 30);
 
   const presets = isHourMode ? [1, 2, 4, 8, 12, 24] : [1, 3, 5, 10, 15, 20];
+  const isTopTuong = normalizedSlug === 'top-tuong';
+  const showQueueSelector =
+    customConfig.showQueueType !== false && normalizedSlug !== 'slot-cam-acc';
+
+  const queueOptions = isAov
+    ? isTopTuong
+      ? [
+          { id: 'SOLO_DUO', label: 'Đấu Hạng' },
+          { id: 'PEAK_TOURNAMENT', label: 'Đấu Đỉnh' },
+        ]
+      : [
+          { id: 'SOLO_DUO', label: 'Đấu Hạng' },
+          { id: 'NORMAL', label: 'Đấu Thường' },
+        ]
+    : isValorant
+      ? [
+          { id: 'SOLO_DUO', label: 'Competitive' },
+          { id: 'NORMAL', label: 'Unrated' },
+        ]
+      : [
+          { id: 'SOLO_DUO', label: 'Đơn / Đôi' },
+          { id: 'FLEX', label: 'Linh Hoạt' },
+        ];
 
   return (
     <div className="space-y-5">
@@ -90,7 +125,7 @@ export function CustomServiceSection({
               {isHourMode ? <Clock size={12} /> : <Gamepad2 size={12} />}
               <span>
                 {unitPrice.toLocaleString('vi-VN')} đ / {unitName}
-                {isHourMode ? ` (Tối đa ${maxQty}h)` : ''}
+                {isHourMode ? ' (Tối đa 24h)' : ''}
               </span>
             </span>
           )}
@@ -109,18 +144,104 @@ export function CustomServiceSection({
         )}
       </div>
 
-      {/* Bộ chọn số lượng (Số Trận / Số Giờ tối đa 24h) */}
+      {/* Chọn Hình Thức Tính Giá (Theo Số Trận / Theo Giờ tối đa 24h) */}
+      {isPerUnit && (hasMatchOption || hasHourOption) && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+            Hình Thức Tính Giá
+          </div>
+          <div
+            className={`grid gap-2.5 ${
+              hasMatchOption && hasHourOption ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
+            {hasMatchOption && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomUnitMode('MATCH');
+                  setQuantity(Math.min(30, Math.max(1, quantity)));
+                }}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  customUnitMode === 'MATCH'
+                    ? 'bg-blue-600/15 border-blue-500 ring-1 ring-blue-500/40 text-white'
+                    : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      customUnitMode === 'MATCH'
+                        ? 'bg-blue-500/20 text-blue-300'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    <Gamepad2 size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold">Theo Số Trận</div>
+                    <div className="text-[11px] text-zinc-400 truncate">
+                      Tính tiền theo từng ván đấu
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap shrink-0">
+                  {pricePerMatch.toLocaleString('vi-VN')} đ/Trận
+                </div>
+              </button>
+            )}
+
+            {hasHourOption && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomUnitMode('HOUR');
+                  setQuantity(Math.min(24, Math.max(1, quantity)));
+                }}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  customUnitMode === 'HOUR'
+                    ? 'bg-cyan-600/15 border-cyan-500 ring-1 ring-cyan-500/40 text-white'
+                    : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      customUnitMode === 'HOUR'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    <Clock size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold">Theo Giờ (Max 24h)</div>
+                    <div className="text-[11px] text-zinc-400 truncate">
+                      Thuê theo giờ chơi liên tục
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap shrink-0">
+                  {pricePerHour.toLocaleString('vi-VN')} đ/Giờ
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Bộ chọn số lượng (Số Trận / Số Giờ tối đa 24h) — không dùng spinner trắng mặc định */}
       {isPerUnit ? (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
                 Chọn số lượng ({unitName})
               </div>
               <div className="text-[11px] text-zinc-500 mt-0.5">
                 {isHourMode
-                  ? `Chọn từ ${minQty} đến tối đa ${maxQty} giờ`
-                  : `Chọn từ ${minQty} đến ${maxQty} ${unitName.toLowerCase()}`}
+                  ? `Chọn hoặc nhập trực tiếp từ ${minQty} đến tối đa ${maxQty} giờ`
+                  : `Chọn nhanh hoặc nhập trực tiếp từ ${minQty} đến ${maxQty} ${unitName.toLowerCase()}`}
               </div>
             </div>
 
@@ -130,28 +251,33 @@ export function CustomServiceSection({
                 onClick={() => setQuantity(Math.max(minQty, quantity - 1))}
                 disabled={quantity <= minQty}
                 aria-label="Giảm số lượng"
-                className="w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 flex items-center justify-center text-white transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 flex items-center justify-center text-white transition-colors cursor-pointer active:scale-95"
               >
                 <Minus size={16} />
               </button>
               <input
-                type="number"
-                min={minQty}
-                max={maxQty}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                aria-label={`Số lượng ${unitName}`}
                 value={quantity}
                 onChange={(e) => {
-                  const raw = parseInt(e.target.value, 10);
-                  if (Number.isNaN(raw)) return;
-                  setQuantity(Math.min(maxQty, Math.max(minQty, raw)));
+                  const digits = e.target.value.replace(/\D/g, '');
+                  if (!digits) {
+                    setQuantity(minQty);
+                    return;
+                  }
+                  const parsed = parseInt(digits, 10);
+                  setQuantity(Math.min(maxQty, Math.max(minQty, parsed)));
                 }}
-                className="w-20 h-10 rounded-xl bg-zinc-900 border border-cyan-500/40 text-center text-base font-black font-mono text-white outline-none focus:border-cyan-400"
+                className="w-20 h-10 rounded-xl bg-zinc-900 border border-cyan-500/40 text-center text-base font-black font-mono tabular-nums text-white outline-none focus:border-cyan-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <button
                 type="button"
                 onClick={() => setQuantity(Math.min(maxQty, quantity + 1))}
                 disabled={quantity >= maxQty}
                 aria-label="Tăng số lượng"
-                className="w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 flex items-center justify-center text-white transition-colors cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 flex items-center justify-center text-white transition-colors cursor-pointer active:scale-95"
               >
                 <Plus size={16} />
               </button>
@@ -168,7 +294,7 @@ export function CustomServiceSection({
                     key={p}
                     type="button"
                     onClick={() => setQuantity(p)}
-                    className={`min-h-[40px] px-2 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[40px] px-2 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer tabular-nums whitespace-nowrap ${
                       active
                         ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-sm'
                         : 'bg-zinc-900/80 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
@@ -184,7 +310,7 @@ export function CustomServiceSection({
             <span className="text-zinc-400">
               Tạm tính ({quantity} {unitName} × {unitPrice.toLocaleString('vi-VN')} đ):
             </span>
-            <span className="text-base font-black font-mono text-cyan-400">
+            <span className="text-base font-black font-mono text-cyan-400 tabular-nums">
               {(quantity * unitPrice).toLocaleString('vi-VN')} đ
             </span>
           </div>
@@ -199,13 +325,13 @@ export function CustomServiceSection({
               Thanh toán trọn gói 100% qua ký quỹ Escrow an toàn
             </div>
           </div>
-          <div className="text-lg sm:text-xl font-black font-mono text-emerald-400 whitespace-nowrap">
+          <div className="text-lg sm:text-xl font-black font-mono text-emerald-400 whitespace-nowrap tabular-nums">
             {unitPrice.toLocaleString('vi-VN')} đ
           </div>
         </div>
       )}
 
-      {/* Chọn Tướng mục tiêu (Bắt buộc cho gói Top Tướng / Thông Thạo) */}
+      {/* Chọn Tướng mục tiêu (Bắt buộc cho gói Top Tướng Liên Quân) */}
       {customConfig.requireChampionSelect && (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-amber-500/30 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -249,8 +375,8 @@ export function CustomServiceSection({
         </div>
       )}
 
-      {/* Server & Loại Xếp Hạng */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Server & Loại Xếp Hạng (ẩn Loại Xếp Hạng đối với Slot Cầm Acc vì mặc định Đấu Hạng) */}
+      <div className={`grid grid-cols-1 ${showQueueSelector ? 'sm:grid-cols-2' : ''} gap-3`}>
         <div>
           <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
             Máy Chủ (Server)
@@ -270,27 +396,13 @@ export function CustomServiceSection({
           </button>
         </div>
 
-        {customConfig.showQueueType !== false && (
+        {showQueueSelector && (
           <div>
             <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
               Chế Độ / Xếp Hạng
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {(isAov
-                ? [
-                    { id: 'SOLO_DUO', label: 'Đấu Hạng' },
-                    { id: 'NORMAL', label: 'Đấu Thường' },
-                  ]
-                : isValorant
-                  ? [
-                      { id: 'SOLO_DUO', label: 'Competitive' },
-                      { id: 'NORMAL', label: 'Unrated' },
-                    ]
-                  : [
-                      { id: 'SOLO_DUO', label: 'Đơn / Đôi' },
-                      { id: 'FLEX', label: 'Linh Hoạt' },
-                    ]
-              ).map((q) => (
+              {queueOptions.map((q) => (
                 <button
                   key={q.id}
                   type="button"

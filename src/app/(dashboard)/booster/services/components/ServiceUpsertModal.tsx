@@ -131,9 +131,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
   const isTemplateInList = availableServiceTypes.some(
     (t) => (t.serviceType || t.slug) === formData.serviceType
   );
-  const isExtensibleCustom =
-    formData.serviceType === 'custom' ||
-    !isBuiltInDedicatedSlug(formData.serviceType || formData.slug);
+  const isExtensibleCustom = ['keo-rank', 'slot-cam-acc', 'slot-cung', 'top-tuong', 'custom'].includes(
+    (formData.serviceType || formData.slug || '').toLowerCase().trim()
+  );
   const previewSlug =
     formData.serviceType === 'custom' || !isTemplateInList
       ? slugifyServiceName(formData.name || 'goi-tuy-chinh', 'custom')
@@ -355,7 +355,6 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       );
                     })}
                   </optgroup>
-                  <option value="custom">-- Gói Dịch Vụ Tùy Chỉnh Khác --</option>
                 </select>
 
                 {isDuplicate && (
@@ -1611,258 +1610,274 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
               )}
 
               {/* TRƯỜNG HỢP 8: GÓI TÙY CHỈNH & DỊCH VỤ MỞ RỘNG (Kéo rank, Slot cứng, Slot cầm acc, Top tướng...) */}
-              {isExtensibleCustom && (
-                <div className="space-y-4">
-                  <div className="p-3.5 rounded-2xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-bold text-white text-xs">
-                        Cấu Hình Giá &amp; Luồng Đặt Đơn
-                      </span>
-                      <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                        {previewCode}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Tùy chỉnh đơn vị tính giá (theo Trận, theo Giờ tối đa 24h, hoặc Trọn gói) và yêu cầu thông tin tài khoản của khách.
-                    </p>
-                  </div>
+              {isExtensibleCustom && (() => {
+                const isRiotCustom =
+                  modalGameCode === 'LOL' || modalGameCode === 'VALORANT' || modalGameCode === 'TFT';
+                const isTopTuong = previewSlug === 'top-tuong';
+                const isKnownPreset = [
+                  'keo-rank',
+                  'slot-cam-acc',
+                  'slot-cung',
+                  'top-tuong',
+                ].includes(previewSlug);
+                const matchPrice =
+                  activeCustomConfig.pricePerMatch ??
+                  (activeCustomConfig.unitKind !== 'HOUR' ? formData.price || 0 : 0);
+                const hourPrice =
+                  activeCustomConfig.pricePerHour ??
+                  (activeCustomConfig.unitKind === 'HOUR' ? formData.price || 0 : 0);
 
-                  <div>
-                    <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                      1. Hình Thức Tính Giá
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            pricingType: 'PER_UNIT',
-                            unitName: 'Trận',
-                            customConfig: {
-                              ...activeCustomConfig,
-                              unitKind: 'MATCH',
-                              minQuantity: 1,
-                              maxQuantity: 30,
-                            },
-                          })
-                        }
-                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
-                          formData.pricingType === 'PER_UNIT' &&
-                          activeCustomConfig.unitKind !== 'HOUR'
-                            ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Giá / Số Trận
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            pricingType: 'PER_UNIT',
-                            unitName: 'Giờ',
-                            customConfig: {
-                              ...activeCustomConfig,
-                              unitKind: 'HOUR',
-                              minQuantity: 1,
-                              maxQuantity: 24,
-                            },
-                          })
-                        }
-                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
-                          formData.pricingType === 'PER_UNIT' &&
-                          activeCustomConfig.unitKind === 'HOUR'
-                            ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Giá / Giờ (Max 24h)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            pricingType: 'FIXED',
-                            unitName: 'Gói',
-                            customConfig: {
-                              ...activeCustomConfig,
-                              unitKind: 'CUSTOM',
-                              minQuantity: 1,
-                              maxQuantity: 1,
-                            },
-                          })
-                        }
-                        className={`min-h-[42px] px-2 py-2 rounded-xl border text-center text-xs transition-all cursor-pointer ${
-                          formData.pricingType === 'FIXED'
-                            ? 'bg-blue-600 text-white border-blue-400 font-bold shadow-md'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Trọn Gói
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                        Đơn Vị Tính
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="VD: Trận, Giờ, Gói"
-                        value={formData.unitName || ''}
-                        onChange={(e) => setFormData({ ...formData, unitName: e.target.value })}
-                        className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                        Đơn Giá (VNĐ)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9.,]*"
-                          placeholder="Nhập giá VNĐ"
-                          value={formData.price || ''}
-                          onChange={(e) => {
-                            const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                            setFormData({ ...formData, price: clean ? parseInt(clean, 10) : 0 });
-                          }}
-                          className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                          đ
+                return (
+                  <div className="space-y-4">
+                    <div className="p-3.5 rounded-2xl bg-zinc-900 border border-white/10 text-xs text-zinc-300">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-bold text-white text-xs">
+                          Cấu Hình Đơn Giá &amp; Tùy Chọn
+                        </span>
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                          {previewCode}
                         </span>
                       </div>
+                      <p className="text-[11px] text-zinc-400 leading-relaxed">
+                        {isTopTuong
+                          ? 'Nhập giá trọn gói đánh lên cục Top tướng. Khách hàng sẽ chọn tướng cần cày khi đặt đơn.'
+                          : 'Bạn có thể cấu hình cả Giá theo Trận và Giá theo Giờ (tối đa 24h) để khách hàng tự chọn hình thức phù hợp (nhập 0 nếu không nhận hình thức đó).'}
+                      </p>
                     </div>
-                  </div>
 
-                  {/* 2. Chế độ chơi & Bảo mật tài khoản */}
-                  <div>
-                    <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                      2. Chế Độ Tài Khoản Khách Hàng
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            customConfig: {
-                              ...activeCustomConfig,
-                              playMode: 'DUO_INGAME',
-                              allowDiscordOptional: true,
-                            },
-                          })
-                        }
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          activeCustomConfig.playMode === 'DUO_INGAME'
-                            ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        <div className="font-bold text-xs flex items-center gap-1.5">
-                          <Users size={14} className="text-emerald-400 shrink-0" />
-                          <span>Chơi cùng / Kéo rank (Không cần Pass)</span>
+                    {isTopTuong ? (
+                      <div>
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                          Giá Trọn Gói Cày Cục Top (VNĐ)
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9.,]*"
+                            placeholder="VD: 250000"
+                            value={formData.price || ''}
+                            onChange={(e) => {
+                              const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                              setFormData({
+                                ...formData,
+                                pricingType: 'FIXED',
+                                unitName: 'Gói',
+                                price: clean ? parseInt(clean, 10) : 0,
+                              });
+                            }}
+                            className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                          <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            đ
+                          </span>
                         </div>
-                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                          Khách chỉ điền Ingame + Check Rank tự động + Discord (tùy chọn). Tự ẩn nút Duo &amp; Livestream.
-                        </p>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData({
-                            ...formData,
-                            customConfig: {
-                              ...activeCustomConfig,
-                              playMode: 'ACCOUNT_SHARE',
-                            },
-                          })
-                        }
-                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                          activeCustomConfig.playMode === 'ACCOUNT_SHARE'
-                            ? 'bg-amber-500/15 border-amber-500/50 text-white'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        <div className="font-bold text-xs flex items-center gap-1.5">
-                          <ShieldCheck size={14} className="text-amber-400 shrink-0" />
-                          <span>Cầm Acc Cày Hộ (Cần Tài Khoản)</span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                            Giá / Số Trận (VNĐ)
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9.,]*"
+                              placeholder="VD: 10000"
+                              value={matchPrice || ''}
+                              onChange={(e) => {
+                                const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                                const nextMatch = clean ? parseInt(clean, 10) : 0;
+                                const nextPrice = nextMatch > 0 ? nextMatch : hourPrice;
+                                setFormData({
+                                  ...formData,
+                                  pricingType: 'PER_UNIT',
+                                  unitName: nextMatch > 0 ? 'Trận' : 'Giờ',
+                                  price: nextPrice,
+                                  customConfig: {
+                                    ...activeCustomConfig,
+                                    playMode: isRiotCustom ? 'DUO_INGAME' : activeCustomConfig.playMode,
+                                    unitKind: nextMatch > 0 ? 'MATCH' : 'HOUR',
+                                    pricePerMatch: nextMatch,
+                                    pricePerHour: hourPrice,
+                                  },
+                                });
+                              }}
+                              className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-14 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                            <span className="text-[11px] font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                              đ/Trận
+                            </span>
+                          </div>
                         </div>
-                        <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
-                          Khách điền Loại Tài Khoản, Tên đăng nhập &amp; Mật khẩu để Booster đăng nhập cày (Slot cầm acc, Top tướng...).
-                        </p>
-                      </button>
-                    </div>
-                  </div>
 
-                  {/* 3. Tùy chọn bổ sung trong form đặt đơn */}
-                  <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/90 space-y-2.5">
-                    <div className="text-[11px] font-bold uppercase text-zinc-400">
-                      3. Tùy Chọn Trên Trang Đặt Đơn
+                        <div>
+                          <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                            Giá / Giờ · Max 24h (VNĐ)
+                          </label>
+                          <div className="relative">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9.,]*"
+                              placeholder="VD: 25000"
+                              value={hourPrice || ''}
+                              onChange={(e) => {
+                                const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                                const nextHour = clean ? parseInt(clean, 10) : 0;
+                                const nextPrice = matchPrice > 0 ? matchPrice : nextHour;
+                                setFormData({
+                                  ...formData,
+                                  pricingType: 'PER_UNIT',
+                                  unitName: matchPrice > 0 ? 'Trận' : 'Giờ',
+                                  price: nextPrice,
+                                  customConfig: {
+                                    ...activeCustomConfig,
+                                    playMode: isRiotCustom ? 'DUO_INGAME' : activeCustomConfig.playMode,
+                                    unitKind: matchPrice > 0 ? 'MATCH' : 'HOUR',
+                                    pricePerMatch: matchPrice,
+                                    pricePerHour: nextHour,
+                                  },
+                                });
+                              }}
+                              className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-14 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                            <span className="text-[11px] font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                              đ/Giờ
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Chỉ hiện chọn Chế độ tài khoản khi là gói custom hoàn toàn mới ngoài LMHT/Riot và ngoài bộ mẫu chuẩn */}
+                    {!isRiotCustom && !isKnownPreset && (
+                      <div>
+                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
+                          Chế Độ Tài Khoản Khách Hàng
+                        </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                customConfig: {
+                                  ...activeCustomConfig,
+                                  playMode: 'DUO_INGAME',
+                                  allowDiscordOptional: true,
+                                },
+                              })
+                            }
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              activeCustomConfig.playMode === 'DUO_INGAME'
+                                ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                            }`}
+                          >
+                            <div className="font-bold text-xs flex items-center gap-1.5">
+                              <Users size={14} className="text-emerald-400 shrink-0" />
+                              <span>Chơi cùng (Không cần Pass)</span>
+                            </div>
+                            <p className="text-[11px] text-zinc-400 mt-1">
+                              Khách chỉ điền Ingame + Discord (tùy chọn).
+                            </p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData({
+                                ...formData,
+                                customConfig: {
+                                  ...activeCustomConfig,
+                                  playMode: 'ACCOUNT_SHARE',
+                                },
+                              })
+                            }
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              activeCustomConfig.playMode === 'ACCOUNT_SHARE'
+                                ? 'bg-amber-500/15 border-amber-500/50 text-white'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                            }`}
+                          >
+                            <div className="font-bold text-xs flex items-center gap-1.5">
+                              <ShieldCheck size={14} className="text-amber-400 shrink-0" />
+                              <span>Cầm Acc Cày Hộ (Cần Tài Khoản)</span>
+                            </div>
+                            <p className="text-[11px] text-zinc-400 mt-1">
+                              Khách điền tài khoản &amp; mật khẩu để Booster đăng nhập.
+                            </p>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tùy chọn gọn nhẹ theo đúng game */}
+                    <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800/90 space-y-2.5">
+                      <div className="text-[11px] font-bold uppercase text-zinc-400">
+                        Tùy Chọn Trên Trang Đặt Đơn
+                      </div>
+                      {!isRiotCustom && !isTopTuong && (
+                        <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                          <span>Bắt buộc khách chọn Tướng (VD: Cày Top tướng)</span>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(activeCustomConfig.requireChampionSelect)}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                customConfig: {
+                                  ...activeCustomConfig,
+                                  requireChampionSelect: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                          />
+                        </label>
+                      )}
+                      <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                        <span>Cho phép khách &quot;Đặt lịch cày&quot; (Hẹn khung giờ chơi)</span>
+                        <input
+                          type="checkbox"
+                          checked={activeCustomConfig.allowSchedule !== false}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              customConfig: {
+                                ...activeCustomConfig,
+                                allowSchedule: e.target.checked,
+                              },
+                            })
+                          }
+                          className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                        />
+                      </label>
+                      {(isRiotCustom || activeCustomConfig.playMode === 'DUO_INGAME') && (
+                        <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
+                          <span>Hiển thị ô Discord ID (Tùy chọn)</span>
+                          <input
+                            type="checkbox"
+                            checked={activeCustomConfig.allowDiscordOptional !== false}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                customConfig: {
+                                  ...activeCustomConfig,
+                                  allowDiscordOptional: e.target.checked,
+                                },
+                              })
+                            }
+                            className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
+                          />
+                        </label>
+                      )}
                     </div>
-                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
-                      <span>Bắt buộc khách chọn Tướng (VD: Cày Top tướng)</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(activeCustomConfig.requireChampionSelect)}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            customConfig: {
-                              ...activeCustomConfig,
-                              requireChampionSelect: e.target.checked,
-                            },
-                          })
-                        }
-                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
-                      <span>Cho phép khách &quot;Đặt lịch cày&quot; (Hẹn khung giờ chơi)</span>
-                      <input
-                        type="checkbox"
-                        checked={activeCustomConfig.allowSchedule !== false}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            customConfig: {
-                              ...activeCustomConfig,
-                              allowSchedule: e.target.checked,
-                            },
-                          })
-                        }
-                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-3 cursor-pointer text-xs text-zinc-200">
-                      <span>Hiển thị ô Discord ID (Tùy chọn)</span>
-                      <input
-                        type="checkbox"
-                        checked={activeCustomConfig.allowDiscordOptional !== false}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            customConfig: {
-                              ...activeCustomConfig,
-                              allowDiscordOptional: e.target.checked,
-                            },
-                          })
-                        }
-                        className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
-                      />
-                    </label>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* TRƯỜNG HỢP 9: CÁC DỊCH VỤ TRỌN GÓI CỐ ĐỊNH KHÁC */}
               {!isExtensibleCustom &&

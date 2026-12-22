@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 21:25 (GMT+7)
+Last updated: 2026-12-22 22:38 (GMT+7)
 
 Purpose:
 
@@ -3226,3 +3226,41 @@ caythuelol/
   - `src/app/(dashboard)/booster/services/`: Nâng cấp `ServiceUpsertModal.tsx`, `ServiceCardItem.tsx` và `page.tsx` để Booster xem trước mã/URL, chọn đơn vị Trận / Giờ (max 24h) / Trọn gói, và cấu hình chế độ Chơi cùng (không cần mật khẩu) vs Cầm acc.
   - `src/app/services/[game]/page.tsx`, `CustomServiceSection.tsx`, `src/app/services/[game]/[service]/page.tsx`, `OrderSummarySidebar.tsx`, `layout.tsx`, `ServiceSeoGuideAndFaq.tsx`: Hiển thị từng gói tùy chỉnh thành thẻ & URL riêng biệt, giao diện đặt đơn theo Trận / Giờ (1–24h), ẩn mật khẩu & Duo/Livestream khi `playMode === 'DUO_INGAME'`, hỗ trợ chọn Tướng bắt buộc cho `top-tuong`, và sửa lỗi SEO/FAQ chữ `"custom"`.
 - **Kiểm thử:** `npx tsc --noEmit` (Frontend 0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (Backend 0 lỗi), `node --test src/lib/__tests__/service-slug.test.ts` (4/4 PASS).
+
+### 2026-12-22 21:55 (GMT+7) — Sửa lỗi `keo-rank` bị rơi vào `net-wins`, hỗ trợ song song Giá/Trận & Giá/Giờ và tinh gọn cấu hình Booster theo từng game
+
+- **Nguyên nhân đã sửa:**
+  - `src/app/services/[game]/[service]/page.tsx`: `isBasePointBoost` trước đó bắt mọi dịch vụ có `pricingType === 'PER_UNIT'`, làm `keo-rank`, `slot-cam-acc`, `slot-cung` bị rơi vào `PointAndStarBoostSection` (`net-wins`) thay vì `CustomServiceSection`.
+- **Thay đổi:**
+  - `src/app/services/[game]/[service]/page.tsx`: Giới hạn `isBasePointBoost` chỉ áp dụng cho `isBuiltInDedicatedSlug(serviceSlug)` (`net-wins` / `star-boost` / `TIER_PER_POINT`).
+  - `src/lib/service-slug.ts`, `src/lib/games.ts`, `booster-marketplace.service.ts`, `ServiceUpsertModal.tsx`, `ServiceCardItem.tsx`: Bỏ lựa chọn "Trọn gói" khỏi `keo-rank` / `slot-cam-acc` / `slot-cung` (chỉ giữ Trọn gói cho `top-tuong`), cho phép Booster nhập đồng thời **Giá / Số Trận** và **Giá / Giờ (Max 24h)**; ẩn mục chọn *"Cầm Acc"* và *"Chọn Tướng"* khi cấu hình **LMHT / Riot** (chỉ giữ cho Liên Quân AOV).
+  - `CustomServiceSection.tsx` & `page.tsx`: Thêm bộ chuyển đổi **"Hình thức tính giá" (`Theo Số Trận` vs `Theo Giờ · Max 24h`)** ngay trên giao diện Customer, tự cập nhật đơn giá, số lượng tối đa 24h và ẩn mật khẩu/Duo/Livestream cho `keo-rank` & `slot-cung`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), kiểm chứng lại trực tiếp qua trình duyệt trên `http://localhost:3000/services/lol/keo-rank`.
+
+### 2026-12-22 22:25 (GMT+7) — Bỏ tùy chọn Custom tự do, sửa UI tăng/giảm 20 trận, chuẩn hóa AOV (`slot-cam-acc`, `top-tuong`, `slot-cung`) & chặn Booster đặt đơn
+
+- **Thay đổi:**
+  - `ServiceUpsertModal.tsx` & `booster/services/page.tsx`: Bỏ hẳn `-- Gói Dịch Vụ Tùy Chỉnh Khác --` khỏi dropdown (chỉ dùng bộ mẫu dịch vụ chuẩn theo từng game).
+  - `CustomServiceSection.tsx` & `service-slug.ts`: Chuyển ô nhập số lượng sang `type="text" inputMode="numeric"` (xóa mũi tên trắng mặc định của trình duyệt), hiển thị preset lên tới `20 trận` / `24 giờ`, ép `maxQuantity >= 20` cho chế độ Trận (tránh kẹt `1 đến 1` từ bản lưu cũ), ẩn `Chế Độ / Xếp Hạng` ở `slot-cam-acc` (mặc định Đấu Rank), đổi chế độ `top-tuong` thành **Đấu Hạng** & **Đấu Đỉnh**, và ép `requireChampionSelect = false` cho `keo-rank`, `slot-cam-acc`, `slot-cung` (chỉ bật cho `top-tuong`).
+  - `src/app/services/[game]/[service]/page.tsx` & `OrderSummarySidebar.tsx` & `ServiceSeoGuideAndFaq.tsx`: Tắt addon `Chơi cùng Booster (Duo)` cho `slot-cam-acc`, ẩn dòng `Loại tài khoản` ở sidebar khi `isDuoIngameCustom`, sửa nhãn `Tên Ingame (Tên nhân vật)` cho AOV, sửa tiêu đề FAQ dùng `displayServiceTitle`.
+  - **Chống Booster tự đặt / đặt chéo đơn Booster khác:** Thêm kiểm tra `user.role === UserRole.BOOSTER` tại `backend/src/modules/orders/services/order-checkout.service.ts` (`ForbiddenException`) và `handlePlaceOrder` ở Frontend.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
+
+- **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
+
+- **Nguyên nhân đã sửa:** `ServiceUpsertModal.tsx` dùng `!isBuiltInDedicatedSlug(...)` cho `isExtensibleCustom` nên `battle-pass` (`FIXED`) bị hiển thị nhầm form `Giá / Số Trận` (`140.000 đ/Trận`) & `Giá / Giờ`.
+- **Thay đổi:**
+  - `src/lib/games.ts` & `backend/src/modules/boosters/services/booster-marketplace.service.ts`: Bổ sung mẫu `keo-rank` (**Kéo Rank Valorant — Chơi Cùng Không Cần Mật Khẩu**, hỗ trợ Giá/Trận & Giá/Giờ tối đa 24h) cho `VALORANT`, đồng thời làm rõ mô tả `battle-pass` (Cầm acc cày XP Battle Pass 1–50 / mở khóa Đặc vụ — trọn gói).
+  - `ServiceUpsertModal.tsx`: Giới hạn `isExtensibleCustom` chỉ áp dụng cho `['keo-rank', 'slot-cam-acc', 'slot-cung', 'top-tuong', 'custom']`, trả `battle-pass` về đúng form **Giá Trọn Gói Dịch Vụ (VNĐ)**.
+  - `layout.tsx` & `ServiceSeoGuideAndFaq.tsx`: Bổ sung tiêu đề SEO & FAQ cho `battle-pass`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
+
+- **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).

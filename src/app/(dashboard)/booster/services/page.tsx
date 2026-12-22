@@ -574,15 +574,11 @@ export default function BoosterServicesStudio() {
         (t) => !configuredTypes.has((t.serviceType || t.slug || '').toLowerCase().trim())
       );
 
-      const chosenTpl = firstAvailableTpl || {
-        slug: 'custom',
-        serviceType: 'custom',
-        name: 'Gói Cày Tùy Chỉnh',
-        desc: 'Gói cày thuê đặc thù theo yêu cầu khách hàng.',
-        pricingType: 'FIXED',
-        defaultPrice: 150000,
-        depositPercent: 100,
-      };
+      if (!firstAvailableTpl) {
+        toast.info(`Tựa game ${code} đã cấu hình đầy đủ các gói dịch vụ chuẩn.`);
+        return;
+      }
+      const chosenTpl = firstAvailableTpl;
 
       const isVal = code === 'VALORANT';
       const isAov = code === 'AOV' || code === 'LIENQUAN';
@@ -690,19 +686,12 @@ export default function BoosterServicesStudio() {
 
     if (!firstAvailableTpl) {
       toast.info(
-        `Tựa game ${code} đã cấu hình đầy đủ các gói dịch vụ chuẩn! Bạn có thể chỉnh sửa gói hiện có hoặc tạo thêm "Gói Dịch Vụ Tùy Chỉnh Khác".`
+        `Tựa game ${code} đã cấu hình đầy đủ tất cả các gói dịch vụ chuẩn! Bạn có thể chỉnh sửa trực tiếp các gói hiện có.`
       );
+      return;
     }
 
-    const firstTpl = firstAvailableTpl || {
-      serviceType: 'custom',
-      slug: 'custom',
-      name: 'Gói Cày Tùy Chỉnh',
-      desc: 'Gói cày thuê đặc thù theo yêu cầu khách hàng.',
-      pricingType: 'FIXED',
-      defaultPrice: 150000,
-      depositPercent: 100,
-    };
+    const firstTpl = firstAvailableTpl;
 
     const isVal = code === 'VALORANT';
     const isAov = code === 'AOV' || code === 'LIENQUAN';
@@ -949,10 +938,14 @@ export default function BoosterServicesStudio() {
         formData.price = formData.stepOverrides?.['IRON'] || 30000;
       }
     }
+    const hasCustomPrice =
+      (formData.customConfig?.pricePerMatch || 0) > 0 ||
+      (formData.customConfig?.pricePerHour || 0) > 0;
     if (
       formData.serviceType !== 'rank-boost' &&
       formData.serviceType !== 'promotion' &&
       formData.serviceType !== 'placements' &&
+      !hasCustomPrice &&
       (!formData.price || formData.price <= 0)
     ) {
       toast.error('Vui lòng nhập đơn giá hợp lệ (> 0 VNĐ)');

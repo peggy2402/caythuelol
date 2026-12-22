@@ -439,7 +439,7 @@ export default function ServiceSeoGuideAndFaq({
       <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-white font-bold text-sm sm:text-base">
           <HelpCircle className="w-4 h-4 text-amber-400 shrink-0" />
-          <h2>Câu hỏi thường gặp về {serviceName || 'dịch vụ'} {gameName}?</h2>
+          <h2>Câu hỏi thường gặp về {displayServiceTitle} {gameName}?</h2>
         </div>
         <div className="divide-y divide-zinc-800/80">
           {faqs.map((item, idx) => {

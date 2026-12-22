@@ -661,7 +661,7 @@ export function OrderSummarySidebar({
                 </span>
               </div>
             )}
-            {!isCoaching && (
+            {!isCoaching && !isDuoIngameCustom && (
               <div className="flex justify-between items-center gap-2 text-zinc-400">
                 <span className="shrink-0">Loại tài khoản:</span>
                 <span className="text-zinc-200 flex items-center gap-1.5 min-w-0">

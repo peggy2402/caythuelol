@@ -103,6 +103,12 @@ export class OrderCheckoutService {
       const user = await this.userModel.findById(userId).session(session);
       if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
+      if (user.role === UserRole.BOOSTER) {
+        throw new ForbiddenException(
+          'Tài khoản Booster không thể đặt đơn dịch vụ cày thuê (kể cả tự đặt hoặc thuê Booster khác). Vui lòng dùng tài khoản Khách hàng!',
+        );
+      }
+
       const basePriceEarly = Number(pricing.basePrice || pricing.base_price || 0);
       const optionFeesEarly = Number(pricing.optionFees || pricing.option_fees || pricing.addons_cost || 0);
       const listedPriceEarly = Number(
