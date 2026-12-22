@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Image } from 'expo-image';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -18,12 +8,12 @@ import {
   Search,
   Star,
   Trophy,
-  UserCircle2,
   Users,
 } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import { getGameMeta, SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { bookingService } from '../services/booking.service';
 import type { BoosterMarketplaceItem } from '../types/booking.types';
@@ -162,17 +152,7 @@ export function BoostersListScreen() {
             boosters.map((b) => (
               <View key={b.id} style={styles.card}>
                 <View style={styles.cardTop}>
-                  {b.avatarUrl ? (
-                    <Image
-                      source={{ uri: b.avatarUrl }}
-                      style={styles.avatar}
-                      contentFit="cover"
-                    />
-                  ) : (
-                    <View style={styles.avatarFallback}>
-                      <UserCircle2 size={28} color={Colors.cyan} />
-                    </View>
-                  )}
+                  <UserAvatar uri={b.avatarUrl} size={48} />
 
                   <View style={styles.cardInfo}>
                     <View style={styles.nameRow}>
@@ -348,23 +328,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-  },
-  avatarFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.cyanBg,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   cardInfo: {
     flex: 1,

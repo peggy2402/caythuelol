@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 10:17 (GMT+7)
+Last updated: 2026-12-22 10:30 (GMT+7)
 
 Purpose:
 
@@ -3174,3 +3174,17 @@ caythuelol/
   - `src/core/api/client.ts`: Bọc `defaultFetchImpl = (input, init) => globalThis.fetch(input, init)` và gọi qua biến cục bộ `const fetchFn = this.fetchImpl; await fetchFn(...)` để không bao giờ truyền sai `this`; đồng thời log chi tiết lỗi transport thật trong môi trường Dev (`!(err instanceof AppError)`).
   - `tests/unit/api-client.test.ts`: Bổ sung unit test hồi quy mô phỏng `window.fetch` nghiêm ngặt kiểm tra `this === undefined || this === globalThis`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **34/34** unit & integration tests PASS.
+
+### 2026-12-22 10:30 (GMT+7) — Khắc phục lỗi mất Avatar người dùng & Booster trên LeoRank Mobile (iOS, Android & Expo Web)
+
+- **Nguyên nhân gốc:**
+  1. Backend đăng ký mới gán `profile.avatar = '/default-avatar.png'` (và các ảnh upload có thể trả đường dẫn tương đối `/media/...` vốn được Next.js rewrite sang Cloudinary trên Web), trong khi Mobile chưa chuẩn hóa đường dẫn tương đối và không đóng gói sẵn ảnh linh vật mặc định LeoRank.
+  2. `auth.mapper.ts` chỉ đọc `profile.avatar ?? data.avatarUrl` (thiếu `data.avatar`, `booster_profile.avatar`, và avatar từ Discord OAuth), còn `AccountWalletScreen.tsx` / `BoostersListScreen.tsx` hiển thị icon `<UserCircle2>` thay vì avatar linh vật LeoRank khi thiếu URL.
+- **Thay đổi (`leorankmobile/`):**
+  - `assets/default-avatar.png`: Đóng gói ảnh linh vật Chibi LeoRank chính thức chuẩn 256×256 PNG (tối ưu còn ~91 KB từ bản gốc 4.23 MB trên Web) để hiển thị tức thì 0ms và không phụ thuộc mạng.
+  - `src/shared/utils/media-url.ts`: Chuẩn hóa URL avatar (`isDefaultAvatarPath`, `resolveAvatarUrl`, `buildDiscordAvatarUrl`) — ánh xạ `/media/...` sang Cloudinary CDN (`https://res.cloudinary.com/dgepbbgpb/...`), nâng cấp `http://res.cloudinary.com` lên `https://`, ghép origin `https://www.leorankgg.vn` cho đường dẫn tương đối khác, và nhận diện `/default-avatar.png` để dùng asset cục bộ.
+  - `src/shared/components/ui/UserAvatar.tsx`: Component avatar dùng chung (`expo-image`, tự động fallback về `assets/default-avatar.png` khi ảnh từ xa lỗi hoặc trống, tránh duplicate animation key của `AnimationManager` trên Expo Web với `placeholder`/`transition` có điều kiện và kích thước tuyệt đối rõ ràng).
+  - `src/features/authentication/services/auth.mapper.ts` & `src/features/booking/services/booking.service.ts`: Đọc đủ nguồn avatar (`profile.avatar`, `avatar`, `avatarUrl`, `booster_profile.avatar`, Discord OAuth avatar) qua `resolveAvatarUrl`.
+  - `src/features/wallet/screens/AccountWalletScreen.tsx`, `src/features/orders/screens/DashboardScreen.tsx`, `src/features/booking/screens/BoostersListScreen.tsx`: Đồng bộ hiển thị `<UserAvatar />` trên Tài khoản/Ví, tiêu đề Trang chủ (chạm mở Ví & Tài khoản) và Danh sách Booster.
+  - `tests/unit/mappers.test.ts` & `tests/unit/env.test.ts`: Bổ sung unit test cho `resolveAvatarUrl`, `buildDiscordAvatarUrl`, avatar `/media/...` và fallback Discord OAuth khi `profile.avatar` là `/default-avatar.png`; đồng bộ assertion `DEFAULT_SOCKET_URL` (`https://api.leorankgg.vn`) trong `env.test.ts`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ file sửa/tạo mới (**0 lỗi, 0 cảnh báo**), **38/38** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`** kèm asset `default-avatar.png`. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra hiển thị trực quan).*

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -12,7 +11,6 @@ import {
   ShieldCheck,
   Sliders,
   Smartphone,
-  UserCircle2,
   Wallet,
 } from 'lucide-react-native';
 
@@ -23,6 +21,7 @@ import { useAuthStore } from '@/features/authentication';
 import { NativeButton } from '@/shared/components/native-button';
 import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import { formatVnd } from '@/shared/utils/formatters';
 import { DepositModal } from '../components/DepositModal';
 import { TransactionRow } from '../components/TransactionRow';
@@ -84,13 +83,7 @@ export function AccountWalletScreen() {
 
         {/* User Profile Card */}
         <View style={styles.profileCard}>
-          {user?.avatarUrl ? (
-            <Image source={{ uri: user.avatarUrl }} style={styles.avatarImg} contentFit="cover" />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <UserCircle2 size={30} color={Colors.cyan} />
-            </View>
-          )}
+          <UserAvatar uri={user?.avatarUrl} size={54} />
           <View style={styles.profileInfo}>
             <Text style={styles.profileName} numberOfLines={1}>
               {user?.username || 'Thành viên LeoRank'}
@@ -278,23 +271,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: Spacing.lg,
     marginBottom: Spacing.md,
-  },
-  avatarImg: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-  },
-  avatarFallback: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.cyanBg,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   profileInfo: {
     flex: 1,
