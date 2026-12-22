@@ -131,9 +131,9 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
   const isTemplateInList = availableServiceTypes.some(
     (t) => (t.serviceType || t.slug) === formData.serviceType
   );
-  const isExtensibleCustom =
-    formData.serviceType === 'custom' ||
-    !isBuiltInDedicatedSlug(formData.serviceType || formData.slug);
+  const isExtensibleCustom = ['keo-rank', 'slot-cam-acc', 'slot-cung', 'top-tuong', 'custom'].includes(
+    (formData.serviceType || formData.slug || '').toLowerCase().trim()
+  );
   const previewSlug =
     formData.serviceType === 'custom' || !isTemplateInList
       ? slugifyServiceName(formData.name || 'goi-tuy-chinh', 'custom')

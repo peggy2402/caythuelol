@@ -308,7 +308,9 @@ export default function ServiceSeoGuideAndFaq({
             ? 'Slot Cứng (Chơi Cùng)'
             : slugKey === 'top-tuong'
               ? 'Cày Top Tướng'
-              : serviceName || slugKey.replace(/-/g, ' ');
+              : slugKey === 'battle-pass'
+                ? 'Cày Battle Pass & Hợp Đồng Đặc Vụ'
+                : serviceName || slugKey.replace(/-/g, ' ');
 
   const guideCopy: ServiceGuideCopy = SERVICE_GUIDE_MAP[slugKey] || {
     questionTitle: (g: string) =>

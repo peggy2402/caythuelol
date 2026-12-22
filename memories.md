@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 22:25 (GMT+7)
+Last updated: 2026-12-22 22:35 (GMT+7)
 
 Purpose:
 
@@ -3244,4 +3244,13 @@ caythuelol/
   - `CustomServiceSection.tsx` & `service-slug.ts`: Chuyển ô nhập số lượng sang `type="text" inputMode="numeric"` (xóa mũi tên trắng mặc định của trình duyệt), hiển thị preset lên tới `20 trận` / `24 giờ`, ép `maxQuantity >= 20` cho chế độ Trận (tránh kẹt `1 đến 1` từ bản lưu cũ), ẩn `Chế Độ / Xếp Hạng` ở `slot-cam-acc` (mặc định Đấu Rank), đổi chế độ `top-tuong` thành **Đấu Hạng** & **Đấu Đỉnh**, và ép `requireChampionSelect = false` cho `keo-rank`, `slot-cam-acc`, `slot-cung` (chỉ bật cho `top-tuong`).
   - `src/app/services/[game]/[service]/page.tsx` & `OrderSummarySidebar.tsx` & `ServiceSeoGuideAndFaq.tsx`: Tắt addon `Chơi cùng Booster (Duo)` cho `slot-cam-acc`, ẩn dòng `Loại tài khoản` ở sidebar khi `isDuoIngameCustom`, sửa nhãn `Tên Ingame (Tên nhân vật)` cho AOV, sửa tiêu đề FAQ dùng `displayServiceTitle`.
   - **Chống Booster tự đặt / đặt chéo đơn Booster khác:** Thêm kiểm tra `user.role === UserRole.BOOSTER` tại `backend/src/modules/orders/services/order-checkout.service.ts` (`ForbiddenException`) và `handlePlaceOrder` ở Frontend.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
+
+- **Nguyên nhân đã sửa:** `ServiceUpsertModal.tsx` dùng `!isBuiltInDedicatedSlug(...)` cho `isExtensibleCustom` nên `battle-pass` (`FIXED`) bị hiển thị nhầm form `Giá / Số Trận` (`140.000 đ/Trận`) & `Giá / Giờ`.
+- **Thay đổi:**
+  - `src/lib/games.ts` & `backend/src/modules/boosters/services/booster-marketplace.service.ts`: Bổ sung mẫu `keo-rank` (**Kéo Rank Valorant — Chơi Cùng Không Cần Mật Khẩu**, hỗ trợ Giá/Trận & Giá/Giờ tối đa 24h) cho `VALORANT`, đồng thời làm rõ mô tả `battle-pass` (Cầm acc cày XP Battle Pass 1–50 / mở khóa Đặc vụ — trọn gói).
+  - `ServiceUpsertModal.tsx`: Giới hạn `isExtensibleCustom` chỉ áp dụng cho `['keo-rank', 'slot-cam-acc', 'slot-cung', 'top-tuong', 'custom']`, trả `battle-pass` về đúng form **Giá Trọn Gói Dịch Vụ (VNĐ)**.
+  - `layout.tsx` & `ServiceSeoGuideAndFaq.tsx`: Bổ sung tiêu đề SEO & FAQ cho `battle-pass`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
