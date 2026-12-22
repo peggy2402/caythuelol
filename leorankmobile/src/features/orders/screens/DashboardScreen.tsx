@@ -33,6 +33,7 @@ import type { MobileOrder } from '../types/order.types';
 
 export function DashboardScreen() {
   const router = useRouter();
+  const authenticated = useAuthStore((s) => s.authenticated);
   const user = useAuthStore((s) => s.user);
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
 
@@ -67,8 +68,9 @@ export function DashboardScreen() {
   ]);
 
   useEffect(() => {
+    if (!authenticated) return;
     void loadDashboard();
-  }, [loadDashboard]);
+  }, [authenticated, loadDashboard]);
 
   const activeOrders = orders.filter(
     (o) => o.status === 'IN_PROGRESS' || o.status === 'PAID' || o.status === 'APPROVED'

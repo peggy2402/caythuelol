@@ -8,6 +8,8 @@ export interface SecureStorageContract {
   saveUserJson(raw: string): Promise<void>;
   getUserJson(): Promise<string | null>;
   getOrCreateDeviceUuid(): Promise<string>;
+  getHasCompletedOnboarding(): Promise<boolean>;
+  setHasCompletedOnboarding(completed: boolean): Promise<void>;
   clearSession(): Promise<void>;
 }
 
@@ -15,6 +17,7 @@ const TOKEN_KEY = 'leorank_auth_token_v1';
 const REFRESH_TOKEN_KEY = 'leorank_refresh_token_v1';
 const USER_KEY = 'leorank_user_cache_v1';
 const DEVICE_UUID_KEY = 'leorank_device_uuid_v1';
+const ONBOARDING_COMPLETED_KEY = 'leorank_onboarding_completed_v1';
 
 const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
@@ -80,6 +83,27 @@ export const secureStorage: SecureStorageContract = {
       return created;
     } catch {
       return generateDeviceUuid();
+    }
+  },
+
+  async getHasCompletedOnboarding(): Promise<boolean> {
+    try {
+      const value = await SecureStore.getItemAsync(ONBOARDING_COMPLETED_KEY);
+      return value === '1';
+    } catch {
+      return false;
+    }
+  },
+
+  async setHasCompletedOnboarding(completed: boolean): Promise<void> {
+    try {
+      if (completed) {
+        await SecureStore.setItemAsync(ONBOARDING_COMPLETED_KEY, '1', SECURE_OPTIONS);
+      } else {
+        await SecureStore.deleteItemAsync(ONBOARDING_COMPLETED_KEY);
+      }
+    } catch {
+      // Non-fatal storage error
     }
   },
 
