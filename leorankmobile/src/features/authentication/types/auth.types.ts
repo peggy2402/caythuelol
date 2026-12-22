@@ -46,6 +46,21 @@ export interface ResendDeviceOtpResult {
   message: string;
 }
 
+export interface IncomingDeviceOtpRequest {
+  challengeToken: string;
+  otp: string;
+  deviceLabel: string;
+  ip: string;
+  requestedAt: string;
+  expiresAt: string;
+}
+
+export interface SessionRevokedPayload {
+  reason?: string;
+  newDeviceLabel?: string;
+  message?: string;
+}
+
 export interface GoogleAuthStartResult {
   authUrl: string;
   expiresAt: string;

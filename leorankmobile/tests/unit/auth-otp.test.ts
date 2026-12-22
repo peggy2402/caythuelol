@@ -130,4 +130,51 @@ describe('authService — Device OTP & Email OTP native flows', () => {
     const second = await secureStorage.getOrCreateDeviceUuid();
     assert.equal(second, first);
   });
+
+  it('fetches pending device OTP for old device foreground recovery', async () => {
+    const originalGet = apiClient.get.bind(apiClient);
+    try {
+      apiClient.get = (async (path: string) => {
+        assert.equal(path, '/auth/login/pending-device-otp');
+        return {
+          success: true,
+          pending: {
+            challengeToken: 'chal_pending_99',
+            otp: '482915',
+            deviceLabel: 'Chrome trên Windows',
+            ip: '113.190.***.22',
+            requestedAt: '2026-12-22T00:10:00.000Z',
+            expiresAt: '2026-12-22T00:15:00.000Z',
+          },
+        };
+      }) as typeof apiClient.get;
+
+      const pending = await authService.getPendingDeviceOtp();
+      assert.ok(pending);
+      assert.equal(pending.otp, '482915');
+      assert.equal(pending.deviceLabel, 'Chrome trên Windows');
+      assert.equal(pending.challengeToken, 'chal_pending_99');
+    } finally {
+      apiClient.get = originalGet;
+    }
+  });
+
+  it('denies suspicious device login request from old device', async () => {
+    try {
+      let capturedPath = '';
+      let capturedBody: Record<string, unknown> | undefined;
+      apiClient.post = (async (path: string, body?: unknown) => {
+        capturedPath = path;
+        capturedBody = body as Record<string, unknown>;
+        return { success: true, message: 'Đã từ chối yêu cầu đăng nhập từ thiết bị lạ.' };
+      }) as typeof apiClient.post;
+
+      const res = await authService.denyDeviceOtp('chal_pending_99');
+      assert.equal(capturedPath, '/auth/login/deny-device');
+      assert.equal(capturedBody?.challengeToken, 'chal_pending_99');
+      assert.match(res.message, /từ chối/i);
+    } finally {
+      apiClient.post = originalPost;
+    }
+  });
 });

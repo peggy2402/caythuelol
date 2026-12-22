@@ -138,11 +138,101 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
   }
 }
 
+export interface DeviceOtpNotificationPayload {
+  challengeToken: string;
+  otp: string;
+  deviceLabel: string;
+  ip: string;
+  requestedAt: string;
+  expiresAt: string;
+}
+
+type DeviceOtpNotificationListener = (payload: DeviceOtpNotificationPayload) => void;
+const deviceOtpListeners = new Set<DeviceOtpNotificationListener>();
+
+export function onDeviceOtpNotification(
+  listener: DeviceOtpNotificationListener
+): () => void {
+  deviceOtpListeners.add(listener);
+  return () => {
+    deviceOtpListeners.delete(listener);
+  };
+}
+
+export function parseDeviceOtpNotificationData(
+  rawData: Record<string, unknown> | undefined
+): DeviceOtpNotificationPayload | null {
+  if (!rawData || rawData.type !== 'DEVICE_LOGIN_OTP') return null;
+  const challengeToken =
+    typeof rawData.challengeToken === 'string' ? rawData.challengeToken.trim() : '';
+  const otp = typeof rawData.otp === 'string' ? rawData.otp.trim() : '';
+  if (!challengeToken || !/^\d{6}$/.test(otp)) return null;
+  return {
+    challengeToken,
+    otp,
+    deviceLabel:
+      typeof rawData.deviceLabel === 'string' && rawData.deviceLabel.trim()
+        ? rawData.deviceLabel.trim()
+        : 'Thiết bị mới',
+    ip: typeof rawData.ip === 'string' && rawData.ip.trim() ? rawData.ip.trim() : 'Không rõ',
+    requestedAt:
+      typeof rawData.requestedAt === 'string' && rawData.requestedAt.trim()
+        ? rawData.requestedAt.trim()
+        : new Date().toISOString(),
+    expiresAt:
+      typeof rawData.expiresAt === 'string' && rawData.expiresAt.trim()
+        ? rawData.expiresAt.trim()
+        : new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+  };
+}
+
+function notifyDeviceOtpListeners(payload: DeviceOtpNotificationPayload): void {
+  for (const listener of deviceOtpListeners) {
+    try {
+      listener(payload);
+    } catch {
+      // Ignore listener failure
+    }
+  }
+}
+
+export async function showLocalDeviceOtpNotification(
+  payload: DeviceOtpNotificationPayload
+): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    configureForegroundNotifications();
+    await ensureAndroidNotificationChannels();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Mã OTP đăng nhập thiết bị mới',
+        body: `Mã OTP: ${payload.otp} — Yêu cầu từ ${payload.deviceLabel} (${payload.ip}).`,
+        sound: 'default',
+        data: {
+          type: 'DEVICE_LOGIN_OTP',
+          ...payload,
+        },
+      },
+      trigger: null,
+    });
+  } catch (err) {
+    logger.warn('PUSH', 'Không thể hiển thị thông báo OTP cục bộ', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
 export function handleNotificationTapData(
   rawData: Record<string, unknown> | undefined,
   router: PushNavigationRouter
 ): void {
   if (!rawData) return;
+
+  const otpPayload = parseDeviceOtpNotificationData(rawData);
+  if (otpPayload) {
+    notifyDeviceOtpListeners(otpPayload);
+    return;
+  }
 
   const discordVoiceUrl =
     typeof rawData.discordVoiceUrl === 'string' ? rawData.discordVoiceUrl.trim() : '';
@@ -169,6 +259,14 @@ export function handleNotificationTapData(
 }
 
 export function subscribeNotificationResponses(router: PushNavigationRouter): () => void {
+  const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+    const data = notification.request.content.data as Record<string, unknown> | undefined;
+    const otpPayload = parseDeviceOtpNotificationData(data);
+    if (otpPayload) {
+      notifyDeviceOtpListeners(otpPayload);
+    }
+  });
+
   const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response.notification.request.content.data as
       | Record<string, unknown>
@@ -188,6 +286,7 @@ export function subscribeNotificationResponses(router: PushNavigationRouter): ()
     .catch(() => {});
 
   return () => {
+    receivedSub.remove();
     subscription.remove();
   };
 }

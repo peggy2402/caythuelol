@@ -150,16 +150,50 @@ export default function DeviceSessionGuard() {
       handleForceLogout(custom.detail);
     };
 
+    const syncPendingOtp = async () => {
+      try {
+        const token = window.localStorage.getItem('token') || window.localStorage.getItem('jwt');
+        if (!token && !document.cookie.includes('token=')) return;
+        const headers: Record<string, string> = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch('/api/auth/login/pending-device-otp', {
+          method: 'GET',
+          headers,
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (data?.pending?.otp && data?.pending?.challengeToken) {
+          onDeviceLoginOtp(data.pending);
+        }
+      } catch {}
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void syncPendingOtp();
+      }
+    };
+
     socket.on('device_login_otp', onDeviceLoginOtp);
     socket.on('device_login_otp_dismissed', onDeviceOtpDismissed);
     socket.on('session_revoked', onSocketRevoked);
+    socket.on('connect', syncPendingOtp);
     window.addEventListener('session-revoked', onWindowRevoked);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    void syncPendingOtp();
 
     return () => {
       socket.off('device_login_otp', onDeviceLoginOtp);
       socket.off('device_login_otp_dismissed', onDeviceOtpDismissed);
       socket.off('session_revoked', onSocketRevoked);
+      socket.off('connect', syncPendingOtp);
       window.removeEventListener('session-revoked', onWindowRevoked);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
   }, []);
 
@@ -179,9 +213,13 @@ export default function DeviceSessionGuard() {
     if (!otpRequest?.challengeToken || denying) return;
     setDenying(true);
     try {
+      const token = window.localStorage.getItem('token') || window.localStorage.getItem('jwt');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch('/api/auth/login/deny-device', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify({ challengeToken: otpRequest.challengeToken }),
       });
       const data = await res.json().catch(() => ({}));

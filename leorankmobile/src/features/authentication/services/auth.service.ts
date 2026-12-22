@@ -3,6 +3,7 @@ import { AppError } from '@/core/errors';
 import type {
   GoogleAuthExchangeResult,
   GoogleAuthStartResult,
+  IncomingDeviceOtpRequest,
   LoginResult,
   MobileUser,
   PasswordLoginOutcome,
@@ -236,5 +237,31 @@ export const authService = {
   async getProfile(): Promise<MobileUser> {
     const res = asRecord(await apiClient.get('/user/profile'));
     return mapMobileUser(res.user ?? res.data ?? res);
+  },
+
+  async getPendingDeviceOtp(): Promise<IncomingDeviceOtpRequest | null> {
+    const res = asRecord(await apiClient.get('/auth/login/pending-device-otp'));
+    const pending = res.pending ? asRecord(res.pending) : null;
+    if (!pending) return null;
+    const challengeToken = asString(pending.challengeToken);
+    const otp = asString(pending.otp);
+    if (!challengeToken || !/^\d{6}$/.test(otp)) return null;
+    return {
+      challengeToken,
+      otp,
+      deviceLabel: asString(pending.deviceLabel, 'Thiết bị mới'),
+      ip: asString(pending.ip, 'Không rõ'),
+      requestedAt: asString(pending.requestedAt, new Date().toISOString()),
+      expiresAt: asString(pending.expiresAt, new Date(Date.now() + 5 * 60 * 1000).toISOString()),
+    };
+  },
+
+  async denyDeviceOtp(challengeToken: string): Promise<{ message: string }> {
+    const res = asRecord(
+      await apiClient.post('/auth/login/deny-device', { challengeToken })
+    );
+    return {
+      message: asString(res.message, 'Đã từ chối yêu cầu đăng nhập từ thiết bị lạ.'),
+    };
   },
 };

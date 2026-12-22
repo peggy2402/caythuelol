@@ -25,6 +25,8 @@ export interface TokenPairContext {
   /** Giữ nguyên gia đình khi xoay vòng. */
   familyId?: string;
   absoluteExpiresAt?: Date;
+  /** Mã phiên active_session_id của thiết bị để gắn vào claim `sid` của JWT. */
+  sessionId?: string;
 }
 
 export interface TokenPair {
@@ -84,9 +86,13 @@ export class SessionService {
       absoluteExpiresAt,
     });
 
-    const token = this.jwtService.sign(this.buildAccessPayload(user), {
-      expiresIn: NATIVE_ACCESS_TOKEN_TTL_SECONDS,
-    });
+    const effectiveSid = ctx.sessionId || user.active_session_id || undefined;
+    const token = this.jwtService.sign(
+      this.buildAccessPayload({ ...user, active_session_id: effectiveSid }),
+      {
+        expiresIn: NATIVE_ACCESS_TOKEN_TTL_SECONDS,
+      },
+    );
 
     return {
       token,
@@ -184,6 +190,14 @@ export class SessionService {
       }
     }
 
+    if (claimed.deviceUuid && (user as any).active_device_id && claimed.deviceUuid !== (user as any).active_device_id) {
+      await this.revokeFamily(claimed.familyId, 'SESSION_REVOKED');
+      throw new UnauthorizedException({
+        message: 'Tài khoản đã được đăng nhập trên một thiết bị khác.',
+        code: 'SESSION_REVOKED',
+      });
+    }
+
     const pair = await this.issueTokenPair(user, {
       clientType: claimed.clientType,
       rememberMe: claimed.rememberMe,
@@ -192,6 +206,7 @@ export class SessionService {
       ip: meta.ip,
       familyId: claimed.familyId,
       absoluteExpiresAt: claimed.absoluteExpiresAt,
+      sessionId: (user as any).active_session_id || undefined,
     });
 
     return { success: true, ...pair };
