@@ -7,7 +7,7 @@ import {
   getOrderStatusMeta,
   normalizeGameCode,
 } from '@/shared/constants/games';
-import { formatDateVi, formatVnd } from '@/shared/utils/formatters';
+import { formatDateVi, formatRankDisplay, formatVnd } from '@/shared/utils/formatters';
 
 describe('shared/constants/games — Multi-Game All-to-All catalog', () => {
   it('normalizes aliases accurately across all supported games', () => {
@@ -48,5 +48,12 @@ describe('shared/utils/formatters', () => {
     assert.equal(formatDateVi(null), '—');
     assert.equal(formatDateVi('invalid-date'), '—');
     assert.match(formatDateVi('2026-12-04T01:30:00.000Z'), /\d{2}\/\d{2}\/2026/);
+  });
+
+  it('normalizes Unicode star symbols in rank labels to Vietnamese Sao cleanly', () => {
+    assert.equal(formatRankDisplay('Cao Thủ (0★)'), 'Cao Thủ (0 Sao)');
+    assert.equal(formatRankDisplay('Tinh Anh II (3⭐)'), 'Tinh Anh II (3 Sao)');
+    assert.equal(formatRankDisplay('Vàng I'), 'Vàng I');
+    assert.equal(formatRankDisplay(null), '');
   });
 });
