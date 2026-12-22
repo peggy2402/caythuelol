@@ -38,11 +38,15 @@ export interface TierRates {
   [key: string]: number | undefined;
 }
 
+import type { CustomServiceConfig } from '@/lib/service-slug';
+export type { CustomServiceConfig };
+
 export interface CustomService {
   id: string;
   gameCode: string;
   serviceType: string;
   slug: string;
+  serviceCode?: string;
   name: string;
   desc: string;
   pricingType: 'TIER_MATRIX' | 'TIER_PER_POINT' | 'PER_UNIT' | 'FIXED';
@@ -52,6 +56,7 @@ export interface CustomService {
   stepOverrides?: Record<string, number>;
   tierRates?: TierRates;
   requiredFields?: string[];
+  customConfig?: CustomServiceConfig;
   isActive: boolean;
 }
 

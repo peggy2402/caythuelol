@@ -127,8 +127,14 @@ import { LpGainSection, GainAnalysisInfo, GAIN_TIER_ORDER } from './components/s
 import { QueueAndServerSection } from './components/sections/QueueAndServerSection';
 import { AddonsAndRolesSection } from './components/sections/AddonsAndRolesSection';
 import { AccountCredentialsSection } from './components/sections/AccountCredentialsSection';
+import { CustomServiceSection } from './components/sections/CustomServiceSection';
 import { OrderSummarySidebar } from './components/sections/OrderSummarySidebar';
 import { getLocalDateString, validateScheduleWithBooster } from '@/lib/booster-helpers';
+import {
+  isBuiltInDedicatedSlug,
+  resolveCustomServiceConfig,
+  slugifyServiceName,
+} from '@/lib/service-slug';
 import InsufficientBalanceModal from '@/components/common/InsufficientBalanceModal';
 import DepositModal from '@/components/dashboard/DepositModal';
 
@@ -307,8 +313,23 @@ function ServiceBookingContent() {
     return currentPoints >= desiredPoints || currentPoints < 0 || desiredPoints < 0;
   }, [isPointBoost, isAov, isSelectedAovHighStar, aovOddStarsToAdd, currentPoints, desiredPoints]);
 
-  // States cho Chuỗi Thăng Hạng & Cày Rank
-  const isRankBoost = !isPointBoost && !isPromotion && !isMatches && !isPlacements && !isLeveling && !isCoaching;
+  // States cho Chuỗi Thăng Hạng, Gói Tùy Chỉnh & Cày Rank
+  const isCustomService =
+    !isPointBoost &&
+    !isPromotion &&
+    !isMatches &&
+    !isPlacements &&
+    !isLeveling &&
+    !isCoaching &&
+    !isBuiltInDedicatedSlug(serviceSlug);
+  const isRankBoost =
+    !isPointBoost &&
+    !isPromotion &&
+    !isMatches &&
+    !isPlacements &&
+    !isLeveling &&
+    !isCoaching &&
+    !isCustomService;
   const isRiotGame = ['lol', 'valorant', 'tft'].includes((game.id || '').toLowerCase());
 
   // Tra cứu / Kiểm tra thông tin tài khoản Riot (Rank & LP)
@@ -534,6 +555,8 @@ function ServiceBookingContent() {
   const [accountType, setAccountType] = useState<string>(isAov ? 'Garena' : 'Riot');
   const [ingameAccount, setIngameAccount] = useState('');
   const [ingamePassword, setIngamePassword] = useState('');
+  const [customDiscordId, setCustomDiscordId] = useState('');
+  const [customQuantity, setCustomQuantity] = useState<number>(3);
   const [orderNote, setOrderNote] = useState('');
 
   // 4. States cho Booster được chỉ định
@@ -1012,12 +1035,17 @@ function ServiceBookingContent() {
     if (isPointBoost) return matchingBoosterStarService;
     if (activeServiceSlug === 'rank-boost') return matchingBoosterRankService;
     const customList = boosterSettings?.customServices || [];
+    const targetSlug = slugifyServiceName(activeServiceSlug, 'custom');
     return (
-      customList.find(
-        (s: any) =>
-          isSameGameCode(s.gameCode) &&
-          (s.serviceType === activeServiceSlug || s.slug === activeServiceSlug)
-      ) || null
+      customList.find((s: any) => {
+        if (!isSameGameCode(s.gameCode)) return false;
+        const sSlug = slugifyServiceName(s.slug || s.serviceType || s.name || '', 'custom');
+        return (
+          s.serviceType === activeServiceSlug ||
+          s.slug === activeServiceSlug ||
+          sSlug === targetSlug
+        );
+      }) || null
     );
   }, [
     assignedBooster,
@@ -1028,6 +1056,53 @@ function ServiceBookingContent() {
     matchingBoosterRankService,
     matchingBoosterStarService,
   ]);
+
+  // Tìm cấu hình gói tùy chỉnh từ Booster đang chọn, danh sách Booster khả dụng hoặc Template mặc định
+  const resolvedCustomServiceDef = useMemo(() => {
+    if (!isCustomService) return null;
+    if (matchingBoosterService) return matchingBoosterService;
+
+    const targetSlug = slugifyServiceName(serviceSlug, 'custom');
+    for (const b of boosterList) {
+      const bServices =
+        b?.service_settings?.customServices ||
+        b?.booster_info?.service_settings?.customServices ||
+        [];
+      const found = bServices.find((s: any) => {
+        if (!isSameGameCode(s.gameCode) || s.isActive === false) return false;
+        const sSlug = slugifyServiceName(s.slug || s.serviceType || s.name || '', 'custom');
+        return s.slug === serviceSlug || s.serviceType === serviceSlug || sSlug === targetSlug;
+      });
+      if (found) return found;
+    }
+
+    if (serviceMeta) {
+      return {
+        ...serviceMeta,
+        price: serviceMeta.defaultPrice,
+      };
+    }
+
+    return serviceDef;
+  }, [isCustomService, matchingBoosterService, boosterList, serviceSlug, serviceMeta, serviceDef]);
+
+  const activeCustomConfig = useMemo(
+    () => resolveCustomServiceConfig(resolvedCustomServiceDef || { slug: serviceSlug }),
+    [resolvedCustomServiceDef, serviceSlug]
+  );
+
+  const isDuoIngameCustom = isCustomService && activeCustomConfig.playMode === 'DUO_INGAME';
+
+  // Đồng bộ biên số lượng hợp lệ khi gói tùy chỉnh là Giờ (tối đa 24h) hoặc Trận
+  useEffect(() => {
+    if (!isCustomService) return;
+    const minQ = Math.max(1, activeCustomConfig.minQuantity || 1);
+    const maxQ =
+      activeCustomConfig.unitKind === 'HOUR'
+        ? Math.min(24, Math.max(1, activeCustomConfig.maxQuantity || 24))
+        : Math.max(minQ, activeCustomConfig.maxQuantity || 30);
+    setCustomQuantity((prev) => Math.min(maxQ, Math.max(minQ, prev)));
+  }, [isCustomService, activeCustomConfig]);
 
   // Tính toán cày theo Sao Liên Quân (hỗ trợ cả Sao lẻ dưới Cao Thủ và lũy tiến Cao Thủ+)
   const aovStarCalc = useMemo(() => {
@@ -1105,13 +1180,16 @@ function ServiceBookingContent() {
   const flashCfg = boosterAddonsConfig?.flash || { enabled: true, percent: 35 };
   const duoCfg = boosterAddonsConfig?.duo || { enabled: true, percent: 50 };
 
-  // Đơn giá mỗi trận cho Cày Theo Số Trận (Matches)
+  // Đơn giá mỗi trận cho Cày Theo Số Trận (Matches) hoặc Gói Tùy Chỉnh
   const unitPrice = useMemo(() => {
     if (assignedBooster && typeof matchingBoosterService?.price === 'number' && matchingBoosterService.price > 0) {
       return matchingBoosterService.price;
     }
+    if (isCustomService && typeof (resolvedCustomServiceDef as any)?.price === 'number' && (resolvedCustomServiceDef as any).price > 0) {
+      return Number((resolvedCustomServiceDef as any).price);
+    }
     return serviceDef.defaultPrice || 35000;
-  }, [assignedBooster, matchingBoosterService?.price, serviceDef.defaultPrice]);
+  }, [assignedBooster, matchingBoosterService?.price, isCustomService, resolvedCustomServiceDef, serviceDef.defaultPrice]);
 
   // Đơn giá mỗi trận cơ bản cho Phân Hạng Đầu Mùa (Placements)
   const placementUnitPrice = useMemo(() => {
@@ -1236,6 +1314,41 @@ function ServiceBookingContent() {
       };
     }
 
+    if (isCustomService) {
+      const isFixedCustom = resolvedCustomServiceDef?.pricingType === 'FIXED';
+      const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
+      const baseCustomPrice = qty * unitPrice;
+
+      let addonPercentage = 0;
+      let addonFlatFee = 0;
+      if (!isDuoIngameCustom && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (!isDuoIngameCustom && addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
+      if (!activeCustomConfig.requireChampionSelect && addons.specificChamps && specificChampsCfg.enabled) {
+        addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
+      }
+      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
+      if (activeCustomConfig.allowSchedule !== false && addons.schedule && scheduleCfg.enabled) {
+        addonPercentage += (scheduleCfg.percent ?? 20) / 100;
+      }
+      if (!isDuoIngameCustom && addons.livestream && livestreamCfg.enabled) {
+        addonFlatFee += livestreamCfg.fee ?? 349000;
+      }
+
+      const percentageAddons = Math.round(baseCustomPrice * addonPercentage);
+      const totalAddons = percentageAddons + addonFlatFee;
+      const total = baseCustomPrice + totalAddons;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCustomPrice,
+        stepsCount: qty,
+        addonsCost: totalAddons,
+        totalPrice: total,
+        depositAmount: Math.round(total * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isMatches) {
       const baseMatchesPrice = matchCount * unitPrice;
 
@@ -1332,6 +1445,11 @@ function ServiceBookingContent() {
     });
   }, [
     isMatches,
+    isCustomService,
+    isDuoIngameCustom,
+    activeCustomConfig,
+    resolvedCustomServiceDef,
+    customQuantity,
     matchCount,
     unitPrice,
     isPlacements,
@@ -2361,6 +2479,41 @@ function ServiceBookingContent() {
       }
     }
 
+    if (isCustomService) {
+      const isFixedCustom = resolvedCustomServiceDef?.pricingType === 'FIXED';
+      const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
+      const baseCustomPrice = qty * unitPrice;
+
+      let addonPercentage = 0;
+      let addonFlatFee = 0;
+      if (!isDuoIngameCustom && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (!isDuoIngameCustom && addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
+      if (!activeCustomConfig.requireChampionSelect && addons.specificChamps && specificChampsCfg.enabled) {
+        addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
+      }
+      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
+      if (activeCustomConfig.allowSchedule !== false && addons.schedule && scheduleCfg.enabled) {
+        addonPercentage += (scheduleCfg.percent ?? 20) / 100;
+      }
+      if (!isDuoIngameCustom && addons.livestream && livestreamCfg.enabled) {
+        addonFlatFee += livestreamCfg.fee ?? 349000;
+      }
+
+      const percentageAddons = Math.round(baseCustomPrice * addonPercentage);
+      const totalAddons = percentageAddons + addonFlatFee;
+      const total = baseCustomPrice + totalAddons;
+      const ratio = effectiveDepositPercent / 100;
+
+      return {
+        basePrice: baseCustomPrice,
+        stepsCount: qty,
+        addonsCost: totalAddons,
+        totalPrice: total,
+        depositAmount: Math.round(total * ratio),
+        stepsBreakdown: [],
+      };
+    }
+
     if (isMatches) {
       if (matchCount < 1 || matchCount > 10) {
         toast.error('Số lượng trận đấu phải từ 1 đến 10 trận');
@@ -2407,7 +2560,21 @@ function ServiceBookingContent() {
       }
     }
 
-    if (!isCoaching && (!ingameAccount.trim() || !ingamePassword.trim())) {
+    if (isCustomService && activeCustomConfig.requireChampionSelect) {
+      if ((addons.selectedChampions || []).length === 0) {
+        toast.error('Vui lòng chọn ít nhất 1 tướng cần cày cho dịch vụ này!');
+        setIsChampionModalOpen(true);
+        return;
+      }
+    }
+
+    if (isDuoIngameCustom) {
+      const resolvedIngame = (ingameAccount || checkedAccount?.riotId || '').trim();
+      if (!resolvedIngame) {
+        toast.error('Vui lòng nhập Tên Ingame (hoặc kiểm tra Riot ID) để Booster mời bạn vào trận!');
+        return;
+      }
+    } else if (!isCoaching && (!ingameAccount.trim() || !ingamePassword.trim())) {
       toast.error('Vui lòng điền đầy đủ tài khoản và mật khẩu in-game');
       return;
     }
@@ -2580,6 +2747,29 @@ function ServiceBookingContent() {
               selectedRoles: resolvedRoles,
               ingame_name: checkedAccount?.riotId || null,
             }
+          : isCustomService
+            ? {
+              is_custom_service: true,
+              pricingModel: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 'FIXED_TRANSITION' : 'UNIT_BASED',
+              service_name: resolvedCustomServiceDef?.name || serviceDef.name,
+              service_slug: serviceSlug,
+              play_mode: activeCustomConfig.playMode,
+              unit: resolvedCustomServiceDef?.unitName || (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận'),
+              unit_name: resolvedCustomServiceDef?.unitName || (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận'),
+              quantity: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 1 : customQuantity,
+              steps_count: resolvedCustomServiceDef?.pricingType === 'FIXED' ? 1 : customQuantity,
+              unit_price: unitPrice,
+              unitPrice: unitPrice,
+              queue_type: queueType,
+              server,
+              discord_id: customDiscordId.trim() || null,
+              ingame_name: (ingameAccount.trim() || checkedAccount?.riotId || '').trim() || null,
+              selectedChampions: addons.selectedChampions || [],
+              champions: addons.selectedChampions || [],
+              addons: resolvedAddons,
+              roles: resolvedRoles,
+              selectedRoles: resolvedRoles,
+            }
           : isMatches
             ? {
               is_matches: true,
@@ -2695,11 +2885,17 @@ function ServiceBookingContent() {
             username: discordId.trim(),
             password: '',
           }
-          : {
-            platform: accountType,
-            username: ingameAccount.trim(),
-            password: ingamePassword.trim(),
-          },
+          : isDuoIngameCustom
+            ? {
+              platform: 'INGAME_ONLY',
+              username: (ingameAccount.trim() || checkedAccount?.riotId || '').trim(),
+              password: '',
+            }
+            : {
+              platform: accountType,
+              username: ingameAccount.trim(),
+              password: ingamePassword.trim(),
+            },
         coupon_applied: appliedCoupon ? appliedCoupon.code : null,
         note: orderNote.trim(),
       };
@@ -2840,7 +3036,7 @@ function ServiceBookingContent() {
             <div className="bg-zinc-900/60 border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 lg:p-7 shadow-xl backdrop-blur-md space-y-5 sm:space-y-6">
               <RiotAccountCheckerSection
                 isRiotGame={isRiotGame}
-                isRankBoost={isRankBoost}
+                isRankBoost={isRankBoost || isDuoIngameCustom}
                 isPointBoost={isPointBoost}
                 isPlacements={isPlacements}
                 isPromotion={isPromotion}
@@ -2966,6 +3162,29 @@ function ServiceBookingContent() {
                   currentServerObj={currentServerObj}
                   setIsServerModalOpen={setIsServerModalOpen}
                 />
+              ) : isCustomService ? (
+                <CustomServiceSection
+                  serviceName={resolvedCustomServiceDef?.name || serviceDef.name}
+                  serviceDesc={resolvedCustomServiceDef?.desc || serviceDef.desc}
+                  pricingType={resolvedCustomServiceDef?.pricingType || 'PER_UNIT'}
+                  unitName={
+                    resolvedCustomServiceDef?.unitName ||
+                    (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận')
+                  }
+                  unitPrice={unitPrice}
+                  quantity={customQuantity}
+                  setQuantity={setCustomQuantity}
+                  customConfig={activeCustomConfig}
+                  queueType={queueType}
+                  setQueueType={setQueueType}
+                  isValorant={isValorant}
+                  isAov={isAov}
+                  currentServerObj={currentServerObj}
+                  setIsServerModalOpen={setIsServerModalOpen}
+                  selectedChampions={addons.selectedChampions || []}
+                  onOpenChampionModal={() => setIsChampionModalOpen(true)}
+                  championsList={championsList}
+                />
               ) : isPlacements ? (
                 <PlacementsBoostSection
                   isPlacements={isPlacements}
@@ -3012,42 +3231,56 @@ function ServiceBookingContent() {
 
               {!isCoaching && (
                 <>
-                  <LpGainSection
-                    isPromotion={isPromotion}
-                    isAov={isAov}
-                    isMatches={isMatches}
-                    isPlacements={isPlacements}
-                    isLeveling={isLeveling}
-                    isValorant={isValorant}
-                    showGainTooltip={showGainTooltip}
-                    setShowGainTooltip={setShowGainTooltip}
-                    activeGainOptions={activeGainOptions}
-                    lpGain={lpGain}
-                    setLpGain={handleSelectLpGain}
-                    gainAnalysis={checkedAccount?.gainAnalysis || null}
-                  />
+                  {!isCustomService && (
+                    <>
+                      <LpGainSection
+                        isPromotion={isPromotion}
+                        isAov={isAov}
+                        isMatches={isMatches}
+                        isPlacements={isPlacements}
+                        isLeveling={isLeveling}
+                        isValorant={isValorant}
+                        showGainTooltip={showGainTooltip}
+                        setShowGainTooltip={setShowGainTooltip}
+                        activeGainOptions={activeGainOptions}
+                        lpGain={lpGain}
+                        setLpGain={handleSelectLpGain}
+                        gainAnalysis={checkedAccount?.gainAnalysis || null}
+                      />
 
-                  <QueueAndServerSection
-                    isValorant={isValorant}
-                    isAov={isAov}
-                    isMatches={isMatches}
-                    isPlacements={isPlacements}
-                    isLeveling={isLeveling}
-                    queueType={queueType}
-                    setQueueType={setQueueType}
-                    currentServerObj={currentServerObj}
-                    setIsServerModalOpen={setIsServerModalOpen}
-                  />
+                      <QueueAndServerSection
+                        isValorant={isValorant}
+                        isAov={isAov}
+                        isMatches={isMatches}
+                        isPlacements={isPlacements}
+                        isLeveling={isLeveling}
+                        queueType={queueType}
+                        setQueueType={setQueueType}
+                        currentServerObj={currentServerObj}
+                        setIsServerModalOpen={setIsServerModalOpen}
+                      />
+                    </>
+                  )}
 
                   <AddonsAndRolesSection
                     addons={addons}
                     setAddons={setAddons}
-                    scheduleCfg={scheduleCfg}
+                    scheduleCfg={
+                      isCustomService && activeCustomConfig.allowSchedule === false
+                        ? { ...scheduleCfg, enabled: false }
+                        : scheduleCfg
+                    }
                     specificRoleCfg={specificRoleCfg}
-                    specificChampsCfg={specificChampsCfg}
-                    livestreamCfg={livestreamCfg}
-                    flashCfg={flashCfg}
-                    duoCfg={duoCfg}
+                    specificChampsCfg={
+                      isCustomService && activeCustomConfig.requireChampionSelect
+                        ? { ...specificChampsCfg, enabled: false }
+                        : specificChampsCfg
+                    }
+                    livestreamCfg={
+                      isDuoIngameCustom ? { ...livestreamCfg, enabled: false } : livestreamCfg
+                    }
+                    flashCfg={isDuoIngameCustom ? { ...flashCfg, enabled: false } : flashCfg}
+                    duoCfg={isDuoIngameCustom ? { ...duoCfg, enabled: false } : duoCfg}
                     mobaLanes={mobaLanes}
                     handleToggleLane={handleToggleLane}
                     assignedBooster={assignedBooster}
@@ -3059,19 +3292,75 @@ function ServiceBookingContent() {
                     isAov={isAov}
                   />
 
-                  <AccountCredentialsSection
-                    accountType={accountType}
-                    onSelectAccountType={(typeId) => setAccountType(typeId)}
-                    activeAccountTypes={activeAccountTypes}
-                    currentAccountTypeObj={currentAccountTypeObj}
-                    isAov={isAov}
-                    ingameAccount={ingameAccount}
-                    setIngameAccount={setIngameAccount}
-                    ingamePassword={ingamePassword}
-                    setIngamePassword={setIngamePassword}
-                    orderNote={orderNote}
-                    setOrderNote={setOrderNote}
-                  />
+                  {isDuoIngameCustom ? (
+                    <div className="pt-3 border-t border-zinc-800/80 space-y-3.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+                          Thông Tin Ingame &amp; Liên Hệ (Không Cần Mật Khẩu)
+                        </span>
+                        <span className="text-[11px] font-semibold text-emerald-400">
+                          Bảo mật 100% — Không giao mật khẩu
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-xs font-semibold text-zinc-400 block mb-1.5">
+                            Tên Ingame / Riot ID <span className="text-red-500">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={isValorant || isRiotGame ? 'VD: Faker#KR1' : 'Nhập tên nhân vật in-game'}
+                            value={ingameAccount || checkedAccount?.riotId || ''}
+                            onChange={(e) => setIngameAccount(e.target.value)}
+                            className="w-full min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-semibold outline-none focus:border-emerald-500"
+                          />
+                        </div>
+
+                        {activeCustomConfig.allowDiscordOptional !== false && (
+                          <div>
+                            <label className="text-xs font-semibold text-zinc-400 block mb-1.5">
+                              Discord (Tùy chọn)
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="VD: username hoặc username#1234"
+                              value={customDiscordId}
+                              onChange={(e) => setCustomDiscordId(e.target.value)}
+                              className="w-full min-h-[44px] bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white font-medium outline-none focus:border-cyan-500"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-semibold text-zinc-400 block mb-1.5">
+                          Ghi chú thêm cho Booster (Tùy chọn)
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="VD: Khung giờ hay online, yêu cầu thêm..."
+                          value={orderNote}
+                          onChange={(e) => setOrderNote(e.target.value)}
+                          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white outline-none focus:border-cyan-500 resize-y"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <AccountCredentialsSection
+                      accountType={accountType}
+                      onSelectAccountType={(typeId) => setAccountType(typeId)}
+                      activeAccountTypes={activeAccountTypes}
+                      currentAccountTypeObj={currentAccountTypeObj}
+                      isAov={isAov}
+                      ingameAccount={ingameAccount}
+                      setIngameAccount={setIngameAccount}
+                      ingamePassword={ingamePassword}
+                      setIngamePassword={setIngamePassword}
+                      orderNote={orderNote}
+                      setOrderNote={setOrderNote}
+                    />
+                  )}
                 </>
               )}
             </div>
@@ -3092,7 +3381,16 @@ function ServiceBookingContent() {
             }
             coachingHours={coachingHours}
             coachingUnit={matchingBoosterService?.unitName || 'Giờ'}
-            discordId={discordId}
+            discordId={isCustomService ? customDiscordId : discordId}
+            isCustomService={isCustomService}
+            customServiceName={resolvedCustomServiceDef?.name || serviceDef.name}
+            customPricingType={resolvedCustomServiceDef?.pricingType || 'PER_UNIT'}
+            customUnitName={
+              resolvedCustomServiceDef?.unitName ||
+              (activeCustomConfig.unitKind === 'HOUR' ? 'Giờ' : 'Trận')
+            }
+            customQuantity={customQuantity}
+            isDuoIngameCustom={isDuoIngameCustom}
             isPointBoost={isPointBoost}
             isAov={isAov}
             isValorant={isValorant}

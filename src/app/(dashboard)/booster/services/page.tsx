@@ -16,6 +16,12 @@ import {
   generateWorkingScheduleNote,
   BoosterWorkingSchedule,
 } from '@/lib/booster-helpers';
+import {
+  slugifyServiceName,
+  buildServiceCode,
+  resolveCustomServiceConfig,
+  isBuiltInDedicatedSlug,
+} from '@/lib/service-slug';
 
 import {
   CustomService,
@@ -501,7 +507,11 @@ export default function BoosterServicesStudio() {
     excludeId?: string | null
   ) => {
     const candidateGame = (candidate.gameCode || activeGameCode || 'LOL').toUpperCase().trim();
-    const candidateType = (candidate.serviceType || candidate.slug || '').toLowerCase().trim();
+    const rawType = (candidate.serviceType || candidate.slug || '').toLowerCase().trim();
+    const candidateSlug =
+      rawType === 'custom' || !rawType
+        ? slugifyServiceName(candidate.name || '', 'custom')
+        : slugifyServiceName(candidate.slug || rawType, rawType);
     const candidateName = (candidate.name || '').toLowerCase().trim();
 
     return serviceList.some((s) => {
@@ -509,15 +519,17 @@ export default function BoosterServicesStudio() {
       const sGame = (s.gameCode || 'LOL').toUpperCase().trim();
       if (sGame !== candidateGame) return false;
 
-      const sType = (s.serviceType || s.slug || '').toLowerCase().trim();
+      const sRaw = (s.slug || s.serviceType || '').toLowerCase().trim();
+      const sSlug =
+        sRaw === 'custom' || !sRaw
+          ? slugifyServiceName(s.name || '', 'custom')
+          : slugifyServiceName(sRaw, sRaw);
       const sName = (s.name || '').toLowerCase().trim();
 
-      // Nếu là dịch vụ chuẩn (không phải custom), kiểm tra trùng serviceType / slug
-      if (candidateType && candidateType !== 'custom' && sType && sType !== 'custom') {
-        if (candidateType === sType) return true;
+      if (candidateSlug && sSlug && candidateSlug === sSlug) {
+        return true;
       }
 
-      // Nếu trùng tên chính xác trong cùng tựa game
       if (candidateName && sName && candidateName === sName) {
         return true;
       }
@@ -802,16 +814,29 @@ export default function BoosterServicesStudio() {
   // Xử lý khi chọn một Mẫu Dịch Vụ trong Bước 1
   const handleSelectTemplate = (selectedType: string) => {
     if (selectedType === 'custom') {
-      setFormData((prev) => ({
-        ...prev,
-        serviceType: 'custom',
-        slug: 'custom',
-        name: prev.name || 'Gói Cày Tùy Chỉnh',
-        desc: prev.desc || 'Gói cày thuê đặc thù theo yêu cầu khách hàng.',
-        pricingType: 'FIXED',
-        price: prev.price || 150000,
-        depositPercent: 100,
-      }));
+      const gCode = (formData.gameCode || activeGameCode || 'LOL').toUpperCase().trim();
+      setFormData((prev) => {
+        const nextName =
+          prev.name && prev.serviceType === 'custom' ? prev.name : 'Gói Cày Tùy Chỉnh';
+        const nextSlug = slugifyServiceName(nextName, 'custom');
+        return {
+          ...prev,
+          serviceType: 'custom',
+          slug: nextSlug,
+          serviceCode: buildServiceCode(gCode, nextSlug),
+          name: nextName,
+          desc: prev.desc || 'Gói dịch vụ tùy chỉnh linh hoạt theo yêu cầu khách hàng.',
+          pricingType: 'PER_UNIT',
+          unitName: 'Trận',
+          price: prev.price > 0 ? prev.price : 15000,
+          depositPercent: 100,
+          customConfig: resolveCustomServiceConfig({
+            slug: nextSlug,
+            unitName: 'Trận',
+            pricingType: 'PER_UNIT',
+          }),
+        };
+      });
       return;
     }
 
@@ -835,16 +860,27 @@ export default function BoosterServicesStudio() {
         toast.error(`Tựa game ${gCode} đã có gói "${tpl.name}". Bạn không thể thêm dịch vụ trùng lặp!`);
       }
 
+      const tplSlug = tpl.slug || tpl.serviceType;
       setFormData((prev) => ({
         ...prev,
         serviceType: tpl.serviceType || tpl.slug,
-        slug: tpl.slug || tpl.serviceType,
+        slug: tplSlug,
+        serviceCode: buildServiceCode(gCode, tplSlug),
         name: tpl.name,
         desc: tpl.desc,
         pricingType: tpl.pricingType,
         price: tpl.defaultPrice || 0,
         unitName: tpl.unitName || (isVal ? 'Điểm RR' : isAov ? 'Sao' : 'Điểm LP'),
         depositPercent: tpl.depositPercent ?? (tpl.serviceType === 'net-wins' ? 40 : 100),
+        customConfig: tpl.customConfig
+          ? { ...tpl.customConfig }
+          : !isBuiltInDedicatedSlug(tplSlug)
+            ? resolveCustomServiceConfig({
+                slug: tplSlug,
+                unitName: tpl.unitName,
+                pricingType: tpl.pricingType,
+              })
+            : undefined,
         tierRates:
           tpl.tierRates ||
           prev.tierRates ||
@@ -922,6 +958,25 @@ export default function BoosterServicesStudio() {
       toast.error('Vui lòng nhập đơn giá hợp lệ (> 0 VNĐ)');
       return;
     }
+    const isCustomOrExtensible =
+      formData.serviceType === 'custom' || !isBuiltInDedicatedSlug(formData.serviceType);
+    const resolvedSlug =
+      formData.serviceType === 'custom'
+        ? slugifyServiceName(formData.name, 'custom')
+        : slugifyServiceName(formData.slug || formData.serviceType || formData.name, 'custom');
+    const resolvedServiceType =
+      formData.serviceType === 'custom' ? resolvedSlug : formData.serviceType;
+    const resolvedServiceCode = buildServiceCode(targetGame, resolvedSlug);
+    const resolvedCustomConfig = isCustomOrExtensible
+      ? resolveCustomServiceConfig({
+          slug: resolvedSlug,
+          serviceType: resolvedServiceType,
+          unitName: formData.unitName,
+          pricingType: formData.pricingType,
+          customConfig: formData.customConfig,
+        })
+      : formData.customConfig;
+
     let updatedList: CustomService[];
 
     if (editingServiceId) {
@@ -931,6 +986,11 @@ export default function BoosterServicesStudio() {
           return {
             ...s,
             ...formData,
+            gameCode: targetGame,
+            serviceType: resolvedServiceType,
+            slug: resolvedSlug,
+            serviceCode: resolvedServiceCode,
+            customConfig: resolvedCustomConfig,
             name: formData.name.trim(),
             desc: formData.desc?.trim() || '',
           };
@@ -942,14 +1002,19 @@ export default function BoosterServicesStudio() {
       // Thêm mới dịch vụ
       const newService: CustomService = {
         ...formData,
-        id: `srv_${activeGameCode.toLowerCase()}_${formData.serviceType}_${Date.now()}`,
+        id: `srv_${targetGame.toLowerCase()}_${resolvedSlug}_${Date.now()}`,
+        gameCode: targetGame,
+        serviceType: resolvedServiceType,
+        slug: resolvedSlug,
+        serviceCode: resolvedServiceCode,
+        customConfig: resolvedCustomConfig,
         name: formData.name.trim(),
         desc: formData.desc?.trim() || '',
         isActive: true,
       };
 
       updatedList = [...customServices, newService];
-      toast.success(`Đã tạo và kích hoạt dịch vụ "${newService.name}"!`);
+      toast.success(`Đã tạo và kích hoạt dịch vụ "${newService.name}" (${resolvedServiceCode})!`);
     }
 
     setCustomServices(updatedList);

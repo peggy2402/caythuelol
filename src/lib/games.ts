@@ -895,6 +895,8 @@ export function getGameById(gameId: string): GameDefinition | undefined {
   );
 }
 
+import type { CustomServiceConfig } from './service-slug';
+
 export interface ServiceTemplate {
   slug: string;
   serviceType?: string;
@@ -907,6 +909,7 @@ export interface ServiceTemplate {
   iconName: string;
   requiresRankSteps?: boolean;
   tierRates?: Record<string, number>;
+  customConfig?: CustomServiceConfig;
 }
 
 export interface MasteryStep {
@@ -1257,6 +1260,27 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       depositPercent: 100,
       iconName: 'Swords',
     },
+    {
+      slug: 'keo-rank',
+      serviceType: 'keo-rank',
+      name: 'Kéo Rank (Chơi Cùng Không Cần Mật Khẩu)',
+      desc: 'Chơi cùng Booster theo Số trận hoặc theo Giờ (tối đa 24h) — chỉ cần điền Ingame & Check Rank, không cần giao mật khẩu.',
+      pricingType: 'PER_UNIT',
+      defaultPrice: 10000,
+      unitName: 'Trận',
+      depositPercent: 100,
+      iconName: 'Users',
+      customConfig: {
+        playMode: 'DUO_INGAME',
+        unitKind: 'MATCH',
+        minQuantity: 1,
+        maxQuantity: 30,
+        requireChampionSelect: false,
+        allowDiscordOptional: true,
+        showQueueType: true,
+        allowSchedule: true,
+      },
+    },
   ],
   VALORANT: [
     {
@@ -1524,7 +1548,6 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
     },
     {
       slug: 'matches',
-      serviceType: 'matches',
       name: 'Cày Theo Số Trận Thắng Liên Quân',
       desc: 'Cam kết hoàn thành đủ số trận Thắng xếp hạng / đấu thường — nếu thua Booster sẽ đánh bù miễn phí.',
       pricingType: 'PER_UNIT',
@@ -1532,6 +1555,69 @@ export const STANDARD_SERVICE_TEMPLATES: Record<string, ServiceTemplate[]> = {
       unitName: 'Trận thắng',
       depositPercent: 100,
       iconName: 'Gamepad2',
+    },
+    {
+      slug: 'slot-cam-acc',
+      serviceType: 'slot-cam-acc',
+      name: 'Slot Cầm Acc (Theo Giờ / Trận)',
+      desc: 'Booster trực tiếp cầm acc khách leo rank hoặc đánh thường, tính phí linh hoạt theo Giờ (tối đa 24h) hoặc Số trận.',
+      pricingType: 'PER_UNIT',
+      defaultPrice: 15000,
+      unitName: 'Trận',
+      depositPercent: 100,
+      iconName: 'Shield',
+      customConfig: {
+        playMode: 'ACCOUNT_SHARE',
+        unitKind: 'MATCH',
+        minQuantity: 1,
+        maxQuantity: 30,
+        requireChampionSelect: false,
+        allowDiscordOptional: false,
+        showQueueType: true,
+        allowSchedule: true,
+      },
+    },
+    {
+      slug: 'slot-cung',
+      serviceType: 'slot-cung',
+      name: 'Slot Cứng (Chơi Cùng Booster)',
+      desc: 'Khách vào tổ đội chơi chung trực tiếp với Booster theo Giờ (tối đa 24h) hoặc Số trận — chỉ cần Ingame, không cần giao mật khẩu.',
+      pricingType: 'PER_UNIT',
+      defaultPrice: 20000,
+      unitName: 'Trận',
+      depositPercent: 100,
+      iconName: 'Users',
+      customConfig: {
+        playMode: 'DUO_INGAME',
+        unitKind: 'MATCH',
+        minQuantity: 1,
+        maxQuantity: 30,
+        requireChampionSelect: false,
+        allowDiscordOptional: true,
+        showQueueType: true,
+        allowSchedule: true,
+      },
+    },
+    {
+      slug: 'top-tuong',
+      serviceType: 'top-tuong',
+      name: 'Cày Top Tướng (Lên Cục Top)',
+      desc: 'Booster cầm acc đánh lên cục Top tướng khách yêu cầu (tích lũy dư điểm trước ngày reset). Khách hàng chọn tướng cần cày.',
+      pricingType: 'FIXED',
+      defaultPrice: 250000,
+      unitName: 'Gói',
+      depositPercent: 100,
+      iconName: 'Crown',
+      customConfig: {
+        playMode: 'ACCOUNT_SHARE',
+        unitKind: 'CUSTOM',
+        minQuantity: 1,
+        maxQuantity: 10,
+        requireChampionSelect: true,
+        allowDiscordOptional: false,
+        showQueueType: true,
+        allowSchedule: true,
+      },
     },
   ],
   UNIVERSAL: [

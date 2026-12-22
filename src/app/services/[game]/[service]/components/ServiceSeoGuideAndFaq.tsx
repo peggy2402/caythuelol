@@ -297,7 +297,52 @@ export default function ServiceSeoGuideAndFaq({
   const isAov = gameId.toLowerCase() === 'aov';
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
   const slugKey = (serviceSlug || 'rank-boost').toLowerCase();
-  const guideCopy = SERVICE_GUIDE_MAP[slugKey] || SERVICE_GUIDE_MAP['rank-boost'];
+  const displayServiceTitle =
+    slugKey === 'custom'
+      ? 'Dịch Vụ Cày Thuê Tùy Chỉnh'
+      : slugKey === 'keo-rank'
+        ? 'Kéo Rank (Chơi Cùng)'
+        : slugKey === 'slot-cam-acc'
+          ? 'Slot Cầm Acc'
+          : slugKey === 'slot-cung'
+            ? 'Slot Cứng (Chơi Cùng)'
+            : slugKey === 'top-tuong'
+              ? 'Cày Top Tướng'
+              : serviceName || slugKey.replace(/-/g, ' ');
+
+  const guideCopy: ServiceGuideCopy = SERVICE_GUIDE_MAP[slugKey] || {
+    questionTitle: (g: string) =>
+      `Dịch vụ ${displayServiceTitle} ${g} hoạt động và tính giá như thế nào?`,
+    directAnswer: (g: string) =>
+      `Dịch vụ ${displayServiceTitle} ${g} trên LEORANK giúp bạn đặt cày theo số trận, theo giờ hoặc trọn gói trực tiếp với Booster uy tín. Tiền thanh toán được bảo vệ qua ký quỹ Escrow 100% đến khi hoàn thành đúng cam kết.`,
+    steps: [
+      {
+        title: '1. Chọn Gói & Số Lượng Mong Muốn',
+        desc: () =>
+          'Chọn số trận, số giờ hoặc yêu cầu cụ thể (tướng, máy chủ, khung giờ chơi) và xem ngay tổng chi phí minh bạch.',
+      },
+      {
+        title: '2. Nhập Thông Tin Ingame Phù Hợp',
+        desc: () =>
+          'Với các gói chơi cùng (Kéo rank / Slot cứng), bạn chỉ cần nhập Ingame và Discord (tùy chọn) mà không cần chia sẻ mật khẩu.',
+      },
+      {
+        title: '3. Bảo Vệ Thanh Toán Escrow 100%',
+        desc: () =>
+          'Hệ thống tạm giữ tiền cọc an toàn và chỉ giải ngân cho Booster sau khi bạn xác nhận hoàn tất đơn hàng.',
+      },
+    ],
+    faqs: (g: string) => [
+      {
+        q: `Tôi có cần cung cấp mật khẩu khi đặt ${displayServiceTitle} ${g} không?`,
+        a: 'Nếu bạn chọn gói Chơi cùng Booster (như Kéo rank hoặc Slot cứng), bạn không cần cung cấp mật khẩu tài khoản — chỉ cần điền tên Ingame để Booster mời vào trận.',
+      },
+      {
+        q: 'Nếu phát sinh sự cố hoặc hủy đơn giữa chừng thì xử lý ra sao?',
+        a: 'Bạn có thể gửi yêu cầu hỗ trợ hoặc khiếu nại trực tiếp trong trang chi tiết đơn hàng; bộ phận Admin sẽ đối soát tiến độ thực tế và hoàn phần tiền chưa thực hiện qua Escrow.',
+      },
+    ],
+  };
 
   const faqs: FaqItem[] = [
     ...guideCopy.faqs(gameName, isAov),

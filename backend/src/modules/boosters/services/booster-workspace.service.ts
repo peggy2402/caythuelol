@@ -420,11 +420,12 @@ export class BoosterWorkspaceService {
       for (const s of settings.customServices) {
         if (!s) continue;
         const sGame = normalizeGameCode(s.gameCode);
-        const sType = (s.serviceType || s.slug || '').toLowerCase().trim();
+        const sSlug = (s.slug || s.serviceType || '').toLowerCase().trim();
         const sName = (s.name || '').toLowerCase().trim();
-        const key = sType && sType !== 'custom'
-          ? `${sGame}::TYPE::${sType}`
-          : `${sGame}::NAME::${sName}`;
+        const key =
+          sSlug && sSlug !== 'custom'
+            ? `${sGame}::SLUG::${sSlug}`
+            : `${sGame}::CUSTOM::${sName || s.id || dedupedServices.length}`;
         if (!seenServiceKeys.has(key)) {
           seenServiceKeys.add(key);
           dedupedServices.push(s);

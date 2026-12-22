@@ -192,6 +192,23 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
 
         {/* HÀNG 2: TIÊU ĐỀ FULL-WIDTH KHÔNG BỊ BẺ DÒNG NÁT + MÔ TẢ DỊCH VỤ */}
         <div className="mb-3.5">
+          <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+            {svc.customConfig?.playMode === 'DUO_INGAME' && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+                Không cần mật khẩu
+              </span>
+            )}
+            {svc.customConfig?.unitKind === 'HOUR' && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+                Tối đa {svc.customConfig.maxQuantity || 24} giờ
+              </span>
+            )}
+            {svc.customConfig?.requireChampionSelect && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-300">
+                Chọn tướng
+              </span>
+            )}
+          </div>
           <h3 className="font-extrabold text-white text-base sm:text-[17px] tracking-tight leading-snug mb-1.5 line-clamp-2">
             {renderWithStarIcon(displayName, 15)}
           </h3>

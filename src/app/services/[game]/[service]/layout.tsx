@@ -11,6 +11,11 @@ const SERVICE_TITLES: Record<string, string> = {
   'arena': 'Cày Võ Đài (Arena)',
   'leveling': 'Cày Level Tài Khoản',
   'coaching': 'Coaching 1-1 Leo Rank',
+  'keo-rank': 'Kéo Rank (Chơi Cùng)',
+  'slot-cam-acc': 'Slot Cầm Acc',
+  'slot-cung': 'Slot Cứng (Chơi Cùng)',
+  'top-tuong': 'Cày Top Tướng',
+  'custom': 'Dịch Vụ Cày Thuê Tùy Chỉnh',
 };
 
 const RANK_BOOST_SEO: Record<string, { title: string; description: string }> = {
