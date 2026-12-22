@@ -23,6 +23,44 @@ const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
+function getWebStorage(): Storage | null {
+  try {
+    const g = globalThis as { window?: { localStorage?: Storage } };
+    if (g.window && g.window.localStorage) {
+      return g.window.localStorage;
+    }
+  } catch {
+    // Ignore restricted web storage access
+  }
+  return null;
+}
+
+async function setRawItem(key: string, value: string): Promise<void> {
+  const webStorage = getWebStorage();
+  if (webStorage) {
+    webStorage.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value, SECURE_OPTIONS);
+}
+
+async function getRawItem(key: string): Promise<string | null> {
+  const webStorage = getWebStorage();
+  if (webStorage) {
+    return webStorage.getItem(key);
+  }
+  return SecureStore.getItemAsync(key);
+}
+
+async function deleteRawItem(key: string): Promise<void> {
+  const webStorage = getWebStorage();
+  if (webStorage) {
+    webStorage.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
 function generateDeviceUuid(): string {
   try {
     const webCrypto = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
@@ -37,36 +75,36 @@ function generateDeviceUuid(): string {
 
 export const secureStorage: SecureStorageContract = {
   async saveToken(token: string): Promise<void> {
-    await SecureStore.setItemAsync(TOKEN_KEY, token, SECURE_OPTIONS);
+    await setRawItem(TOKEN_KEY, token);
   },
 
   async getToken(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(TOKEN_KEY);
+      return await getRawItem(TOKEN_KEY);
     } catch {
       return null;
     }
   },
 
   async saveRefreshToken(token: string): Promise<void> {
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, token, SECURE_OPTIONS);
+    await setRawItem(REFRESH_TOKEN_KEY, token);
   },
 
   async getRefreshToken(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+      return await getRawItem(REFRESH_TOKEN_KEY);
     } catch {
       return null;
     }
   },
 
   async saveUserJson(raw: string): Promise<void> {
-    await SecureStore.setItemAsync(USER_KEY, raw, SECURE_OPTIONS);
+    await setRawItem(USER_KEY, raw);
   },
 
   async getUserJson(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(USER_KEY);
+      return await getRawItem(USER_KEY);
     } catch {
       return null;
     }
@@ -74,12 +112,12 @@ export const secureStorage: SecureStorageContract = {
 
   async getOrCreateDeviceUuid(): Promise<string> {
     try {
-      const existing = await SecureStore.getItemAsync(DEVICE_UUID_KEY);
+      const existing = await getRawItem(DEVICE_UUID_KEY);
       if (existing && existing.trim().length >= 8) {
         return existing.trim();
       }
       const created = generateDeviceUuid();
-      await SecureStore.setItemAsync(DEVICE_UUID_KEY, created, SECURE_OPTIONS);
+      await setRawItem(DEVICE_UUID_KEY, created);
       return created;
     } catch {
       return generateDeviceUuid();
@@ -88,7 +126,7 @@ export const secureStorage: SecureStorageContract = {
 
   async getHasCompletedOnboarding(): Promise<boolean> {
     try {
-      const value = await SecureStore.getItemAsync(ONBOARDING_COMPLETED_KEY);
+      const value = await getRawItem(ONBOARDING_COMPLETED_KEY);
       return value === '1';
     } catch {
       return false;
@@ -98,9 +136,9 @@ export const secureStorage: SecureStorageContract = {
   async setHasCompletedOnboarding(completed: boolean): Promise<void> {
     try {
       if (completed) {
-        await SecureStore.setItemAsync(ONBOARDING_COMPLETED_KEY, '1', SECURE_OPTIONS);
+        await setRawItem(ONBOARDING_COMPLETED_KEY, '1');
       } else {
-        await SecureStore.deleteItemAsync(ONBOARDING_COMPLETED_KEY);
+        await deleteRawItem(ONBOARDING_COMPLETED_KEY);
       }
     } catch {
       // Non-fatal storage error
@@ -109,9 +147,9 @@ export const secureStorage: SecureStorageContract = {
 
   async clearSession(): Promise<void> {
     await Promise.allSettled([
-      SecureStore.deleteItemAsync(TOKEN_KEY),
-      SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
-      SecureStore.deleteItemAsync(USER_KEY),
+      deleteRawItem(TOKEN_KEY),
+      deleteRawItem(REFRESH_TOKEN_KEY),
+      deleteRawItem(USER_KEY),
     ]);
   },
 };
