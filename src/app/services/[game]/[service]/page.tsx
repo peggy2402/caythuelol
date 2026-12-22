@@ -1094,6 +1094,7 @@ function ServiceBookingContent() {
   );
 
   const isDuoIngameCustom = isCustomService && activeCustomConfig.playMode === 'DUO_INGAME';
+  const isSlotCamAcc = (serviceSlug || '').toLowerCase().trim() === 'slot-cam-acc';
   const isForcedPerUnitSlug = ['keo-rank', 'slot-cam-acc', 'slot-cung'].includes(
     (serviceSlug || '').toLowerCase().trim()
   );
@@ -1133,7 +1134,7 @@ function ServiceBookingContent() {
     const maxQ =
       customUnitMode === 'HOUR'
         ? 24
-        : Math.max(minQ, activeCustomConfig.maxQuantity || 30);
+        : Math.max(20, activeCustomConfig.maxQuantity || 30);
     setCustomQuantity((prev) => Math.min(maxQ, Math.max(minQ, prev)));
   }, [isCustomService, customUnitMode, activeCustomConfig]);
 
@@ -1373,7 +1374,7 @@ function ServiceBookingContent() {
 
       let addonPercentage = 0;
       let addonFlatFee = 0;
-      if (!isDuoIngameCustom && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (!isDuoIngameCustom && !isSlotCamAcc && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
       if (!isDuoIngameCustom && addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
       if (!activeCustomConfig.requireChampionSelect && addons.specificChamps && specificChampsCfg.enabled) {
         addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
@@ -2383,6 +2384,14 @@ function ServiceBookingContent() {
       return;
     }
 
+    try {
+      const parsedUser = JSON.parse(userStr);
+      if (parsedUser?.role === 'BOOSTER') {
+        toast.error('Tài khoản Booster không thể đặt đơn dịch vụ cày thuê (kể cả tự đặt hoặc thuê Booster khác). Vui lòng dùng tài khoản Khách hàng!');
+        return;
+      }
+    } catch {}
+
     // BẮT BUỘC: Kiểm tra & xác thực thông tin tài khoản Riot trước khi đặt hàng
     if (isRiotGame && (isRankBoost || isPointBoost || isPlacements || isPromotion || isLeveling || serviceSlug === 'net-wins')) {
       if (!checkedAccount) {
@@ -2539,7 +2548,7 @@ function ServiceBookingContent() {
 
       let addonPercentage = 0;
       let addonFlatFee = 0;
-      if (!isDuoIngameCustom && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
+      if (!isDuoIngameCustom && !isSlotCamAcc && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
       if (!isDuoIngameCustom && addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
       if (!activeCustomConfig.requireChampionSelect && addons.specificChamps && specificChampsCfg.enabled) {
         addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
@@ -3228,6 +3237,7 @@ function ServiceBookingContent() {
                 />
               ) : isCustomService ? (
                 <CustomServiceSection
+                  serviceSlug={serviceSlug}
                   serviceName={resolvedCustomServiceDef?.name || serviceDef.name}
                   serviceDesc={resolvedCustomServiceDef?.desc || serviceDef.desc}
                   pricingType={effectiveCustomPricingType}
@@ -3351,7 +3361,7 @@ function ServiceBookingContent() {
                       isDuoIngameCustom ? { ...livestreamCfg, enabled: false } : livestreamCfg
                     }
                     flashCfg={isDuoIngameCustom ? { ...flashCfg, enabled: false } : flashCfg}
-                    duoCfg={isDuoIngameCustom ? { ...duoCfg, enabled: false } : duoCfg}
+                    duoCfg={isDuoIngameCustom || isSlotCamAcc ? { ...duoCfg, enabled: false } : duoCfg}
                     mobaLanes={mobaLanes}
                     handleToggleLane={handleToggleLane}
                     assignedBooster={assignedBooster}
@@ -3377,7 +3387,8 @@ function ServiceBookingContent() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label className="text-xs font-semibold text-zinc-400 block mb-1.5">
-                            Tên Ingame / Riot ID <span className="text-red-500">*</span>
+                            {isValorant || isRiotGame ? 'Tên Ingame / Riot ID' : 'Tên Ingame (Tên nhân vật)'}{' '}
+                            <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="text"

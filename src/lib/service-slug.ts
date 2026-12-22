@@ -117,7 +117,7 @@ export function resolveCustomServiceConfig(svc?: {
       maxQuantity: isHourUnit ? 24 : 30,
       requireChampionSelect: false,
       allowDiscordOptional: false,
-      showQueueType: true,
+      showQueueType: false,
       allowSchedule: true,
     };
   } else if (slug === 'top-tuong') {
@@ -141,12 +141,18 @@ export function resolveCustomServiceConfig(svc?: {
   // Ép chuẩn nghiệp vụ cố định cho các slug mẫu để dữ liệu cũ trên DB không làm sai luồng
   if (slug === 'keo-rank' || slug === 'slot-cung') {
     merged.playMode = 'DUO_INGAME';
+    merged.requireChampionSelect = false;
     merged.allowDiscordOptional = merged.allowDiscordOptional ?? true;
+    merged.maxQuantity = merged.unitKind === 'HOUR' ? 24 : Math.max(20, Number(merged.maxQuantity || 30));
   } else if (slug === 'slot-cam-acc') {
     merged.playMode = 'ACCOUNT_SHARE';
+    merged.requireChampionSelect = false;
+    merged.showQueueType = false;
+    merged.maxQuantity = merged.unitKind === 'HOUR' ? 24 : Math.max(20, Number(merged.maxQuantity || 30));
   } else if (slug === 'top-tuong') {
     merged.playMode = 'ACCOUNT_SHARE';
     merged.requireChampionSelect = true;
+    merged.showQueueType = true;
   }
 
   // Đảm bảo gói tính theo Giờ luôn bị giới hạn tối đa 24 giờ

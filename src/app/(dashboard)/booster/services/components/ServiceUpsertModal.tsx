@@ -355,7 +355,6 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                       );
                     })}
                   </optgroup>
-                  <option value="custom">-- Gói Dịch Vụ Tùy Chỉnh Khác --</option>
                 </select>
 
                 {isDuplicate && (
