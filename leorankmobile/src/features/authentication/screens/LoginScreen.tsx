@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -52,6 +53,15 @@ const INPUT_BORDER_FOCUS = 'rgba(146, 238, 255, 0.72)';
 const NEON_CYAN = '#92EEFF';
 const TEXT_MUTED_NAVY = '#94A3C8';
 const DIVIDER_NAVY = 'rgba(255, 255, 255, 0.09)';
+
+const WEB_INPUT_NO_OUTLINE: TextStyle | undefined =
+  Platform.OS === 'web'
+    ? ({
+        outlineStyle: 'none',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+      } as unknown as TextStyle)
+    : undefined;
 
 const FONT_GAMING = Platform.select({
   web: '"Chakra Petch", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -579,11 +589,12 @@ export function LoginScreen() {
                         onBlur={() => setFocusedField((prev) => (prev === 'identifier' ? null : prev))}
                         placeholder="Nhập username hoặc email..."
                         placeholderTextColor="rgba(148, 163, 200, 0.55)"
+                        selectionColor={NEON_CYAN}
                         autoCapitalize="none"
                         autoCorrect={false}
                         editable={!busy}
                         returnKeyType="next"
-                        style={styles.textInput}
+                        style={[styles.textInput, WEB_INPUT_NO_OUTLINE]}
                       />
                     </View>
                   </View>
@@ -613,25 +624,32 @@ export function LoginScreen() {
                         onBlur={() => setFocusedField((prev) => (prev === 'password' ? null : prev))}
                         placeholder="Nhập mật khẩu..."
                         placeholderTextColor="rgba(148, 163, 200, 0.55)"
+                        selectionColor={NEON_CYAN}
                         secureTextEntry={!showPassword}
                         autoCapitalize="none"
                         editable={!busy}
                         returnKeyType="done"
                         onSubmitEditing={() => void handlePasswordSubmit()}
-                        style={styles.textInput}
+                        style={[styles.textInput, WEB_INPUT_NO_OUTLINE]}
                       />
-                      <Pressable
+                      <AnimatedPressable
                         onPress={() => setShowPassword((prev) => !prev)}
-                        hitSlop={10}
+                        hitSlop={8}
+                        scaleTo={0.9}
+                        haptic
+                        accessibilityRole="button"
                         accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                        style={styles.eyeButton}
+                        style={[
+                          styles.eyeButton,
+                          showPassword ? styles.eyeButtonActive : null,
+                        ]}
                       >
                         {showPassword ? (
-                          <EyeOff size={18} color={TEXT_MUTED_NAVY} />
+                          <EyeOff size={17} color={NEON_CYAN} />
                         ) : (
-                          <Eye size={18} color={TEXT_MUTED_NAVY} />
+                          <Eye size={17} color={TEXT_MUTED_NAVY} />
                         )}
-                      </Pressable>
+                      </AnimatedPressable>
                     </View>
                   </View>
                 </FadeSlideIn>
@@ -892,32 +910,41 @@ const styles = StyleSheet.create({
     paddingLeft: 2,
   },
   inputBox: {
-    height: 50,
-    borderRadius: 12,
+    height: 52,
+    borderRadius: 13,
     backgroundColor: INPUT_BG,
     borderWidth: 1,
     borderColor: INPUT_BORDER,
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
   },
   inputBoxFocused: {
     borderColor: INPUT_BORDER_FOCUS,
-    backgroundColor: 'rgba(255, 255, 255, 0.11)',
+    backgroundColor: 'rgba(146, 238, 255, 0.06)',
   },
   textInput: {
     flex: 1,
+    minWidth: 0,
+    height: '100%',
     color: '#FFFFFF',
+    backgroundColor: 'transparent',
     fontFamily: FONT_BODY,
     fontSize: 16,
     paddingVertical: 0,
   },
   eyeButton: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  eyeButtonActive: {
+    backgroundColor: 'rgba(146, 238, 255, 0.14)',
   },
   rememberRow: {
     flexDirection: 'row',
