@@ -16,8 +16,6 @@ import {
   MessageSquare,
   RefreshCw,
   Send,
-  Swords,
-  TrendingUp,
 } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
@@ -188,20 +186,17 @@ export function OrderDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Workspace Tabs */}
+      {/* Workspace Tabs (Web Mobile Underline Style) */}
       <View style={styles.tabBar}>
         <Pressable
           onPress={() => setActiveTab('progress')}
           style={[styles.tabBtn, activeTab === 'progress' ? styles.tabBtnActive : null]}
         >
-          <TrendingUp
-            size={14}
-            color={activeTab === 'progress' ? Colors.cyan : Colors.textMuted}
-          />
           <Text
             style={[styles.tabText, activeTab === 'progress' ? styles.tabTextActive : null]}
+            numberOfLines={1}
           >
-            Tiến độ
+            Thông tin đơn
           </Text>
         </Pressable>
 
@@ -209,14 +204,11 @@ export function OrderDetailScreen() {
           onPress={() => setActiveTab('matches')}
           style={[styles.tabBtn, activeTab === 'matches' ? styles.tabBtnActive : null]}
         >
-          <Swords
-            size={14}
-            color={activeTab === 'matches' ? Colors.emerald : Colors.textMuted}
-          />
           <Text
             style={[styles.tabText, activeTab === 'matches' ? styles.tabTextActive : null]}
+            numberOfLines={1}
           >
-            Trận đấu ({order?.matchHistory.length ?? 0})
+            Tiến độ &amp; Trận ({order?.matchHistory.length ?? 0})
           </Text>
         </Pressable>
 
@@ -224,11 +216,10 @@ export function OrderDetailScreen() {
           onPress={() => setActiveTab('chat')}
           style={[styles.tabBtn, activeTab === 'chat' ? styles.tabBtnActive : null]}
         >
-          <MessageSquare
-            size={14}
-            color={activeTab === 'chat' ? Colors.blue : Colors.textMuted}
-          />
-          <Text style={[styles.tabText, activeTab === 'chat' ? styles.tabTextActive : null]}>
+          <Text
+            style={[styles.tabText, activeTab === 'chat' ? styles.tabTextActive : null]}
+            numberOfLines={1}
+          >
             Chat ({messages.length})
           </Text>
         </Pressable>
@@ -546,6 +537,24 @@ export function OrderDetailScreen() {
           if (ok) setRejectDirectOpen(false);
         }}
       />
+
+      {/* Floating Blue Chat FAB (đồng bộ Web Mobile) */}
+      {activeTab !== 'chat' ? (
+        <Pressable
+          onPress={() => setActiveTab('chat')}
+          accessibilityLabel="Mở khung chat đơn hàng"
+          style={({ pressed }) => [styles.chatFab, pressed ? styles.pressed : null]}
+        >
+          <MessageSquare size={22} color={Colors.white} />
+          {messages.length > 0 ? (
+            <View style={styles.chatFabBadge}>
+              <Text style={styles.chatFabBadgeText}>
+                {messages.length > 99 ? '99+' : String(messages.length)}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -594,36 +603,68 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    gap: 6,
     backgroundColor: Colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
   tabBtn: {
     flex: 1,
-    height: 38,
-    borderRadius: Radius.md,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    paddingHorizontal: 6,
   },
   tabBtnActive: {
-    backgroundColor: Colors.surfaceElevated,
-    borderColor: Colors.cyanBorder,
+    borderBottomColor: Colors.blue,
   },
   tabText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
     color: Colors.textMuted,
   },
   tabTextActive: {
     color: Colors.textPrimary,
+    fontWeight: '700',
+  },
+  chatFab: {
+    position: 'absolute',
+    right: 18,
+    bottom: 22,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Colors.blue,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(147, 197, 253, 0.4)',
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.45,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  chatFabBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 19,
+    height: 19,
+    borderRadius: 10,
+    backgroundColor: Colors.cyan,
+    borderWidth: 2,
+    borderColor: Colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  chatFabBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: Colors.bg,
   },
   feedbackBanner: {
     marginHorizontal: Spacing.lg,

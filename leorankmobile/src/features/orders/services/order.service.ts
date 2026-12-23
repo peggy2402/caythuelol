@@ -98,7 +98,25 @@ export const orderService = {
 
   async getOrderDetailFull(orderId: string): Promise<MobileOrderDetail> {
     const res = asRecord(await apiClient.get(`/orders/${orderId}`));
-    return mapMobileOrderDetail(res.order ?? res.data ?? res);
+    const rawOrder = asRecord(res.order ?? res.data ?? res);
+    const resolvedOrderId = asString(rawOrder._id ?? rawOrder.id, orderId);
+
+    let transactions: unknown[] = [];
+    if (resolvedOrderId) {
+      try {
+        const txRes = asRecord(
+          await apiClient.get(`/transactions?orderId=${encodeURIComponent(resolvedOrderId)}`)
+        );
+        transactions = asArray(txRes.transactions ?? txRes.data);
+      } catch {
+        transactions = [];
+      }
+    }
+
+    return mapMobileOrderDetail(rawOrder, {
+      boosterProfile: res.boosterProfile,
+      transactions,
+    });
   },
 
   async updateOrderStatus(orderId: string, status: 'IN_PROGRESS'): Promise<{ message: string }> {

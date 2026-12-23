@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-22 11:11 (GMT+7)
+Last updated: 2026-12-23 07:38 (GMT+7)
 
 Purpose:
 
@@ -3214,3 +3214,15 @@ caythuelol/
   - Gắn `<GameLogo />` đồng bộ trên **toàn bộ màn hình Mobile**: `DashboardScreen.tsx`, `OrderCard.tsx`, `OrdersScreen.tsx` (chip lọc), `BookOrderScreen.tsx` (header + chip chọn game), `BoostersListScreen.tsx` (bộ lọc + badge game của Booster), `BoosterStudioScreen.tsx` (bật/tắt game & tab dịch vụ), `OrderDetailScreen.tsx` + `OrderProgressTab.tsx` (header & thẻ tiến độ), `AdminPanelScreen.tsx` (thẻ khiếu nại & đơn đăng ký Booster).
   - `tests/unit/games-formatters.test.ts`: Bổ sung kiểm thử chuẩn hóa đủ 18 tựa game và các bí danh.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **39/39** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan).*
+
+### 2026-12-23 07:38 (GMT+7) — Nâng cấp toàn diện giao diện Chi tiết Đơn hàng trên LeoRank Mobile đồng bộ 1:1 với bản Web Mobile (Cờ máy chủ, Logo nền tảng, Huy hiệu Rank, Lane/Role, Hồ sơ Booster, Tài chính & Giao dịch)
+
+- **Vấn đề đã khắc phục:**
+  1. Màn hình Chi tiết Đơn hàng trên Mobile trước đây hiển thị khô khan dạng chữ thuần (`Máy chủ: VN`, `Nền tảng: Garena`), thiếu huy hiệu bậc Rank, thiếu thẻ Thông tin Booster & danh sách dịch vụ, thiếu phân tách phí nền tảng & Lịch sử giao dịch, và hiển thị nhầm hộp đỏ *"Lịch sử khiếu nại — Đơn hàng đang có khiếu nại"* ngay cả khi đơn đã được Admin mở lại (`IN_PROGRESS`).
+- **Thay đổi (`leorankmobile/`):**
+  - **Đóng gói 63 tài nguyên đồ họa chính thức từ `/public/images/`** bằng `sharp`: 15 lá cờ máy chủ (`assets/flags/`), 5 logo nền tảng đăng nhập (`assets/platforms/{riot,garena,facebook,google,apple}.png`), 15 icon vị trí/vai trò (`assets/lanes/{lol,aov,val}/`), và 28 huy hiệu bậc Rank (`assets/ranks/{lol,aov,val}/`).
+  - **4 component đồ họa dùng chung:** `ServerFlagBadge.tsx` (cờ + tên quốc gia + mã `[VN]`), `PlatformBadge.tsx` (logo Garena/Riot Games/Facebook/Google/Apple), `RankEmblem.tsx` (huy hiệu bậc rank tự động theo tựa game LMHT/Liên Quân/Valorant), và `LaneRoleBadge.tsx` (icon vị trí/đường/role).
+  - **Mở rộng dữ liệu & đối soát tài chính (`order.types.ts`, `order.mapper.ts`, `order.service.ts`):** Đọc đồng bộ `boosterProfile` từ `GET /orders/:id`, tải thêm `GET /transactions?orderId=...`, bóc tách `roles`, `champions`, `scheduleDetails (SLA)`, cơ cấu giá CPA (`serviceAmount`, `platformFee`, `platformFeePercent`, `depositAmount`, `isFullyPaid`), và tách rạch ròi `dispute.isActive` (chỉ khi `DISPUTED`) vs `dispute.isAdminResumed` (banner xanh khi Admin mở lại đơn).
+  - **Thiết kế lại `OrderProgressTab.tsx` & `OrderDetailScreen.tsx` chuẩn Web Mobile:** Hero Order Card (Logo game, `ORDER CODE`, trạng thái `ĐANG CÀY...`, banner Admin mở lại / Khiếu nại, nút thao tác nổi bật), thanh tab gạch chân hiện đại (`Thông tin đơn` | `Tiến độ & Trận` | `Chat`) kèm nút **Floating Chat FAB màu xanh** góc phải dưới, Hồ sơ Game & link OP.GG/Tracker.gg/MetaTFT, Tài khoản Game (logo Garena/Riot + cờ Vietnam `[VN]`), Dịch vụ (Lane/Role + Tướng + Add-ons + Lịch SLA), thẻ **Tiến độ Leo Rank** trực quan với 2 Huy hiệu Rank + thanh gradient + `W/L/WR%`, thẻ **Thông tin Booster** (avatar, trạng thái sẵn sàng, rating, đơn xong, hồ sơ game & dịch vụ), **Chi tiết tài chính & Ký quỹ**, và **Lịch sử giao dịch**.
+  - `tests/unit/full-parity.test.ts`: Bổ sung unit test cho đối soát giá CPA, boosterProfile games/services, transactions, SLA schedule, và cờ `isActive`/`isAdminResumed`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để xem giao diện mới).*
