@@ -42,7 +42,8 @@ const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const SILKY_EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 
 const LOGIN_COLLAGE_BG = require('../../../../assets/auth/login-games-collage.jpg');
-const BRAND_LOGO = require('../../../../assets/logo.png');
+const BRAND_LOGO_OUTLINE = require('../../../../assets/auth/logo-neon-outline.png');
+const BRAND_LOGO_GLOW = require('../../../../assets/auth/logo-neon-glow.png');
 
 const MIDNIGHT_BG = '#050922';
 const INPUT_BG = 'rgba(255, 255, 255, 0.08)';
@@ -233,7 +234,7 @@ export function LoginScreen() {
   });
   const logoGlowOpacity = ambientLoop.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.35, 0.72],
+    outputRange: [0.42, 0.95],
   });
   const shimmerX = ctaShimmer.interpolate({
     inputRange: [0, 1],
@@ -304,10 +305,16 @@ export function LoginScreen() {
                 <View style={styles.logoWrap}>
                   <Animated.View
                     pointerEvents="none"
-                    style={[styles.logoGlowHalo, { opacity: logoGlowOpacity }]}
-                  />
+                    style={[styles.logoOutlineGlowLayer, { opacity: logoGlowOpacity }]}
+                  >
+                    <Image
+                      source={BRAND_LOGO_GLOW}
+                      style={styles.logoImg}
+                      contentFit="contain"
+                    />
+                  </Animated.View>
                   <Image
-                    source={BRAND_LOGO}
+                    source={BRAND_LOGO_OUTLINE}
                     style={styles.logoImg}
                     contentFit="contain"
                   />
@@ -794,25 +801,27 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 6,
   },
   logoWrap: {
     position: 'relative',
-    width: 52,
-    height: 52,
+    width: 64,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoGlowHalo: {
+  logoOutlineGlowLayer: {
     position: 'absolute',
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: 'rgba(146, 238, 255, 0.22)',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logoImg: {
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
   },
   brandWordmarkWrap: {
     justifyContent: 'center',
