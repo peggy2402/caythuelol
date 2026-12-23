@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger, Optional } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import { Model, Types, Connection } from 'mongoose';
 import { computeGameMetricsMap } from '../../../common/utils/game-metrics.util';
@@ -21,6 +21,9 @@ import {
   ExpenseCategory,
   ExpenseCycle,
 } from '../../../database/schemas/OperatingExpense';
+import { IOrderPayment, OrderPaymentStatus } from '../../../database/schemas/OrderPayment';
+import { IPayoutRequest, PayoutRequestStatus } from '../../../database/schemas/PayoutRequest';
+import { IRefundTransaction, RefundTransactionStatus } from '../../../database/schemas/RefundTransaction';
 import { getClientIp } from '../../../common/utils/ip.util';
 import { encryptSecret, decryptSecret } from '../../../common/utils/crypto.util';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
@@ -47,6 +50,9 @@ export class AdminAnalyticsService {
     private loyaltyService: LoyaltyService,
     private notificationsService: NotificationsService,
     private mailService: MailService,
+    @Optional() @InjectModel('OrderPayment') private orderPaymentModel?: Model<IOrderPayment>,
+    @Optional() @InjectModel('PayoutRequest') private payoutRequestModel?: Model<IPayoutRequest>,
+    @Optional() @InjectModel('RefundTransaction') private refundTransactionModel?: Model<IRefundTransaction>,
   ) {}
 
   private async getTestAccountFilter() {
@@ -722,6 +728,127 @@ export class AdminAnalyticsService {
         .lean(),
     ]);
 
+    // 10b. Dòng tiền tách bạch V2 (Zero-Wallet: OrderPayment / PayoutRequest / RefundTransaction)
+    const v2Setting = await this.settingModel.findOne({ key: 'FINANCE_MODEL_V2_ENABLED' }).lean();
+    const v2Enabled = process.env.FINANCE_MODEL_V2_ENABLED === 'true' || v2Setting?.value === true;
+
+    let financeV2 = {
+      v2Enabled,
+      allTimePaidOrders: 0,
+      allTimePaidOrdersCount: 0,
+      allTimePayoutsNet: 0,
+      allTimePitWithheld: 0,
+      allTimeRefundsOut: 0,
+      allTimeNetCash: 0,
+      periodPaidOrders: 0,
+      periodPaidOrdersCount: 0,
+      periodPayoutsNet: 0,
+      periodPitWithheld: 0,
+      periodRefundsOut: 0,
+      periodNetCash: 0,
+      awaitingPaymentsCount: 0,
+    };
+
+    if (this.orderPaymentModel && this.payoutRequestModel && this.refundTransactionModel) {
+      const [
+        v2PaidAll,
+        v2PaidPeriod,
+        v2PayoutAll,
+        v2PayoutPeriod,
+        v2RefundAll,
+        v2RefundPeriod,
+        v2AwaitingCount,
+      ] = await Promise.all([
+        this.orderPaymentModel.aggregate([
+          { $match: { status: OrderPaymentStatus.PAID, isTest: { $ne: true } } },
+          { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
+        ]),
+        this.orderPaymentModel.aggregate([
+          {
+            $match: {
+              status: OrderPaymentStatus.PAID,
+              isTest: { $ne: true },
+              ...(hasDateFilter ? { paidAt: dateFilter } : {}),
+            },
+          },
+          { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
+        ]),
+        this.payoutRequestModel.aggregate([
+          {
+            $match: {
+              status: { $in: [PayoutRequestStatus.APPROVED, PayoutRequestStatus.PAID] },
+              isTest: { $ne: true },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              net: { $sum: '$netPayoutAmount' },
+              pit: { $sum: '$pitTaxAmount' },
+            },
+          },
+        ]),
+        this.payoutRequestModel.aggregate([
+          {
+            $match: {
+              status: { $in: [PayoutRequestStatus.APPROVED, PayoutRequestStatus.PAID] },
+              isTest: { $ne: true },
+              ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              net: { $sum: '$netPayoutAmount' },
+              pit: { $sum: '$pitTaxAmount' },
+            },
+          },
+        ]),
+        this.refundTransactionModel.aggregate([
+          { $match: { status: RefundTransactionStatus.COMPLETED, isTest: { $ne: true } } },
+          { $group: { _id: null, total: { $sum: '$refundAmount' } } },
+        ]),
+        this.refundTransactionModel.aggregate([
+          {
+            $match: {
+              status: RefundTransactionStatus.COMPLETED,
+              isTest: { $ne: true },
+              ...(hasDateFilter ? { completedAt: dateFilter } : {}),
+            },
+          },
+          { $group: { _id: null, total: { $sum: '$refundAmount' } } },
+        ]),
+        this.orderPaymentModel.countDocuments({
+          status: OrderPaymentStatus.PENDING,
+          isTest: { $ne: true },
+        }),
+      ]);
+
+      const allPaid = v2PaidAll[0]?.total || 0;
+      const allOutNet = v2PayoutAll[0]?.net || 0;
+      const allRefund = v2RefundAll[0]?.total || 0;
+      const perPaid = v2PaidPeriod[0]?.total || 0;
+      const perOutNet = v2PayoutPeriod[0]?.net || 0;
+      const perRefund = v2RefundPeriod[0]?.total || 0;
+
+      financeV2 = {
+        v2Enabled,
+        allTimePaidOrders: allPaid,
+        allTimePaidOrdersCount: v2PaidAll[0]?.count || 0,
+        allTimePayoutsNet: allOutNet,
+        allTimePitWithheld: v2PayoutAll[0]?.pit || 0,
+        allTimeRefundsOut: allRefund,
+        allTimeNetCash: allPaid - allOutNet - allRefund,
+        periodPaidOrders: perPaid,
+        periodPaidOrdersCount: v2PaidPeriod[0]?.count || 0,
+        periodPayoutsNet: perOutNet,
+        periodPitWithheld: v2PayoutPeriod[0]?.pit || 0,
+        periodRefundsOut: perRefund,
+        periodNetCash: perPaid - perOutNet - perRefund,
+        awaitingPaymentsCount: v2AwaitingCount || 0,
+      };
+    }
+
     return {
       success: true,
       stats: {
@@ -787,6 +914,7 @@ export class AdminAnalyticsService {
         pendingWithdrawals,
         totalUsers,
         totalBoosters,
+        financeV2,
         debtorsList: debtorsList || [],
         topSupplierPayables: topSupplierPayables || [],
         topCustomerPayables: topCustomerPayables || [],

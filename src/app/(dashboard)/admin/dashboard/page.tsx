@@ -152,6 +152,22 @@ export default function AdminDashboard() {
   const totalEscrow = Number(stats.totalEscrow ?? 0);
   const activeEscrowOrderCount = Number(stats.activeEscrowOrderCount ?? 0);
   const totalPendingWithdrawals = Number(stats.totalPendingWithdrawals ?? 0);
+  const financeV2 = stats.financeV2 || {
+    v2Enabled: false,
+    allTimePaidOrders: 0,
+    allTimePaidOrdersCount: 0,
+    allTimePayoutsNet: 0,
+    allTimePitWithheld: 0,
+    allTimeRefundsOut: 0,
+    allTimeNetCash: 0,
+    periodPaidOrders: 0,
+    periodPaidOrdersCount: 0,
+    periodPayoutsNet: 0,
+    periodPitWithheld: 0,
+    periodRefundsOut: 0,
+    periodNetCash: 0,
+    awaitingPaymentsCount: 0,
+  };
   const pendingWithdrawalsCount = Number(
     stats.pendingWithdrawalsCount ?? stats.pendingWithdrawals ?? 0,
   );
@@ -352,7 +368,7 @@ export default function AdminDashboard() {
                   ) : (
                     <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0" />
                   )}
-                  <span>Sổ cái Quỹ tiền mặt &amp; Thanh khoản (Thời điểm hiện tại)</span>
+                  <span>Sổ cái Quỹ tiền mặt &amp; Thanh khoản — Luồng Ví cũ (V1)</span>
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   Tách biệt tiền ngân hàng thật (Nạp SePay + Phí Booster − Rút − Chi OPEX) với tiền Admin điều chỉnh tay.
@@ -583,6 +599,91 @@ export default function AdminDashboard() {
                     : 'Không có Booster nào đang nợ sàn'}
                 </p>
               </button>
+            </div>
+          </div>
+
+          {/* DÒNG TIỀN ZERO-WALLET (V2 — TÁCH BẠCH HOÀN TOÀN VỚI VÍ CŨ V1) */}
+          <div className="bg-zinc-900/90 border border-cyan-500/25 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-white flex flex-wrap items-center gap-2">
+                  <Landmark className="w-5 h-5 text-cyan-400 shrink-0" />
+                  <span>Dòng tiền Zero-Wallet (V2 — Thanh toán trực tiếp theo đơn)</span>
+                  <span
+                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      financeV2.v2Enabled
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                    }`}
+                  >
+                    {financeV2.v2Enabled ? 'ĐANG BẬT' : 'ĐANG TẮT'}
+                  </span>
+                </h2>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Tách bạch 100% với luồng Ví cũ (V1): theo dõi tiền khách chuyển khoản từng đơn (`LR...`), chi trả CTV, thuế TNCN 10% và hoàn tiền về TK gốc.
+                </p>
+              </div>
+              <Link
+                href="/admin/finance-v2"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 px-3.5 py-2 text-xs font-bold text-cyan-300 transition w-fit shrink-0"
+              >
+                <span>Mở Đối soát V2</span>
+                <ArrowUpRight size={14} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <div className="p-4 bg-zinc-950/80 rounded-xl border border-zinc-800/90">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold uppercase text-zinc-400">Thu QR trực tiếp (V2)</span>
+                  <ArrowUpRight size={15} className="text-emerald-400" />
+                </div>
+                <p className="text-lg font-mono font-black text-emerald-400">
+                  +{Number(financeV2.periodPaidOrders || 0).toLocaleString('vi-VN')} đ
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Trong kỳ ({financeV2.periodPaidOrdersCount || 0} đơn) • Lũy kế: {Number(financeV2.allTimePaidOrders || 0).toLocaleString('vi-VN')} đ
+                </p>
+              </div>
+
+              <div className="p-4 bg-zinc-950/80 rounded-xl border border-zinc-800/90">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold uppercase text-zinc-400">Chi trả CTV Net (V2)</span>
+                  <ArrowDownLeft size={15} className="text-cyan-400" />
+                </div>
+                <p className="text-lg font-mono font-black text-cyan-300">
+                  -{Number(financeV2.periodPayoutsNet || 0).toLocaleString('vi-VN')} đ
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Thuế TNCN 10% giữ trong kỳ: <span className="text-amber-300">{Number(financeV2.periodPitWithheld || 0).toLocaleString('vi-VN')} đ</span>
+                </p>
+              </div>
+
+              <div className="p-4 bg-zinc-950/80 rounded-xl border border-zinc-800/90">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold uppercase text-zinc-400">Hoàn tiền TK gốc (V2)</span>
+                  <Receipt size={15} className="text-rose-400" />
+                </div>
+                <p className="text-lg font-mono font-black text-rose-400">
+                  -{Number(financeV2.periodRefundsOut || 0).toLocaleString('vi-VN')} đ
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Lũy kế đã hoàn: {Number(financeV2.allTimeRefundsOut || 0).toLocaleString('vi-VN')} đ
+                </p>
+              </div>
+
+              <div className="p-4 bg-zinc-950/80 rounded-xl border border-zinc-800/90">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-bold uppercase text-zinc-400">Dòng tiền ròng V2</span>
+                  <DollarSign size={15} className="text-white" />
+                </div>
+                <p className="text-lg font-mono font-black text-white">
+                  {Number(financeV2.periodNetCash || 0).toLocaleString('vi-VN')} đ
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  Lũy kế: {Number(financeV2.allTimeNetCash || 0).toLocaleString('vi-VN')} đ • {financeV2.awaitingPaymentsCount || 0} chờ QR
+                </p>
+              </div>
             </div>
           </div>
 
