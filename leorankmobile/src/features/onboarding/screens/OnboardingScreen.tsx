@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   FlatList,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
@@ -15,253 +16,194 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  ArrowRight,
-  BellRing,
-  CheckCircle2,
-  ChevronLeft,
-  Gamepad2,
-  Lock,
-  QrCode,
-  ShieldCheck,
-  Swords,
-  TrendingUp,
-} from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, {
+  Circle,
+  Defs,
+  Pattern,
+  Polygon,
+  Rect,
+  Text as SvgText,
+} from 'react-native-svg';
+import { ShieldCheck, Sparkles, Zap } from 'lucide-react-native';
 
-import { Colors, Radius, Spacing } from '@/design-system';
-import { SUPPORTED_GAMES } from '@/shared/constants/games';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { useOnboardingStore } from '../stores/onboarding.store';
 
-const BRAND_LOGO = require('../../../../assets/logo.png');
+const HERO_JETT = require('../../../../assets/onboarding/onboarding-jett.png');
+const HERO_YASUO = require('../../../../assets/onboarding/onboarding-yasuo.png');
+const HERO_NAKROTH = require('../../../../assets/onboarding/onboarding-nakroth.png');
+
+const OUTER_NAVY = '#1E2235';
+const CARD_SURFACE = '#1C1D21';
+const HERO_BLACK = '#000000';
+const DESC_GRAY = '#8E8E93';
+const INACTIVE_DOT = '#3A3B42';
+const GRADIENT_START = '#B28CF0';
+const GRADIENT_END = '#8B5CF6';
+
+const FONT_URBANIST = Platform.select({
+  web: '"Urbanist", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: 'AvenirNext-Bold',
+  android: 'sans-serif-medium',
+  default: undefined,
+});
+
+const FONT_NUNITO = Platform.select({
+  web: '"Nunito", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: 'AvenirNext-Regular',
+  android: 'sans-serif',
+  default: undefined,
+});
 
 interface OnboardingSlide {
   id: string;
-  eyebrow: string;
+  roleLabel: string;
+  roleFontSize: number;
   title: string;
   description: string;
-  accentColor: string;
-  accentBg: string;
-  accentBorder: string;
-  highlights: readonly string[];
-  visualType: 'multigame' | 'progress' | 'escrow' | 'security';
+  highlight: string;
+  highlightIcon: 'escrow' | 'vpn' | 'qr';
+  ctaLabel: string;
+  heroImage: number;
 }
 
 const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
   {
-    id: 'multigame',
-    eyebrow: 'ĐA TỰA GAME ALL-TO-ALL',
-    title: 'Đặt dịch vụ cày rank mọi tựa game yêu thích',
-    description:
-      'Hỗ trợ đầy đủ LMHT, VALORANT, ĐTCL, Tốc Chiến & Liên Quân — chọn mục tiêu, xem báo giá minh bạch và đặt đơn ngay trên di động.',
-    accentColor: Colors.cyan,
-    accentBg: Colors.cyanBg,
-    accentBorder: Colors.cyanBorder,
-    highlights: [
-      'Cày Rank, Trận Thắng, Phân Hạng & Cấp Độ',
-      'Tự chọn Booster uy tín hoặc điều phối tự động',
-    ],
-    visualType: 'multigame',
+    id: 'valorant-jett',
+    roleLabel: 'VALORANT',
+    roleFontSize: 32,
+    title: 'Leo rank không\ncòn là nỗi lo',
+    description: 'Booster cho nhiều tựa game, chọn mức rank bạn muốn đạt',
+    highlight: '18+ tựa game · Bảo vệ ký quỹ Escrow 100%',
+    highlightIcon: 'escrow',
+    ctaLabel: 'Tiếp tục',
+    heroImage: HERO_JETT,
   },
   {
-    id: 'progress',
-    eyebrow: 'THEO DÕI REALTIME',
-    title: 'Cập nhật tiến độ & lịch sử từng trận đấu',
-    description:
-      'Theo dõi thanh tiến độ Rank, điểm LP/RR/Sao, từng ván Thắng/Thua và trò chuyện trực tiếp với Booster ngay trong ứng dụng.',
-    accentColor: Colors.emerald,
-    accentBg: Colors.emeraldBg,
-    accentBorder: Colors.emeraldBorder,
-    highlights: [
-      'Hiển thị chính xác đơn vị từng game (LP / RR / Sao)',
-      'Chat trực tiếp & thông báo biến động ngay lập tức',
-    ],
-    visualType: 'progress',
+    id: 'lmht-yasuo',
+    roleLabel: 'LMHT',
+    roleFontSize: 36,
+    title: 'Đúng game,\nđúng trình',
+    description: 'Đơn được ghép với booster phù hợp tựa game và mức rank',
+    highlight: 'Giám sát VPN riêng · Cập nhật tiến độ từng trận',
+    highlightIcon: 'vpn',
+    ctaLabel: 'Tiếp tục',
+    heroImage: HERO_YASUO,
   },
   {
-    id: 'escrow',
-    eyebrow: 'KÝ QUỸ AN TOÀN',
-    title: 'Nạp SePay VietQR tự động & bảo vệ Escrow',
-    description:
-      'Tiền thanh toán được giữ an toàn qua cơ chế ký quỹ LeoRank. Nạp tiền QR cộng ví tức thì, hỗ trợ khiếu nại và hoàn tiền minh bạch.',
-    accentColor: Colors.amber,
-    accentBg: Colors.amberBg,
-    accentBorder: Colors.amberBorder,
-    highlights: [
-      'Quét VietQR tự động đối soát chỉ trong vài giây',
-      'Hủy đơn trước khi cày hoàn 100% về ví LeoRank',
-    ],
-    visualType: 'escrow',
-  },
-  {
-    id: 'security',
-    eyebrow: 'BẢO MẬT ĐA THIẾT BỊ',
-    title: 'Xác thực OTP 1 thiết bị & đồng bộ hoàn hảo',
-    description:
-      'Bảo vệ tài khoản bằng mã OTP 6 số khi đăng nhập trên thiết bị mới. Toàn bộ dữ liệu Khách hàng, Booster & Quản trị đồng bộ 100% với bản Web.',
-    accentColor: Colors.purple,
-    accentBg: Colors.purpleBg,
-    accentBorder: Colors.purpleBorder,
-    highlights: [
-      'Cảnh báo đăng nhập lạ & chặn từ xa chỉ với 1 chạm',
-      'Hỗ trợ thông báo đẩy đầy đủ trên cả iOS & Android',
-    ],
-    visualType: 'security',
+    id: 'aov-nakroth',
+    roleLabel: 'LIÊN QUÂN MOBILE',
+    roleFontSize: 21,
+    title: 'Chào mừng đến\nLeoRankGG',
+    description: 'Đặt đơn nhanh và bắt đầu hành trình leo rank của bạn',
+    highlight: 'Nạp VietQR tự động 24/7 · Hỗ trợ 1-1 trực tiếp',
+    highlightIcon: 'qr',
+    ctaLabel: 'Bắt đầu ngay',
+    heroImage: HERO_NAKROTH,
   },
 ];
 
-function SlideVisualCard({
-  slide,
-  compact,
+function DotGridBackdrop() {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <Pattern
+            id="leorankDotGrid"
+            width="18"
+            height="18"
+            patternUnits="userSpaceOnUse"
+          >
+            <Circle cx="2" cy="2" r="1.15" fill="rgba(255, 255, 255, 0.085)" />
+          </Pattern>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#leorankDotGrid)" />
+      </Svg>
+    </View>
+  );
+}
+
+function VerticalOutlineLabel({
+  label,
+  fontSize,
+  height,
 }: {
-  slide: OnboardingSlide;
-  compact: boolean;
+  label: string;
+  fontSize: number;
+  height: number;
 }) {
-  const cardHeight = compact ? 178 : 226;
+  const safeHeight = Math.max(220, height);
+  const centerY = Math.round(safeHeight * 0.48);
 
   return (
-    <LinearGradient
-      colors={['#131722', '#0D111A']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[
-        styles.visualCard,
-        { height: cardHeight, borderColor: slide.accentBorder },
-      ]}
-    >
-      <View
-        style={[
-          styles.visualIconBadge,
-          { backgroundColor: slide.accentBg, borderColor: slide.accentBorder },
-        ]}
-      >
-        {slide.visualType === 'multigame' ? (
-          <Gamepad2 size={compact ? 26 : 30} color={slide.accentColor} />
-        ) : slide.visualType === 'progress' ? (
-          <TrendingUp size={compact ? 26 : 30} color={slide.accentColor} />
-        ) : slide.visualType === 'escrow' ? (
-          <QrCode size={compact ? 26 : 30} color={slide.accentColor} />
-        ) : (
-          <ShieldCheck size={compact ? 26 : 30} color={slide.accentColor} />
-        )}
-      </View>
-
-      {slide.visualType === 'multigame' ? (
-        <View style={styles.gameGridPreview}>
-          {SUPPORTED_GAMES.map((g) => (
-            <View
-              key={g.code}
-              style={[
-                styles.gameMiniChip,
-                { backgroundColor: g.badgeBg, borderColor: g.badgeBorder },
-              ]}
-            >
-              <Text
-                style={[styles.gameMiniText, { color: g.accentColor }]}
-                maxFontSizeMultiplier={1.15}
-              >
-                {g.shortName}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : slide.visualType === 'progress' ? (
-        <View style={styles.progressPreviewBox}>
-          <View style={styles.progressPreviewTop}>
-            <View style={styles.inlineIconText}>
-              <Swords size={13} color={Colors.emerald} />
-              <Text style={styles.previewLabel} maxFontSizeMultiplier={1.15}>
-                Tiến độ đơn #BK-PRO
-              </Text>
-            </View>
-            <Text style={styles.previewPct} maxFontSizeMultiplier={1.15}>
-              75%
-            </Text>
-          </View>
-          <View style={styles.previewBarTrack}>
-            <View style={styles.previewBarFill} />
-          </View>
-          <View style={styles.matchBadgesRow}>
-            <View style={styles.winMiniPill}>
-              <Text style={styles.winMiniText} maxFontSizeMultiplier={1.1}>
-                THẮNG +24 LP
-              </Text>
-            </View>
-            <View style={styles.winMiniPill}>
-              <Text style={styles.winMiniText} maxFontSizeMultiplier={1.1}>
-                THẮNG +26 RR
-              </Text>
-            </View>
-          </View>
-        </View>
-      ) : slide.visualType === 'escrow' ? (
-        <View style={styles.escrowPreviewBox}>
-          <View style={styles.escrowRow}>
-            <Text style={styles.previewMuted} maxFontSizeMultiplier={1.15}>
-              Cổng thanh toán
-            </Text>
-            <Text style={styles.escrowHighlight} maxFontSizeMultiplier={1.15}>
-              SePay VietQR 24/7
-            </Text>
-          </View>
-          <View style={styles.escrowDivider} />
-          <View style={styles.escrowRow}>
-            <Text style={styles.previewMuted} maxFontSizeMultiplier={1.15}>
-              Bảo vệ đơn hàng
-            </Text>
-            <Text style={styles.escrowSafe} maxFontSizeMultiplier={1.15}>
-              Ký quỹ Escrow 100%
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.otpPreviewWrap}>
-          <View style={styles.otpDigitsRow}>
-            {['8', '4', '2', '9', '1', '6'].map((d, idx) => (
-              <View key={idx} style={styles.otpMiniBox}>
-                <Text style={styles.otpMiniDigit} maxFontSizeMultiplier={1.15}>
-                  {d}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <View style={styles.inlineIconText}>
-            <Lock size={12} color={Colors.purple} />
-            <BellRing size={12} color={Colors.cyan} />
-            <Text style={styles.previewMuted} maxFontSizeMultiplier={1.15}>
-              Xác thực thiết bị mới &amp; Push Realtime
-            </Text>
-          </View>
-        </View>
-      )}
-    </LinearGradient>
+    <View style={styles.outlineLabelWrap} pointerEvents="none">
+      <Svg width={54} height={safeHeight}>
+        <SvgText
+          x={32}
+          y={centerY}
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.62)"
+          strokeWidth={1.3}
+          fontSize={fontSize}
+          fontWeight="800"
+          fontFamily={FONT_URBANIST}
+          letterSpacing={2.5}
+          textAnchor="middle"
+          transform={`rotate(-90, 32, ${centerY})`}
+        >
+          {label}
+        </SvgText>
+      </Svg>
+    </View>
   );
+}
+
+function HighlightIcon({ kind }: { kind: OnboardingSlide['highlightIcon'] }) {
+  if (kind === 'escrow') {
+    return <ShieldCheck size={13} color={GRADIENT_START} />;
+  }
+  if (kind === 'vpn') {
+    return <Zap size={13} color={GRADIENT_START} />;
+  }
+  return <Sparkles size={13} color={GRADIENT_START} />;
 }
 
 export function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const isCompact = height < 700;
 
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [finishing, setFinishing] = useState(false);
+  const [heroMeasuredHeight, setHeroMeasuredHeight] = useState(380);
 
+  const isCompactHeight = height < 720;
+  const isSmallWidth = width < 370;
   const isLastSlide = activeIndex === ONBOARDING_SLIDES.length - 1;
+
+  // Khung chuẩn 390×844 căn giữa đẹp trên cả Web / Tablet / Mobile
+  const frameWidth = Math.min(width, 412);
+  const cardWidth = Math.max(280, frameWidth - 32);
+  const topSafe = Math.max(insets.top, Platform.OS === 'ios' ? 44 : 16);
+  const bottomSafe = Math.max(insets.bottom, Platform.OS === 'ios' ? 26 : 16);
+  // Độ tràn nhẹ nhân vật lên trên mép trên thẻ (khớp đúng tỷ lệ 10% vùng trong suốt của ảnh PNG -> 10/90 ≈ 0.111)
+  const popOutPx = Math.round(heroMeasuredHeight * 0.111);
+  const titleFontSize = isCompactHeight ? 28 : isSmallWidth ? 32 : 36;
+  const titleLineHeight = isCompactHeight ? 34 : isSmallWidth ? 38 : 42;
 
   const goToSlide = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(ONBOARDING_SLIDES.length - 1, nextIndex));
       setActiveIndex(clamped);
-      listRef.current?.scrollToIndex({ index: clamped, animated: true });
+      listRef.current?.scrollToOffset({ offset: clamped * frameWidth, animated: true });
       void Haptics.selectionAsync().catch(() => {});
     },
-    []
+    [frameWidth]
   );
 
-  // Android hardware Back button steps backward through onboarding slides instead of closing abruptly
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -293,525 +235,449 @@ export function OnboardingScreen() {
   const handleMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const offsetX = e.nativeEvent.contentOffset.x;
-      if (width <= 0) return;
-      const idx = Math.round(offsetX / width);
+      if (frameWidth <= 0) return;
+      const idx = Math.round(offsetX / frameWidth);
       const clamped = Math.max(0, Math.min(ONBOARDING_SLIDES.length - 1, idx));
       setActiveIndex(clamped);
     },
-    [width]
+    [frameWidth]
   );
+
+  const handleHeroLayout = useCallback((e: LayoutChangeEvent) => {
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (h > 120) {
+      setHeroMeasuredHeight((prev) => (Math.abs(prev - h) > 2 ? h : prev));
+    }
+  }, []);
 
   const getItemLayout = useCallback(
     (_data: ArrayLike<OnboardingSlide> | null | undefined, index: number) => ({
-      length: width,
-      offset: width * index,
+      length: frameWidth,
+      offset: frameWidth * index,
       index,
     }),
-    [width]
+    [frameWidth]
   );
 
   const renderSlide = useCallback(
-    ({ item }: { item: OnboardingSlide }) => (
-      <View style={[styles.slideContainer, { width }]}>
-        <SlideVisualCard slide={item} compact={isCompact} />
+    ({ item, index }: { item: OnboardingSlide; index: number }) => (
+      <View style={[styles.slideOuter, { width: frameWidth, paddingTop: popOutPx }]}>
+        <View
+          style={[
+            styles.card,
+            {
+              width: cardWidth,
+            },
+          ]}
+        >
+          {/* 60% PHÍA TRÊN: NỀN ĐEN #000000 + NHÂN VẬT TRÀN MÉP TRÊN + CHỮ VIỀN TRẮNG RỖNG + CẮT CHÉO */}
+          <View style={styles.heroZone} onLayout={index === 0 ? handleHeroLayout : undefined}>
+            {/* Nền đen bo góc 16px phía trên */}
+            <View style={styles.heroBlackStage} />
 
-        <View style={[styles.copyBlock, isCompact ? styles.copyBlockCompact : null]}>
-          <View
-            style={[
-              styles.eyebrowPill,
-              { backgroundColor: item.accentBg, borderColor: item.accentBorder },
-            ]}
-          >
-            <Text
-              style={[styles.eyebrowText, { color: item.accentColor }]}
-              maxFontSizeMultiplier={1.2}
+            {/* Ảnh nhân vật 4K tràn nhẹ ra ngoài mép trên thẻ tạo chiều sâu 3D */}
+            <View
+              style={[
+                styles.heroPopOutLayer,
+                { top: -popOutPx },
+              ]}
+              pointerEvents="none"
             >
-              {item.eyebrow}
-            </Text>
+              <Image
+                source={item.heroImage}
+                contentFit="cover"
+                contentPosition="top"
+                transition={160}
+                style={styles.heroImage}
+              />
+            </View>
+
+            {/* Tên tựa game / vai trò viết hoa, viền trắng rỗng bên trái */}
+            <VerticalOutlineLabel
+              label={item.roleLabel}
+              fontSize={isCompactHeight ? Math.max(18, item.roleFontSize - 5) : item.roleFontSize}
+              height={heroMeasuredHeight}
+            />
+
+            {/* Cạnh dưới vùng ảnh cắt chéo, thấp dần từ trái sang phải */}
+            <View style={styles.diagonalCutWrap} pointerEvents="none">
+              <Svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 100 46"
+                preserveAspectRatio="none"
+              >
+                <Polygon points="0,0 100,46 0,46" fill={CARD_SURFACE} />
+              </Svg>
+            </View>
           </View>
 
-          <Text
-            style={[styles.slideTitle, isCompact ? styles.slideTitleCompact : null]}
-            maxFontSizeMultiplier={1.25}
-          >
-            {item.title}
-          </Text>
+          {/* 40% PHÍA DƯỚI: TIÊU ĐỀ 36px URBANIST + MÔ TẢ 14px NUNITO + 3 CHẤM + NÚT GRADIENT TÍM */}
+          <View style={styles.bottomZone}>
+            <View style={styles.copyStack}>
+              <Text
+                style={[
+                  styles.titleText,
+                  {
+                    fontSize: titleFontSize,
+                    lineHeight: titleLineHeight,
+                  },
+                ]}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+                maxFontSizeMultiplier={1.15}
+              >
+                {item.title}
+              </Text>
 
-          <Text
-            style={[styles.slideDesc, isCompact ? styles.slideDescCompact : null]}
-            maxFontSizeMultiplier={1.25}
-          >
-            {item.description}
-          </Text>
+              <Text
+                style={styles.descText}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.2}
+              >
+                {item.description}
+              </Text>
 
-          <View style={styles.highlightsList}>
-            {item.highlights.map((hl) => (
-              <View key={hl} style={styles.highlightRow}>
-                <CheckCircle2 size={15} color={item.accentColor} />
-                <Text style={styles.highlightText} maxFontSizeMultiplier={1.2}>
-                  {hl}
+              <View style={styles.highlightRow}>
+                <HighlightIcon kind={item.highlightIcon} />
+                <Text
+                  style={styles.highlightText}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {item.highlight}
                 </Text>
               </View>
-            ))}
+            </View>
+
+            {/* 3 chấm chuyển trang (chấm đang chọn màu trắng, còn lại xám đậm) */}
+            <View style={styles.footerControls}>
+              <View style={styles.dotsRow}>
+                {ONBOARDING_SLIDES.map((s, dotIdx) => {
+                  const isActive = dotIdx === activeIndex;
+                  return (
+                    <Pressable
+                      key={s.id}
+                      onPress={() => goToSlide(dotIdx)}
+                      hitSlop={10}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Màn hình ${dotIdx + 1}`}
+                      style={[
+                        styles.dot,
+                        isActive ? styles.dotActive : styles.dotInactive,
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+
+              {/* Nút bo tròn hoàn toàn, rộng hết thẻ chừa lề 12px, gradient tím #B28CF0 -> #8B5CF6 */}
+              <AnimatedPressable
+                disabled={finishing}
+                onPress={handleNextOrFinish}
+                scaleTo={0.97}
+                haptic
+                accessibilityRole="button"
+                accessibilityLabel={item.ctaLabel}
+                style={styles.ctaWrap}
+              >
+                <LinearGradient
+                  colors={[GRADIENT_START, GRADIENT_END]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.ctaGradient}
+                >
+                  <Text style={styles.ctaText} maxFontSizeMultiplier={1.15}>
+                    {item.ctaLabel}
+                  </Text>
+                </LinearGradient>
+              </AnimatedPressable>
+            </View>
           </View>
         </View>
       </View>
     ),
-    [width, isCompact]
+    [
+      frameWidth,
+      cardWidth,
+      popOutPx,
+      handleHeroLayout,
+      isCompactHeight,
+      heroMeasuredHeight,
+      titleFontSize,
+      titleLineHeight,
+      activeIndex,
+      goToSlide,
+      finishing,
+      handleNextOrFinish,
+    ]
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* Header: Brand Logo + Skip */}
-      <View style={styles.topHeader}>
-        <View style={styles.brandRow}>
-          <View style={styles.miniLogoWrap}>
-            <Image source={BRAND_LOGO} style={styles.miniLogo} contentFit="contain" />
-          </View>
-          <Text style={styles.brandName} maxFontSizeMultiplier={1.2}>
-            LEO<Text style={styles.brandNameAccent}>RANK</Text>
-          </Text>
-        </View>
+    <View style={styles.screenRoot}>
+      <DotGridBackdrop />
 
-        {!isLastSlide ? (
-          <Pressable
-            onPress={() => void handleFinish()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Bỏ qua hướng dẫn"
-            style={({ pressed }) => [styles.skipBtn, pressed ? styles.pressed : null]}
-          >
-            <Text style={styles.skipText} maxFontSizeMultiplier={1.2}>
-              Bỏ qua
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.stepCountBadge}>
-            <Text style={styles.stepCountText} maxFontSizeMultiplier={1.15}>
-              4 / 4
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {/* Paged Slides */}
-      <View style={styles.slidesArea}>
-        <FlatList
-          ref={listRef}
-          data={ONBOARDING_SLIDES}
-          keyExtractor={(item) => item.id}
-          renderItem={renderSlide}
-          horizontal
-          pagingEnabled
-          bounces={false}
-          showsHorizontalScrollIndicator={false}
-          decelerationRate="fast"
-          getItemLayout={getItemLayout}
-          onMomentumScrollEnd={handleMomentumEnd}
-          scrollEventThrottle={16}
-        />
-      </View>
-
-      {/* Bottom Controls — Safe-Area Aware for iOS Home Indicator & Android Nav Bar */}
       <View
         style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 16) + Spacing.sm },
+          styles.frameShell,
+          {
+            width: frameWidth,
+            paddingTop: topSafe,
+            paddingBottom: bottomSafe,
+          },
         ]}
       >
-        {/* Interactive Pagination Dots */}
-        <View style={styles.dotsRow}>
-          {ONBOARDING_SLIDES.map((s, idx) => {
-            const active = idx === activeIndex;
-            return (
-              <Pressable
-                key={s.id}
-                onPress={() => goToSlide(idx)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={`Bước ${idx + 1}`}
-                style={[
-                  styles.dot,
-                  active ? styles.dotActive : null,
-                  active ? { backgroundColor: s.accentColor } : null,
-                ]}
-              />
-            );
-          })}
+        {/* Top Safe Bar: Brand Wordmark + Nút "Bỏ qua" nhỏ góc trên phải ở màn 1 và 2 */}
+        <View style={styles.topBar}>
+          <Text style={styles.brandMark} maxFontSizeMultiplier={1.15}>
+            LEORANK<Text style={styles.brandMarkAccent}>GG</Text>
+          </Text>
+
+          {!isLastSlide ? (
+            <AnimatedPressable
+              onPress={() => void handleFinish()}
+              scaleTo={0.93}
+              haptic
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Bỏ qua hướng dẫn"
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipText} maxFontSizeMultiplier={1.15}>
+                Bỏ qua
+              </Text>
+            </AnimatedPressable>
+          ) : (
+            <View style={styles.skipPlaceholder} />
+          )}
         </View>
 
-        {/* Action Row: Back (slides 2-4) + Primary Next / Start Login CTA */}
-        <View style={styles.ctaRow}>
-          {activeIndex > 0 ? (
-            <Pressable
-              onPress={() => goToSlide(activeIndex - 1)}
-              accessibilityRole="button"
-              accessibilityLabel="Quay lại bước trước"
-              style={({ pressed }) => [styles.backCircleBtn, pressed ? styles.pressed : null]}
-            >
-              <ChevronLeft size={22} color={Colors.textPrimary} />
-            </Pressable>
-          ) : null}
-
-          <Pressable
-            disabled={finishing}
-            onPress={handleNextOrFinish}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.primaryCtaWrap, pressed ? styles.pressed : null]}
-          >
-            <LinearGradient
-              colors={isLastSlide ? ['#0EA5E9', '#2563EB'] : ['#2563EB', '#06B6D4']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.primaryCta}
-            >
-              <Text style={styles.primaryCtaText} maxFontSizeMultiplier={1.2}>
-                {isLastSlide ? 'Bắt đầu đăng nhập' : 'Tiếp tục'}
-              </Text>
-              <ArrowRight size={18} color={Colors.white} />
-            </LinearGradient>
-          </Pressable>
+        {/* Paged 3-Screen Onboarding Carousel */}
+        <View style={styles.carouselArea}>
+          <FlatList
+            ref={listRef}
+            data={ONBOARDING_SLIDES}
+            keyExtractor={(item) => item.id}
+            renderItem={renderSlide}
+            horizontal
+            pagingEnabled
+            bounces={false}
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            getItemLayout={getItemLayout}
+            onMomentumScrollEnd={handleMomentumEnd}
+            scrollEventThrottle={16}
+            style={styles.flatList}
+          />
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  screenRoot: {
     flex: 1,
-    backgroundColor: Colors.bg,
+    backgroundColor: OUTER_NAVY,
+    alignItems: 'center',
   },
-  topHeader: {
+  frameShell: {
+    flex: 1,
+    maxHeight: 920,
+  },
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.sm,
-    paddingBottom: Spacing.sm,
+    paddingHorizontal: 18,
+    height: 40,
+    zIndex: 20,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  miniLogoWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-  },
-  miniLogo: {
-    width: '100%',
-    height: '100%',
-  },
-  brandName: {
-    fontSize: 16,
+  brandMark: {
+    fontSize: 14,
     fontWeight: '900',
-    color: Colors.white,
-    letterSpacing: 1.5,
+    fontFamily: FONT_URBANIST,
+    color: '#FFFFFF',
+    letterSpacing: 1.6,
   },
-  brandNameAccent: {
-    color: Colors.cyan,
+  brandMarkAccent: {
+    color: GRADIENT_START,
   },
   skipBtn: {
     minWidth: 44,
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
-  stepCountBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.purpleBg,
-    borderWidth: 1,
-    borderColor: Colors.purpleBorder,
-  },
-  stepCountText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.purple,
-  },
-  slidesArea: {
-    flex: 1,
-  },
-  slideContainer: {
-    flex: 1,
-    paddingHorizontal: Spacing.xl,
-    justifyContent: 'center',
-    gap: Spacing.lg,
-  },
-  visualCard: {
-    width: '100%',
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    padding: Spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-  },
-  visualIconBadge: {
-    width: 58,
-    height: 58,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gameGridPreview: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  gameMiniChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  gameMiniText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  progressPreviewBox: {
-    width: '100%',
-    backgroundColor: Colors.bg,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: 8,
-  },
-  progressPreviewTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  inlineIconText: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  previewLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  previewPct: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: Colors.emerald,
-  },
-  previewBarTrack: {
-    height: 7,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceElevated,
-    overflow: 'hidden',
-  },
-  previewBarFill: {
-    width: '75%',
-    height: '100%',
-    borderRadius: Radius.full,
-    backgroundColor: Colors.emerald,
-  },
-  matchBadgesRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  winMiniPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.emeraldBg,
-    borderWidth: 1,
-    borderColor: Colors.emeraldBorder,
-  },
-  winMiniText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: Colors.emerald,
-  },
-  escrowPreviewBox: {
-    width: '100%',
-    backgroundColor: Colors.bg,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: 8,
-  },
-  escrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  escrowDivider: {
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  previewMuted: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    fontSize: 12.5,
     fontWeight: '600',
+    fontFamily: FONT_NUNITO,
+    color: '#C7CBE0',
   },
-  escrowHighlight: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.amber,
+  skipPlaceholder: {
+    width: 44,
+    height: 34,
   },
-  escrowSafe: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.emerald,
+  carouselArea: {
+    flex: 1,
   },
-  otpPreviewWrap: {
+  flatList: {
+    flex: 1,
+  },
+  slideOuter: {
+    flex: 1,
+    alignItems: 'center',
+    paddingBottom: 6,
+  },
+  card: {
+    flex: 1,
+    backgroundColor: CARD_SURFACE,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.07)',
+    overflow: 'visible',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.42,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  heroZone: {
+    flex: 60,
+    position: 'relative',
+    overflow: 'visible',
+  },
+  heroBlackStage: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: HERO_BLACK,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  heroPopOutLayer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 2,
+  },
+  heroImage: {
     width: '100%',
-    alignItems: 'center',
-    gap: 10,
+    height: '100%',
   },
-  otpDigitsRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  otpMiniBox: {
-    width: 36,
-    height: 40,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.purpleBorder,
-    alignItems: 'center',
+  outlineLabelWrap: {
+    position: 'absolute',
+    left: 4,
+    top: 0,
+    bottom: 24,
     justifyContent: 'center',
+    zIndex: 4,
   },
-  otpMiniDigit: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: Colors.white,
+  diagonalCutWrap: {
+    position: 'absolute',
+    left: -0.5,
+    right: -0.5,
+    bottom: -1,
+    height: 46,
+    zIndex: 5,
   },
-  copyBlock: {
-    gap: Spacing.sm,
+  bottomZone: {
+    flex: 40,
+    backgroundColor: CARD_SURFACE,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    paddingHorizontal: 16,
+    paddingTop: 2,
+    paddingBottom: 14,
+    justifyContent: 'space-between',
+    zIndex: 6,
   },
-  copyBlockCompact: {
-    gap: 6,
-  },
-  eyebrowPill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-  },
-  eyebrowText: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-  },
-  slideTitle: {
-    fontSize: 23,
-    fontWeight: '900',
-    color: Colors.textPrimary,
-    lineHeight: 30,
-  },
-  slideTitleCompact: {
-    fontSize: 20,
-    lineHeight: 26,
-  },
-  slideDesc: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    lineHeight: 21,
-  },
-  slideDescCompact: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  highlightsList: {
+  copyStack: {
+    alignItems: 'flex-start',
     gap: 8,
-    marginTop: 4,
+  },
+  titleText: {
+    fontFamily: FONT_URBANIST,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.6,
+    textAlign: 'left',
+  },
+  descText: {
+    fontFamily: FONT_NUNITO,
+    fontSize: 14,
+    fontWeight: '400',
+    lineHeight: 20,
+    color: DESC_GRAY,
+    textAlign: 'left',
   },
   highlightRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
+    marginTop: 2,
   },
   highlightText: {
-    flex: 1,
-    fontSize: 13,
+    fontFamily: FONT_NUNITO,
+    fontSize: 12,
     fontWeight: '600',
-    color: Colors.textPrimary,
-    lineHeight: 18,
+    color: '#B5B8C8',
+    textAlign: 'left',
+    flexShrink: 1,
   },
-  bottomBar: {
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.md,
-    gap: Spacing.md,
+  footerControls: {
+    gap: 14,
+    paddingTop: 8,
   },
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+    justifyContent: 'flex-start',
+    gap: 7,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Colors.borderStrong,
+    height: 6,
+    borderRadius: 999,
   },
   dotActive: {
-    width: 26,
+    width: 24,
+    backgroundColor: '#FFFFFF',
   },
-  ctaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
+  dotInactive: {
+    width: 6,
+    backgroundColor: INACTIVE_DOT,
   },
-  backCircleBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryCtaWrap: {
-    flex: 1,
-    borderRadius: Radius.lg,
+  ctaWrap: {
+    marginHorizontal: -4, // 16px card padding - 4px = 12px lề trái/phải chuẩn spec
+    borderRadius: 999,
     overflow: 'hidden',
+    shadowColor: GRADIENT_END,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.34,
+    shadowRadius: 14,
+    elevation: 6,
   },
-  primaryCta: {
+  ctaGradient: {
     height: 52,
-    flexDirection: 'row',
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: Spacing.lg,
   },
-  primaryCtaText: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: Colors.white,
-  },
-  pressed: {
-    opacity: 0.86,
+  ctaText: {
+    fontFamily: FONT_URBANIST,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
   },
 });
