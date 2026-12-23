@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 10:47 (GMT+7)
+Last updated: 2026-12-23 14:59 (GMT+7)
 
 Purpose:
 
@@ -3871,3 +3871,14 @@ caythuelol/
 - **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
+
+### 2026-12-23 14:59 (GMT+7) — Thiết kế bộ Onboarding 3 màn hình Dark Gaming LeoRankGG (`390×844`) & nâng cấp 3 ảnh nhân vật 4K sắc nét
+
+- **Nâng cấp hình ảnh 4K & xử lý tách nền tràn mép 3D (`leorankmobile/assets/onboarding/`):**
+  - Tinh chỉnh & nâng cấp 3 ảnh nhân vật (**Jett — VALORANT**, **Yasuo — LMHT**, **Nakroth — Liên Quân Mobile**) giữ nguyên 100% khuôn mặt, biểu cảm, trang phục & ánh sáng gốc, gỡ sạch toàn bộ khung viền poster/chữ thừa trên nền đen `#000000`, tăng độ sắc nét tự nhiên cho tóc/mắt/vải bằng Nano Banana + `sharp` (xuất 3 bản master 4K `2160×3840` và 3 ảnh Retina PNG `900×1125` tách trong suốt 10% phía trên kèm bo góc `16px` để tóc/hào quang nhân vật tràn nổi tự nhiên lên trên mép thẻ mà không bị viền đen).
+- **Thiết kế giao diện Onboarding 3 màn hình chuẩn spec (`leorankmobile/src/features/onboarding/screens/OnboardingScreen.tsx` & `app/_layout.tsx`):**
+  - Nền ngoài xanh navy đậm `#1E2235` kèm lưới chấm mờ SVG `<Pattern>`, chừa đủ vùng an toàn tai thỏ & thanh home (`useSafeAreaInsets`), tự căn khung chuẩn `390×844` đẹp mắt trên Mobile/Tablet/Web.
+  - Thẻ lớn bo góc `16px` nền `#1C1D21`: **60% phía trên** là nền đen `#000000` với nhân vật 4K tràn nhẹ ra ngoài mép trên, chữ dọc viền trắng rỗng bên trái (`VALORANT`, `LMHT`, `LIÊN QUÂN MOBILE`) dựng bằng `react-native-svg` `<SvgText stroke>`, và cạnh dưới cắt chéo thấp dần từ trái sang phải (`Polygon`).
+  - **40% phía dưới** căn trái toàn bộ chữ lề `16px`: tiêu đề lớn 2 dòng `36px` (`Urbanist` — nạp Google Fonts tự động trên Web), mô tả 2 dòng `14px` `#8E8E93` (`Nunito`), 1 dòng điểm mạnh tinh gọn giới thiệu app (Escrow 100% / VPN riêng / VietQR 24/7 — 100% icon vector `lucide-react-native`), 3 chấm chuyển trang (chấm đang chọn màu trắng, 2 chấm còn lại xám đậm `#3A3B42`), nút bo tròn hoàn toàn rộng hết thẻ chừa lề `12px` dùng gradient tím `#B28CF0 ➔ #8B5CF6` (`Tiếp tục` / `Tiếp tục` / `Bắt đầu ngay`), cùng nút `"Bỏ qua"` nhỏ góc trên phải ở màn 1 & 2.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm thử trên máy thật:* Chưa chụp trực tiếp trên thiết bị iOS/Android vật lý (đề nghị xóa key `leorank_onboarding_completed` hoặc mở lần đầu trên `localhost:8081`/Expo Go để xem trực tiếp 3 màn hình).*
