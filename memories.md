@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 16:29 (GMT+7)
+Last updated: 2026-12-23 16:40 (GMT+7)
 
 Purpose:
 
@@ -3892,3 +3892,15 @@ caythuelol/
   - **Thẻ Highlight phía trước & chiều cao tường minh (`OnboardingScreen.tsx`):** Tính chính xác `availableSlideHeight`, `cardHeight`, `heroHeight` (`56%`), `bottomHeight` (`44%`) và `popOutPx` theo `useWindowDimensions()` & safe-area, chấm dứt 100% lỗi co thẻ trên Web/iOS/Android; thêm ánh sáng spotlight theo từng game, viền phát sáng, tag công nghệ (`01 // VALORANT`, `02 // LMHT`, `03 // LIÊN QUÂN MOBILE`), pill nổi bật giá trị app và mũi tên trên nút pill gradient tím `#B28CF0 ➔ #8B5CF6`.
   - **Cặp font Gaming/Esports hiện đại (`app/_layout.tsx` & `OnboardingScreen.tsx`):** Chuyển sang **`Chakra Petch`** (góc cạnh đậm chất Esports/Valorant, hỗ trợ đầy đủ dấu Tiếng Việt cho tiêu đề, nhãn game, thương hiệu và nút CTA) + **`Be Vietnam Pro`** (sắc nét cho mô tả và pill chi tiết).
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
+
+
+### 2026-12-23 16:40 (GMT+7) — Bổ sung biên đạo Animation mượt 60–120fps cho vùng chữ Onboarding & hiệu ứng trượt mượt toàn bộ panel/chữ khi vào App Mobile
+
+- **Thay đổi (`leorankmobile/`):**
+  - **Nâng cấp `src/shared/components/ui/FadeSlideIn.tsx`:** Áp dụng đường cong giảm tốc mượt `Easing.bezier(0.16, 1, 0.3, 1)` (chuẩn iOS/Esports), hỗ trợ `offsetX`, `offsetY`, `scaleFrom` và `active` (tự động kích hoạt lại mượt mà mỗi khi chuyển slide/tab) hoàn toàn trên GPU (`useNativeDriver: Platform.OS !== 'web'`).
+  - **Biên đạo hiệu ứng vùng chữ & nhân vật trên `OnboardingScreen.tsx`:**
+    - Nền mờ 3 tướng zoom-out nhẹ khi mở app (`scale 1.08 ➔ 1`), thanh tiêu đề `LEORANKGG` + `Bỏ qua` trượt xuống mượt.
+    - Mỗi khi vào hoặc chuyển slide 1/2/3 (`OnboardingSlideCard`): thẻ chính trượt lên kèm zoom mượt; nhân vật 4K bay lơ lửng nhẹ liên tục (`translateY 0 ⇄ -5px`) cùng vầng sáng spotlight thở nhịp; chữ dọc viền rỗng trượt lên.
+    - **Vùng chữ nội dung (chạy vào tuần tự từng dòng):** Tech tag `01 // VALORANT` trượt từ trái kèm chấm tỏa sóng radar (`PulseDot`) ➔ Tiêu đề dòng 1 trượt lên (`delay 200ms`) ➔ Tiêu đề dòng 2 trượt lên (`delay 285ms`) ➔ Mô tả 2 dòng mờ dần hiện lên (`delay 375ms`) ➔ Pill giá trị nổi bật bật nhẹ kèm vệt sáng **shimmer** quét ngang định kỳ ➔ Thanh chấm & nút CTA gradient có mũi tên nhịp động (`translateX 0 ⇄ 4px`).
+  - **Đồng bộ hiệu ứng vào app mượt mà trên toàn bộ màn hình chính:** Áp dụng `FadeSlideIn` phân tầng (staggered) cho `LoginScreen.tsx` (Brand Header + Panel Đăng nhập/OTP chuyển cảnh mượt), `OrdersScreen.tsx` (Header + Bộ lọc game + Danh sách đơn), `NotificationsScreen.tsx` (Header + Bộ lọc + Danh sách thông báo), `AccountWalletScreen.tsx` (Hồ sơ + Ví + Giao dịch + Thông tin bảo mật), và tự động nâng cấp toàn bộ `DashboardScreen.tsx`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 6 file (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.

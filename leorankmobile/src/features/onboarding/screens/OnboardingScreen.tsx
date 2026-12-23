@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   BackHandler,
+  Easing,
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -20,7 +22,12 @@ import Svg, { Polygon, Text as SvgText } from 'react-native-svg';
 import { ArrowRight, ShieldCheck, Sparkles, Zap } from 'lucide-react-native';
 
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { useOnboardingStore } from '../stores/onboarding.store';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+const SILKY_EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 
 const BG_ARENA_BLURRED = require('../../../../assets/onboarding/onboarding-bg-blurred.jpg');
 const HERO_JETT = require('../../../../assets/onboarding/onboarding-jett.png');
@@ -58,7 +65,7 @@ interface OnboardingSlide {
   stepTag: string;
   roleLabel: string;
   roleFontSize: number;
-  title: string;
+  titleLines: readonly [string, string];
   description: string;
   highlight: string;
   highlightIcon: 'escrow' | 'vpn' | 'qr';
@@ -75,14 +82,14 @@ const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
     stepTag: '01 // VALORANT',
     roleLabel: 'VALORANT',
     roleFontSize: 30,
-    title: 'Leo rank không\ncòn là nỗi lo',
+    titleLines: ['Leo rank không', 'còn là nỗi lo'],
     description: 'Booster cho nhiều tựa game, chọn mức rank bạn muốn đạt',
     highlight: '18+ tựa game · Bảo vệ ký quỹ Escrow 100%',
     highlightIcon: 'escrow',
     ctaLabel: 'Tiếp tục',
     accentColor: '#38BDF8',
-    accentGlow: 'rgba(56, 189, 248, 0.24)',
-    cardBorder: 'rgba(56, 189, 248, 0.34)',
+    accentGlow: 'rgba(56, 189, 248, 0.26)',
+    cardBorder: 'rgba(56, 189, 248, 0.36)',
     heroImage: HERO_JETT,
   },
   {
@@ -90,14 +97,14 @@ const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
     stepTag: '02 // LMHT',
     roleLabel: 'LMHT',
     roleFontSize: 34,
-    title: 'Đúng game,\nđúng trình',
+    titleLines: ['Đúng game,', 'đúng trình'],
     description: 'Đơn được ghép với booster phù hợp tựa game và mức rank',
     highlight: 'Giám sát VPN riêng · Cập nhật tiến độ từng trận',
     highlightIcon: 'vpn',
     ctaLabel: 'Tiếp tục',
     accentColor: '#22D3EE',
-    accentGlow: 'rgba(34, 211, 238, 0.22)',
-    cardBorder: 'rgba(34, 211, 238, 0.32)',
+    accentGlow: 'rgba(34, 211, 238, 0.24)',
+    cardBorder: 'rgba(34, 211, 238, 0.34)',
     heroImage: HERO_YASUO,
   },
   {
@@ -105,14 +112,14 @@ const ONBOARDING_SLIDES: readonly OnboardingSlide[] = [
     stepTag: '03 // LIÊN QUÂN MOBILE',
     roleLabel: 'LIÊN QUÂN',
     roleFontSize: 27,
-    title: 'Chào mừng đến\nLeoRankGG',
+    titleLines: ['Chào mừng đến', 'LeoRankGG'],
     description: 'Đặt đơn nhanh và bắt đầu hành trình leo rank của bạn',
     highlight: 'Nạp VietQR tự động 24/7 · Hỗ trợ 1-1 trực tiếp',
     highlightIcon: 'qr',
     ctaLabel: 'Bắt đầu ngay',
     accentColor: '#B28CF0',
-    accentGlow: 'rgba(178, 140, 240, 0.26)',
-    cardBorder: 'rgba(178, 140, 240, 0.38)',
+    accentGlow: 'rgba(178, 140, 240, 0.28)',
+    cardBorder: 'rgba(178, 140, 240, 0.40)',
     heroImage: HERO_NAKROTH,
   },
 ];
@@ -164,6 +171,446 @@ function HighlightIcon({
   return <Sparkles size={14} color={color} />;
 }
 
+interface OnboardingSlideCardProps {
+  item: OnboardingSlide;
+  isActive: boolean;
+  activeIndex: number;
+  frameWidth: number;
+  availableSlideHeight: number;
+  popOutPx: number;
+  cardWidth: number;
+  cardHeight: number;
+  heroHeight: number;
+  bottomHeight: number;
+  isCompactHeight: boolean;
+  titleFontSize: number;
+  titleLineHeight: number;
+  finishing: boolean;
+  onSelectDot: (index: number) => void;
+  onPressCta: () => void;
+}
+
+/**
+ * Thẻ Onboarding có biên đạo chuyển động 60–120fps riêng biệt:
+ * - Nhân vật 4K bay nhẹ lơ lửng + vầng sáng spotlight thở liên tục.
+ * - Từng dòng chữ trong vùng thông tin chạy vào tuần tự (Tag -> Dòng 1 -> Dòng 2 -> Mô tả -> Pill ánh sáng quét ngang -> CTA mũi tên nhịp động).
+ */
+function OnboardingSlideCard({
+  item,
+  isActive,
+  activeIndex,
+  frameWidth,
+  availableSlideHeight,
+  popOutPx,
+  cardWidth,
+  cardHeight,
+  heroHeight,
+  bottomHeight,
+  isCompactHeight,
+  titleFontSize,
+  titleLineHeight,
+  finishing,
+  onSelectDot,
+  onPressCta,
+}: OnboardingSlideCardProps) {
+  const [heroEnter] = useState(() => new Animated.Value(0));
+  const [floatLoop] = useState(() => new Animated.Value(0));
+  const [shimmerLoop] = useState(() => new Animated.Value(0));
+  const [arrowNudge] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!isActive) {
+      heroEnter.setValue(0);
+      return;
+    }
+
+    heroEnter.setValue(0);
+    const enterAnim = Animated.timing(heroEnter, {
+      toValue: 1,
+      duration: 580,
+      easing: SILKY_EASE_OUT,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    enterAnim.start();
+
+    const levitate = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatLoop, {
+          toValue: 1,
+          duration: 2400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(floatLoop, {
+          toValue: 0,
+          duration: 2400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    const shimmer = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1400),
+        Animated.timing(shimmerLoop, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(shimmerLoop, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.delay(2000),
+      ])
+    );
+
+    const nudge = Animated.loop(
+      Animated.sequence([
+        Animated.timing(arrowNudge, {
+          toValue: 1,
+          duration: 850,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(arrowNudge, {
+          toValue: 0,
+          duration: 850,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    levitate.start();
+    shimmer.start();
+    nudge.start();
+
+    return () => {
+      enterAnim.stop();
+      levitate.stop();
+      shimmer.stop();
+      nudge.stop();
+    };
+  }, [isActive, heroEnter, floatLoop, shimmerLoop, arrowNudge]);
+
+  const heroTranslateY = Animated.add(
+    heroEnter.interpolate({
+      inputRange: [0, 1],
+      outputRange: [18, 0],
+    }),
+    floatLoop.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, -5],
+    })
+  );
+
+  const heroScale = heroEnter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1.06, 1],
+  });
+
+  const spotlightScale = floatLoop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.95, 1.1],
+  });
+
+  const spotlightOpacity = floatLoop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.42, 0.7],
+  });
+
+  const shimmerTranslateX = shimmerLoop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-120, cardWidth + 60],
+  });
+
+  const arrowTranslateX = arrowNudge.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 4],
+  });
+
+  return (
+    <View
+      style={[
+        styles.slideOuter,
+        {
+          width: frameWidth,
+          height: availableSlideHeight,
+          paddingTop: popOutPx,
+        },
+      ]}
+    >
+      <FadeSlideIn
+        active={isActive}
+        delay={40}
+        offsetY={20}
+        scaleFrom={0.965}
+        duration={480}
+        style={[
+          styles.card,
+          {
+            width: cardWidth,
+            height: cardHeight,
+            borderColor: item.cardBorder,
+          },
+        ]}
+      >
+        {/* VÙNG HERO 56% NỔI BẬT PHÍA TRÊN: SPOTLIGHT THỞ + NHÂN VẬT 4K LƠ LỬNG + CHỮ DỌC TRƯỢT VÀO */}
+        <View style={[styles.heroZone, { height: heroHeight }]}>
+          <View style={styles.heroBlackStage}>
+            <Animated.View
+              style={[
+                styles.heroSpotlight,
+                {
+                  backgroundColor: item.accentGlow,
+                  opacity: spotlightOpacity,
+                  transform: [{ scale: spotlightScale }],
+                },
+              ]}
+              pointerEvents="none"
+            />
+          </View>
+
+          <Animated.View
+            style={[
+              styles.heroPopOutLayer,
+              {
+                top: -popOutPx,
+                height: heroHeight + popOutPx,
+                opacity: heroEnter,
+                transform: [{ translateY: heroTranslateY }, { scale: heroScale }],
+              },
+            ]}
+            pointerEvents="none"
+          >
+            <Image
+              source={item.heroImage}
+              contentFit="cover"
+              contentPosition="top"
+              transition={160}
+              style={styles.heroImage}
+            />
+          </Animated.View>
+
+          <FadeSlideIn
+            active={isActive}
+            delay={110}
+            offsetY={24}
+            scaleFrom={1}
+            duration={500}
+            style={styles.outlineAnimWrap}
+          >
+            <VerticalOutlineLabel
+              label={item.roleLabel}
+              fontSize={isCompactHeight ? Math.max(22, item.roleFontSize - 4) : item.roleFontSize}
+              height={heroHeight}
+            />
+          </FadeSlideIn>
+
+          <View style={styles.diagonalCutWrap} pointerEvents="none">
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 100 44"
+              preserveAspectRatio="none"
+            >
+              <Polygon points="0,0 100,44 0,44" fill={CARD_SURFACE} />
+            </Svg>
+          </View>
+        </View>
+
+        {/* VÙNG NỘI DUNG 44% PHÍA DƯỚI: TỪNG DÒNG CHỮ CHẠY VÀO TUẦN TỰ + SHIMMER QUÉT SÁNG */}
+        <View style={[styles.bottomZone, { height: bottomHeight }]}>
+          <View style={styles.copyStack}>
+            {/* 1. Tech tag trượt ngang từ trái + chấm radar phát sóng */}
+            <FadeSlideIn
+              active={isActive}
+              delay={130}
+              offsetX={-18}
+              offsetY={0}
+              scaleFrom={0.96}
+              duration={440}
+            >
+              <View
+                style={[
+                  styles.stepTagPill,
+                  {
+                    borderColor: item.cardBorder,
+                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                  },
+                ]}
+              >
+                <PulseDot color={item.accentColor} size={6} />
+                <Text
+                  style={[styles.stepTagText, { color: item.accentColor }]}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {item.stepTag}
+                </Text>
+              </View>
+            </FadeSlideIn>
+
+            {/* 2. Tiêu đề 2 dòng chạy lên so le mượt mà như trailer Esports */}
+            <View style={styles.titleLinesWrap}>
+              <FadeSlideIn
+                active={isActive}
+                delay={200}
+                offsetY={20}
+                scaleFrom={0.97}
+                duration={480}
+              >
+                <Text
+                  style={[
+                    styles.titleText,
+                    {
+                      fontSize: titleFontSize,
+                      lineHeight: titleLineHeight,
+                    },
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {item.titleLines[0]}
+                </Text>
+              </FadeSlideIn>
+
+              <FadeSlideIn
+                active={isActive}
+                delay={285}
+                offsetY={22}
+                scaleFrom={0.97}
+                duration={500}
+              >
+                <Text
+                  style={[
+                    styles.titleText,
+                    {
+                      fontSize: titleFontSize,
+                      lineHeight: titleLineHeight,
+                    },
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {item.titleLines[1]}
+                </Text>
+              </FadeSlideIn>
+            </View>
+
+            {/* 3. Mô tả 2 dòng trượt lên mượt mà */}
+            <FadeSlideIn
+              active={isActive}
+              delay={375}
+              offsetY={16}
+              scaleFrom={0.99}
+              duration={460}
+            >
+              <Text
+                style={styles.descText}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.2}
+              >
+                {item.description}
+              </Text>
+            </FadeSlideIn>
+
+            {/* 4. Pill nổi bật + hiệu ứng vệt sáng shimmer lướt mượt định kỳ */}
+            <FadeSlideIn
+              active={isActive}
+              delay={460}
+              offsetY={14}
+              scaleFrom={0.95}
+              duration={480}
+              style={styles.highlightOuter}
+            >
+              <View style={styles.highlightPill}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.shimmerBeam,
+                    {
+                      transform: [{ translateX: shimmerTranslateX }, { skewX: '-22deg' }],
+                    },
+                  ]}
+                />
+                <HighlightIcon kind={item.highlightIcon} color={item.accentColor} />
+                <Text
+                  style={styles.highlightText}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.15}
+                >
+                  {item.highlight}
+                </Text>
+              </View>
+            </FadeSlideIn>
+          </View>
+
+          {/* 5. Thanh điều khiển đáy (Dots + Nút Gradient CTA mũi tên nhịp động) */}
+          <FadeSlideIn
+            active={isActive}
+            delay={530}
+            offsetY={14}
+            scaleFrom={0.98}
+            duration={460}
+            style={styles.footerControls}
+          >
+            <View style={styles.dotsRow}>
+              {ONBOARDING_SLIDES.map((s, dotIdx) => {
+                const dotActive = dotIdx === activeIndex;
+                return (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => onSelectDot(dotIdx)}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Màn hình ${dotIdx + 1}`}
+                    style={[
+                      styles.dot,
+                      dotActive ? styles.dotActive : styles.dotInactive,
+                    ]}
+                  />
+                );
+              })}
+            </View>
+
+            <AnimatedPressable
+              disabled={finishing}
+              onPress={onPressCta}
+              scaleTo={0.97}
+              haptic
+              accessibilityRole="button"
+              accessibilityLabel={item.ctaLabel}
+              style={styles.ctaWrap}
+            >
+              <LinearGradient
+                colors={[GRADIENT_START, GRADIENT_END]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.ctaGradient}
+              >
+                <Text style={styles.ctaText} maxFontSizeMultiplier={1.15}>
+                  {item.ctaLabel}
+                </Text>
+                <Animated.View style={{ transform: [{ translateX: arrowTranslateX }] }}>
+                  <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.5} />
+                </Animated.View>
+              </LinearGradient>
+            </AnimatedPressable>
+          </FadeSlideIn>
+        </View>
+      </FadeSlideIn>
+    </View>
+  );
+}
+
 export function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -173,6 +620,18 @@ export function OnboardingScreen() {
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [finishing, setFinishing] = useState(false);
+  const [bgEnter] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const run = Animated.timing(bgEnter, {
+      toValue: 1,
+      duration: 720,
+      easing: SILKY_EASE_OUT,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    run.start();
+    return () => run.stop();
+  }, [bgEnter]);
 
   const isCompactHeight = height < 720;
   const isSmallWidth = width < 370;
@@ -189,7 +648,6 @@ export function OnboardingScreen() {
     560,
     Math.min(height - topSafe - bottomSafe - topBarHeight, 770)
   );
-  // Tỷ lệ tràn mép trên khớp với vùng trong suốt 10% của 3 ảnh PNG 4K
   const popOutPx = Math.round(availableSlideHeight * 0.052);
   const cardHeight = availableSlideHeight - popOutPx - 8;
   const heroHeight = Math.round(cardHeight * 0.56);
@@ -257,188 +715,28 @@ export function OnboardingScreen() {
   );
 
   const renderSlide = useCallback(
-    ({ item }: { item: OnboardingSlide }) => (
-      <View
-        style={[
-          styles.slideOuter,
-          {
-            width: frameWidth,
-            height: availableSlideHeight,
-            paddingTop: popOutPx,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.card,
-            {
-              width: cardWidth,
-              height: cardHeight,
-              borderColor: item.cardBorder,
-            },
-          ]}
-        >
-          {/* VÙNG HERO 56% NỔI BẬT PHÍA TRÊN: NỀN ĐEN + ÁNH SÁNG SPOTLIGHT + NHÂN VẬT 4K TRÀN MÉP TRÊN */}
-          <View style={[styles.heroZone, { height: heroHeight }]}>
-            <View style={styles.heroBlackStage}>
-              {/* Vầng sáng spotlight nhẹ phía sau giúp nhân vật nổi bật hẳn so với nền mờ phía sau */}
-              <View
-                style={[styles.heroSpotlight, { backgroundColor: item.accentGlow }]}
-                pointerEvents="none"
-              />
-            </View>
-
-            {/* Ảnh nhân vật 4K sắc nét tràn nhẹ lên mép trên thẻ tạo chiều sâu 3D */}
-            <View
-              style={[
-                styles.heroPopOutLayer,
-                {
-                  top: -popOutPx,
-                  height: heroHeight + popOutPx,
-                },
-              ]}
-              pointerEvents="none"
-            >
-              <Image
-                source={item.heroImage}
-                contentFit="cover"
-                contentPosition="top"
-                transition={160}
-                style={styles.heroImage}
-              />
-            </View>
-
-            {/* Chữ dọc viền trắng rỗng bên trái */}
-            <VerticalOutlineLabel
-              label={item.roleLabel}
-              fontSize={isCompactHeight ? Math.max(22, item.roleFontSize - 4) : item.roleFontSize}
-              height={heroHeight}
-            />
-
-            {/* Cạnh dưới cắt chéo thấp dần từ trái sang phải */}
-            <View style={styles.diagonalCutWrap} pointerEvents="none">
-              <Svg
-                width="100%"
-                height="100%"
-                viewBox="0 0 100 44"
-                preserveAspectRatio="none"
-              >
-                <Polygon points="0,0 100,44 0,44" fill={CARD_SURFACE} />
-              </Svg>
-            </View>
-          </View>
-
-          {/* VÙNG NỘI DUNG 44% PHÍA DƯỚI: HIGHLIGHT CHỮ ESPORTS + 3 CHẤM + NÚT GRADIENT TÍM */}
-          <View style={[styles.bottomZone, { height: bottomHeight }]}>
-            <View style={styles.copyStack}>
-              {/* Tech tag góc gaming nhỏ tạo điểm nhấn */}
-              <View
-                style={[
-                  styles.stepTagPill,
-                  {
-                    borderColor: item.cardBorder,
-                    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-                  },
-                ]}
-              >
-                <View
-                  style={[styles.stepTagDot, { backgroundColor: item.accentColor }]}
-                />
-                <Text
-                  style={[styles.stepTagText, { color: item.accentColor }]}
-                  maxFontSizeMultiplier={1.15}
-                >
-                  {item.stepTag}
-                </Text>
-              </View>
-
-              {/* Tiêu đề lớn 2 dòng đậm chất game thủ (Chakra Petch) */}
-              <Text
-                style={[
-                  styles.titleText,
-                  {
-                    fontSize: titleFontSize,
-                    lineHeight: titleLineHeight,
-                  },
-                ]}
-                numberOfLines={2}
-                adjustsFontSizeToFit
-                minimumFontScale={0.82}
-                maxFontSizeMultiplier={1.15}
-              >
-                {item.title}
-              </Text>
-
-              {/* Mô tả 2 dòng sáng rõ trên nền tối (Be Vietnam Pro) */}
-              <Text
-                style={styles.descText}
-                numberOfLines={2}
-                maxFontSizeMultiplier={1.2}
-              >
-                {item.description}
-              </Text>
-
-              {/* Dòng nổi bật giới thiệu giá trị cốt lõi của app */}
-              <View style={styles.highlightPill}>
-                <HighlightIcon kind={item.highlightIcon} color={item.accentColor} />
-                <Text
-                  style={styles.highlightText}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.15}
-                >
-                  {item.highlight}
-                </Text>
-              </View>
-            </View>
-
-            {/* 3 chấm chuyển trang + Nút bo tròn hoàn toàn rộng hết thẻ chừa lề 12px */}
-            <View style={styles.footerControls}>
-              <View style={styles.dotsRow}>
-                {ONBOARDING_SLIDES.map((s, dotIdx) => {
-                  const isActive = dotIdx === activeIndex;
-                  return (
-                    <Pressable
-                      key={s.id}
-                      onPress={() => goToSlide(dotIdx)}
-                      hitSlop={10}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Màn hình ${dotIdx + 1}`}
-                      style={[
-                        styles.dot,
-                        isActive ? styles.dotActive : styles.dotInactive,
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-
-              <AnimatedPressable
-                disabled={finishing}
-                onPress={handleNextOrFinish}
-                scaleTo={0.97}
-                haptic
-                accessibilityRole="button"
-                accessibilityLabel={item.ctaLabel}
-                style={styles.ctaWrap}
-              >
-                <LinearGradient
-                  colors={[GRADIENT_START, GRADIENT_END]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.ctaGradient}
-                >
-                  <Text style={styles.ctaText} maxFontSizeMultiplier={1.15}>
-                    {item.ctaLabel}
-                  </Text>
-                  <ArrowRight size={17} color="#FFFFFF" strokeWidth={2.5} />
-                </LinearGradient>
-              </AnimatedPressable>
-            </View>
-          </View>
-        </View>
-      </View>
+    ({ item, index }: { item: OnboardingSlide; index: number }) => (
+      <OnboardingSlideCard
+        item={item}
+        isActive={index === activeIndex}
+        activeIndex={activeIndex}
+        frameWidth={frameWidth}
+        availableSlideHeight={availableSlideHeight}
+        popOutPx={popOutPx}
+        cardWidth={cardWidth}
+        cardHeight={cardHeight}
+        heroHeight={heroHeight}
+        bottomHeight={bottomHeight}
+        isCompactHeight={isCompactHeight}
+        titleFontSize={titleFontSize}
+        titleLineHeight={titleLineHeight}
+        finishing={finishing}
+        onSelectDot={goToSlide}
+        onPressCta={handleNextOrFinish}
+      />
     ),
     [
+      activeIndex,
       frameWidth,
       availableSlideHeight,
       popOutPx,
@@ -449,22 +747,42 @@ export function OnboardingScreen() {
       isCompactHeight,
       titleFontSize,
       titleLineHeight,
-      activeIndex,
-      goToSlide,
       finishing,
+      goToSlide,
       handleNextOrFinish,
     ]
   );
 
+  const bgScale = bgEnter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1.08, 1],
+  });
+
+  const bgOpacity = bgEnter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.35, 1],
+  });
+
   return (
     <View style={styles.screenRoot}>
-      {/* BACKGROUND TOÀN MÀN HÌNH: ẢNH CARD 3 TƯỚNG ĐƯỢC LÀM MỜ SÂU + LỚP PHỦ TỐI TẠO CHIỀU SÂU */}
-      <Image
-        source={BG_ARENA_BLURRED}
-        contentFit="cover"
-        contentPosition="center"
-        style={styles.fullBgImage}
-      />
+      {/* BACKGROUND TOÀN MÀN HÌNH: ẢNH CARD 3 TƯỚNG LÀM MỜ CÓ HIỆU ỨNG ZOOM-OUT MƯỢT KHI VÀO APP */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.fullBgImage,
+          {
+            opacity: bgOpacity,
+            transform: [{ scale: bgScale }],
+          },
+        ]}
+      >
+        <Image
+          source={BG_ARENA_BLURRED}
+          contentFit="cover"
+          contentPosition="center"
+          style={styles.fullBgImage}
+        />
+      </Animated.View>
       <LinearGradient
         colors={[
           'rgba(8, 11, 20, 0.45)',
@@ -487,8 +805,14 @@ export function OnboardingScreen() {
           },
         ]}
       >
-        {/* Top Safe Bar: Brand Wordmark Esports + Nút "Bỏ qua" góc trên phải màn 1 & 2 */}
-        <View style={[styles.topBar, { height: topBarHeight }]}>
+        {/* Top Safe Bar trượt xuống mượt mà khi mở app */}
+        <FadeSlideIn
+          delay={60}
+          offsetY={-14}
+          scaleFrom={0.98}
+          duration={460}
+          style={[styles.topBar, { height: topBarHeight }]}
+        >
           <View style={styles.brandBadge}>
             <Text style={styles.brandMark} maxFontSizeMultiplier={1.15}>
               LEORANK<Text style={styles.brandMarkAccent}>GG</Text>
@@ -512,15 +836,16 @@ export function OnboardingScreen() {
           ) : (
             <View style={styles.skipPlaceholder} />
           )}
-        </View>
+        </FadeSlideIn>
 
-        {/* Paged 3-Screen Onboarding Carousel (Explicit height prevents Web collapse) */}
+        {/* Paged 3-Screen Onboarding Carousel */}
         <View style={{ height: availableSlideHeight }}>
           <FlatList
             ref={listRef}
             data={ONBOARDING_SLIDES}
             keyExtractor={(item) => item.id}
             renderItem={renderSlide}
+            extraData={activeIndex}
             horizontal
             pagingEnabled
             bounces={false}
@@ -649,7 +974,6 @@ const styles = StyleSheet.create({
     width: 240,
     height: 240,
     borderRadius: 120,
-    opacity: 0.55,
   },
   heroPopOutLayer: {
     position: 'absolute',
@@ -661,13 +985,16 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  outlineLabelWrap: {
+  outlineAnimWrap: {
     position: 'absolute',
     left: 4,
     top: 0,
     bottom: 24,
     justifyContent: 'center',
     zIndex: 4,
+  },
+  outlineLabelWrap: {
+    justifyContent: 'center',
   },
   diagonalCutWrap: {
     position: 'absolute',
@@ -695,22 +1022,20 @@ const styles = StyleSheet.create({
   stepTagPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
     paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingVertical: 3.5,
     borderRadius: 6,
     borderWidth: 1,
-  },
-  stepTagDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   stepTagText: {
     fontFamily: FONT_GAMING,
     fontSize: 10.5,
     fontWeight: '700',
     letterSpacing: 1.2,
+  },
+  titleLinesWrap: {
+    width: '100%',
   },
   titleText: {
     fontFamily: FONT_GAMING,
@@ -727,7 +1052,13 @@ const styles = StyleSheet.create({
     color: DESC_LIGHT,
     textAlign: 'left',
   },
+  highlightOuter: {
+    maxWidth: '100%',
+    marginTop: 2,
+  },
   highlightPill: {
+    position: 'relative',
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
@@ -737,8 +1068,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.09)',
-    marginTop: 2,
-    maxWidth: '100%',
+  },
+  shimmerBeam: {
+    position: 'absolute',
+    top: -6,
+    bottom: -6,
+    width: 48,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
   highlightText: {
     fontFamily: FONT_BODY,
@@ -771,7 +1107,7 @@ const styles = StyleSheet.create({
     backgroundColor: INACTIVE_DOT,
   },
   ctaWrap: {
-    marginHorizontal: -4, // 16px card padding - 4px = 12px lề trái/phải chuẩn spec
+    marginHorizontal: -4,
     borderRadius: 999,
     overflow: 'hidden',
     shadowColor: GRADIENT_END,
