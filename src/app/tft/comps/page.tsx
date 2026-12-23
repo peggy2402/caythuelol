@@ -14,7 +14,7 @@ export default function TftCompsPage() {
     <div className="min-h-screen bg-[#050608] text-zinc-100 font-sans">
       <Navbar />
       <main className="pt-20 pb-12">
-        <TftTopCompsSection initialLimit={30} showFullPageLink={false} />
+        <TftTopCompsSection initialLimit={30} />
       </main>
       <EsportsFooter />
     </div>

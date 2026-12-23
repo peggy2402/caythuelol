@@ -31,6 +31,7 @@ import {
   Headphones,
   Gamepad2,
   Clapperboard,
+  LayoutGrid,
 } from 'lucide-react';
 import { useLanguage, Language } from '../lib/i18n';
 import UserBadge from '@/components/UserBadge';
@@ -533,6 +534,7 @@ export default function Navbar() {
               <NavLink href="/boosters" label={t('boosters')} />
               <NavLink href="/vip" label={t('vipMember')} />
               <NavLink href="/blogs" label={t('blog')} />
+              <NavLink href="/tft/comps" label="Meta ĐTCL" />
               <Link
                 href="/download"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition whitespace-nowrap shrink-0"
@@ -1017,6 +1019,7 @@ export default function Navbar() {
                       </Link>
                       <Link href="/boosters" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Users className="h-4 w-4 text-zinc-400 shrink-0" />{t('boosters')}</Link>
                       <Link href="/blogs" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><Newspaper className="h-4 w-4 text-zinc-400 shrink-0" />{t('blog')}</Link>
+                      <Link href="/tft/comps" onClick={closeMobileMenu} className="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium"><LayoutGrid className="h-4 w-4 text-amber-400 shrink-0" />Meta ĐTCL</Link>
 
                       <div className="my-2 border-t border-white/10" />
 
@@ -1093,6 +1096,7 @@ export default function Navbar() {
                       <Link href="/boosters" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('boosters')}</Link>
                       <Link href="/vip" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-bold text-emerald-400">{t('vipMember')}</Link>
                       <Link href="/blogs" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-medium">{t('blog')}</Link>
+                      <Link href="/tft/comps" onClick={closeMobileMenu} suppressHydrationWarning className="block px-3.5 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-sm font-semibold text-amber-300">Meta ĐTCL</Link>
                       <Link
                         href="/download"
                         onClick={closeMobileMenu}

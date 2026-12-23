@@ -169,6 +169,7 @@ export default function EsportsFooter() {
             <h3 className="text-white font-bold mb-5 uppercase tracking-wider text-xs">Hỗ Trợ Khách Hàng</h3>
             <ul className="space-y-3 text-sm text-zinc-400">
               <li><Link href="/download" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Tải LeoRank App</Link></li>
+              <li><Link href="/tft/comps" className="hover:text-amber-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Đội Hình ĐTCL (Meta TFT)</Link></li>
               <li><Link href="/help" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Trung tâm trợ giúp</Link></li>
               <li><Link href="/contact" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Liên hệ hỗ trợ</Link></li>
               <li>
