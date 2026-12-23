@@ -67,6 +67,25 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
       *::-webkit-scrollbar-thumb:hover {
         background: rgba(34, 211, 238, 0.45);
       }
+      input, textarea, select {
+        outline: none !important;
+        box-shadow: none;
+      }
+      input:focus, textarea:focus, select:focus,
+      input:focus-visible, textarea:focus-visible, select:focus-visible {
+        outline: none !important;
+      }
+      input::-ms-reveal, input::-ms-clear {
+        display: none !important;
+      }
+      input:-webkit-autofill,
+      input:-webkit-autofill:hover,
+      input:-webkit-autofill:focus,
+      input:-webkit-autofill:active {
+        -webkit-text-fill-color: #FFFFFF !important;
+        caret-color: #92EEFF !important;
+        transition: background-color 99999s ease-in-out 0s !important;
+      }
     `;
     document.head.appendChild(style);
   }
