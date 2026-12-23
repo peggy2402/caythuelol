@@ -23,6 +23,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { ReqUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { DynamicEnvelope } from '../../common/interceptors/dynamic-envelope.interceptor';
 import { IUser, UserRole } from '../../database/schemas/User';
 
 @ApiTags('Boosters')
@@ -36,6 +37,7 @@ export class BoostersController {
   ) {}
 
   @Public()
+  @DynamicEnvelope()
   @Get('marketplace/services')
   @ApiOperation({ summary: 'List marketplace services across all boosters' })
   async listMarketplaceServices(@Query() query: any) {
@@ -57,6 +59,7 @@ export class BoostersController {
   }
 
   @Public()
+  @DynamicEnvelope()
   @Get()
   @ApiOperation({ summary: 'List boosters with filters & pagination' })
   async listBoosters(@Query() query: any) {

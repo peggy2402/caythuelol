@@ -20,48 +20,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { GameLogo } from '@/components/GameLogo';
-
-const ENVELOPE_PEPPER = 'LR_TFT_META_V2';
-
-function deriveSeed(seedInput: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < seedInput.length; i++) {
-    hash ^= seedInput.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0 || 1;
-}
-
-function decodeDynamicEnvelope(rawBody: any): any {
-  if (!rawBody || typeof rawBody !== 'object') return null;
-  if ('success' in rawBody && 'data' in rawBody) return rawBody;
-
-  const vals = Object.values(rawBody);
-  const ts = vals.find((v): v is number => typeof v === 'number');
-  const salt = vals.find(
-    (v): v is string => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
-  );
-  const cipher = vals
-    .filter((v): v is string => typeof v === 'string' && v !== salt)
-    .sort((a, b) => b.length - a.length)[0];
-
-  if (!ts || !salt || !cipher) return null;
-
-  const b64 = cipher.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-  const bin = atob(padded);
-  const bytes = new Uint8Array(bin.length);
-  let state = deriveSeed(`${salt}:${ts}:${ENVELOPE_PEPPER}`);
-
-  for (let i = 0; i < bin.length; i++) {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    bytes[i] = bin.charCodeAt(i) ^ ((state >>> 0) & 0xff);
-  }
-
-  return JSON.parse(new TextDecoder('utf-8').decode(bytes));
-}
+import { decodeDynamicEnvelope } from '@/lib/dynamic-envelope';
 
 interface TftUnitItem {
   id: string;

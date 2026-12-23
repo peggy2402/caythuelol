@@ -5,11 +5,10 @@ import {
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
-import * as crypto from 'crypto';
+import { encodeDynamicEnvelope } from '../../../common/utils/dynamic-envelope.util';
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const PREWARM_INTERVAL_MS = 25 * 60 * 1000;
-const ENVELOPE_PEPPER = 'LR_TFT_META_V2';
 
 interface CacheEntry<T> {
   data: T;
@@ -446,50 +445,6 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private deriveSeed(seedInput: string): number {
-    let hash = 2166136261;
-    for (let i = 0; i < seedInput.length; i++) {
-      hash ^= seedInput.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return (hash >>> 0) || 1;
-  }
-
-  private encodeDynamicEnvelope(payload: unknown): Record<string, string | number> {
-    const salt = crypto.randomBytes(6).toString('hex'); // 12 hex chars
-    const ts = Date.now();
-    const raw = Buffer.from(JSON.stringify(payload), 'utf8');
-    let state = this.deriveSeed(`${salt}:${ts}:${ENVELOPE_PEPPER}`);
-    const out = Buffer.allocUnsafe(raw.length);
-
-    for (let i = 0; i < raw.length; i++) {
-      state ^= state << 13;
-      state ^= state >>> 17;
-      state ^= state << 5;
-      out[i] = raw[i] ^ ((state >>> 0) & 0xff);
-    }
-
-    const cipher = out
-      .toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/g, '');
-
-    const makeKey = () =>
-      'k' + crypto.randomBytes(3).toString('hex');
-    const kSalt = makeKey();
-    let kTs = makeKey();
-    while (kTs === kSalt) kTs = makeKey();
-    let kCipher = makeKey();
-    while (kCipher === kSalt || kCipher === kTs) kCipher = makeKey();
-
-    return {
-      [kSalt]: salt,
-      [kTs]: ts,
-      [kCipher]: cipher,
-    };
-  }
-
   async getTopComps(query: {
     queue?: string;
     patch?: string;
@@ -581,7 +536,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
         data: comps.slice(0, limit),
       };
 
-      return this.encodeDynamicEnvelope(payload);
+      return encodeDynamicEnvelope(payload);
     } catch (err: any) {
       this.logger.warn(`TftCompsService failed: ${err?.message || err}`);
       throw new BadGatewayException(

@@ -1,4 +1,5 @@
 // src/lib/api.ts
+import { decodeDynamicEnvelope } from './dynamic-envelope';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
@@ -46,7 +47,8 @@ export async function apiFetch<T = any>(
   };
 
   const response = await fetch(url, config);
-  const data = await response.json().catch(() => ({}));
+  const rawData = await response.json().catch(() => ({}));
+  const data = decodeDynamicEnvelope(rawData) ?? rawData;
 
   if (!response.ok) {
     const errorMsg = data.message || data.error || `HTTP error ${response.status}`;

@@ -15,6 +15,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { PublicService } from './public.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { DynamicEnvelope } from '../../common/interceptors/dynamic-envelope.interceptor';
 import { TftCompsService } from './services/tft-comps.service';
 import { Public } from '../../common/decorators/public.decorator';
 import {
@@ -82,6 +83,7 @@ export class PublicController {
   }
 
   @Public()
+  @DynamicEnvelope()
   @Get('champions')
   @ApiOperation({ summary: 'Get champions list by game (LOL, AOV/Liên Quân)' })
   @ApiQuery({ name: 'game', required: false, description: 'Game code: LOL, AOV, LIENQUAN' })
@@ -277,6 +279,7 @@ export class PublicController {
 
   // 8. Unified Game Match & Player Lookup (Dùng chung cho mọi Game)
   @Public()
+  @DynamicEnvelope()
   @ApiTags('Game Match Lookup')
   @Post('games/player')
   @ApiOperation({
