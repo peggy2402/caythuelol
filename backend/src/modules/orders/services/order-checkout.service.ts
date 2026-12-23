@@ -20,6 +20,7 @@ import { DiscordService } from '../../../common/discord.service';
 import { findCoachingScheduleConflict } from '../../../common/utils/coaching-schedule.util';
 import { EventBudgetService } from '../../../common/event-budget.service';
 import { MarketingBotService } from '../../marketing/marketing-bot.service';
+import { FinanceV2Service } from '../../finance-v2/finance-v2.service';
 import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
@@ -50,6 +51,7 @@ export class OrderCheckoutService {
     private discordService: DiscordService,
     private eventBudgetService: EventBudgetService,
     private marketingBotService: MarketingBotService,
+    private financeV2Service: FinanceV2Service,
   ) {}
 
   async checkout(userId: string, body: any) {
@@ -159,7 +161,9 @@ export class OrderCheckoutService {
             Math.max(0, Math.round((effectiveTotalAmount * depositPercentNormalized) / 100)),
           );
 
-      if (user.wallet_balance < amountToDeduct) {
+      const isV2 = await this.financeV2Service.isV2Enabled();
+
+      if (!isV2 && user.wallet_balance < amountToDeduct) {
         throw new BadRequestException({
           statusCode: 400,
           message: 'Số dư ví không đủ để thanh toán. Vui lòng nạp thêm tiền.',
@@ -350,7 +354,7 @@ export class OrderCheckoutService {
         customerId: user._id,
         boosterId: validBoosterId,
         serviceType,
-        status: OrderStatus.PAID,
+        status: isV2 ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID,
         isTest: isTestOrder,
         pricing: {
           ...pricing,
@@ -377,24 +381,36 @@ export class OrderCheckoutService {
           booster_discount: boosterDiscount,
           booster_order_value: boosterOrderValue,
           booster_earnings: boosterEarnings,
-          settlement_status: amountToDeduct >= effectiveTotalAmount ? SettlementStatus.SETTLED : SettlementStatus.DEPOSIT_HELD,
+          settlement_status: isV2
+            ? SettlementStatus.NOT_SETTLED
+            : amountToDeduct >= effectiveTotalAmount
+              ? SettlementStatus.SETTLED
+              : SettlementStatus.DEPOSIT_HELD,
         },
-        payment: {
-          is_locked: true,
-          deposit_paid: true,
-          final_paid: amountToDeduct >= effectiveTotalAmount,
-          booster_received_pending: false,
-        },
+        payment: isV2
+          ? {
+              is_locked: false,
+              deposit_paid: false,
+              final_paid: false,
+              booster_received_pending: false,
+            }
+          : {
+              is_locked: true,
+              deposit_paid: true,
+              final_paid: amountToDeduct >= effectiveTotalAmount,
+              booster_received_pending: false,
+            },
         snapshot: orderSnapshot,
         details,
         options,
         timeline: [
           {
-            status: OrderStatus.PAID,
+            status: isV2 ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID,
             timestamp: new Date(),
             actor: user._id,
-            note:
-              eventBenefit.eventDiscountAmount > 0
+            note: isV2
+              ? 'Đơn hàng được khởi tạo — chờ khách hàng thanh toán trực tiếp theo mã đơn (Model B)'
+              : eventBenefit.eventDiscountAmount > 0
                 ? `Khách hàng thanh toán qua Escrow Hold (Trợ giá sự kiện "${eventBenefit.eventTitle}": -${eventBenefit.eventDiscountAmount.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`
                 : 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
           },
@@ -412,34 +428,50 @@ export class OrderCheckoutService {
         );
       }
 
-      user.wallet_balance -= amountToDeduct;
-      await user.save({ session });
+      if (!isV2) {
+        user.wallet_balance -= amountToDeduct;
+        await user.save({ session });
 
-      await this.transactionModel.create(
-        [
-          {
-            userId: user._id,
-            orderId: newOrder._id,
-            type: TransactionType.PAYMENT_HOLD,
-            amount: -amountToDeduct,
-            balanceAfter: user.wallet_balance,
-            status: TransactionStatus.SUCCESS,
-            isTest: isTestOrder,
-            description: amountToDeduct >= totalAmount
-              ? `Thanh toán trọn gói đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (100% Escrow)`
-              : `Đặt cọc đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (${orderSnapshot.depositPercent}% Escrow)`,
-            metadata: {
-              depositPercent: orderSnapshot.depositPercent,
-              depositAmount: amountToDeduct,
-              remainingAmount: Math.max(0, totalAmount - amountToDeduct),
-              totalAmount,
+        await this.transactionModel.create(
+          [
+            {
+              userId: user._id,
+              orderId: newOrder._id,
+              type: TransactionType.PAYMENT_HOLD,
+              amount: -amountToDeduct,
+              balanceAfter: user.wallet_balance,
+              status: TransactionStatus.SUCCESS,
+              isTest: isTestOrder,
+              description: amountToDeduct >= totalAmount
+                ? `Thanh toán trọn gói đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (100% Escrow)`
+                : `Đặt cọc đơn hàng #${newOrder.orderCode || newOrder._id.toString().slice(-6)} (${orderSnapshot.depositPercent}% Escrow)`,
+              metadata: {
+                depositPercent: orderSnapshot.depositPercent,
+                depositAmount: amountToDeduct,
+                remainingAmount: Math.max(0, totalAmount - amountToDeduct),
+                totalAmount,
+              },
             },
-          },
-        ],
-        { session },
-      );
+          ],
+          { session },
+        );
+      }
 
       await session.commitTransaction();
+
+      if (isV2) {
+        const paymentIntent = await this.financeV2Service.createOrderPaymentIntent(
+          newOrder._id.toString(),
+          user._id.toString(),
+        );
+        return {
+          success: true,
+          requiresDirectPayment: true,
+          message: 'Đơn hàng đã được khởi tạo. Vui lòng quét mã VietQR để hoàn tất thanh toán.',
+          payment: paymentIntent.payment,
+          order: newOrder,
+        };
+      }
 
       // Loại 1 (Realtime): Bắn thông báo đơn hàng mới ngay lập tức qua Marketing Bot (Telegram)
       if (!isTestOrder) {
@@ -775,34 +807,48 @@ export class OrderCheckoutService {
       refundAmount > 0 &&
       (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute || canCancelOverdueCoaching);
 
-    // Hoàn lại tiền vào ví khách hàng
-    if (shouldRefund) {
-      user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
-      await user.save();
+    const isV2Cancel = await this.financeV2Service.isV2Enabled();
 
-      await this.transactionModel.create({
-        userId: user._id,
-        orderId: order._id,
-        type: TransactionType.REFUND,
-        amount: refundAmount,
-        balanceAfter: user.wallet_balance,
-        status: TransactionStatus.SUCCESS,
-        description: canCancelOverdueCoaching
-          ? `Hoàn tiền 100% đơn Coaching #${order.orderCode || order._id.toString().slice(-6)} do quá hạn 24 giờ chưa bắt đầu`
-          : canCancelDuringBoosterDispute
-            ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
-            : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
-        metadata: {
+    // Hoàn lại tiền vào ví khách hàng (V1) hoặc tạo yêu cầu hoàn tiền về TK gốc (V2)
+    if (shouldRefund) {
+      const cancelDesc = canCancelOverdueCoaching
+        ? `Hoàn tiền 100% đơn Coaching #${order.orderCode || order._id.toString().slice(-6)} do quá hạn 24 giờ chưa bắt đầu`
+        : canCancelDuringBoosterDispute
+          ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
+          : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`;
+
+      if (isV2Cancel) {
+        await this.financeV2Service.createSystemRefundRecord({
+          orderId: order._id.toString(),
+          customerId: user._id.toString(),
+          refundAmount,
+          reason: cancelDesc,
+          isTest: Boolean(order.isTest),
+        });
+      } else {
+        user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
+        await user.save();
+
+        await this.transactionModel.create({
+          userId: user._id,
           orderId: order._id,
-          orderCode: order.orderCode,
-          reason: reason || (canCancelOverdueCoaching ? 'Đơn Coaching quá hạn 24h chưa bắt đầu' : 'Khách hàng tự hủy đơn'),
-        },
-      });
+          type: TransactionType.REFUND,
+          amount: refundAmount,
+          balanceAfter: user.wallet_balance,
+          status: TransactionStatus.SUCCESS,
+          description: cancelDesc,
+          metadata: {
+            orderId: order._id,
+            orderCode: order.orderCode,
+            reason: reason || (canCancelOverdueCoaching ? 'Đơn Coaching quá hạn 24h chưa bắt đầu' : 'Khách hàng tự hủy đơn'),
+          },
+        });
+      }
     }
 
     order.status = OrderStatus.CANCELLED;
     if (order.pricing) {
-      order.pricing.settlement_status = SettlementStatus.REFUNDED;
+      order.pricing.settlement_status = shouldRefund && isV2Cancel ? SettlementStatus.REFUND_NEEDED : SettlementStatus.REFUNDED;
     }
     if (canCancelDuringBoosterDispute && order.dispute) {
       order.dispute.status = 'RESOLVED';

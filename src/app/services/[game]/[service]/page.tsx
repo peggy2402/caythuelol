@@ -10,6 +10,7 @@ import Navbar from '@/components/Navbar';
 import BackButton from '@/components/BackButton';
 import ServerFlag from '@/components/ServerFlag';
 import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
+import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
 import { sanitizeLookupErrorMessage } from '@/lib/api';
 import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -678,6 +679,11 @@ function ServiceBookingContent() {
   }>({ requiredAmount: 0, currentBalance: 0, missingAmount: 0 });
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [depositAmountPreset, setDepositAmountPreset] = useState<number>(0);
+  const [directCheckoutOrder, setDirectCheckoutOrder] = useState<{
+    orderId: string;
+    orderCode?: string;
+    bankInfo?: { bankId: string; bankName?: string; accountNo: string; accountName: string } | null;
+  } | null>(null);
 
   // Đồng bộ thông tin User từ localStorage và cập nhật số dư
   useEffect(() => {
@@ -2984,7 +2990,14 @@ function ServiceBookingContent() {
 
       const data = await res.json();
 
-      if (res.ok && data.success) {
+      if (res.ok && data.success && data.requiresDirectPayment && data.order?._id) {
+        setDirectCheckoutOrder({
+          orderId: data.order._id,
+          orderCode: data.order.orderCode,
+          bankInfo: data.payment?.bankInfo || null,
+        });
+        toast.info('Đơn hàng đã được khởi tạo! Vui lòng quét mã VietQR để hoàn tất thanh toán.');
+      } else if (res.ok && data.success) {
         toast.success('Đặt cọc và khởi tạo đơn hàng thành công!');
         router.push(`/orders/${data.order?._id || data.orderId || ''}`);
       } else {
@@ -3641,6 +3654,24 @@ function ServiceBookingContent() {
           initialAmount={depositAmountPreset}
           onSuccess={handleDepositSuccess}
         />
+
+        {/* Modal Thanh toán trực tiếp theo mã đơn (Model B) */}
+        {directCheckoutOrder && (
+          <OrderDirectCheckoutModal
+            open={Boolean(directCheckoutOrder)}
+            onOpenChange={(open) => {
+              if (!open) setDirectCheckoutOrder(null);
+            }}
+            orderId={directCheckoutOrder.orderId}
+            orderCode={directCheckoutOrder.orderCode}
+            bankInfo={directCheckoutOrder.bankInfo}
+            onPaid={() => {
+              const targetOrderId = directCheckoutOrder.orderId;
+              setDirectCheckoutOrder(null);
+              router.push(`/orders/${targetOrderId}`);
+            }}
+          />
+        )}
       </main>
     </div>
   );

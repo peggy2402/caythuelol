@@ -1,0 +1,693 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import * as crypto from 'crypto';
+import { IOrder } from '../../database/schemas/Order';
+import { IUser, UserRole } from '../../database/schemas/User';
+import { ISystemSetting } from '../../database/schemas/SystemSetting';
+import {
+  IOrderPayment,
+  OrderPaymentStatus,
+  PaymentGatewayType,
+} from '../../database/schemas/OrderPayment';
+import {
+  IContractorEarning,
+  ContractorEarningStatus,
+} from '../../database/schemas/ContractorEarning';
+import {
+  IPayoutRequest,
+  PayoutRequestStatus,
+} from '../../database/schemas/PayoutRequest';
+import {
+  IRefundTransaction,
+  RefundTransactionStatus,
+} from '../../database/schemas/RefundTransaction';
+import {
+  IFinancialLedger,
+  LedgerEntryType,
+  LedgerDirection,
+} from '../../database/schemas/FinancialLedger';
+import { calculatePitBreakdown } from './finance-v2.utils';
+
+@Injectable()
+export class FinanceV2Service {
+  constructor(
+    @InjectModel('Order') private orderModel: Model<IOrder>,
+    @InjectModel('User') private userModel: Model<IUser>,
+    @InjectModel('SystemSetting') private settingModel: Model<ISystemSetting>,
+    @InjectModel('OrderPayment') private orderPaymentModel: Model<IOrderPayment>,
+    @InjectModel('ContractorEarning')
+    private contractorEarningModel: Model<IContractorEarning>,
+    @InjectModel('PayoutRequest') private payoutRequestModel: Model<IPayoutRequest>,
+    @InjectModel('RefundTransaction')
+    private refundTransactionModel: Model<IRefundTransaction>,
+    @InjectModel('FinancialLedger')
+    private financialLedgerModel: Model<IFinancialLedger>,
+  ) {}
+
+  async isV2Enabled(): Promise<boolean> {
+    if (process.env.FINANCE_MODEL_V2_ENABLED === 'true') return true;
+    const setting = await this.settingModel
+      .findOne({ key: 'FINANCE_MODEL_V2_ENABLED' })
+      .lean();
+    return setting?.value === true || setting?.value === 'true';
+  }
+
+  async getStatus() {
+    const enabled = await this.isV2Enabled();
+    return {
+      success: true,
+      financeModel: 'MODEL_B_DIRECT_SERVICE_PROVIDER',
+      v2Enabled: enabled,
+      features: {
+        orderBasedCheckout: true,
+        contractorEarningsLedger: true,
+        pitWithholding10PercentThreshold: 2_000_000,
+        customerWalletDepositsBlockedWhenEnabled: true,
+      },
+    };
+  }
+
+  async recordLedgerEntry(params: {
+    entryType: LedgerEntryType;
+    direction: LedgerDirection;
+    amount: number;
+    description: string;
+    createdBy: string;
+    orderId?: string | Types.ObjectId;
+    userId?: string | Types.ObjectId;
+    referenceId?: string;
+    metadata?: Record<string, any>;
+    isTest?: boolean;
+  }) {
+    const rounded = Math.max(0, Math.round(Number(params.amount || 0)));
+    const entryCode = `LED-${Date.now()}-${crypto
+      .randomBytes(3)
+      .toString('hex')
+      .toUpperCase()}`;
+
+    return this.financialLedgerModel.create({
+      entryCode,
+      entryType: params.entryType,
+      direction: params.direction,
+      amount: rounded,
+      orderId: params.orderId ? new Types.ObjectId(params.orderId) : undefined,
+      userId: params.userId ? new Types.ObjectId(params.userId) : undefined,
+      referenceId: params.referenceId,
+      description: params.description,
+      createdBy: params.createdBy,
+      metadata: params.metadata || {},
+      isTest: Boolean(params.isTest),
+    });
+  }
+
+  async createOrderPaymentIntent(orderId: string, customerId: string) {
+    if (!Types.ObjectId.isValid(orderId)) {
+      throw new BadRequestException('Mã đơn hàng không hợp lệ');
+    }
+    const order = await this.orderModel.findById(orderId).lean<any>();
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+    if (String(order.customerId) !== String(customerId)) {
+      throw new ForbiddenException('Bạn không có quyền thanh toán đơn hàng này');
+    }
+
+    const existing = await this.orderPaymentModel
+      .findOne({
+        orderId: order._id,
+        status: { $in: [OrderPaymentStatus.PENDING, OrderPaymentStatus.PAID] },
+      })
+      .sort({ createdAt: -1 });
+
+    if (existing && (existing.status === OrderPaymentStatus.PAID || existing.expiresAt > new Date())) {
+      return { success: true, payment: existing, reused: true };
+    }
+
+    const expectedAmount = Math.max(
+      0,
+      Math.round(Number(order.pricing?.deposit_amount || order.pricing?.total_amount || 0)),
+    );
+    if (expectedAmount <= 0) {
+      throw new BadRequestException('Số tiền thanh toán đơn hàng không hợp lệ');
+    }
+
+    const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const orderCode = String(order.orderCode || suffix).replace(/[^A-Z0-9]/gi, '');
+    const paymentReference = `LR${orderCode}${suffix.slice(0, 3)}`;
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    const payment = await this.orderPaymentModel.create({
+      orderId: order._id,
+      customerId: new Types.ObjectId(customerId),
+      paymentReference,
+      expectedAmount,
+      gateway: PaymentGatewayType.SEPAY_CORPORATE,
+      status: OrderPaymentStatus.PENDING,
+      expiresAt,
+      isTest: Boolean(order.isTest),
+      metadata: { orderCode: order.orderCode },
+    });
+
+    return { success: true, payment, reused: false };
+  }
+
+  async markOrderPaymentPaid(params: {
+    paymentReference: string;
+    gatewayTransactionId: string;
+    paidAmount: number;
+    rawPayload?: Record<string, any>;
+  }) {
+    const existingByGateway = await this.orderPaymentModel.findOne({
+      gatewayTransactionId: params.gatewayTransactionId,
+    });
+    if (existingByGateway) {
+      return { success: true, duplicate: true, payment: existingByGateway };
+    }
+
+    const payment = await this.orderPaymentModel.findOne({
+      paymentReference: params.paymentReference,
+      status: OrderPaymentStatus.PENDING,
+    });
+    if (!payment) {
+      throw new NotFoundException('Không tìm thấy yêu cầu thanh toán chờ xử lý');
+    }
+
+    const paidRounded = Math.round(Number(params.paidAmount || 0));
+    if (paidRounded !== payment.expectedAmount) {
+      throw new BadRequestException(
+        `Số tiền thanh toán không khớp (${paidRounded}đ vs ${payment.expectedAmount}đ)`,
+      );
+    }
+
+    payment.status = OrderPaymentStatus.PAID;
+    payment.paidAmount = paidRounded;
+    payment.gatewayTransactionId = params.gatewayTransactionId;
+    payment.paidAt = new Date();
+    payment.metadata = {
+      ...(payment.metadata || {}),
+      gatewayPayload: params.rawPayload || {},
+    };
+    await payment.save();
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.ORDER_REVENUE,
+      direction: LedgerDirection.CREDIT,
+      amount: paidRounded,
+      orderId: payment.orderId,
+      userId: payment.customerId,
+      referenceId: params.gatewayTransactionId,
+      description: `Doanh thu đơn hàng thanh toán trực tiếp (${payment.paymentReference})`,
+      createdBy: 'SYSTEM_WEBHOOK',
+      isTest: payment.isTest,
+    });
+
+    return { success: true, duplicate: false, payment };
+  }
+
+  async getContractorEarnings(boosterId: string) {
+    const boosterObjectId = new Types.ObjectId(boosterId);
+    const now = new Date();
+    await this.contractorEarningModel.updateMany(
+      {
+        boosterId: boosterObjectId,
+        status: ContractorEarningStatus.HELD,
+        holdUntil: { $lte: now },
+      },
+      {
+        $set: {
+          status: ContractorEarningStatus.AVAILABLE,
+          availableAt: now,
+        },
+      },
+    );
+
+    const [earnings, payouts] = await Promise.all([
+      this.contractorEarningModel
+        .find({ boosterId: boosterObjectId })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      this.payoutRequestModel
+        .find({ boosterId: boosterObjectId })
+        .sort({ createdAt: -1 })
+        .limit(30)
+        .lean(),
+    ]);
+
+    const summary = earnings.reduce(
+      (acc, item) => {
+        if (item.status === ContractorEarningStatus.HELD) {
+          acc.heldAmount += item.contractorShareAmount;
+        } else if (item.status === ContractorEarningStatus.AVAILABLE) {
+          acc.availableAmount += item.contractorShareAmount;
+        } else if (item.status === ContractorEarningStatus.PAID) {
+          acc.paidAmount += item.contractorShareAmount;
+        } else if (
+          item.status === ContractorEarningStatus.PAYOUT_REQUESTED ||
+          item.status === ContractorEarningStatus.PAYOUT_PROCESSING
+        ) {
+          acc.processingAmount += item.contractorShareAmount;
+        }
+        return acc;
+      },
+      { heldAmount: 0, availableAmount: 0, processingAmount: 0, paidAmount: 0 },
+    );
+
+    const taxPreview = calculatePitBreakdown(summary.availableAmount, 0);
+
+    return {
+      success: true,
+      summary,
+      taxPreview,
+      earnings,
+      payouts,
+    };
+  }
+
+  async createContractorPayoutRequest(
+    boosterId: string,
+    earningIds: string[],
+    clientBankInfo?: any,
+  ) {
+    if (!Array.isArray(earningIds) || earningIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất một khoản thù lao đủ điều kiện');
+    }
+
+    const user = await this.userModel.findById(boosterId).lean();
+    if (!user) throw new NotFoundException('Không tìm thấy tài khoản CTV');
+    if (user.role !== UserRole.BOOSTER) {
+      throw new ForbiddenException('Chỉ tài khoản Cộng tác viên (Booster) mới được yêu cầu chi trả thù lao');
+    }
+
+    const bankInfo = clientBankInfo || user.profile?.bank_info;
+    if (!bankInfo?.bankName || !bankInfo?.accountNumber) {
+      throw new BadRequestException('Vui lòng cập nhật tài khoản ngân hàng chính chủ trước khi rút thù lao');
+    }
+
+    const objectIds = earningIds
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
+    if (objectIds.length !== earningIds.length) {
+      throw new BadRequestException('Danh sách khoản thù lao không hợp lệ');
+    }
+
+    const eligible = await this.contractorEarningModel.find({
+      _id: { $in: objectIds },
+      boosterId: new Types.ObjectId(boosterId),
+      status: ContractorEarningStatus.AVAILABLE,
+    });
+
+    if (eligible.length !== objectIds.length) {
+      throw new BadRequestException('Một số khoản thù lao không ở trạng thái khả dụng (AVAILABLE)');
+    }
+
+    const grossAmount = eligible.reduce((sum, e) => sum + e.contractorShareAmount, 0);
+    const feeSetting = await this.settingModel.findOne({ key: 'withdraw_fee' }).lean();
+    const transferFee = Number(feeSetting?.value || 0);
+    const breakdown = calculatePitBreakdown(grossAmount, transferFee);
+
+    const payout = await this.payoutRequestModel.create({
+      boosterId: new Types.ObjectId(boosterId),
+      earningIds: eligible.map((e) => e._id),
+      grossAmount: breakdown.grossAmount,
+      pitTaxRate: breakdown.pitTaxRate,
+      pitTaxAmount: breakdown.pitTaxAmount,
+      transferFee: breakdown.transferFee,
+      netPayoutAmount: breakdown.netPayoutAmount,
+      bankInfoSnapshot: {
+        bankName: bankInfo.bankName,
+        accountNumber: bankInfo.accountNumber,
+        accountHolder: bankInfo.accountHolder || user.username,
+      },
+      status: PayoutRequestStatus.PENDING,
+      isTest: Boolean(user.isTestAccount),
+    });
+
+    await this.contractorEarningModel.updateMany(
+      { _id: { $in: eligible.map((e) => e._id) } },
+      {
+        $set: {
+          status: ContractorEarningStatus.PAYOUT_REQUESTED,
+          payoutRequestId: payout._id,
+        },
+      },
+    );
+
+    return { success: true, payout, breakdown };
+  }
+
+  async createRefundRequest(params: {
+    orderId: string;
+    customerId: string;
+    refundAmount: number;
+    reason: string;
+    customerBankInfo: {
+      bankName: string;
+      accountNumber: string;
+      accountHolder: string;
+    };
+  }) {
+    if (!Types.ObjectId.isValid(params.orderId)) {
+      throw new BadRequestException('Mã đơn hàng không hợp lệ');
+    }
+    const order = await this.orderModel.findById(params.orderId).lean<any>();
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+    if (String(order.customerId) !== String(params.customerId)) {
+      throw new ForbiddenException('Bạn không có quyền gửi yêu cầu hoàn tiền cho đơn này');
+    }
+    if (
+      !params.customerBankInfo?.bankName ||
+      !params.customerBankInfo?.accountNumber ||
+      !params.customerBankInfo?.accountHolder
+    ) {
+      throw new BadRequestException('Vui lòng cung cấp đầy đủ thông tin tài khoản ngân hàng nhận hoàn tiền');
+    }
+
+    const refundAmount = Math.round(Number(params.refundAmount || 0));
+    if (refundAmount <= 0) {
+      throw new BadRequestException('Số tiền hoàn không hợp lệ');
+    }
+
+    const orderPayment = await this.orderPaymentModel
+      .findOne({ orderId: order._id, status: OrderPaymentStatus.PAID })
+      .lean();
+
+    const refund = await this.refundTransactionModel.create({
+      orderId: order._id,
+      orderPaymentId: orderPayment?._id,
+      customerId: new Types.ObjectId(params.customerId),
+      refundAmount,
+      reason: params.reason || 'Yêu cầu hoàn tiền đơn hàng',
+      customerBankInfo: params.customerBankInfo,
+      status: RefundTransactionStatus.PENDING,
+      isTest: Boolean(order.isTest),
+    });
+
+    return { success: true, refund };
+  }
+
+  async getAdminFinanceSummary() {
+    const [
+      paidOrdersAgg,
+      pendingOrdersCount,
+      earningsByStatus,
+      pitAgg,
+      pendingRefundsAgg,
+      ledgerCount,
+    ] = await Promise.all([
+      this.orderPaymentModel.aggregate([
+        { $match: { status: OrderPaymentStatus.PAID, isTest: { $ne: true } } },
+        { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
+      ]),
+      this.orderPaymentModel.countDocuments({
+        status: OrderPaymentStatus.PENDING,
+        isTest: { $ne: true },
+      }),
+      this.contractorEarningModel.aggregate([
+        { $match: { isTest: { $ne: true } } },
+        { $group: { _id: '$status', total: { $sum: '$contractorShareAmount' }, count: { $sum: 1 } } },
+      ]),
+      this.payoutRequestModel.aggregate([
+        { $match: { status: { $in: [PayoutRequestStatus.APPROVED, PayoutRequestStatus.PAID] }, isTest: { $ne: true } } },
+        { $group: { _id: null, totalPit: { $sum: '$pitTaxAmount' }, totalNet: { $sum: '$netPayoutAmount' } } },
+      ]),
+      this.refundTransactionModel.aggregate([
+        { $match: { status: { $in: [RefundTransactionStatus.PENDING, RefundTransactionStatus.PROCESSING] }, isTest: { $ne: true } } },
+        { $group: { _id: null, total: { $sum: '$refundAmount' }, count: { $sum: 1 } } },
+      ]),
+      this.financialLedgerModel.countDocuments({ isTest: { $ne: true } }),
+    ]);
+
+    return {
+      success: true,
+      v2Enabled: await this.isV2Enabled(),
+      grossPaidOrders: paidOrdersAgg[0]?.total || 0,
+      paidOrdersCount: paidOrdersAgg[0]?.count || 0,
+      awaitingPaymentsCount: pendingOrdersCount,
+      earningsByStatus,
+      pitWithheldLiability: pitAgg[0]?.totalPit || 0,
+      totalNetPaidToContractors: pitAgg[0]?.totalNet || 0,
+      pendingRefundAmount: pendingRefundsAgg[0]?.total || 0,
+      pendingRefundCount: pendingRefundsAgg[0]?.count || 0,
+      ledgerEntryCount: ledgerCount,
+    };
+  }
+
+  async getAdminPayoutsAndRefunds() {
+    const [payouts, refunds] = await Promise.all([
+      this.payoutRequestModel
+        .find()
+        .populate('boosterId', 'username email')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      this.refundTransactionModel
+        .find()
+        .populate('customerId', 'username email')
+        .populate('orderId', 'orderCode')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+    ]);
+    return { success: true, payouts, refunds };
+  }
+
+  async processAdminPayout(params: {
+    payoutId: string;
+    adminId: string;
+    action: 'APPROVE_PAID' | 'REJECT';
+    bankTransferRef?: string;
+    note?: string;
+  }) {
+    if (!Types.ObjectId.isValid(params.payoutId)) {
+      throw new BadRequestException('Mã yêu cầu chi trả không hợp lệ');
+    }
+    const payout = await this.payoutRequestModel.findById(params.payoutId);
+    if (!payout) throw new NotFoundException('Không tìm thấy yêu cầu chi trả');
+    if (
+      payout.status === PayoutRequestStatus.PAID ||
+      payout.status === PayoutRequestStatus.REJECTED
+    ) {
+      throw new BadRequestException('Yêu cầu chi trả này đã được xử lý trước đó');
+    }
+
+    if (params.action === 'REJECT') {
+      payout.status = PayoutRequestStatus.REJECTED;
+      payout.note = params.note || 'Từ chối bởi Admin';
+      payout.approvedBy = new Types.ObjectId(params.adminId);
+      await payout.save();
+
+      await this.contractorEarningModel.updateMany(
+        { _id: { $in: payout.earningIds } },
+        { $set: { status: ContractorEarningStatus.AVAILABLE }, $unset: { payoutRequestId: 1 } },
+      );
+      return { success: true, payout };
+    }
+
+    if (!params.bankTransferRef?.trim()) {
+      throw new BadRequestException('Vui lòng nhập mã giao dịch chuyển khoản ngân hàng (bankTransferRef)');
+    }
+
+    payout.status = PayoutRequestStatus.PAID;
+    payout.bankTransferRef = params.bankTransferRef.trim();
+    payout.approvedBy = new Types.ObjectId(params.adminId);
+    payout.paidAt = new Date();
+    if (params.note) payout.note = params.note;
+    await payout.save();
+
+    await this.contractorEarningModel.updateMany(
+      { _id: { $in: payout.earningIds } },
+      { $set: { status: ContractorEarningStatus.PAID, paidAt: payout.paidAt } },
+    );
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.PAYOUT_DISBURSEMENT,
+      direction: LedgerDirection.DEBIT,
+      amount: payout.netPayoutAmount,
+      userId: payout.boosterId,
+      referenceId: payout.bankTransferRef,
+      description: `Chi trả thù lao CTV (${payout.earningIds.length} đơn)`,
+      createdBy: params.adminId,
+      isTest: payout.isTest,
+    });
+
+    if (payout.pitTaxAmount > 0) {
+      await this.recordLedgerEntry({
+        entryType: LedgerEntryType.PIT_WITHHELD,
+        direction: LedgerDirection.CREDIT,
+        amount: payout.pitTaxAmount,
+        userId: payout.boosterId,
+        referenceId: payout.bankTransferRef,
+        description: `Khấu trừ thuế TNCN 10% tại nguồn (đợt chi trả ${payout._id})`,
+        createdBy: params.adminId,
+        isTest: payout.isTest,
+      });
+    }
+
+    return { success: true, payout };
+  }
+
+  async processAdminRefund(params: {
+    refundId: string;
+    adminId: string;
+    action: 'COMPLETE' | 'REJECT';
+    bankTransferRef?: string;
+  }) {
+    if (!Types.ObjectId.isValid(params.refundId)) {
+      throw new BadRequestException('Mã hoàn tiền không hợp lệ');
+    }
+    const refund = await this.refundTransactionModel.findById(params.refundId);
+    if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền');
+    if (
+      refund.status === RefundTransactionStatus.COMPLETED ||
+      refund.status === RefundTransactionStatus.REJECTED
+    ) {
+      throw new BadRequestException('Yêu cầu hoàn tiền đã được xử lý trước đó');
+    }
+
+    if (params.action === 'REJECT') {
+      refund.status = RefundTransactionStatus.REJECTED;
+      refund.processedBy = new Types.ObjectId(params.adminId);
+      await refund.save();
+      return { success: true, refund };
+    }
+
+    if (!params.bankTransferRef?.trim()) {
+      throw new BadRequestException('Vui lòng nhập mã giao dịch hoàn tiền ngân hàng (bankTransferRef)');
+    }
+
+    refund.status = RefundTransactionStatus.COMPLETED;
+    refund.bankTransferRef = params.bankTransferRef.trim();
+    refund.processedBy = new Types.ObjectId(params.adminId);
+    refund.completedAt = new Date();
+    await refund.save();
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.REFUND_OUT,
+      direction: LedgerDirection.DEBIT,
+      amount: refund.refundAmount,
+      orderId: refund.orderId,
+      userId: refund.customerId,
+      referenceId: refund.bankTransferRef,
+      description: `Hoàn tiền đơn hàng về TK gốc (${refund.reason})`,
+      createdBy: params.adminId,
+      isTest: refund.isTest,
+    });
+
+    return { success: true, refund };
+  }
+
+  /**
+   * Ghi nhận thù lao CTV (ContractorEarning) khi đơn hàng hoàn thành trong chế độ Model B.
+   * Thay thế cơ chế cộng pending_balance vào ví nội bộ.
+   */
+  async accrueContractorEarning(params: {
+    orderId: string;
+    boosterId: string;
+    grossOrderAmount: number;
+    contractorShareAmount: number;
+    holdUntil: Date;
+    orderCode?: string;
+    isTest?: boolean;
+    session?: any;
+  }) {
+    const orderObjectId = new Types.ObjectId(params.orderId);
+    const boosterObjectId = new Types.ObjectId(params.boosterId);
+    const shareAmount = Math.max(0, Math.round(params.contractorShareAmount));
+    const grossAmount = Math.max(0, Math.round(params.grossOrderAmount));
+
+    const existing = await this.contractorEarningModel
+      .findOne({ orderId: orderObjectId, boosterId: boosterObjectId })
+      .session(params.session || null);
+
+    if (existing) {
+      return existing;
+    }
+
+    const [created] = await this.contractorEarningModel.create(
+      [
+        {
+          orderId: orderObjectId,
+          boosterId: boosterObjectId,
+          grossOrderAmount: grossAmount,
+          contractorShareAmount: shareAmount,
+          status: ContractorEarningStatus.HELD,
+          holdUntil: params.holdUntil,
+          note: `Thù lao CTV đơn #${params.orderCode || params.orderId.slice(-6)} (Tạm giữ đối soát 24h)`,
+          isTest: Boolean(params.isTest),
+        },
+      ],
+      params.session ? { session: params.session } : undefined,
+    );
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.CONTRACTOR_ACCRUAL,
+      direction: LedgerDirection.CREDIT,
+      amount: shareAmount,
+      orderId: orderObjectId,
+      userId: boosterObjectId,
+      referenceId: created._id.toString(),
+      description: `Ghi nhận thù lao CTV đơn #${params.orderCode || params.orderId.slice(-6)} (HELD 24h)`,
+      createdBy: params.boosterId,
+      isTest: Boolean(params.isTest),
+    });
+
+    return created;
+  }
+
+  /**
+   * Tạo yêu cầu hoàn tiền hệ thống (khi hủy đơn hoặc hoàn chênh lệch ở chế độ Zero-Wallet Model B).
+   */
+  async createSystemRefundRecord(params: {
+    orderId: string;
+    customerId: string;
+    refundAmount: number;
+    reason: string;
+    isTest?: boolean;
+  }) {
+    const amount = Math.max(0, Math.round(params.refundAmount));
+    if (amount <= 0) return null;
+
+    const customer = await this.userModel
+      .findById(params.customerId)
+      .select('profile.bank_info')
+      .lean();
+    const bankInfo = customer?.profile?.bank_info;
+
+    return this.refundTransactionModel.create({
+      orderId: new Types.ObjectId(params.orderId),
+      customerId: new Types.ObjectId(params.customerId),
+      refundAmount: amount,
+      reason: params.reason,
+      customerBankInfo: {
+        bankName: bankInfo?.bankName || 'Chờ khách cung cấp',
+        accountNumber: bankInfo?.accountNumber || 'Chờ khách cung cấp',
+        accountHolder: bankInfo?.accountHolder || 'Chờ khách cung cấp',
+      },
+      status: RefundTransactionStatus.PENDING,
+      isTest: Boolean(params.isTest),
+    });
+  }
+
+  async setV2Enabled(enabled: boolean, adminId: string) {
+    await this.settingModel.findOneAndUpdate(
+      { key: 'FINANCE_MODEL_V2_ENABLED' },
+      {
+        $set: {
+          value: enabled,
+          updatedBy: new Types.ObjectId(adminId),
+        },
+      },
+      { upsert: true, new: true },
+    );
+    return {
+      success: true,
+      v2Enabled: await this.isV2Enabled(),
+      envForced: process.env.FINANCE_MODEL_V2_ENABLED === 'true',
+    };
+  }
+}

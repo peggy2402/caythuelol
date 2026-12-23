@@ -507,54 +507,52 @@ export default function Navbar() {
     <>
       <header
         suppressHydrationWarning
-        className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl transition-all duration-300 ${isScrolled || isMobileMenuOpen
-          ? 'h-16 bg-zinc-650 shadow-lg'
-          : 'h-20 bg-zinc-650/80'
+        className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl transition-all duration-300 h-16 ${isScrolled || isMobileMenuOpen
+          ? 'bg-zinc-650/95 shadow-lg'
+          : 'bg-zinc-650/80'
           }`}
       >
         {/* Gradient Border */}
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" suppressHydrationWarning />
 
-        <div className="container mx-auto flex h-full items-center justify-between gap-2 px-3 sm:px-6" suppressHydrationWarning>
+        <div className="container mx-auto flex h-full items-center justify-between gap-4 px-3 sm:px-6" suppressHydrationWarning>
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-1.5 sm:gap-3 group shrink-0" suppressHydrationWarning>
-            <div className="relative h-8 w-8 sm:h-9 sm:w-9 overflow-hidden group-hover:ring-blue-500/50 transition" suppressHydrationWarning>
-              <Image src="/logo.png" alt="Logo" fill sizes="36px" className="object-cover" />
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0" suppressHydrationWarning>
+            <div className="relative h-8 w-8 overflow-hidden group-hover:ring-blue-500/50 transition" suppressHydrationWarning>
+              <Image src="/logo.png" alt="Logo" fill sizes="32px" className="object-cover" />
             </div>
             <span className="text-base sm:text-lg font-bold tracking-tight text-white">
               LEO<span className="text-blue-500">RANK</span>
             </span>
           </Link>
 
-          {/* Desktop */}
-          <div className="hidden xl:flex items-center gap-4 2xl:gap-5" suppressHydrationWarning>
-            {/* Nav Links */}
-            <nav className="flex items-center gap-5 2xl:gap-7 text-sm font-medium" suppressHydrationWarning>
-              <NavLink href="/services" label={t('services')} />
-              <NavLink href="/boosters" label={t('boosters')} />
-              <NavLink href="/vip" label={t('vipMember')} />
-              <NavLink href="/blogs" label={t('blog')} />
-              <NavLink href="/tft/comps" label="Meta ĐTCL" />
-              <Link
-                href="/download"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition whitespace-nowrap shrink-0"
-              >
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                <span>Tải App</span>
+          {/* Desktop Center Nav Links */}
+          <nav className="hidden xl:flex flex-1 items-center justify-center gap-4 2xl:gap-7 px-4 text-[13px] font-medium" suppressHydrationWarning>
+            <NavLink href="/services" label={t('services')} />
+            <NavLink href="/boosters" label={t('boosters')} />
+            <NavLink href="/vip" label={t('vipMember')} />
+            <NavLink href="/blogs" label={t('blog')} />
+            <NavLink href="/tft/comps" label="Meta ĐTCL" />
+            <Link
+              href="/download"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 hover:bg-cyan-500/20 hover:text-cyan-200 text-xs font-bold transition whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>Tải App</span>
+            </Link>
+            {user?.role === 'BOOSTER' && (
+              <NavLink href="/booster/jobs" label={t('jobMarket')} />
+            )}
+            {user?.role === 'CUSTOMER' && (
+              <Link href="/boosters/apply" className="text-yellow-500 hover:text-yellow-400 transition whitespace-nowrap shrink-0">
+                {t('becomeBooster')}
               </Link>
-              {user?.role === 'BOOSTER' && (
-                <NavLink href="/booster/jobs" label={t('jobMarket')} />
-              )}
-              {user?.role === 'CUSTOMER' && (
-                <Link href="/boosters/apply" className="text-yellow-500 hover:text-yellow-400 transition whitespace-nowrap shrink-0">
-                  {t('becomeBooster')}
-                </Link>
-              )}
-            </nav>
+            )}
+          </nav>
 
-            <div className="h-5 w-px bg-white/10" suppressHydrationWarning />
-
-            {/* Right Tools & Actions (Language, Bell, User) */}
+          {/* Desktop Right Tools & Actions (Language, Bell, User) */}
+          <div className="hidden xl:flex items-center gap-2 shrink-0" suppressHydrationWarning>
+            <div className="h-5 w-px bg-white/10 mr-1" suppressHydrationWarning />
             <div className="flex items-center gap-1.5" suppressHydrationWarning>
               <LanguageDropdown
                 language={language}
@@ -612,15 +610,15 @@ export default function Navbar() {
                       if (nextOpen) setIsNotiOpen(false);
                     }}
                     aria-expanded={isDropdownOpen}
-                    className="flex items-center gap-3 rounded-full border border-white/10 bg-zinc-900 px-3 py-1.5 hover:border-blue-500/40 transition cursor-pointer"
+                    className="flex items-center gap-2.5 rounded-full border border-white/10 bg-zinc-900 px-2.5 py-1 hover:border-blue-500/40 transition cursor-pointer"
                   >
-                    <div className="relative h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600 p-[1px]">
+                    <div className="relative h-7 w-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600 p-[1px] shrink-0">
                       <div className="h-full w-full bg-zinc-950 rounded-full flex items-center justify-center overflow-hidden">
                         <img
                           src={user.profile?.avatar || '/default-avatar.png'}
                           alt="Avatar"
                           referrerPolicy="no-referrer"
-                          className="rounded-full h-8 w-8 object-cover"
+                          className="rounded-full h-7 w-7 object-cover"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = '/default-avatar.png';
@@ -629,9 +627,9 @@ export default function Navbar() {
                       </div>
                     </div>
 
-                    <div className="text-left">
-                      <div className="text-xs font-semibold text-white flex items-center gap-1.5">
-                        <span>{user.username}</span>
+                    <div className="text-left min-w-0">
+                      <div className="text-xs font-semibold text-white flex items-center gap-1">
+                        <span className="max-w-[115px] truncate">{user.username}</span>
                         <UserBadge
                           role={user.role}
                           vipTier={user.vip_info?.package_type || user.vip_tier}
