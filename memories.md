@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 16:50 (GMT+7)
+Last updated: 2026-12-23 16:56 (GMT+7)
 
 Purpose:
 
@@ -3321,6 +3321,14 @@ caythuelol/
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3404,6 +3412,14 @@ caythuelol/
   - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3485,6 +3501,14 @@ caythuelol/
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3568,6 +3592,14 @@ caythuelol/
   - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3653,6 +3685,14 @@ caythuelol/
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3737,6 +3777,14 @@ caythuelol/
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3816,6 +3864,14 @@ caythuelol/
   - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3975,3 +4031,11 @@ caythuelol/
   - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
   - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
   - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
+### 2026-12-23 16:56 (GMT+7) — Phase 4 Design (Model B): Kiến trúc Tài chính Zero-Wallet, Kế hoạch Migration & Bộ Bản Nháp Hợp Đồng
+
+- **Quyết định:** Chủ dự án chốt chuyển đổi sang **Model B (Direct Service Provider + Booster CTV/Nhà thầu)** để tuân thủ pháp luật TMĐT, Trung gian thanh toán & Thuế Việt Nam. (Chưa sửa code production — chờ Approval Gate & pháp nhân).
+- **Tài liệu thiết kế & hợp đồng đã xuất:**
+  - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
+  - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
+  - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
