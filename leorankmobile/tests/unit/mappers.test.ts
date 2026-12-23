@@ -7,6 +7,7 @@ import { mapNotificationItem } from '@/features/notifications/services/notificat
 import { mapBoosterStats, mapMobileOrder } from '@/features/orders/services/order.mapper';
 import { mapWalletSummary } from '@/features/wallet/services/wallet.mapper';
 import { buildDiscordAvatarUrl, resolveAvatarUrl } from '@/shared/utils/media-url';
+import { resolveVipTier } from '@/shared/utils/vip-tier';
 
 describe('Feature DTO Mappers', () => {
   it('maps user payload with snake_case wallet fields', () => {
@@ -137,5 +138,42 @@ describe('Feature DTO Mappers', () => {
       userWithDiscord.avatarUrl,
       'https://cdn.discordapp.com/avatars/999/hash_xyz.png?size=128'
     );
+  });
+
+  it('maps VIP info and resolves VIP tier discount matching Web dashboard rules', () => {
+    const vipSilverUser = mapMobileUser({
+      _id: 'u11',
+      username: 'vietvq',
+      email: 'viet@leorankgg.vn',
+      role: 'CUSTOMER',
+      vip_info: { is_vip: true, package_type: 'VIP Bạc' },
+      total_points_earned: 200,
+    });
+    assert.equal(vipSilverUser.vipIsActive, true);
+    assert.equal(vipSilverUser.vipTier, 'VIP Bạc');
+    const silverTier = resolveVipTier(vipSilverUser, 0);
+    assert.equal(silverTier.name, 'VIP Bạc');
+    assert.equal(silverTier.discountLabel, '-5%');
+
+    const diamondBySpend = resolveVipTier(
+      { vipIsActive: false, vipTier: null, totalPointsEarned: 0, totalSpent: 0 },
+      5_200_000
+    );
+    assert.equal(diamondBySpend.name, 'VIP Kim Cương');
+    assert.equal(diamondBySpend.discountLabel, '-15%');
+
+    const goldByPoints = resolveVipTier(
+      { vipIsActive: false, vipTier: null, totalPointsEarned: 2100, totalSpent: 0 },
+      0
+    );
+    assert.equal(goldByPoints.name, 'VIP Vàng');
+    assert.equal(goldByPoints.discountLabel, '-10%');
+
+    const standardMember = resolveVipTier(
+      { vipIsActive: false, vipTier: null, totalPointsEarned: 0, totalSpent: 0 },
+      0
+    );
+    assert.equal(standardMember.name, 'Thành Viên');
+    assert.equal(standardMember.discountLabel, '0%');
   });
 });

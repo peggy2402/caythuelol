@@ -1,54 +1,205 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
-  ArrowDownLeft,
   ArrowRight,
+  ArrowUpRight,
   Bell,
   Briefcase,
+  Check,
+  ChevronDown,
   ChevronRight,
-  Eye,
-  EyeOff,
+  Clock,
+  CreditCard,
+  Crown,
+  Flame,
   Gamepad2,
-  Headphones,
   Landmark,
-  Lock,
   Shield,
   ShieldCheck,
-  ShoppingCart,
   Sliders,
   Sparkles,
   Trophy,
   Users,
   Wallet,
+  Zap,
 } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { useNotificationsStore } from '@/features/notifications';
+import { DepositModal, useWalletStore } from '@/features/wallet';
+import { AnimatedPanel } from '@/shared/components/ui/AnimatedPanel';
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
-import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
-import { formatVnd } from '@/shared/utils/formatters';
-import { OrderCard } from '../components/OrderCard';
+import { VipBadgeIcon } from '@/shared/components/ui/VipBadgeIcon';
+import {
+  formatServiceLabel,
+  getGameMeta,
+  getOrderStatusMeta,
+  type GameCode,
+} from '@/shared/constants/games';
+import {
+  formatDateVi,
+  formatRankDisplay,
+  formatTimeVi,
+  formatVnd,
+} from '@/shared/utils/formatters';
+import { resolveVipTier } from '@/shared/utils/vip-tier';
 import { useOrdersStore } from '../stores/order.store';
 import type { MobileOrder } from '../types/order.types';
 
-function formatRoleLabelVi(role?: string | null): string {
+type TimeRangeFilter = 'ALL' | 'TODAY' | '7D' | '30D';
+
+const TIME_RANGE_OPTIONS: readonly { key: TimeRangeFilter; label: string }[] = [
+  { key: 'ALL', label: 'Toàn thời gian' },
+  { key: 'TODAY', label: 'Hôm nay' },
+  { key: '7D', label: '7 ngày qua' },
+  { key: '30D', label: '30 ngày qua' },
+];
+
+interface QuickServiceItem {
+  id: string;
+  tag: string;
+  title: string;
+  gameCode: GameCode;
+}
+
+const QUICK_SERVICES: readonly QuickServiceItem[] = [
+  {
+    id: 'lol-rank',
+    tag: 'PHỔ BIẾN NHẤT',
+    title: 'LMHT: Cày Rank / Elo',
+    gameCode: 'LOL',
+  },
+  {
+    id: 'val-rank',
+    tag: 'BẢO MẬT VPN',
+    title: 'Valorant Radiant Boost',
+    gameCode: 'VALORANT',
+  },
+  {
+    id: 'tft-rank',
+    tag: 'TOP 1 THÁCH ĐẤU',
+    title: 'ĐTCL / TFT Mùa Mới',
+    gameCode: 'TFT',
+  },
+  {
+    id: 'coaching-duo',
+    tag: 'KHÔNG CẦN ĐƯA ACC',
+    title: 'Huấn Luyện & Duo 1-1',
+    gameCode: 'LOL',
+  },
+];
+
+function getRecentStatusVisual(status: string): {
+  label: string;
+  bg: string;
+  border: string;
+  text: string;
+  dotColor: string;
+  pulse: boolean;
+} {
+  switch (String(status || '').toUpperCase()) {
+    case 'IN_PROGRESS':
+      return {
+        label: 'ĐANG CÀY...',
+        bg: 'rgba(37, 99, 235, 0.18)',
+        border: 'rgba(59, 130, 246, 0.40)',
+        text: '#60A5FA',
+        dotColor: '#3B82F6',
+        pulse: true,
+      };
+    case 'COMPLETED':
+    case 'SETTLED':
+      return {
+        label: 'HOÀN THÀNH',
+        bg: Colors.emeraldBg,
+        border: Colors.emeraldBorder,
+        text: Colors.emerald,
+        dotColor: Colors.emerald,
+        pulse: false,
+      };
+    case 'PAID':
+    case 'APPROVED':
+    case 'WAITING_ACCEPTANCE':
+      return {
+        label: 'CHỜ NHẬN ĐƠN',
+        bg: Colors.amberBg,
+        border: Colors.amberBorder,
+        text: Colors.amber,
+        dotColor: Colors.amber,
+        pulse: true,
+      };
+    case 'DISPUTED':
+      return {
+        label: 'ĐANG KHIẾU NẠI',
+        bg: Colors.roseBg,
+        border: Colors.roseBorder,
+        text: Colors.rose,
+        dotColor: Colors.rose,
+        pulse: true,
+      };
+    case 'CANCELLED':
+    case 'REJECTED':
+    case 'REFUNDED':
+      return {
+        label: 'ĐÃ HỦY',
+        bg: Colors.roseBg,
+        border: Colors.roseBorder,
+        text: Colors.rose,
+        dotColor: Colors.rose,
+        pulse: false,
+      };
+    default: {
+      const meta = getOrderStatusMeta(status);
+      return {
+        label: meta.label.toUpperCase(),
+        bg: Colors.surfaceElevated,
+        border: Colors.border,
+        text: Colors.textSecondary,
+        dotColor: Colors.textMuted,
+        pulse: false,
+      };
+    }
+  }
+}
+
+function filterOrdersByTimeRange(
+  list: MobileOrder[],
+  range: TimeRangeFilter
+): MobileOrder[] {
+  if (range === 'ALL') return list;
+  const now = new Date();
+  const startMs =
+    range === 'TODAY'
+      ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+      : range === '7D'
+        ? now.getTime() - 7 * 24 * 60 * 60 * 1000
+        : now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  return list.filter((order) => {
+    const t = new Date(order.createdAt).getTime();
+    return Number.isFinite(t) && t >= startMs;
+  });
+}
+
+function formatRolePillLabel(role?: string | null): string {
   switch (String(role || 'CUSTOMER').toUpperCase()) {
     case 'ADMIN':
-      return 'Quản trị';
+      return 'Quản Trị';
     case 'STAFF':
-      return 'Nhân viên';
+      return 'Nhân Viên';
     case 'BOOSTER':
-      return 'Booster';
+      return 'Booster Pro';
     default:
-      return 'Khách hàng';
+      return 'Thành Viên';
   }
 }
 
@@ -65,10 +216,15 @@ export function DashboardScreen() {
   const refreshBoosterStats = useOrdersStore((s) => s.refreshBoosterStats);
   const refreshMarketJobs = useOrdersStore((s) => s.refreshMarketJobs);
 
+  const wallet = useWalletStore((s) => s.wallet);
+  const refreshWallet = useWalletStore((s) => s.refreshWallet);
+
   const notifications = useNotificationsStore((s) => s.notifications);
   const refreshNotifications = useNotificationsStore((s) => s.refreshNotifications);
 
-  const [hideBalance, setHideBalance] = useState(false);
+  const [timeRange, setTimeRange] = useState<TimeRangeFilter>('ALL');
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [depositOpen, setDepositOpen] = useState(false);
 
   const isBooster = user?.role === 'BOOSTER';
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
@@ -82,6 +238,7 @@ export function DashboardScreen() {
       refreshProfile(),
       refreshOrders(user?.role),
       refreshNotifications(),
+      refreshWallet(),
     ];
     if (user?.role === 'BOOSTER') {
       tasks.push(refreshBoosterStats(), refreshMarketJobs());
@@ -92,6 +249,7 @@ export function DashboardScreen() {
     refreshProfile,
     refreshOrders,
     refreshNotifications,
+    refreshWallet,
     refreshBoosterStats,
     refreshMarketJobs,
   ]);
@@ -104,10 +262,55 @@ export function DashboardScreen() {
   const activeOrders = useMemo(
     () =>
       orders.filter(
-        (o) => o.status === 'IN_PROGRESS' || o.status === 'PAID' || o.status === 'APPROVED'
+        (o) =>
+          o.status === 'IN_PROGRESS' ||
+          o.status === 'PAID' ||
+          o.status === 'APPROVED' ||
+          o.status === 'WAITING_ACCEPTANCE'
       ),
     [orders]
   );
+
+  const completedOrders = useMemo(
+    () => orders.filter((o) => o.status === 'COMPLETED' || o.status === 'SETTLED'),
+    [orders]
+  );
+
+  const completedOrdersSpent = useMemo(
+    () =>
+      completedOrders.reduce(
+        (sum, order) => sum + (Number.isFinite(order.totalPrice) ? order.totalPrice : 0),
+        0
+      ),
+    [completedOrders]
+  );
+
+  const vip = useMemo(
+    () => resolveVipTier(user, completedOrdersSpent),
+    [user, completedOrdersSpent]
+  );
+
+  const spotlightOrder = activeOrders[0] ?? null;
+  const spotlightGameMeta = useMemo(
+    () => (spotlightOrder ? getGameMeta(spotlightOrder.gameCode) : null),
+    [spotlightOrder]
+  );
+
+  const filteredRecentOrders = useMemo(
+    () => filterOrdersByTimeRange(orders, timeRange).slice(0, 6),
+    [orders, timeRange]
+  );
+
+  const selectedRangeLabel =
+    TIME_RANGE_OPTIONS.find((opt) => opt.key === timeRange)?.label ?? 'Toàn thời gian';
+
+  const displayBalance = wallet?.balance ?? user?.walletBalance ?? 0;
+  const completedCount = isBooster
+    ? (boosterStats?.completedOrders ?? completedOrders.length)
+    : completedOrders.length;
+  const fourthMetricValue = isBooster
+    ? (boosterStats?.totalEarnings ?? 0)
+    : Math.max(completedOrdersSpent, user?.totalSpent ?? 0);
 
   const handleOpenOrder = useCallback(
     (order: MobileOrder) => {
@@ -116,24 +319,27 @@ export function DashboardScreen() {
     [router]
   );
 
-  const handleOpenGameFilter = useCallback(
-    (gameCode: GameCode) => {
-      if (!isBooster && !isAdmin) {
-        router.push({ pathname: '/book', params: { game: gameCode } });
+  const handleOpenDeposit = useCallback(() => {
+    if (!wallet?.bankInfo) {
+      void refreshWallet();
+    }
+    setDepositOpen(true);
+  }, [wallet?.bankInfo, refreshWallet]);
+
+  const handleDepositSuccess = useCallback(() => {
+    void Promise.allSettled([refreshProfile(), refreshWallet()]);
+  }, [refreshProfile, refreshWallet]);
+
+  const handleQuickServicePress = useCallback(
+    (item: QuickServiceItem) => {
+      if (isBooster || isAdmin) {
+        router.push({ pathname: '/(tabs)/orders', params: { game: item.gameCode } });
         return;
       }
-      router.push({ pathname: '/(tabs)/orders', params: { game: gameCode } });
+      router.push({ pathname: '/book', params: { game: item.gameCode } });
     },
     [router, isBooster, isAdmin]
   );
-
-  const roleColor = isAdmin ? Colors.purple : isBooster ? Colors.amber : Colors.cyan;
-  const roleBg = isAdmin ? Colors.purpleBg : isBooster ? Colors.amberBg : Colors.cyanBg;
-  const roleBorder = isAdmin
-    ? Colors.purpleBorder
-    : isBooster
-      ? Colors.amberBorder
-      : Colors.cyanBorder;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -149,428 +355,758 @@ export function DashboardScreen() {
         }
       >
         <View style={styles.pageInner}>
-          {/* Top Greeting Header */}
-          <View style={styles.headerRow}>
-            <Pressable
-              onPress={() => router.push('/(tabs)/account')}
-              style={({ pressed }) => [styles.headerUserRow, pressed ? styles.pressed : null]}
+          {/* 1. COMMAND CENTER HEADER CARD (1:1 Web Mobile Parity) */}
+          <FadeSlideIn delay={0}>
+            <LinearGradient
+              colors={['#081021', '#0B162C', '#0F1B35']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.commandCard}
             >
-              <View style={styles.avatarWrap}>
-                <UserAvatar uri={user?.avatarUrl} size={44} />
-                <View style={styles.onlineDot} />
-              </View>
-              <View style={styles.headerLeft}>
-                <Text style={styles.welcomeLabel} numberOfLines={1}>
-                  Chào mừng trở lại
-                </Text>
-                <Text style={styles.username} numberOfLines={1}>
-                  {user?.username || 'Game thủ LeoRank'}
-                </Text>
-              </View>
-            </Pressable>
+              <View style={styles.commandGlowTopRight} pointerEvents="none" />
+              <View style={styles.commandGlowBottomLeft} pointerEvents="none" />
 
-            <View style={styles.headerRight}>
-              <View
-                style={[
-                  styles.roleChip,
-                  { backgroundColor: roleBg, borderColor: roleBorder },
-                ]}
-              >
-                <ShieldCheck size={12} color={roleColor} />
-                <Text style={[styles.roleChipText, { color: roleColor }]} numberOfLines={1}>
-                  {formatRoleLabelVi(user?.role)}
-                </Text>
-              </View>
-
-              <AnimatedPressable
-                onPress={() => router.push('/(tabs)/notifications')}
-                accessibilityLabel="Thông báo"
-                scaleTo={0.9}
-                haptic
-                style={styles.notifBtn}
-              >
-                <Bell size={18} color={Colors.textPrimary} />
-                {unreadCount > 0 ? (
-                  <View style={styles.notifBadge}>
-                    <Text style={styles.notifBadgeText}>
-                      {unreadCount > 9 ? '9+' : String(unreadCount)}
-                    </Text>
-                  </View>
-                ) : null}
-              </AnimatedPressable>
-            </View>
-          </View>
-
-          {/* Wallet / Balance Hero Card */}
-          <LinearGradient
-            colors={['#131C31', '#0D1526', '#08263A']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroCard}
-          >
-            <View style={styles.heroGlowOrb} pointerEvents="none" />
-
-            <View style={styles.heroTopRow}>
-              <View style={styles.heroLabelRow}>
-                <View style={styles.heroWalletIcon}>
-                  <Wallet size={13} color={Colors.cyan} />
-                </View>
-                <Text style={styles.heroLabel}>Số dư khả dụng</Text>
-              </View>
-
-              <AnimatedPressable
-                onPress={() => router.push('/(tabs)/account')}
-                scaleTo={0.94}
-                haptic
-                style={styles.heroWalletPill}
-              >
-                <Text style={styles.heroLinkText}>Nạp / Rút</Text>
-                <ChevronRight size={13} color={Colors.cyan} />
-              </AnimatedPressable>
-            </View>
-
-            <View style={styles.balanceRow}>
-              <Text style={styles.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
-                {hideBalance ? '•••••••• đ' : formatVnd(user?.walletBalance ?? 0)}
-              </Text>
-              <AnimatedPressable
-                onPress={() => setHideBalance((prev) => !prev)}
-                accessibilityLabel={hideBalance ? 'Hiện số dư' : 'Ẩn số dư'}
-                scaleTo={0.9}
-                style={styles.eyeBtn}
-              >
-                {hideBalance ? (
-                  <EyeOff size={16} color={Colors.textSecondary} />
-                ) : (
-                  <Eye size={16} color={Colors.textSecondary} />
-                )}
-              </AnimatedPressable>
-            </View>
-
-            <View style={styles.heroStatsRow}>
-              <View style={styles.heroStatItem}>
-                <Text style={styles.heroStatLabel} numberOfLines={1}>
-                  Đơn đang chạy
-                </Text>
-                <Text
-                  style={[
-                    styles.heroStatValue,
-                    activeOrders.length > 0 ? { color: Colors.cyan } : null,
-                  ]}
-                >
-                  {activeOrders.length}
-                </Text>
-              </View>
-              <View style={styles.heroStatDivider} />
-              <View style={styles.heroStatItem}>
-                <Text style={styles.heroStatLabel} numberOfLines={1}>
-                  {isBooster ? 'Đã hoàn thành' : 'Tổng đơn'}
-                </Text>
-                <Text style={styles.heroStatValue}>
-                  {isBooster ? (boosterStats?.completedOrders ?? orders.length) : orders.length}
-                </Text>
-              </View>
-              <View style={styles.heroStatDivider} />
-              <View style={styles.heroStatItem}>
-                <Text style={styles.heroStatLabel} numberOfLines={1}>
-                  Ký quỹ chờ
-                </Text>
-                <Text style={styles.heroStatValueSmall} numberOfLines={1} adjustsFontSizeToFit>
-                  {hideBalance ? '•••• đ' : formatVnd(user?.pendingBalance ?? 0)}
-                </Text>
-              </View>
-            </View>
-          </LinearGradient>
-
-          {/* CUSTOMER QUICK ACTIONS */}
-          {!isBooster && !isAdmin ? (
-            <View style={styles.customerActionsWrap}>
-              <AnimatedPressable
-                onPress={() => router.push('/book')}
-                scaleTo={0.97}
-                haptic
-                style={styles.primaryCtaWrap}
-              >
-                <LinearGradient
-                  colors={['#2563EB', '#0284C7', '#0891B2']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.primaryCta}
-                >
-                  <View style={styles.primaryCtaIcon}>
-                    <ShoppingCart size={18} color={Colors.white} />
-                  </View>
-                  <View style={styles.primaryCtaTextWrap}>
-                    <Text style={styles.primaryCtaTitle} numberOfLines={1}>
-                      Đặt dịch vụ cày thuê
-                    </Text>
-                    <Text style={styles.primaryCtaSub} numberOfLines={1}>
-                      Chọn tựa game, bậc rank &amp; Booster uy tín
-                    </Text>
-                  </View>
-                  <View style={styles.primaryCtaArrow}>
-                    <ArrowRight size={16} color={Colors.white} />
-                  </View>
-                </LinearGradient>
-              </AnimatedPressable>
-
-              <View style={styles.secondaryActionsRow}>
-                <AnimatedPressable
-                  onPress={() => router.push('/boosters')}
-                  scaleTo={0.96}
-                  haptic
-                  style={styles.secondaryCard}
-                >
-                  <View
-                    style={[
-                      styles.secondaryIconBox,
-                      { backgroundColor: Colors.cyanBg, borderColor: Colors.cyanBorder },
-                    ]}
-                  >
-                    <Users size={16} color={Colors.cyan} />
-                  </View>
-                  <View style={styles.secondaryCardText}>
-                    <Text style={styles.secondaryTitle} numberOfLines={1}>
-                      Tìm Booster
-                    </Text>
-                    <Text style={styles.secondarySub} numberOfLines={1}>
-                      Cao thủ uy tín
-                    </Text>
-                  </View>
-                </AnimatedPressable>
-
+              {/* Identity Header Row */}
+              <View style={styles.identityRow}>
                 <AnimatedPressable
                   onPress={() => router.push('/(tabs)/account')}
                   scaleTo={0.96}
                   haptic
-                  style={styles.secondaryCard}
+                  style={styles.avatarBorderWrap}
                 >
-                  <View
-                    style={[
-                      styles.secondaryIconBox,
-                      { backgroundColor: Colors.emeraldBg, borderColor: Colors.emeraldBorder },
-                    ]}
+                  <LinearGradient
+                    colors={['#22D3EE', '#2563EB']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.avatarGradientBorder}
                   >
-                    <ArrowDownLeft size={16} color={Colors.emerald} />
+                    <UserAvatar
+                      uri={user?.avatarUrl}
+                      size={52}
+                      borderRadius={12}
+                      borderColor="transparent"
+                    />
+                  </LinearGradient>
+                  <View style={styles.avatarShieldBadge}>
+                    <ShieldCheck size={11} color={Colors.cyan} />
                   </View>
-                  <View style={styles.secondaryCardText}>
-                    <Text style={styles.secondaryTitle} numberOfLines={1}>
-                      Nạp tiền QR
+                </AnimatedPressable>
+
+                <View style={styles.identityContent}>
+                  <View style={styles.identityNameRow}>
+                    <Text style={styles.identityUsername} numberOfLines={1}>
+                      {user?.username || 'Game thủ LeoRank'}
                     </Text>
-                    <Text style={styles.secondarySub} numberOfLines={1}>
-                      Tự động • 0đ
+                    <VipBadgeIcon role={user?.role} tierKey={vip.tierKey} size={20} />
+                    <View
+                      style={[
+                        styles.vipTierPill,
+                        {
+                          backgroundColor: isBooster
+                            ? Colors.amberBg
+                            : isAdmin
+                              ? Colors.purpleBg
+                              : vip.pillBg,
+                          borderColor: isBooster
+                            ? Colors.amberBorder
+                            : isAdmin
+                              ? Colors.purpleBorder
+                              : vip.pillBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.vipTierText,
+                          {
+                            color: isBooster
+                              ? Colors.amber
+                              : isAdmin
+                                ? Colors.purple
+                                : vip.pillText,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {isBooster || isAdmin ? formatRolePillLabel(user?.role) : vip.name}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.kycRow}>
+                    <View style={styles.kycPill}>
+                      <PulseDot color={Colors.emerald} size={6} />
+                      <Text style={styles.kycText} numberOfLines={1}>
+                        Đã xác thực KYC
+                      </Text>
+                    </View>
+                    <Text style={styles.activeOrdersInline} numberOfLines={1}>
+                      Đang có{' '}
+                      <Text style={styles.activeOrdersInlineBold}>
+                        {activeOrders.length}
+                      </Text>{' '}
+                      đơn cày
+                    </Text>
+                  </View>
+                </View>
+
+                <AnimatedPressable
+                  onPress={() => router.push('/(tabs)/notifications')}
+                  accessibilityLabel="Thông báo"
+                  scaleTo={0.9}
+                  haptic
+                  style={styles.bellBtn}
+                >
+                  <Bell size={17} color={Colors.textPrimary} />
+                  {unreadCount > 0 ? (
+                    <View style={styles.bellBadge}>
+                      <Text style={styles.bellBadgeText}>
+                        {unreadCount > 9 ? '9+' : String(unreadCount)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </AnimatedPressable>
+              </View>
+
+              {/* Command Center Action Buttons */}
+              {!isBooster && !isAdmin ? (
+                <View style={styles.commandActionsWrap}>
+                  <AnimatedPressable
+                    onPress={() => router.push('/book')}
+                    scaleTo={0.97}
+                    haptic
+                    style={styles.commandPrimaryWrap}
+                  >
+                    <LinearGradient
+                      colors={['#06B6D4', '#2563EB']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.commandPrimaryBtn}
+                    >
+                      <Zap size={16} color="#FDE047" />
+                      <Text style={styles.commandPrimaryText}>Tạo Đơn Cày Mới</Text>
+                    </LinearGradient>
+                  </AnimatedPressable>
+
+                  <View style={styles.commandSecondaryRow}>
+                    <AnimatedPressable
+                      onPress={handleOpenDeposit}
+                      scaleTo={0.96}
+                      haptic
+                      style={styles.commandSecondaryBtn}
+                    >
+                      <CreditCard size={15} color={Colors.cyan} />
+                      <Text style={styles.commandSecondaryText}>Nạp VietQR</Text>
+                    </AnimatedPressable>
+
+                    <AnimatedPressable
+                      onPress={() => router.push('/(tabs)/account')}
+                      scaleTo={0.96}
+                      haptic
+                      style={styles.commandSecondaryBtn}
+                    >
+                      <Wallet size={15} color={Colors.textSecondary} />
+                      <Text style={styles.commandSecondaryText}>Ví Tiền</Text>
+                    </AnimatedPressable>
+                  </View>
+                </View>
+              ) : null}
+
+              {isBooster ? (
+                <View style={styles.commandActionsWrap}>
+                  <AnimatedPressable
+                    onPress={() =>
+                      router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })
+                    }
+                    scaleTo={0.97}
+                    haptic
+                    style={styles.commandPrimaryWrap}
+                  >
+                    <LinearGradient
+                      colors={['#F59E0B', '#D97706']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.commandPrimaryBtn}
+                    >
+                      <Briefcase size={16} color={Colors.white} />
+                      <Text style={styles.commandPrimaryText}>
+                        Chợ Nhận Đơn &amp; Đơn Chỉ Định
+                      </Text>
+                    </LinearGradient>
+                  </AnimatedPressable>
+
+                  <View style={styles.commandSecondaryRow}>
+                    <AnimatedPressable
+                      onPress={() => router.push('/booster/studio')}
+                      scaleTo={0.96}
+                      haptic
+                      style={styles.commandSecondaryBtn}
+                    >
+                      <Sliders size={15} color={Colors.cyan} />
+                      <Text style={styles.commandSecondaryText}>Booster Studio</Text>
+                    </AnimatedPressable>
+
+                    <AnimatedPressable
+                      onPress={() => router.push('/(tabs)/account')}
+                      scaleTo={0.96}
+                      haptic
+                      style={styles.commandSecondaryBtn}
+                    >
+                      <Wallet size={15} color={Colors.textSecondary} />
+                      <Text style={styles.commandSecondaryText}>Ví Tiền</Text>
+                    </AnimatedPressable>
+                  </View>
+                </View>
+              ) : null}
+
+              {isAdmin ? (
+                <View style={styles.commandActionsWrap}>
+                  <AnimatedPressable
+                    onPress={() => router.push('/admin')}
+                    scaleTo={0.97}
+                    haptic
+                    style={styles.commandPrimaryWrap}
+                  >
+                    <LinearGradient
+                      colors={['#9333EA', '#4F46E5']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.commandPrimaryBtn}
+                    >
+                      <Shield size={16} color={Colors.white} />
+                      <Text style={styles.commandPrimaryText}>
+                        Trung Tâm Quản Trị Admin
+                      </Text>
+                    </LinearGradient>
+                  </AnimatedPressable>
+
+                  <View style={styles.adminQuickRow}>
+                    <AnimatedPressable
+                      onPress={() =>
+                        router.push({ pathname: '/admin', params: { tab: 'disputes' } })
+                      }
+                      scaleTo={0.95}
+                      haptic
+                      style={styles.adminMiniBtn}
+                    >
+                      <AlertTriangle size={14} color={Colors.rose} />
+                      <Text style={styles.adminMiniText}>Khiếu nại</Text>
+                    </AnimatedPressable>
+                    <AnimatedPressable
+                      onPress={() =>
+                        router.push({ pathname: '/admin', params: { tab: 'withdrawals' } })
+                      }
+                      scaleTo={0.95}
+                      haptic
+                      style={styles.adminMiniBtn}
+                    >
+                      <Landmark size={14} color={Colors.amber} />
+                      <Text style={styles.adminMiniText}>Rút tiền</Text>
+                    </AnimatedPressable>
+                    <AnimatedPressable
+                      onPress={() =>
+                        router.push({ pathname: '/admin', params: { tab: 'users' } })
+                      }
+                      scaleTo={0.95}
+                      haptic
+                      style={styles.adminMiniBtn}
+                    >
+                      <Users size={14} color={Colors.cyan} />
+                      <Text style={styles.adminMiniText}>Users</Text>
+                    </AnimatedPressable>
+                  </View>
+                </View>
+              ) : null}
+            </LinearGradient>
+          </FadeSlideIn>
+
+          {/* 2. SPOTLIGHT ACTIVE ORDER (LIVE TRACKING) */}
+          {spotlightOrder ? (
+            <FadeSlideIn delay={60}>
+              <LinearGradient
+                colors={['rgba(6, 182, 212, 0.14)', '#0B1320', '#090D16']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.spotlightCard}
+              >
+                <View style={styles.spotlightTopRow}>
+                  <View style={styles.spotlightLiveBadge}>
+                    <PulseDot color={Colors.cyan} size={7} />
+                    <Text style={styles.spotlightLiveText}>
+                      ĐANG CÀY (LIVE TRACKING)
+                    </Text>
+                  </View>
+                  <Text style={styles.spotlightDotSep}>•</Text>
+                  <Text style={styles.spotlightCode}>#{spotlightOrder.orderCode}</Text>
+                  <View style={styles.escrowPill}>
+                    <ShieldCheck size={11} color={Colors.emerald} />
+                    <Text style={styles.escrowPillText}>Bảo đảm Ký quỹ</Text>
+                  </View>
+                </View>
+
+                <View style={styles.spotlightTitleRow}>
+                  <GameLogo gameCode={spotlightOrder.gameCode} size={24} />
+                  <Text style={styles.spotlightServiceTitle} numberOfLines={1}>
+                    {formatServiceLabel(spotlightOrder.serviceType)}
+                  </Text>
+                  {spotlightOrder.currentRank || spotlightOrder.targetRank ? (
+                    <View style={styles.spotlightRankPill}>
+                      <Text style={styles.spotlightRankFrom} numberOfLines={1}>
+                        {formatRankDisplay(spotlightOrder.currentRank) || 'Hiện tại'}
+                      </Text>
+                      <ArrowRight size={11} color={Colors.cyan} />
+                      <Text style={styles.spotlightRankTo} numberOfLines={1}>
+                        {formatRankDisplay(spotlightOrder.targetRank) || 'Mục tiêu'}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                <Text style={styles.spotlightDesc}>
+                  Booster đang được hệ thống giám sát tự động qua VPN riêng. Mọi trận đấu
+                  đều cập nhật điểm {spotlightGameMeta?.pointUnit || 'LP'} trực tiếp.
+                </Text>
+
+                <AnimatedPressable
+                  onPress={() => handleOpenOrder(spotlightOrder)}
+                  scaleTo={0.97}
+                  haptic
+                  style={styles.spotlightCtaBtn}
+                >
+                  <Text style={styles.spotlightCtaText}>Xem Trận Đấu &amp; Chat</Text>
+                  <ArrowRight size={15} color="#05080F" strokeWidth={2.5} />
+                </AnimatedPressable>
+              </LinearGradient>
+            </FadeSlideIn>
+          ) : null}
+
+          {/* 3. CORE METRICS 2×2 GRID */}
+          <FadeSlideIn delay={110}>
+            <View style={styles.metricsWrap}>
+              <View style={styles.metricsRow}>
+                {/* Tile 1: SỐ DƯ KHẢ DỤNG */}
+                <AnimatedPressable
+                  onPress={handleOpenDeposit}
+                  scaleTo={0.97}
+                  haptic
+                  style={styles.metricCard}
+                >
+                  <View style={styles.metricHeader}>
+                    <Text style={styles.metricTitle} numberOfLines={1}>
+                      SỐ DƯ KHẢ DỤNG
+                    </Text>
+                    <View
+                      style={[
+                        styles.metricIconBox,
+                        { backgroundColor: 'rgba(6, 182, 212, 0.14)' },
+                      ]}
+                    >
+                      <Wallet size={15} color={Colors.cyan} />
+                    </View>
+                  </View>
+                  <Text
+                    style={[styles.metricValue, { color: Colors.cyan }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatVnd(displayBalance)}
+                  </Text>
+                  <View style={styles.metricFooterRow}>
+                    <Text style={styles.metricFooterLink} numberOfLines={1}>
+                      + Nạp thêm tiền
+                    </Text>
+                    <ArrowUpRight size={12} color={Colors.textSecondary} />
+                  </View>
+                </AnimatedPressable>
+
+                {/* Tile 2: ĐANG THỰC HIỆN */}
+                <AnimatedPressable
+                  onPress={() => router.push('/(tabs)/orders')}
+                  scaleTo={0.97}
+                  haptic
+                  style={styles.metricCard}
+                >
+                  <View style={styles.metricHeader}>
+                    <Text style={styles.metricTitle} numberOfLines={1}>
+                      ĐANG THỰC HIỆN
+                    </Text>
+                    <View
+                      style={[
+                        styles.metricIconBox,
+                        { backgroundColor: 'rgba(245, 158, 11, 0.14)' },
+                      ]}
+                    >
+                      <Clock size={15} color={Colors.amber} />
+                    </View>
+                  </View>
+                  <Text style={[styles.metricValueCount, { color: Colors.amber }]}>
+                    {activeOrders.length}
+                  </Text>
+                  <View style={styles.metricFooterRow}>
+                    <Text style={styles.metricFooterLink} numberOfLines={1}>
+                      Xem hàng đợi
+                    </Text>
+                    <ArrowUpRight size={12} color={Colors.textSecondary} />
+                  </View>
+                </AnimatedPressable>
+              </View>
+
+              <View style={styles.metricsRow}>
+                {/* Tile 3: ĐÃ HOÀN THÀNH */}
+                <AnimatedPressable
+                  onPress={() => router.push('/(tabs)/orders')}
+                  scaleTo={0.97}
+                  haptic
+                  style={styles.metricCard}
+                >
+                  <View style={styles.metricHeader}>
+                    <Text style={styles.metricTitle} numberOfLines={1}>
+                      ĐÃ HOÀN THÀNH
+                    </Text>
+                    <View
+                      style={[
+                        styles.metricIconBox,
+                        { backgroundColor: 'rgba(16, 185, 129, 0.14)' },
+                      ]}
+                    >
+                      <Trophy size={15} color={Colors.emerald} />
+                    </View>
+                  </View>
+                  <Text style={[styles.metricValueCount, { color: Colors.emerald }]}>
+                    {completedCount}
+                  </Text>
+                  <View style={styles.metricFooterRow}>
+                    <Text style={styles.metricFooterMuted} numberOfLines={1}>
+                      Tỷ lệ:{' '}
+                      <Text style={styles.metricFooterEmerald}>100% Win</Text>
+                    </Text>
+                  </View>
+                </AnimatedPressable>
+
+                {/* Tile 4: TỔNG CHI TIÊU & VIP */}
+                <AnimatedPressable
+                  onPress={() => router.push('/(tabs)/account')}
+                  scaleTo={0.97}
+                  haptic
+                  style={styles.metricCard}
+                >
+                  <View style={styles.metricHeader}>
+                    <Text style={styles.metricTitle} numberOfLines={1}>
+                      {isBooster ? 'TỔNG THU NHẬP' : 'TỔNG CHI TIÊU & VIP'}
+                    </Text>
+                    <View
+                      style={[
+                        styles.metricIconBox,
+                        { backgroundColor: 'rgba(168, 85, 247, 0.14)' },
+                      ]}
+                    >
+                      <Crown size={15} color={Colors.purple} />
+                    </View>
+                  </View>
+                  <Text
+                    style={[styles.metricValue, { color: Colors.purple }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatVnd(fourthMetricValue)}
+                  </Text>
+                  <View style={styles.metricFooterBetween}>
+                    <Text style={styles.metricFooterMuted}>
+                      {isBooster ? 'Đánh giá:' : 'Giảm:'}
+                    </Text>
+                    <Text style={styles.metricFooterAmber}>
+                      {isBooster
+                        ? `${(boosterStats?.rating ?? 5).toFixed(1)}/5`
+                        : vip.discountLabel}
                     </Text>
                   </View>
                 </AnimatedPressable>
               </View>
             </View>
-          ) : null}
+          </FadeSlideIn>
 
-          {/* BOOSTER QUICK WORKSPACE */}
-          {isBooster ? (
-            <View style={styles.roleStack}>
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/(tabs)/orders', params: { mode: 'market' } })
-                }
-                style={({ pressed }) => [styles.marketBanner, pressed ? styles.pressed : null]}
-              >
-                <View style={styles.marketIconBox}>
-                  <Briefcase size={18} color={Colors.amber} />
-                </View>
-                <View style={styles.marketBody}>
-                  <Text style={styles.marketTitle}>Chợ nhận đơn &amp; Đơn chỉ định</Text>
-                  <Text style={styles.marketSubtitle}>
-                    Xem đơn mới theo tựa game bạn bật và nhận đơn ngay
+          {/* 4. ĐẶT DỊCH VỤ CÀY NHANH (2×2 Grid Matching Web 1:1) */}
+          <FadeSlideIn delay={160}>
+            <View style={styles.sectionCard}>
+              <View style={styles.quickHeaderRow}>
+                <View style={styles.quickHeaderLeft}>
+                  <View style={styles.quickTitleRow}>
+                    <Flame size={17} color={Colors.amber} />
+                    <Text style={styles.sectionCardTitle} numberOfLines={1}>
+                      Đặt Dịch Vụ Cày Nhanh
+                    </Text>
+                  </View>
+                  <Text style={styles.sectionCardSubtitle}>
+                    Ước tính giá và ghép Booster Thách Đấu trong 3 phút.
                   </Text>
                 </View>
-                <ChevronRight size={18} color={Colors.amber} />
-              </Pressable>
 
-              <Pressable
-                onPress={() => router.push('/booster/studio')}
-                style={({ pressed }) => [styles.studioBanner, pressed ? styles.pressed : null]}
-              >
-                <View style={styles.studioIconBox}>
-                  <Sliders size={18} color={Colors.cyan} />
-                </View>
-                <View style={styles.marketBody}>
-                  <Text style={[styles.marketTitle, { color: Colors.cyan }]}>
-                    Booster Studio &amp; Dịch vụ
-                  </Text>
-                  <Text style={styles.marketSubtitle}>
-                    Bật/tắt nhận đơn, bảng giá đa game, lịch cày &amp; mã giảm giá
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={Colors.cyan} />
-              </Pressable>
-            </View>
-          ) : null}
-
-          {/* ADMIN / STAFF CONTROL CENTER SHORTCUTS */}
-          {isAdmin ? (
-            <View style={styles.roleStack}>
-              <Pressable
-                onPress={() => router.push('/admin')}
-                style={({ pressed }) => [styles.adminBanner, pressed ? styles.pressed : null]}
-              >
-                <View style={styles.adminIconBox}>
-                  <Shield size={18} color={Colors.purple} />
-                </View>
-                <View style={styles.marketBody}>
-                  <Text style={[styles.marketTitle, { color: Colors.purple }]}>
-                    Trung tâm Quản trị Admin
-                  </Text>
-                  <Text style={styles.marketSubtitle}>
-                    Doanh thu, duyệt rút tiền, phân xử khiếu nại, duyệt Booster &amp; Users
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={Colors.purple} />
-              </Pressable>
-
-              <View style={styles.adminQuickRow}>
-                <Pressable
-                  onPress={() => router.push({ pathname: '/admin', params: { tab: 'disputes' } })}
-                  style={styles.adminMiniBtn}
+                <AnimatedPressable
+                  onPress={() => router.push('/book')}
+                  scaleTo={0.94}
+                  haptic
+                  style={styles.quickSeeAllBtn}
                 >
-                  <AlertTriangle size={14} color={Colors.rose} />
-                  <Text style={styles.adminMiniText}>Khiếu nại</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push({ pathname: '/admin', params: { tab: 'withdrawals' } })}
-                  style={styles.adminMiniBtn}
-                >
-                  <Landmark size={14} color={Colors.amber} />
-                  <Text style={styles.adminMiniText}>Rút tiền</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => router.push({ pathname: '/admin', params: { tab: 'users' } })}
-                  style={styles.adminMiniBtn}
-                >
-                  <Users size={14} color={Colors.cyan} />
-                  <Text style={styles.adminMiniText}>Users</Text>
-                </Pressable>
+                  <Text style={styles.quickSeeAllText}>Xem tất cả</Text>
+                  <ChevronRight size={14} color={Colors.cyan} />
+                </AnimatedPressable>
+              </View>
+
+              <View style={styles.quickGridWrap}>
+                {[QUICK_SERVICES.slice(0, 2), QUICK_SERVICES.slice(2, 4)].map(
+                  (pair, rowIdx) => (
+                    <View key={rowIdx} style={styles.quickGridRow}>
+                      {pair.map((item) => (
+                        <AnimatedPressable
+                          key={item.id}
+                          onPress={() => handleQuickServicePress(item)}
+                          scaleTo={0.96}
+                          haptic
+                          style={styles.quickTile}
+                        >
+                          <View style={styles.quickTileTop}>
+                            <Text style={styles.quickTileTag} numberOfLines={1}>
+                              {item.tag}
+                            </Text>
+                            <GameLogo gameCode={item.gameCode} size={18} />
+                          </View>
+
+                          <Text style={styles.quickTileTitle} numberOfLines={2}>
+                            {item.title}
+                          </Text>
+
+                          <View style={styles.quickTileFooter}>
+                            <Text style={styles.quickTileCta}>Đặt ngay</Text>
+                            <ArrowRight size={13} color={Colors.textMuted} />
+                          </View>
+                        </AnimatedPressable>
+                      ))}
+                    </View>
+                  )
+                )}
               </View>
             </View>
-          ) : null}
+          </FadeSlideIn>
 
-          {/* Multi-Game Quick Filter / Quick Book with Official Game Logos */}
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <Gamepad2 size={16} color={Colors.cyan} />
-              <Text style={styles.sectionTitle}>
-                {!isBooster && !isAdmin ? 'Đặt nhanh theo tựa game' : 'Hệ sinh thái đa tựa game'}
-              </Text>
-            </View>
-            <View style={styles.sectionCountPill}>
-              <Text style={styles.sectionCountText}>{SUPPORTED_GAMES.length} game</Text>
-            </View>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            decelerationRate="fast"
-            snapToInterval={106}
-            contentContainerStyle={styles.gameChipsRow}
-          >
-            {SUPPORTED_GAMES.map((game) => (
-              <AnimatedPressable
-                key={game.code}
-                onPress={() => handleOpenGameFilter(game.code)}
-                scaleTo={0.95}
-                haptic
-                style={[styles.gameTile, { borderColor: game.badgeBorder }]}
-              >
-                <View
-                  style={[styles.gameTileTopAccent, { backgroundColor: game.accentColor }]}
-                  pointerEvents="none"
-                />
-                <GameLogo gameCode={game.code} size={42} />
-                <Text style={styles.gameTileTitle} numberOfLines={1}>
-                  {game.shortName}
+          {/* 5. LỊCH SỬ ĐƠN HÀNG GẦN ĐÂY (Matching Web 1:1) */}
+          <FadeSlideIn delay={210}>
+            <View style={styles.sectionCard}>
+              <View style={styles.recentHeaderBlock}>
+                <View style={styles.recentTitleRow}>
+                  <View style={styles.recentGamepadBox}>
+                    <Gamepad2 size={17} color={Colors.cyan} />
+                  </View>
+                  <Text style={styles.recentTitle}>Lịch Sử Đơn Hàng Gần Đây</Text>
+                </View>
+                <Text style={styles.sectionCardSubtitle}>
+                  Tiền cọc bảo đảm an toàn qua hệ thống Escrow.
                 </Text>
-                <View style={[styles.gameUnitPill, { backgroundColor: game.badgeBg }]}>
-                  <Text style={[styles.gameTileUnit, { color: game.accentColor }]} numberOfLines={1}>
-                    Leo {game.pointUnit}
+              </View>
+
+              {/* Toolbar: Time Filter + Xem tất cả */}
+              <View style={styles.recentToolbar}>
+                <AnimatedPressable
+                  onPress={() => setTimePickerOpen(true)}
+                  scaleTo={0.96}
+                  haptic
+                  style={styles.timeFilterBtn}
+                >
+                  <Text style={styles.timeFilterText} numberOfLines={1}>
+                    {selectedRangeLabel}
                   </Text>
-                </View>
-              </AnimatedPressable>
-            ))}
-          </ScrollView>
+                  <ChevronDown size={14} color={Colors.textSecondary} />
+                </AnimatedPressable>
 
-          {/* Recent Orders */}
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <Trophy size={16} color={Colors.emerald} />
-              <Text style={styles.sectionTitle}>
-                {isAdmin ? 'Đơn hàng hệ thống mới nhất' : 'Đơn hàng gần đây'}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => router.push('/(tabs)/orders')}
-              style={({ pressed }) => [styles.seeAllBtn, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.seeAllText}>Xem tất cả</Text>
-              <ChevronRight size={14} color={Colors.cyan} />
-            </Pressable>
-          </View>
+                <AnimatedPressable
+                  onPress={() => router.push('/(tabs)/orders')}
+                  scaleTo={0.95}
+                  haptic
+                  style={styles.recentAllPill}
+                >
+                  <Text style={styles.recentAllText}>Xem tất cả</Text>
+                  <ArrowUpRight size={13} color={Colors.cyan} />
+                </AnimatedPressable>
+              </View>
 
-          {orders.length === 0 ? (
-            <EmptyState
-              boxed
-              icon={<Sparkles size={26} color={Colors.textMuted} />}
-              title="Chưa có đơn hàng nào"
-              description={
-                isBooster
-                  ? 'Chuyển sang tab Đơn & Chợ để nhận các đơn hàng mới.'
-                  : 'Bấm "Đặt dịch vụ cày thuê" ở trên để tạo đơn hàng đầu tiên của bạn.'
-              }
-            />
-          ) : (
-            orders
-              .slice(0, 6)
-              .map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  showBoosterPayout={isBooster}
-                  onPress={handleOpenOrder}
+              <View style={styles.recentDivider} />
+
+              {filteredRecentOrders.length === 0 ? (
+                <EmptyState
+                  icon={<Sparkles size={24} color={Colors.textMuted} />}
+                  title="Chưa có đơn hàng nào"
+                  description={
+                    timeRange === 'ALL'
+                      ? isBooster
+                        ? 'Chuyển sang Chợ Nhận Đơn để nhận các đơn hàng mới.'
+                        : 'Bấm "Tạo Đơn Cày Mới" ở trên để bắt đầu leo rank ngay.'
+                      : 'Không có đơn hàng nào trong khoảng thời gian đã chọn.'
+                  }
                 />
-              ))
-          )}
+              ) : (
+                <View style={styles.recentList}>
+                  {filteredRecentOrders.map((order) => {
+                    const gameMeta = getGameMeta(order.gameCode);
+                    const statusVis = getRecentStatusVisual(order.status);
+                    const hasRank = Boolean(order.currentRank || order.targetRank);
+                    const priceAmount = isBooster ? order.boosterPayout : order.totalPrice;
 
-          {/* Compact LeoRank Escrow & Security Trust Strip */}
-          <View style={styles.trustCard}>
-            <View style={styles.trustItem}>
-              <View style={[styles.trustIcon, { backgroundColor: Colors.emeraldBg }]}>
-                <ShieldCheck size={14} color={Colors.emerald} />
-              </View>
-              <Text style={styles.trustLabel} numberOfLines={1}>
-                Escrow 100%
-              </Text>
+                    return (
+                      <AnimatedPressable
+                        key={order.id}
+                        onPress={() => handleOpenOrder(order)}
+                        scaleTo={0.98}
+                        haptic
+                        style={styles.recentOrderCard}
+                      >
+                        {/* Top row: Order code + Glowing status badge */}
+                        <View style={styles.roTopRow}>
+                          <Text style={styles.roCode}>#{order.orderCode}</Text>
+                          <View
+                            style={[
+                              styles.roStatusPill,
+                              {
+                                backgroundColor: statusVis.bg,
+                                borderColor: statusVis.border,
+                              },
+                            ]}
+                          >
+                            {statusVis.pulse ? (
+                              <PulseDot color={statusVis.dotColor} size={6} />
+                            ) : (
+                              <View
+                                style={[
+                                  styles.roStaticDot,
+                                  { backgroundColor: statusVis.dotColor },
+                                ]}
+                              />
+                            )}
+                            <Text
+                              style={[styles.roStatusText, { color: statusVis.text }]}
+                              numberOfLines={1}
+                            >
+                              {statusVis.label}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Middle row 1: Dịch vụ */}
+                        <View style={styles.roDetailRow}>
+                          <Text style={styles.roLabel}>Dịch vụ</Text>
+                          <View style={styles.roServiceRight}>
+                            <GameLogo gameCode={order.gameCode} size={34} />
+                            <View style={styles.roServiceTextCol}>
+                              <View style={styles.roServiceTitleLine}>
+                                <View
+                                  style={[
+                                    styles.roGameChip,
+                                    {
+                                      backgroundColor: gameMeta.badgeBg,
+                                      borderColor: gameMeta.badgeBorder,
+                                    },
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.roGameChipText,
+                                      { color: gameMeta.accentColor },
+                                    ]}
+                                    numberOfLines={1}
+                                  >
+                                    {gameMeta.shortName}
+                                  </Text>
+                                </View>
+                                <Text style={styles.roServiceName} numberOfLines={1}>
+                                  {formatServiceLabel(order.serviceType)}
+                                </Text>
+                              </View>
+                              {hasRank ? (
+                                <Text style={styles.roRankRoute} numberOfLines={1}>
+                                  {formatRankDisplay(order.currentRank) || 'Hiện tại'} →{' '}
+                                  {formatRankDisplay(order.targetRank) || 'Mục tiêu'}
+                                </Text>
+                              ) : null}
+                            </View>
+                          </View>
+                        </View>
+
+                        {/* Middle row 2: Tổng thanh toán */}
+                        <View style={styles.roPriceRow}>
+                          <Text style={styles.roLabel}>
+                            {isBooster ? 'Thu nhập Booster' : 'Tổng thanh toán'}
+                          </Text>
+                          <Text style={styles.roPriceValue}>
+                            {formatVnd(priceAmount)}
+                          </Text>
+                        </View>
+
+                        {/* Footer row: Timestamp + Chevron square button */}
+                        <View style={styles.roFooterRow}>
+                          <View style={styles.roTimeWrap}>
+                            <Clock size={12} color={Colors.textMuted} />
+                            <Text style={styles.roTimeText}>
+                              {formatTimeVi(order.createdAt)}  {formatDateVi(order.createdAt)}
+                            </Text>
+                          </View>
+                          <View style={styles.roChevronBtn}>
+                            <ChevronRight size={15} color={Colors.textSecondary} />
+                          </View>
+                        </View>
+                      </AnimatedPressable>
+                    );
+                  })}
+                </View>
+              )}
             </View>
-            <View style={styles.trustDivider} />
-            <View style={styles.trustItem}>
-              <View style={[styles.trustIcon, { backgroundColor: Colors.cyanBg }]}>
-                <Lock size={14} color={Colors.cyan} />
-              </View>
-              <Text style={styles.trustLabel} numberOfLines={1}>
-                Bảo mật VPN
-              </Text>
-            </View>
-            <View style={styles.trustDivider} />
-            <View style={styles.trustItem}>
-              <View style={[styles.trustIcon, { backgroundColor: Colors.blueBg }]}>
-                <Headphones size={14} color={Colors.blue} />
-              </View>
-              <Text style={styles.trustLabel} numberOfLines={1}>
-                Hỗ trợ 24/7
-              </Text>
-            </View>
-          </View>
+          </FadeSlideIn>
         </View>
       </ScrollView>
+
+      {/* Time Filter Animated Picker Modal */}
+      <AnimatedPanel
+        visible={timePickerOpen}
+        variant="dialog"
+        onClose={() => setTimePickerOpen(false)}
+        contentStyle={styles.pickerCard}
+      >
+        <Text style={styles.pickerTitle}>Lọc theo thời gian</Text>
+        <View style={styles.pickerList}>
+          {TIME_RANGE_OPTIONS.map((opt) => {
+            const active = opt.key === timeRange;
+            return (
+              <AnimatedPressable
+                key={opt.key}
+                onPress={() => {
+                  setTimeRange(opt.key);
+                  setTimePickerOpen(false);
+                }}
+                scaleTo={0.97}
+                haptic
+                style={[styles.pickerOption, active ? styles.pickerOptionActive : null]}
+              >
+                <Text
+                  style={[
+                    styles.pickerOptionText,
+                    active ? styles.pickerOptionTextActive : null,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+                {active ? <Check size={16} color={Colors.cyan} /> : null}
+              </AnimatedPressable>
+            );
+          })}
+        </View>
+      </AnimatedPanel>
+
+      {/* Direct SePay VietQR Deposit Modal */}
+      <DepositModal
+        visible={depositOpen}
+        username={user?.username || 'LEORANK'}
+        currentBalance={displayBalance}
+        bankInfo={wallet?.bankInfo ?? null}
+        onClose={() => setDepositOpen(false)}
+        onSuccess={handleDepositSuccess}
+      />
     </SafeAreaView>
   );
 }
@@ -581,89 +1117,142 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg,
   },
   container: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
     paddingBottom: Spacing.xxl,
   },
   pageInner: {
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
+    gap: 14,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  headerUserRow: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-  },
-  avatarWrap: {
+
+  /* 1. Command Center Header Card */
+  commandCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.25)',
+    padding: 16,
+    overflow: 'hidden',
     position: 'relative',
   },
-  onlineDot: {
+  commandGlowTopRight: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 11,
-    height: 11,
-    borderRadius: 6,
-    backgroundColor: Colors.emerald,
-    borderWidth: 2,
-    borderColor: Colors.bg,
+    top: -40,
+    right: -30,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(6, 182, 212, 0.12)',
   },
-  headerLeft: {
-    flex: 1,
-    minWidth: 0,
+  commandGlowBottomLeft: {
+    position: 'absolute',
+    bottom: -44,
+    left: -30,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    backgroundColor: 'rgba(37, 99, 235, 0.12)',
   },
-  welcomeLabel: {
-    fontSize: 12,
-    color: Colors.textMuted,
-    fontWeight: '500',
-  },
-  username: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginTop: 1,
-    letterSpacing: -0.2,
-  },
-  headerRight: {
+  identityRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  avatarBorderWrap: {
+    position: 'relative',
     flexShrink: 0,
   },
-  roleChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-    borderWidth: 1,
+  avatarGradientBorder: {
+    padding: 2,
+    borderRadius: 14,
   },
-  roleChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  notifBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
+  avatarShieldBadge: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#0A0E17',
+    borderWidth: 1.5,
+    borderColor: 'rgba(34, 211, 238, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  notifBadge: {
+  identityContent: {
+    flex: 1,
+    minWidth: 0,
+    paddingTop: 2,
+  },
+  identityNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  identityUsername: {
+    fontSize: 19,
+    fontWeight: '900',
+    color: Colors.white,
+    letterSpacing: -0.3,
+    maxWidth: 145,
+  },
+  vipTierPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+    borderWidth: 1,
+  },
+  vipTierText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+  },
+  kycRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 7,
+  },
+  kycPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(16, 185, 129, 0.13)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.28)',
+  },
+  kycText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.emerald,
+  },
+  activeOrdersInline: {
+    fontSize: 11.5,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  activeOrdersInlineBold: {
+    color: Colors.white,
+    fontWeight: '800',
+  },
+  bellBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  bellBadge: {
     position: 'absolute',
     top: -3,
     right: -3,
@@ -672,447 +1261,620 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     backgroundColor: Colors.rose,
     borderWidth: 1.5,
-    borderColor: Colors.bg,
+    borderColor: '#0A1429',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  notifBadgeText: {
+  bellBadgeText: {
     fontSize: 9,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.white,
     lineHeight: 11,
   },
-  heroCard: {
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(34, 211, 238, 0.28)',
-    padding: 18,
-    marginBottom: Spacing.md,
+  commandActionsWrap: {
+    marginTop: 16,
+    gap: 10,
+  },
+  commandPrimaryWrap: {
+    borderRadius: 14,
     overflow: 'hidden',
-    position: 'relative',
   },
-  heroGlowOrb: {
-    position: 'absolute',
-    top: -36,
-    right: -28,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: 'rgba(34, 211, 238, 0.10)',
-  },
-  heroTopRow: {
+  commandPrimaryBtn: {
+    height: 46,
+    borderRadius: 14,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  heroLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  heroWalletIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
-    backgroundColor: 'rgba(34, 211, 238, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  heroLabel: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  heroWalletPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(34, 211, 238, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(34, 211, 238, 0.28)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-  },
-  heroLinkText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: Colors.cyan,
-  },
-  balanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
-    marginBottom: 16,
-  },
-  balanceValue: {
-    flex: 1,
-    fontSize: 28,
+  commandPrimaryText: {
+    fontSize: 14.5,
     fontWeight: '800',
     color: Colors.white,
-    letterSpacing: -0.6,
-    fontVariant: ['tabular-nums'],
+    letterSpacing: -0.1,
   },
-  eyeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroStatsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(9, 9, 11, 0.56)',
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-  },
-  heroStatItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-  heroStatDivider: {
-    width: 1,
-    height: 26,
-    backgroundColor: Colors.border,
-  },
-  heroStatLabel: {
-    fontSize: 10.5,
-    color: Colors.textMuted,
-    fontWeight: '500',
-    marginBottom: 4,
-  },
-  heroStatValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  heroStatValueSmall: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.amber,
-    fontVariant: ['tabular-nums'],
-  },
-  customerActionsWrap: {
-    gap: 10,
-    marginBottom: Spacing.lg,
-  },
-  primaryCtaWrap: {
-    borderRadius: Radius.lg,
-    overflow: 'hidden',
-  },
-  primaryCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: Radius.lg,
-  },
-  primaryCtaIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.md,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryCtaTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  primaryCtaTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.white,
-  },
-  primaryCtaSub: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: 'rgba(255, 255, 255, 0.82)',
-    marginTop: 2,
-  },
-  primaryCtaArrow: {
-    width: 30,
-    height: 30,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryActionsRow: {
+  commandSecondaryRow: {
     flexDirection: 'row',
     gap: 10,
   },
-  secondaryCard: {
+  commandSecondaryBtn: {
     flex: 1,
-    minWidth: 0,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: 'rgba(9, 13, 22, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.11)',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 10,
-    paddingVertical: 11,
-  },
-  secondaryIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    flexShrink: 0,
+    gap: 7,
   },
-  secondaryCardText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  secondaryTitle: {
+  commandSecondaryText: {
     fontSize: 13,
     fontWeight: '700',
     color: Colors.textPrimary,
-  },
-  secondarySub: {
-    fontSize: 10.5,
-    fontWeight: '500',
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  roleStack: {
-    gap: Spacing.sm,
-    marginBottom: Spacing.lg,
-  },
-  marketBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    backgroundColor: Colors.amberBg,
-    borderWidth: 1,
-    borderColor: Colors.amberBorder,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-  },
-  studioBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    backgroundColor: Colors.cyanBg,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-  },
-  studioIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  adminBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    backgroundColor: Colors.purpleBg,
-    borderWidth: 1,
-    borderColor: Colors.purpleBorder,
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-  },
-  adminIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.purpleBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   adminQuickRow: {
     flexDirection: 'row',
-    gap: Spacing.sm,
+    gap: 8,
   },
   adminMiniBtn: {
     flex: 1,
     height: 40,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    backgroundColor: 'rgba(9, 13, 22, 0.55)',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.11)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 6,
   },
   adminMiniText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+
+  /* 2. Spotlight Active Order Card */
+  spotlightCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.30)',
+    padding: 16,
+  },
+  spotlightTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  spotlightLiveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  spotlightLiveText: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: Colors.cyan,
+    letterSpacing: 0.4,
+  },
+  spotlightDotSep: {
+    fontSize: 11,
+    color: Colors.textMuted,
+  },
+  spotlightCode: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  escrowPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.28)',
+  },
+  escrowPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.emerald,
+  },
+  spotlightTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+  },
+  spotlightServiceTitle: {
+    fontSize: 17.5,
+    fontWeight: '900',
+    color: Colors.white,
+    letterSpacing: -0.2,
+  },
+  spotlightRankPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.09)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  spotlightRankFrom: {
     fontSize: 11.5,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  marketIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: Radius.md,
-    backgroundColor: 'rgba(9, 9, 11, 0.5)',
+  spotlightRankTo: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: Colors.cyan,
+  },
+  spotlightDesc: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: Colors.textSecondary,
+    marginTop: 8,
+  },
+  spotlightCtaBtn: {
+    marginTop: 14,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#06B6D4',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 7,
   },
-  marketBody: {
+  spotlightCtaText: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: '#05080F',
+  },
+
+  /* 3. Core Metrics 2×2 Grid */
+  metricsWrap: {
+    gap: 10,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  metricCard: {
     flex: 1,
+    minWidth: 0,
+    backgroundColor: '#0D111A',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    padding: 14,
+    minHeight: 118,
+    justifyContent: 'space-between',
   },
-  marketTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FDE68A',
-  },
-  marketSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  sectionHeader: {
+  metricHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    marginTop: 4,
+    gap: 6,
   },
-  sectionTitleRow: {
+  metricTitle: {
+    flex: 1,
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.textSecondary,
+    letterSpacing: 0.3,
+  },
+  metricIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  metricValue: {
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    fontVariant: ['tabular-nums'],
+    marginVertical: 6,
+  },
+  metricValueCount: {
+    fontSize: 23,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    fontVariant: ['tabular-nums'],
+    marginVertical: 4,
+  },
+  metricFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metricFooterBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  metricFooterLink: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#CBD5E1',
+  },
+  metricFooterMuted: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: Colors.textMuted,
+  },
+  metricFooterEmerald: {
+    color: Colors.emerald,
+    fontWeight: '800',
+  },
+  metricFooterAmber: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: Colors.amber,
+  },
+
+  /* 4. Quick Services Hub & 5. Recent Orders Outer Card */
+  sectionCard: {
+    backgroundColor: '#0C1018',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    padding: 16,
+  },
+  quickHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  quickHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  quickTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: -0.1,
+  sectionCardTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: Colors.white,
+    letterSpacing: -0.2,
   },
-  sectionCountPill: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.full,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  sectionCountText: {
-    fontSize: 11,
-    fontWeight: '600',
+  sectionCardSubtitle: {
+    fontSize: 11.5,
     color: Colors.textMuted,
+    marginTop: 4,
+    lineHeight: 16,
   },
-  seeAllBtn: {
+  quickSeeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    paddingVertical: 4,
-    paddingLeft: 8,
+    paddingTop: 2,
+    flexShrink: 0,
   },
-  seeAllText: {
+  quickSeeAllText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.cyan,
   },
-  gameChipsRow: {
+  quickGridWrap: {
     gap: 10,
-    paddingBottom: Spacing.lg,
-    paddingRight: 4,
+    marginTop: 14,
   },
-  gameTile: {
-    width: 96,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
+  quickGridRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  quickTile: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 108,
+    backgroundColor: '#111622',
+    borderRadius: 14,
     borderWidth: 1,
-    paddingTop: 12,
-    paddingBottom: 10,
-    paddingHorizontal: 6,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    padding: 13,
+    justifyContent: 'space-between',
+  },
+  quickTileTop: {
+    flexDirection: 'row',
     alignItems: 'center',
-    overflow: 'hidden',
-    position: 'relative',
+    justifyContent: 'space-between',
+    gap: 6,
   },
-  gameTilePressed: {
-    backgroundColor: Colors.surfacePressed,
-    transform: [{ scale: 0.98 }],
+  quickTileTag: {
+    flex: 1,
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: Colors.cyan,
+    letterSpacing: 0.4,
   },
-  gameTileTopAccent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 2,
-    opacity: 0.75,
+  quickTileTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    lineHeight: 18,
+    marginVertical: 8,
   },
-  gameTileTitle: {
+  quickTileFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  quickTileCta: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+
+  /* 5. Recent Orders Section */
+  recentHeaderBlock: {
+    gap: 2,
+  },
+  recentTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  recentGamepadBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(6, 182, 212, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recentTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '900',
+    color: Colors.white,
+    letterSpacing: -0.2,
+  },
+  recentToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 14,
+  },
+  timeFilterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 38,
+    paddingHorizontal: 13,
+    borderRadius: 12,
+    backgroundColor: '#111520',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+  },
+  timeFilterText: {
     fontSize: 12.5,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginTop: 8,
-    textAlign: 'center',
   },
-  gameUnitPill: {
-    marginTop: 5,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: Radius.full,
-  },
-  gameTileUnit: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  trustCard: {
+  recentAllPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
+    gap: 5,
+    height: 38,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(6, 182, 212, 0.12)',
     borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    marginTop: 4,
+    borderColor: 'rgba(6, 182, 212, 0.30)',
   },
-  trustItem: {
+  recentAllText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.cyan,
+  },
+  recentDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    marginVertical: 14,
+  },
+  recentList: {
+    gap: 10,
+  },
+  recentOrderCard: {
+    backgroundColor: '#0A0D14',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    padding: 14,
+  },
+  roTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 12,
+  },
+  roCode: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: Colors.white,
+    fontVariant: ['tabular-nums'],
+  },
+  roStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  roStaticDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  roStatusText: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.3,
+  },
+  roDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  roLabel: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    fontWeight: '500',
+    flexShrink: 0,
+  },
+  roServiceRight: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 2,
+    justifyContent: 'flex-end',
+    gap: 10,
+    minWidth: 0,
   },
-  trustIcon: {
-    width: 22,
-    height: 22,
+  roServiceTextCol: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  roServiceTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  roGameChip: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: 6,
+    borderWidth: 1,
+  },
+  roGameChipText: {
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  roServiceName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.white,
+    flexShrink: 1,
+  },
+  roRankRoute: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.cyan,
+    marginTop: 3,
+  },
+  roPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 12,
+  },
+  roPriceValue: {
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: Colors.emerald,
+    fontVariant: ['tabular-nums'],
+  },
+  roFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.06)',
+    paddingTop: 10,
+    marginTop: 12,
+  },
+  roTimeWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  roTimeText: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  roChevronBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.09)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  trustLabel: {
-    fontSize: 10.5,
+
+  /* Time Filter Picker Dialog */
+  pickerCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: Colors.surfaceElevated,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    padding: Spacing.lg,
+  },
+  pickerTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
+  pickerList: {
+    gap: 8,
+  },
+  pickerOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  pickerOptionActive: {
+    backgroundColor: Colors.cyanBg,
+    borderColor: Colors.cyanBorder,
+  },
+  pickerOptionText: {
+    fontSize: 13.5,
     fontWeight: '600',
     color: Colors.textSecondary,
-    flexShrink: 1,
   },
-  trustDivider: {
-    width: 1,
-    height: 20,
-    backgroundColor: Colors.border,
-  },
-  pressed: {
-    opacity: 0.82,
+  pickerOptionTextActive: {
+    color: Colors.cyan,
+    fontWeight: '800',
   },
 });

@@ -9,6 +9,10 @@ export interface MobileUser {
   walletBalance: number;
   pendingBalance: number;
   avatarUrl: string | null;
+  vipTier: string | null;
+  vipIsActive: boolean;
+  totalPointsEarned: number;
+  totalSpent: number;
 }
 
 export interface LoginResult {
