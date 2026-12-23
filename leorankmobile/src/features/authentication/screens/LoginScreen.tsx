@@ -47,7 +47,8 @@ const BRAND_LOGO = require('../../../../assets/logo.png');
 const MIDNIGHT_BG = '#050922';
 const INPUT_BG = 'rgba(255, 255, 255, 0.08)';
 const INPUT_BORDER = 'rgba(255, 255, 255, 0.11)';
-const INPUT_BORDER_FOCUS = 'rgba(251, 191, 36, 0.65)';
+const INPUT_BORDER_FOCUS = 'rgba(146, 238, 255, 0.72)';
+const NEON_CYAN = '#92EEFF';
 const TEXT_MUTED_NAVY = '#94A3C8';
 const DIVIDER_NAVY = 'rgba(255, 255, 255, 0.09)';
 
@@ -477,7 +478,7 @@ export function LoginScreen() {
                   ]}
                 >
                   <LinearGradient
-                    colors={['#FF7A00', '#F59E0B', '#FBBF24']}
+                    colors={[NEON_CYAN, '#74E8FF', '#52DFFF']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                     style={styles.primaryBtn}
@@ -560,7 +561,7 @@ export function LoginScreen() {
                     >
                       <User
                         size={18}
-                        color={focusedField === 'identifier' ? '#FBBF24' : TEXT_MUTED_NAVY}
+                        color={focusedField === 'identifier' ? NEON_CYAN : TEXT_MUTED_NAVY}
                       />
                       <TextInput
                         value={identifier}
@@ -594,7 +595,7 @@ export function LoginScreen() {
                     >
                       <Lock
                         size={18}
-                        color={focusedField === 'password' ? '#FBBF24' : TEXT_MUTED_NAVY}
+                        color={focusedField === 'password' ? NEON_CYAN : TEXT_MUTED_NAVY}
                       />
                       <TextInput
                         value={password}
@@ -652,7 +653,7 @@ export function LoginScreen() {
                   </FadeSlideIn>
                 ) : null}
 
-                {/* Nút Đăng nhập Gradient Cam-Vàng nổi bật + Vệt sáng shimmer */}
+                {/* Nút Đăng nhập Neon Xanh Nước Biển #92EEFF + Vệt sáng shimmer */}
                 <FadeSlideIn delay={520} offsetY={16} scaleFrom={0.97} duration={480}>
                   <AnimatedPressable
                     disabled={!canSubmitLogin}
@@ -663,11 +664,11 @@ export function LoginScreen() {
                     accessibilityLabel="Đăng nhập"
                     style={[
                       styles.primaryBtnWrap,
-                      !canSubmitLogin ? styles.disabled : null,
+                      !canSubmitLogin ? styles.primaryDisabled : null,
                     ]}
                   >
                     <LinearGradient
-                      colors={['#FF7A00', '#F59E0B', '#FBBF24']}
+                      colors={[NEON_CYAN, '#74E8FF', '#52DFFF']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.primaryBtn}
@@ -943,8 +944,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: {
-    backgroundColor: '#FBBF24',
-    borderColor: '#FBBF24',
+    backgroundColor: NEON_CYAN,
+    borderColor: NEON_CYAN,
   },
   rememberText: {
     fontFamily: FONT_BODY,
@@ -953,15 +954,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  /* Primary Amber-Orange Glowing CTA (Matches Reference UI) */
+  /* Primary Neon Cyan #92EEFF Glowing CTA */
   primaryBtnWrap: {
     borderRadius: 12,
     overflow: 'hidden',
     marginTop: 4,
-    shadowColor: '#FF8A00',
+    shadowColor: NEON_CYAN,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
+    shadowOpacity: 0.5,
+    shadowRadius: 18,
     elevation: 8,
   },
   primaryBtn: {
@@ -977,14 +978,14 @@ const styles = StyleSheet.create({
     top: -10,
     bottom: -10,
     width: 56,
-    backgroundColor: 'rgba(255, 255, 255, 0.26)',
+    backgroundColor: 'rgba(255, 255, 255, 0.38)',
   },
   primaryBtnText: {
     fontFamily: FONT_GAMING,
     fontSize: 16.5,
     fontWeight: '700',
-    color: '#070B1E',
-    letterSpacing: 0.5,
+    color: '#050922',
+    letterSpacing: 0.6,
   },
 
   dividerRow: {
@@ -1229,6 +1230,9 @@ const styles = StyleSheet.create({
     color: 'rgba(148, 163, 200, 0.72)',
     textAlign: 'center',
     flexShrink: 1,
+  },
+  primaryDisabled: {
+    opacity: 0.72,
   },
   disabled: {
     opacity: 0.48,
