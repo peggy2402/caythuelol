@@ -27,6 +27,7 @@ import {
 
 import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { GoogleGIcon } from '../components/GoogleGIcon';
 import { OtpCodeInput } from '../components/OtpCodeInput';
 import { useAuthStore } from '../stores/auth.store';
@@ -127,7 +128,7 @@ export function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Brand Header */}
-          <View style={styles.brandBlock}>
+          <FadeSlideIn delay={0} offsetY={-12} scaleFrom={0.96} duration={460} style={styles.brandBlock}>
             <View style={styles.logoFrame}>
               <Image
                 source={require('../../../../assets/logo.png')}
@@ -141,11 +142,11 @@ export function LoginScreen() {
             <Text style={styles.brandSubtitle}>
               Ứng dụng đa tựa game cho Khách hàng &amp; Booster
             </Text>
-          </View>
+          </FadeSlideIn>
 
           {/* BƯỚC 2: XÁC THỰC OTP (THIẾT BỊ MỚI HOẶC KÍCH HOẠT EMAIL) */}
           {isOtpStep ? (
-            <View style={styles.card}>
+            <FadeSlideIn key="otp-panel" delay={90} offsetY={22} scaleFrom={0.97} duration={460} style={styles.card}>
               <View style={styles.otpHeaderCenter}>
                 <View style={styles.otpIconBadge}>
                   {pendingDeviceOtp ? (
@@ -338,10 +339,10 @@ export function LoginScreen() {
                 <ArrowLeft size={14} color={Colors.textSecondary} />
                 <Text style={styles.backLoginText}>Quay lại trang đăng nhập</Text>
               </Pressable>
-            </View>
+            </FadeSlideIn>
           ) : (
             /* BƯỚC 1: FORM ĐĂNG NHẬP TÀI KHOẢN */
-            <View style={styles.card}>
+            <FadeSlideIn key="login-panel" delay={90} offsetY={22} scaleFrom={0.97} duration={460} style={styles.card}>
               <View style={styles.cardHeader}>
                 <KeyRound size={18} color={Colors.cyan} />
                 <Text style={styles.cardTitle}>Đăng nhập tài khoản</Text>
@@ -454,16 +455,16 @@ export function LoginScreen() {
                   </>
                 )}
               </Pressable>
-            </View>
+            </FadeSlideIn>
           )}
 
           {/* Security Footer */}
-          <View style={styles.securityNote}>
+          <FadeSlideIn delay={190} offsetY={12} scaleFrom={1} duration={440} style={styles.securityNote}>
             <ShieldCheck size={15} color={Colors.emerald} />
             <Text style={styles.securityNoteText}>
               Phiên đăng nhập được mã hóa trong {platformCapabilities.secureStorageLabel}.
             </Text>
-          </View>
+          </FadeSlideIn>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

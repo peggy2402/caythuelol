@@ -16,6 +16,7 @@ import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { SUPPORTED_GAMES, type GameCode } from '@/shared/constants/games';
 import { formatVnd } from '@/shared/utils/formatters';
@@ -172,7 +173,7 @@ export function OrdersScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Screen Header */}
-      <View style={styles.header}>
+      <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>
           <View style={styles.headerLeft}>
             <Text style={styles.title}>
@@ -301,10 +302,10 @@ export function OrdersScreen() {
             </Text>
           </Pressable>
         ) : null}
-      </View>
+      </FadeSlideIn>
 
       {/* Virtualized FlashList */}
-      <View style={styles.listWrap}>
+      <FadeSlideIn delay={95} offsetY={18} scaleFrom={0.99} duration={440} style={styles.listWrap}>
         <FlashList
           data={filteredList}
           keyExtractor={(item) => item.id}
@@ -364,7 +365,7 @@ export function OrdersScreen() {
             )
           }
         />
-      </View>
+      </FadeSlideIn>
 
       {/* Custom Claim Confirmation Modal */}
       <ConfirmModal

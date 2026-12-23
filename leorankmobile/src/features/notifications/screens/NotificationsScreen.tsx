@@ -8,6 +8,7 @@ import { CheckCheck, Inbox } from 'lucide-react-native';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { NotificationRow } from '../components/NotificationRow';
 import { resolveNotificationRoute } from '../services/notification.mapper';
 import { useNotificationsStore } from '../stores/notification.store';
@@ -95,7 +96,7 @@ export function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.header}>
+      <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>
           <View style={styles.headerLeft}>
             <Text style={styles.title}>Thông báo</Text>
@@ -138,9 +139,9 @@ export function NotificationsScreen() {
             );
           })}
         </ScrollView>
-      </View>
+      </FadeSlideIn>
 
-      <View style={styles.listWrap}>
+      <FadeSlideIn delay={95} offsetY={18} scaleFrom={0.99} duration={440} style={styles.listWrap}>
         <FlashList
           data={filteredNotifications}
           keyExtractor={(item) => item.id}
@@ -161,7 +162,7 @@ export function NotificationsScreen() {
             />
           }
         />
-      </View>
+      </FadeSlideIn>
     </SafeAreaView>
   );
 }

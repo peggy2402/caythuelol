@@ -22,6 +22,7 @@ import { NativeButton } from '@/shared/components/native-button';
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import { formatVnd } from '@/shared/utils/formatters';
 import { DepositModal } from '../components/DepositModal';
@@ -74,7 +75,9 @@ export function AccountWalletScreen() {
           />
         }
       >
-        <Text style={styles.pageTitle}>Ví &amp; Tài khoản</Text>
+        <FadeSlideIn delay={0} offsetY={10} scaleFrom={1} duration={380}>
+          <Text style={styles.pageTitle}>Ví &amp; Tài khoản</Text>
+        </FadeSlideIn>
 
         {banner ? (
           <Pressable onPress={() => setBanner(null)} style={styles.bannerSuccess}>
@@ -83,7 +86,7 @@ export function AccountWalletScreen() {
         ) : null}
 
         {/* User Profile Card */}
-        <View style={styles.profileCard}>
+        <FadeSlideIn delay={55} offsetY={16} scaleFrom={0.98} duration={420} style={styles.profileCard}>
           <UserAvatar uri={user?.avatarUrl} size={54} />
           <View style={styles.profileInfo}>
             <Text style={styles.profileName} numberOfLines={1}>
@@ -94,10 +97,10 @@ export function AccountWalletScreen() {
             </Text>
           </View>
           <Badge label={user?.role || 'CUSTOMER'} tone="emerald" />
-        </View>
+        </FadeSlideIn>
 
         {/* Wallet Balance Card + Deposit/Withdraw */}
-        <View style={styles.walletCard}>
+        <FadeSlideIn delay={115} offsetY={18} scaleFrom={0.98} duration={440} style={styles.walletCard}>
           <View style={styles.walletHeader}>
             <Wallet size={17} color={Colors.emerald} />
             <Text style={styles.walletTitle}>Ví LeoRank</Text>
@@ -133,7 +136,7 @@ export function AccountWalletScreen() {
               <Text style={styles.withdrawBtnText}>Rút tiền</Text>
             </AnimatedPressable>
           </View>
-        </View>
+        </FadeSlideIn>
 
         {/* Role-Specific Control Center Shortcuts */}
         {isBooster ? (
@@ -177,21 +180,23 @@ export function AccountWalletScreen() {
         ) : null}
 
         {/* Recent Transactions */}
-        <Text style={styles.sectionTitle}>Lịch sử giao dịch gần đây</Text>
-        <View style={styles.txCard}>
-          {!wallet || wallet.transactions.length === 0 ? (
-            <Text style={styles.emptyTxText}>Chưa có giao dịch gần đây.</Text>
-          ) : (
-            wallet.transactions
-              .slice(0, 15)
-              .map((tx, idx) => (
-                <TransactionRow key={tx.id || `${idx}`} tx={tx} showTopBorder={idx > 0} />
-              ))
-          )}
-        </View>
+        <FadeSlideIn delay={175} offsetY={18} scaleFrom={0.985} duration={450}>
+          <Text style={styles.sectionTitle}>Lịch sử giao dịch gần đây</Text>
+          <View style={styles.txCard}>
+            {!wallet || wallet.transactions.length === 0 ? (
+              <Text style={styles.emptyTxText}>Chưa có giao dịch gần đây.</Text>
+            ) : (
+              wallet.transactions
+                .slice(0, 15)
+                .map((tx, idx) => (
+                  <TransactionRow key={tx.id || `${idx}`} tx={tx} showTopBorder={idx > 0} />
+                ))
+            )}
+          </View>
+        </FadeSlideIn>
 
         {/* App Info & Security */}
-        <View style={styles.infoCard}>
+        <FadeSlideIn delay={230} offsetY={16} scaleFrom={0.99} duration={440} style={styles.infoCard}>
           <View style={styles.infoRow}>
             <View style={styles.infoLeft}>
               <Smartphone size={15} color={Colors.cyan} />
@@ -206,15 +211,17 @@ export function AccountWalletScreen() {
             </View>
             <Text style={styles.infoValueSecure}>{platformCapabilities.secureStorageLabel}</Text>
           </View>
-        </View>
+        </FadeSlideIn>
 
         {/* Platform-Aware Native Logout Button */}
-        <NativeButton
-          label="Đăng xuất tài khoản"
-          variant="danger"
-          leftIcon={<LogOut size={16} color={Colors.rose} />}
-          onPress={() => setLogoutModalOpen(true)}
-        />
+        <FadeSlideIn delay={275} offsetY={14} scaleFrom={0.99} duration={420}>
+          <NativeButton
+            label="Đăng xuất tài khoản"
+            variant="danger"
+            leftIcon={<LogOut size={16} color={Colors.rose} />}
+            onPress={() => setLogoutModalOpen(true)}
+          />
+        </FadeSlideIn>
       </ScrollView>
 
       <DepositModal
