@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 20:14 (GMT+7)
+Last updated: 2026-12-23 22:27 (GMT+7)
 
 Purpose:
 
@@ -3027,7 +3027,6 @@ caythuelol/
   - Tạo `src/lib/analytics.ts` (`trackSeoEvent`) đẩy `view_service` và `begin_checkout` lên `window.dataLayer` tại `src/app/services/[game]/[service]/page.tsx` (tuyệt đối không gửi thông tin tài khoản game hay dữ liệu nhạy cảm).
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
-<<<<<<< HEAD
 ### 2026-12-21 16:37 (GMT+7) — Bổ sung màn hình nhập mã OTP 6 số trực tiếp trên app mobile (`leorankmobile`) cho cả Đăng nhập 1 thiết bị & Xác thực Email
 
 - **Nguyên nhân:** Khi đăng nhập trên app Expo (`leorankmobile`), nếu tài khoản đang hoạt động trên thiết bị khác (PC/Safari) hoặc chưa kích hoạt email, backend trả về `requireDeviceOtp: true` / `requireVerification: true`, nhưng `leorankmobile` trước đó chưa bắt cờ `requireDeviceOtp` và chưa có giao diện nhập OTP, buộc người dùng phải mở Safari vào web.
@@ -4120,6 +4119,18 @@ caythuelol/
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
+<<<<<<< HEAD
+### 2026-12-23 16:58 (GMT+7) — Thiết kế lại màn hình Đăng nhập Mobile (`LoginScreen`) chuẩn giao diện mẫu Midnight Navy + Banner đa tựa game + Logo `"Leo Rank GG"` & Animation 60–120fps
+
+- **Thay đổi (`leorankmobile/`):**
+  - **Đóng gói Banner tổng hợp icon các tựa game (`assets/auth/login-games-collage.jpg`):** Tối ưu hóa bằng `sharp` (`1170×720` Retina sắc nét) hiển thị tràn viền phía trên màn hình đăng nhập, kết hợp dải chuyển màu mượt vào nền xanh đêm `#050922`.
+  - **Thiết kế lại `src/features/authentication/screens/LoginScreen.tsx` khớp bố cục mẫu:**
+    - Đặt cụm **Logo LeoRank phát sáng + chữ `"Leo Rank GG"`** nổi bật chính giữa phần chuyển tiếp của ảnh banner đa tựa game.
+    - Tiêu đề chào mừng căn giữa (`Chào mừng đến Leo Rank GG`), mô tả phụ, đường kẻ mảnh và form đăng nhập xanh đêm tối giản hiện đại (ô nhập trong mờ có icon `User`/`Lock`/`Eye`, `fontSize: 16` tránh auto-zoom trên iOS Safari, viền sáng vàng hổ phách khi focus).
+    - Nút **`Đăng nhập`** gradient cam-vàng phát sáng (`#FF7A00 ➔ #F59E0B ➔ #FBBF24`) kèm hiệu ứng vệt sáng **shimmer** quét ngang mượt mà; giữ đầy đủ nút **Google OAuth**, checkbox **Duy trì đăng nhập 30 ngày**, và toàn bộ bước **Xác thực OTP 1 thiết bị / Email OTP** (đồng hồ đếm ngược, gửi lại mã, kênh dự phòng Email) trong cùng ngôn ngữ thiết kế.
+  - **Biên đạo hiệu ứng vào mượt mà 60–120fps:** Ảnh banner zoom-out mượt (`1.12 ➔ 1.02`) + trôi nhẹ liên tục; cụm Logo + `"Leo Rank GG"`, tiêu đề, mô tả, từng ô nhập liệu, nút Đăng nhập, Google OAuth và chân trang bảo mật trượt lên phân tầng (staggered `FadeSlideIn` với `Easing.bezier(0.16, 1, 0.3, 1)`).
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
+
 ### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
 
 - **Thay đổi (`backend/`):**
@@ -4180,3 +4191,27 @@ caythuelol/
 - **Frontend (`src/app/(dashboard)/admin/dashboard/page.tsx`):**
   - Gắn nhãn rõ `Luồng Ví cũ (V1)` cho khối Balance Sheet V1 và bổ sung khối riêng biệt **Dòng tiền Zero-Wallet (V2 — Thanh toán trực tiếp theo đơn)** kèm link nhanh sang `/admin/finance-v2`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
+
+
+### 2026-12-23 22:15 (GMT+7) — Đổi màu nút Đăng nhập Mobile sang xanh nước biển neon `#92EEFF` đồng bộ thương hiệu
+
+- **Thay đổi (`leorankmobile/src/features/authentication/screens/LoginScreen.tsx`):**
+  - Chuyển nút CTA **`Đăng nhập`** và **`Xác nhận & Đăng nhập` (OTP)** sang gradient xanh nước biển neon **`#92EEFF ➔ #74E8FF ➔ #52DFFF`** kèm glow phát sáng `#92EEFF`, chữ đậm `#050922` tương phản cao (WCAG AAA) và giữ độ sáng rõ ràng ở trạng thái chưa nhập (`opacity: 0.72`).
+  - Đồng bộ màu viền focus ô nhập liệu, icon focus và checkbox **Duy trì đăng nhập** sang neon `#92EEFF`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**.
+
+
+### 2026-12-23 22:20 (GMT+7) — Gỡ khung viền cụm Logo & `"Leo Rank GG"` trên `LoginScreen`, tăng hiệu ứng phát sáng nổi bật không viền
+
+- **Thay đổi (`leorankmobile/src/features/authentication/screens/LoginScreen.tsx`):**
+  - Bỏ hoàn toàn khung nền và đường viền hộp bao quanh cụm Logo + chữ `"Leo Rank GG"` (cả khung ngoài lẫn khung vuông quanh logo).
+  - Tăng kích thước logo (`48×48`) kèm vầng sáng halo neon `#92EEFF` thở nhịp phía sau, nâng cỡ chữ **`Leo Rank GG`** lên `28px` với chữ **`GG`** neon `#92EEFF` phát sáng và bóng đổ sâu (`textShadow`) kết hợp lớp phủ chuyển màu nền navy đậm hơn (`0.94` ở điểm 72%) để nổi rõ tự nhiên trên nền banner đa tựa game.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**.
+
+
+### 2026-12-23 22:27 (GMT+7) — Tạo hiệu ứng phát sáng bám sát từng đường nét chữ LR & Rồng trên logo `LoginScreen` (gỡ hoàn toàn vòng tròn nền phía sau)
+
+- **Thay đổi (`leorankmobile/`):**
+  - Tạo cặp ảnh PNG trong suốt bằng `sharp` từ `assets/logo.png`: `assets/auth/logo-neon-outline.png` (viền sáng neon `#92EEFF` bám sát chính xác đường nét chữ `LR` và rồng) và `assets/auth/logo-neon-glow.png` (lớp phát sáng silhouette thuần chỉ theo hình dáng logo, không có vòng tròn hay khung nền).
+  - `src/features/authentication/screens/LoginScreen.tsx`: Gỡ hoàn toàn vòng tròn `logoGlowHalo` phía sau, thay bằng lớp phát sáng bám viền silhouette thở nhịp nhẹ (`opacity 0.42 ⇄ 0.95`) hoạt động đồng nhất 60fps trên cả iOS, Android và Web.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**.

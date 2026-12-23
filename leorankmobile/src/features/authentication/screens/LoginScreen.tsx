@@ -1,36 +1,71 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Check,
   Clock,
   Eye,
   EyeOff,
-  KeyRound,
+  Lock,
   Mail,
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  User,
 } from 'lucide-react-native';
 
 import { platformCapabilities } from '@/core/platform';
-import { Colors, Radius, Spacing } from '@/design-system';
+import { Colors, Radius } from '@/design-system';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { GoogleGIcon } from '../components/GoogleGIcon';
 import { OtpCodeInput } from '../components/OtpCodeInput';
 import { useAuthStore } from '../stores/auth.store';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+const SILKY_EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
+
+const LOGIN_COLLAGE_BG = require('../../../../assets/auth/login-games-collage.jpg');
+const BRAND_LOGO_OUTLINE = require('../../../../assets/auth/logo-neon-outline.png');
+const BRAND_LOGO_GLOW = require('../../../../assets/auth/logo-neon-glow.png');
+
+const MIDNIGHT_BG = '#050922';
+const INPUT_BG = 'rgba(255, 255, 255, 0.08)';
+const INPUT_BORDER = 'rgba(255, 255, 255, 0.11)';
+const INPUT_BORDER_FOCUS = 'rgba(146, 238, 255, 0.72)';
+const NEON_CYAN = '#92EEFF';
+const TEXT_MUTED_NAVY = '#94A3C8';
+const DIVIDER_NAVY = 'rgba(255, 255, 255, 0.09)';
+
+const FONT_GAMING = Platform.select({
+  web: '"Chakra Petch", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: 'AvenirNext-Heavy',
+  android: 'sans-serif-condensed',
+  default: undefined,
+});
+
+const FONT_BODY = Platform.select({
+  web: '"Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: 'AvenirNext-Medium',
+  android: 'sans-serif',
+  default: undefined,
+});
 
 function formatCountdown(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
@@ -40,6 +75,9 @@ function formatCountdown(seconds: number): string {
 }
 
 export function LoginScreen() {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+
   const signingIn = useAuthStore((s) => s.signingIn);
   const googleSigningIn = useAuthStore((s) => s.googleSigningIn);
   const verifyingOtp = useAuthStore((s) => s.verifyingOtp);
@@ -60,10 +98,70 @@ export function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [focusedField, setFocusedField] = useState<'identifier' | 'password' | null>(null);
 
   const [otpCode, setOtpCode] = useState('');
   const [resendReadyAt, setResendReadyAt] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // GPU-driven entrance & ambient animations
+  const [bannerEnter] = useState(() => new Animated.Value(0));
+  const [ambientLoop] = useState(() => new Animated.Value(0));
+  const [ctaShimmer] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const enter = Animated.timing(bannerEnter, {
+      toValue: 1,
+      duration: 740,
+      easing: SILKY_EASE_OUT,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    enter.start();
+
+    const drift = Animated.loop(
+      Animated.sequence([
+        Animated.timing(ambientLoop, {
+          toValue: 1,
+          duration: 3200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(ambientLoop, {
+          toValue: 0,
+          duration: 3200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    const shimmer = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1600),
+        Animated.timing(ctaShimmer, {
+          toValue: 1,
+          duration: 1050,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(ctaShimmer, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.delay(2400),
+      ])
+    );
+
+    drift.start();
+    shimmer.start();
+
+    return () => {
+      enter.stop();
+      drift.stop();
+      shimmer.stop();
+    };
+  }, [bannerEnter, ambientLoop, ctaShimmer]);
 
   const isOtpStep = Boolean(pendingDeviceOtp || pendingEmailOtp);
   const busy = signingIn || googleSigningIn || verifyingOtp || resendingOtp;
@@ -119,694 +217,931 @@ export function LoginScreen() {
     cancelPendingOtp();
   };
 
+  // Responsive dimensions (centered sleek mobile shell on Desktop/Tablet, full-bleed on phones)
+  const shellWidth = Math.min(width, 440);
+  const isCompact = height < 700;
+  const heroHeight = isCompact ? 196 : Math.min(256, Math.round(height * 0.3));
+  const topSafe = Math.max(insets.top, Platform.OS === 'ios' ? 40 : 12);
+  const bottomSafe = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 18);
+
+  const bannerScale = bannerEnter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1.12, 1.02],
+  });
+  const bannerDriftY = ambientLoop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -5],
+  });
+  const logoGlowOpacity = ambientLoop.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.42, 0.95],
+  });
+  const shimmerX = ctaShimmer.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-110, shellWidth + 60],
+  });
+
+  const canSubmitLogin = !busy && Boolean(identifier.trim()) && Boolean(password);
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
+    <View style={styles.outerRoot}>
+      <KeyboardAvoidingView
+        style={[styles.shell, { width: shellWidth }]}
+        behavior={platformCapabilities.keyboardBehavior}
+      >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: bottomSafe + 14 },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          bounces={false}
         >
-          {/* Brand Header */}
-          <FadeSlideIn delay={0} offsetY={-12} scaleFrom={0.96} duration={460} style={styles.brandBlock}>
-            <View style={styles.logoFrame}>
+          {/* TOP HERO BANNER: ẢNH TỔNG HỢP CÁC TỰA GAME + FADE MƯỢT VÀO NỀN NAVY + LOGO & "Leo Rank GG" Ở GIỮA */}
+          <View style={[styles.heroBannerWrap, { height: heroHeight + topSafe }]}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.heroCollageLayer,
+                {
+                  opacity: bannerEnter,
+                  transform: [{ scale: bannerScale }, { translateY: bannerDriftY }],
+                },
+              ]}
+            >
               <Image
-                source={require('../../../../assets/logo.png')}
-                style={styles.logoImg}
-                contentFit="contain"
+                source={LOGIN_COLLAGE_BG}
+                contentFit="cover"
+                contentPosition="center"
+                style={styles.heroCollageImage}
               />
-            </View>
-            <Text style={styles.brandTitle}>
-              LEO<Text style={styles.brandAccent}>RANK</Text>
-            </Text>
-            <Text style={styles.brandSubtitle}>
-              Ứng dụng đa tựa game cho Khách hàng &amp; Booster
-            </Text>
-          </FadeSlideIn>
+            </Animated.View>
 
-          {/* BƯỚC 2: XÁC THỰC OTP (THIẾT BỊ MỚI HOẶC KÍCH HOẠT EMAIL) */}
-          {isOtpStep ? (
-            <FadeSlideIn key="otp-panel" delay={90} offsetY={22} scaleFrom={0.97} duration={460} style={styles.card}>
-              <View style={styles.otpHeaderCenter}>
-                <View style={styles.otpIconBadge}>
-                  {pendingDeviceOtp ? (
-                    <ShieldCheck size={24} color={Colors.cyan} />
-                  ) : (
-                    <Mail size={24} color={Colors.cyan} />
-                  )}
-                </View>
-                <Text style={styles.otpTitle}>
-                  {pendingDeviceOtp ? 'Xác thực thiết bị mới' : 'Xác thực Email OTP'}
-                </Text>
-                <Text style={styles.otpSubtitle}>
-                  {pendingDeviceOtp
-                    ? 'Mỗi tài khoản chỉ được phép đăng nhập trên 1 thiết bị tại một thời điểm.'
-                    : 'Nhập mã OTP 6 chữ số để kích hoạt tài khoản và đăng nhập.'}
-                </Text>
-              </View>
+            {/* Lớp phủ mờ mượt từ ảnh game chuyển sang xanh đêm #050922 */}
+            <LinearGradient
+              colors={[
+                'rgba(5, 9, 34, 0.22)',
+                'rgba(5, 9, 34, 0.56)',
+                'rgba(5, 9, 34, 0.94)',
+                MIDNIGHT_BG,
+              ]}
+              locations={[0, 0.38, 0.72, 1]}
+              start={{ x: 0.5, y: 0 }}
+              end={{ x: 0.5, y: 1 }}
+              style={styles.heroFadeOverlay}
+              pointerEvents="none"
+            />
 
-              {/* Hộp thông báo kênh gửi mã */}
-              {pendingDeviceOtp ? (
-                <View
-                  style={[
-                    styles.channelBanner,
-                    pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                      ? styles.channelBannerAmber
-                      : styles.channelBannerCyan,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.channelIconWrap,
-                      pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                        ? styles.channelIconAmber
-                        : styles.channelIconCyan,
-                    ]}
+            {/* LOGO + CHỮ "Leo Rank GG" NỔI BẬT KHÔNG VIỀN CHÍNH GIỮA ẢNH */}
+            <FadeSlideIn
+              delay={110}
+              offsetY={18}
+              scaleFrom={0.9}
+              duration={520}
+              style={styles.centerBrandAnchor}
+            >
+              <View style={styles.brandRow}>
+                <View style={styles.logoWrap}>
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[styles.logoOutlineGlowLayer, { opacity: logoGlowOpacity }]}
                   >
-                    {pendingDeviceOtp.deliveryChannel === 'EMAIL' ? (
-                      <Mail size={18} color={Colors.amber} />
+                    <Image
+                      source={BRAND_LOGO_GLOW}
+                      style={styles.logoImg}
+                      contentFit="contain"
+                    />
+                  </Animated.View>
+                  <Image
+                    source={BRAND_LOGO_OUTLINE}
+                    style={styles.logoImg}
+                    contentFit="contain"
+                  />
+                </View>
+
+                <View style={styles.brandWordmarkWrap}>
+                  <Text style={styles.brandWordmark} maxFontSizeMultiplier={1.15}>
+                    Leo Rank{' '}
+                    <Text style={styles.brandWordmarkAccent}>GG</Text>
+                  </Text>
+                </View>
+              </View>
+            </FadeSlideIn>
+          </View>
+
+          {/* PHẦN NỘI DUNG CHÍNH: TIÊU ĐỀ CHÀO MỪNG + FORM ĐĂNG NHẬP / OTP */}
+          <View style={styles.formContainer}>
+            {/* Tiêu đề chào mừng căn giữa (khớp bố cục ảnh mẫu) */}
+            <FadeSlideIn delay={180} offsetY={16} scaleFrom={0.98} duration={460}>
+              <Text style={styles.welcomeHeading} maxFontSizeMultiplier={1.2}>
+                {isOtpStep
+                  ? pendingDeviceOtp
+                    ? 'Xác thực thiết bị mới'
+                    : 'Xác thực Email OTP'
+                  : 'Chào mừng đến Leo Rank GG'}
+              </Text>
+            </FadeSlideIn>
+
+            <FadeSlideIn delay={240} offsetY={14} scaleFrom={0.99} duration={460}>
+              <Text style={styles.welcomeSubheading} maxFontSizeMultiplier={1.2}>
+                {isOtpStep
+                  ? pendingDeviceOtp
+                    ? 'Mỗi tài khoản chỉ đăng nhập 1 thiết bị tại một thời điểm'
+                    : 'Nhập mã 6 số đã gửi để kích hoạt tài khoản của bạn'
+                  : 'Nền tảng cày rank đa tựa game chuyên nghiệp & an toàn'}
+              </Text>
+            </FadeSlideIn>
+
+            <FadeSlideIn delay={290} offsetY={10} scaleFrom={1} duration={420}>
+              <View style={styles.topDivider} />
+              {!isOtpStep ? (
+                <Text style={styles.helperCaption} maxFontSizeMultiplier={1.2}>
+                  Vui lòng nhập tên đăng nhập hoặc email để tiếp tục.
+                </Text>
+              ) : null}
+            </FadeSlideIn>
+
+            {/* BƯỚC 2: XÁC THỰC OTP (THIẾT BỊ MỚI HOẶC EMAIL) */}
+            {isOtpStep ? (
+              <FadeSlideIn
+                key="otp-step"
+                delay={80}
+                offsetY={20}
+                scaleFrom={0.97}
+                duration={460}
+                style={styles.otpPanel}
+              >
+                <View style={styles.otpIconBadgeCenter}>
+                  <View style={styles.otpIconCircle}>
+                    {pendingDeviceOtp ? (
+                      <ShieldCheck size={24} color={Colors.cyan} />
                     ) : (
-                      <Smartphone size={18} color={Colors.cyan} />
+                      <Mail size={24} color={Colors.amber} />
                     )}
                   </View>
-                  <View style={styles.channelTextWrap}>
-                    <Text style={styles.channelHeading}>
-                      {pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                        ? `Đã gửi mã OTP tới email: ${pendingDeviceOtp.maskedEmail}`
-                        : `Mã OTP đang hiện trên ${pendingDeviceOtp.oldDeviceLabel}`}
-                    </Text>
-                    <Text style={styles.channelDesc}>
-                      {pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                        ? 'Thiết bị cũ đang ngoại tuyến. Hãy kiểm tra hộp thư đến (hoặc mục Spam) để lấy mã 6 số.'
-                        : 'Mở thiết bị cũ đang đăng nhập để xem mã OTP 6 số, hoặc chọn gửi qua Email bên dưới.'}
-                    </Text>
-                  </View>
                 </View>
-              ) : pendingEmailOtp ? (
-                <View style={[styles.channelBanner, styles.channelBannerAmber]}>
-                  <View style={[styles.channelIconWrap, styles.channelIconAmber]}>
-                    <Mail size={18} color={Colors.amber} />
-                  </View>
-                  <View style={styles.channelTextWrap}>
-                    <Text style={styles.channelHeading}>
-                      Đã gửi mã OTP tới: {pendingEmailOtp.email}
-                    </Text>
-                    <Text style={styles.channelDesc}>
-                      Kiểm tra hộp thư đến (hoặc mục Spam) để nhập mã kích hoạt 6 chữ số.
-                    </Text>
-                  </View>
-                </View>
-              ) : null}
 
-              {/* Nhãn + đồng hồ đếm ngược */}
-              <View style={styles.otpLabelRow}>
-                <Text style={styles.label}>Nhập mã OTP 6 chữ số</Text>
                 {pendingDeviceOtp ? (
-                  <View style={styles.timerPill}>
-                    <Clock size={12} color={remainingSeconds > 0 ? Colors.cyan : Colors.rose} />
-                    <Text
+                  <View
+                    style={[
+                      styles.channelBanner,
+                      pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                        ? styles.channelBannerAmber
+                        : styles.channelBannerCyan,
+                    ]}
+                  >
+                    <View
                       style={[
-                        styles.timerText,
-                        remainingSeconds === 0 ? styles.timerExpired : null,
+                        styles.channelIconWrap,
+                        pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                          ? styles.channelIconAmber
+                          : styles.channelIconCyan,
                       ]}
                     >
-                      {remainingSeconds > 0 ? formatCountdown(remainingSeconds) : 'Hết hạn'}
-                    </Text>
+                      {pendingDeviceOtp.deliveryChannel === 'EMAIL' ? (
+                        <Mail size={18} color={Colors.amber} />
+                      ) : (
+                        <Smartphone size={18} color={Colors.cyan} />
+                      )}
+                    </View>
+                    <View style={styles.channelTextWrap}>
+                      <Text style={styles.channelHeading}>
+                        {pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                          ? `Đã gửi mã OTP tới email: ${pendingDeviceOtp.maskedEmail}`
+                          : `Mã OTP đang hiện trên ${pendingDeviceOtp.oldDeviceLabel}`}
+                      </Text>
+                      <Text style={styles.channelDesc}>
+                        {pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                          ? 'Thiết bị cũ đang ngoại tuyến. Hãy kiểm tra hộp thư đến (hoặc Spam) để lấy mã 6 số.'
+                          : 'Mở thiết bị cũ đang đăng nhập để xem mã OTP 6 số, hoặc gửi qua Email dự phòng bên dưới.'}
+                      </Text>
+                    </View>
+                  </View>
+                ) : pendingEmailOtp ? (
+                  <View style={[styles.channelBanner, styles.channelBannerAmber]}>
+                    <View style={[styles.channelIconWrap, styles.channelIconAmber]}>
+                      <Mail size={18} color={Colors.amber} />
+                    </View>
+                    <View style={styles.channelTextWrap}>
+                      <Text style={styles.channelHeading}>
+                        Đã gửi mã OTP tới: {pendingEmailOtp.email}
+                      </Text>
+                      <Text style={styles.channelDesc}>
+                        Kiểm tra hộp thư đến (hoặc Spam) để nhập mã kích hoạt 6 chữ số.
+                      </Text>
+                    </View>
                   </View>
                 ) : null}
-              </View>
 
-              <OtpCodeInput
-                value={otpCode}
-                onChange={(next) => {
-                  setOtpCode(next);
-                  if (error) clearError();
-                }}
-                disabled={verifyingOtp}
-              />
-
-              {otpInfoMessage ? (
-                <View style={styles.infoBox}>
-                  <Text style={styles.infoText}>{otpInfoMessage}</Text>
-                </View>
-              ) : null}
-
-              {error ? (
-                <View style={[styles.errorBox, styles.otpAlertGap]}>
-                  <Text style={styles.errorText}>{error}</Text>
-                </View>
-              ) : null}
-
-              <Pressable
-                disabled={verifyingOtp || otpCode.length !== 6}
-                onPress={() => void handleOtpSubmit()}
-                style={({ pressed }) => [
-                  styles.primaryButtonWrap,
-                  styles.otpSubmitGap,
-                  verifyingOtp || otpCode.length !== 6 ? styles.disabled : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                <LinearGradient
-                  colors={['#2563EB', '#06B6D4']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.primaryButton}
-                >
-                  {verifyingOtp ? (
-                    <ActivityIndicator size="small" color={Colors.white} />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>Xác nhận &amp; Đăng nhập</Text>
-                  )}
-                </LinearGradient>
-              </Pressable>
-
-              {/* Gửi qua Email dự phòng khi đang ở kênh thiết bị cũ */}
-              {pendingDeviceOtp &&
-              pendingDeviceOtp.deliveryChannel === 'DEVICE' &&
-              pendingDeviceOtp.maskedEmail ? (
-                <Pressable
-                  disabled={resendingOtp}
-                  onPress={() => void handleResendOtp(true)}
-                  style={({ pressed }) => [
-                    styles.emailFallbackBtn,
-                    resendingOtp ? styles.disabled : null,
-                    pressed ? styles.pressed : null,
-                  ]}
-                >
-                  <Mail size={14} color={Colors.amber} />
-                  <Text style={styles.emailFallbackText}>
-                    Không thấy mã? Gửi qua Email ({pendingDeviceOtp.maskedEmail})
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              {/* Gửi lại mã */}
-              <View style={styles.resendRow}>
-                <Text style={styles.resendMuted}>Chưa nhận được mã?</Text>
-                <Pressable
-                  disabled={resendingOtp || resendCooldown > 0}
-                  onPress={() => void handleResendOtp(false)}
-                  style={styles.resendAction}
-                >
-                  {resendingOtp ? (
-                    <ActivityIndicator size="small" color={Colors.cyan} />
-                  ) : (
-                    <>
-                      <RefreshCw
-                        size={13}
-                        color={resendCooldown > 0 ? Colors.textMuted : Colors.cyan}
-                      />
+                <View style={styles.otpLabelRow}>
+                  <Text style={styles.fieldLabel}>Nhập mã OTP 6 chữ số</Text>
+                  {pendingDeviceOtp ? (
+                    <View style={styles.timerPill}>
+                      <Clock size={12} color={remainingSeconds > 0 ? Colors.cyan : Colors.rose} />
                       <Text
                         style={[
-                          styles.resendActionText,
-                          resendCooldown > 0 ? styles.resendActionDisabled : null,
+                          styles.timerText,
+                          remainingSeconds === 0 ? styles.timerExpired : null,
                         ]}
                       >
-                        {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : 'Gửi lại mã'}
+                        {remainingSeconds > 0 ? formatCountdown(remainingSeconds) : 'Hết hạn'}
                       </Text>
-                    </>
-                  )}
-                </Pressable>
-              </View>
+                    </View>
+                  ) : null}
+                </View>
 
-              {/* Quay lại đăng nhập */}
-              <Pressable
-                disabled={verifyingOtp}
-                onPress={handleCancelOtp}
-                style={({ pressed }) => [styles.backLoginBtn, pressed ? styles.pressed : null]}
-              >
-                <ArrowLeft size={14} color={Colors.textSecondary} />
-                <Text style={styles.backLoginText}>Quay lại trang đăng nhập</Text>
-              </Pressable>
-            </FadeSlideIn>
-          ) : (
-            /* BƯỚC 1: FORM ĐĂNG NHẬP TÀI KHOẢN */
-            <FadeSlideIn key="login-panel" delay={90} offsetY={22} scaleFrom={0.97} duration={460} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <KeyRound size={18} color={Colors.cyan} />
-                <Text style={styles.cardTitle}>Đăng nhập tài khoản</Text>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Tên đăng nhập hoặc Email</Text>
-                <TextInput
-                  value={identifier}
-                  onChangeText={(v) => {
-                    setIdentifier(v);
+                <OtpCodeInput
+                  value={otpCode}
+                  onChange={(next) => {
+                    setOtpCode(next);
                     if (error) clearError();
                   }}
-                  placeholder="Nhập username hoặc email..."
-                  placeholderTextColor={Colors.textMuted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!busy}
-                  style={styles.input}
+                  disabled={verifyingOtp}
                 />
-              </View>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Mật khẩu</Text>
-                <View style={styles.passwordWrap}>
-                  <TextInput
-                    value={password}
-                    onChangeText={(v) => {
-                      setPassword(v);
-                      if (error) clearError();
-                    }}
-                    placeholder="Nhập mật khẩu..."
-                    placeholderTextColor={Colors.textMuted}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    editable={!busy}
-                    style={styles.passwordInput}
-                  />
-                  <Pressable
-                    onPress={() => setShowPassword((prev) => !prev)}
-                    hitSlop={10}
-                    style={styles.eyeButton}
+                {otpInfoMessage ? (
+                  <View style={styles.infoBox}>
+                    <Text style={styles.infoText}>{otpInfoMessage}</Text>
+                  </View>
+                ) : null}
+
+                {error ? (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{error}</Text>
+                  </View>
+                ) : null}
+
+                <AnimatedPressable
+                  disabled={verifyingOtp || otpCode.length !== 6}
+                  onPress={() => void handleOtpSubmit()}
+                  scaleTo={0.97}
+                  haptic
+                  style={[
+                    styles.primaryBtnWrap,
+                    styles.otpSubmitGap,
+                    verifyingOtp || otpCode.length !== 6 ? styles.disabled : null,
+                  ]}
+                >
+                  <LinearGradient
+                    colors={[NEON_CYAN, '#74E8FF', '#52DFFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.primaryBtn}
                   >
-                    {showPassword ? (
-                      <EyeOff size={18} color={Colors.textSecondary} />
+                    {verifyingOtp ? (
+                      <ActivityIndicator size="small" color="#070B1E" />
                     ) : (
-                      <Eye size={18} color={Colors.textSecondary} />
+                      <Text style={styles.primaryBtnText}>Xác nhận &amp; Đăng nhập</Text>
+                    )}
+                  </LinearGradient>
+                </AnimatedPressable>
+
+                {pendingDeviceOtp &&
+                pendingDeviceOtp.deliveryChannel === 'DEVICE' &&
+                pendingDeviceOtp.maskedEmail ? (
+                  <AnimatedPressable
+                    disabled={resendingOtp}
+                    onPress={() => void handleResendOtp(true)}
+                    scaleTo={0.97}
+                    haptic
+                    style={[styles.emailFallbackBtn, resendingOtp ? styles.disabled : null]}
+                  >
+                    <Mail size={14} color={Colors.amber} />
+                    <Text style={styles.emailFallbackText}>
+                      Không thấy mã? Gửi qua Email ({pendingDeviceOtp.maskedEmail})
+                    </Text>
+                  </AnimatedPressable>
+                ) : null}
+
+                <View style={styles.resendRow}>
+                  <Text style={styles.resendMuted}>Chưa nhận được mã?</Text>
+                  <Pressable
+                    disabled={resendingOtp || resendCooldown > 0}
+                    onPress={() => void handleResendOtp(false)}
+                    style={styles.resendAction}
+                  >
+                    {resendingOtp ? (
+                      <ActivityIndicator size="small" color={Colors.cyan} />
+                    ) : (
+                      <>
+                        <RefreshCw
+                          size={13}
+                          color={resendCooldown > 0 ? TEXT_MUTED_NAVY : Colors.cyan}
+                        />
+                        <Text
+                          style={[
+                            styles.resendActionText,
+                            resendCooldown > 0 ? styles.resendActionDisabled : null,
+                          ]}
+                        >
+                          {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : 'Gửi lại mã'}
+                        </Text>
+                      </>
                     )}
                   </Pressable>
                 </View>
-              </View>
 
-              <Pressable onPress={() => setRememberMe((prev) => !prev)} style={styles.rememberRow}>
-                <View style={[styles.checkbox, rememberMe ? styles.checkboxChecked : null]}>
-                  {rememberMe ? <Check size={12} color={Colors.black} strokeWidth={3} /> : null}
-                </View>
-                <Text style={styles.rememberText}>Duy trì đăng nhập trên thiết bị này (30 ngày)</Text>
-              </Pressable>
-
-              {error ? (
-                <View style={styles.errorBox}>
-                  <Text style={styles.errorText}>{error}</Text>
-                </View>
-              ) : null}
-
-              <Pressable
-                disabled={busy || !identifier.trim() || !password}
-                onPress={() => void handlePasswordSubmit()}
-                style={({ pressed }) => [
-                  styles.primaryButtonWrap,
-                  busy || !identifier.trim() || !password ? styles.disabled : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                <LinearGradient
-                  colors={['#2563EB', '#06B6D4']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.primaryButton}
+                <AnimatedPressable
+                  disabled={verifyingOtp}
+                  onPress={handleCancelOtp}
+                  scaleTo={0.97}
+                  style={styles.backLoginBtn}
                 >
-                  {signingIn ? (
-                    <ActivityIndicator size="small" color={Colors.white} />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>Đăng nhập an toàn</Text>
-                  )}
-                </LinearGradient>
-              </Pressable>
+                  <ArrowLeft size={14} color={TEXT_MUTED_NAVY} />
+                  <Text style={styles.backLoginText}>Quay lại trang đăng nhập</Text>
+                </AnimatedPressable>
+              </FadeSlideIn>
+            ) : (
+              /* BƯỚC 1: FORM ĐĂNG NHẬP PHONG CÁCH MIDNIGHT GAMING (KHỚP ẢNH MẪU) */
+              <View style={styles.loginFormStack}>
+                {/* Field 1: Tên đăng nhập hoặc Email */}
+                <FadeSlideIn delay={340} offsetY={18} scaleFrom={0.98} duration={460}>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>Tên đăng nhập hoặc Email</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        focusedField === 'identifier' ? styles.inputBoxFocused : null,
+                      ]}
+                    >
+                      <User
+                        size={18}
+                        color={focusedField === 'identifier' ? NEON_CYAN : TEXT_MUTED_NAVY}
+                      />
+                      <TextInput
+                        value={identifier}
+                        onChangeText={(v) => {
+                          setIdentifier(v);
+                          if (error) clearError();
+                        }}
+                        onFocus={() => setFocusedField('identifier')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'identifier' ? null : prev))}
+                        placeholder="Nhập username hoặc email..."
+                        placeholderTextColor="rgba(148, 163, 200, 0.55)"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        editable={!busy}
+                        returnKeyType="next"
+                        style={styles.textInput}
+                      />
+                    </View>
+                  </View>
+                </FadeSlideIn>
 
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>HOẶC</Text>
-                <View style={styles.dividerLine} />
+                {/* Field 2: Mật khẩu */}
+                <FadeSlideIn delay={410} offsetY={18} scaleFrom={0.98} duration={460}>
+                  <View style={styles.fieldGroup}>
+                    <Text style={styles.fieldLabel}>Mật khẩu</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        focusedField === 'password' ? styles.inputBoxFocused : null,
+                      ]}
+                    >
+                      <Lock
+                        size={18}
+                        color={focusedField === 'password' ? NEON_CYAN : TEXT_MUTED_NAVY}
+                      />
+                      <TextInput
+                        value={password}
+                        onChangeText={(v) => {
+                          setPassword(v);
+                          if (error) clearError();
+                        }}
+                        onFocus={() => setFocusedField('password')}
+                        onBlur={() => setFocusedField((prev) => (prev === 'password' ? null : prev))}
+                        placeholder="Nhập mật khẩu..."
+                        placeholderTextColor="rgba(148, 163, 200, 0.55)"
+                        secureTextEntry={!showPassword}
+                        autoCapitalize="none"
+                        editable={!busy}
+                        returnKeyType="done"
+                        onSubmitEditing={() => void handlePasswordSubmit()}
+                        style={styles.textInput}
+                      />
+                      <Pressable
+                        onPress={() => setShowPassword((prev) => !prev)}
+                        hitSlop={10}
+                        accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        style={styles.eyeButton}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={18} color={TEXT_MUTED_NAVY} />
+                        ) : (
+                          <Eye size={18} color={TEXT_MUTED_NAVY} />
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+                </FadeSlideIn>
+
+                {/* Remember Me Row */}
+                <FadeSlideIn delay={470} offsetY={14} scaleFrom={0.99} duration={440}>
+                  <Pressable
+                    onPress={() => setRememberMe((prev) => !prev)}
+                    style={styles.rememberRow}
+                  >
+                    <View style={[styles.checkbox, rememberMe ? styles.checkboxChecked : null]}>
+                      {rememberMe ? <Check size={12} color="#070B1E" strokeWidth={3} /> : null}
+                    </View>
+                    <Text style={styles.rememberText}>
+                      Duy trì đăng nhập trên thiết bị này (30 ngày)
+                    </Text>
+                  </Pressable>
+                </FadeSlideIn>
+
+                {error ? (
+                  <FadeSlideIn delay={0} offsetY={8} duration={260}>
+                    <View style={styles.errorBox}>
+                      <Text style={styles.errorText}>{error}</Text>
+                    </View>
+                  </FadeSlideIn>
+                ) : null}
+
+                {/* Nút Đăng nhập Neon Xanh Nước Biển #92EEFF + Vệt sáng shimmer */}
+                <FadeSlideIn delay={520} offsetY={16} scaleFrom={0.97} duration={480}>
+                  <AnimatedPressable
+                    disabled={!canSubmitLogin}
+                    onPress={() => void handlePasswordSubmit()}
+                    scaleTo={0.97}
+                    haptic
+                    accessibilityRole="button"
+                    accessibilityLabel="Đăng nhập"
+                    style={[
+                      styles.primaryBtnWrap,
+                      !canSubmitLogin ? styles.primaryDisabled : null,
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={[NEON_CYAN, '#74E8FF', '#52DFFF']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={styles.primaryBtn}
+                    >
+                      {canSubmitLogin ? (
+                        <Animated.View
+                          pointerEvents="none"
+                          style={[
+                            styles.ctaShimmerBeam,
+                            {
+                              transform: [{ translateX: shimmerX }, { skewX: '-24deg' }],
+                            },
+                          ]}
+                        />
+                      ) : null}
+                      {signingIn ? (
+                        <ActivityIndicator size="small" color="#070B1E" />
+                      ) : (
+                        <Text style={styles.primaryBtnText}>Đăng nhập</Text>
+                      )}
+                    </LinearGradient>
+                  </AnimatedPressable>
+                </FadeSlideIn>
+
+                {/* Divider + Google OAuth */}
+                <FadeSlideIn delay={590} offsetY={14} scaleFrom={0.98} duration={460}>
+                  <View style={styles.dividerRow}>
+                    <View style={styles.dividerLine} />
+                    <Text style={styles.dividerText}>HOẶC</Text>
+                    <View style={styles.dividerLine} />
+                  </View>
+
+                  <AnimatedPressable
+                    disabled={busy}
+                    onPress={() => void loginWithGoogle(rememberMe)}
+                    scaleTo={0.97}
+                    haptic
+                    accessibilityRole="button"
+                    accessibilityLabel="Tiếp tục với Google"
+                    style={[styles.googleButton, busy ? styles.disabled : null]}
+                  >
+                    {googleSigningIn ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <>
+                        <GoogleGIcon />
+                        <Text style={styles.googleButtonText}>Tiếp tục với Google</Text>
+                      </>
+                    )}
+                  </AnimatedPressable>
+                </FadeSlideIn>
               </View>
+            )}
 
-              <Pressable
-                disabled={busy}
-                onPress={() => void loginWithGoogle(rememberMe)}
-                style={({ pressed }) => [
-                  styles.googleButton,
-                  busy ? styles.disabled : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                {googleSigningIn ? (
-                  <ActivityIndicator size="small" color="#18181B" />
-                ) : (
-                  <>
-                    <GoogleGIcon />
-                    <Text style={styles.googleButtonText}>Tiếp tục với Google</Text>
-                  </>
-                )}
-              </Pressable>
+            {/* Security Footer */}
+            <FadeSlideIn
+              delay={650}
+              offsetY={12}
+              scaleFrom={1}
+              duration={440}
+              style={styles.securityFooter}
+            >
+              <View style={styles.footerDivider} />
+              <View style={styles.securityNote}>
+                <ShieldCheck size={14} color={Colors.emerald} />
+                <Text style={styles.securityNoteText}>
+                  Phiên đăng nhập được mã hóa trong {platformCapabilities.secureStorageLabel}.
+                </Text>
+              </View>
             </FadeSlideIn>
-          )}
-
-          {/* Security Footer */}
-          <FadeSlideIn delay={190} offsetY={12} scaleFrom={1} duration={440} style={styles.securityNote}>
-            <ShieldCheck size={15} color={Colors.emerald} />
-            <Text style={styles.securityNoteText}>
-              Phiên đăng nhập được mã hóa trong {platformCapabilities.secureStorageLabel}.
-            </Text>
-          </FadeSlideIn>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  outerRoot: {
     flex: 1,
-    backgroundColor: Colors.bg,
+    backgroundColor: MIDNIGHT_BG,
+    alignItems: 'center',
   },
-  flex: {
+  shell: {
     flex: 1,
+    backgroundColor: MIDNIGHT_BG,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: Spacing.xl,
-    paddingTop: 36,
-    paddingBottom: Spacing.xxl,
   },
-  brandBlock: {
+
+  /* Top Multi-Game Collage Hero */
+  heroBannerWrap: {
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    marginBottom: Spacing.lg,
   },
-  logoFrame: {
+  heroCollageLayer: {
+    position: 'absolute',
+    top: -10,
+    right: -10,
+    bottom: -10,
+    left: -10,
+  },
+  heroCollageImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroFadeOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  centerBrandAnchor: {
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    zIndex: 4,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  logoWrap: {
+    position: 'relative',
     width: 64,
     height: 64,
-    borderRadius: Radius.xl,
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.cyanBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.sm,
+  },
+  logoOutlineGlowLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logoImg: {
-    width: 42,
-    height: 42,
+    width: 64,
+    height: 64,
   },
-  brandTitle: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: Colors.textPrimary,
-    letterSpacing: -0.5,
+  brandWordmarkWrap: {
+    justifyContent: 'center',
   },
-  brandAccent: {
-    color: Colors.cyan,
+  brandWordmark: {
+    fontFamily: FONT_GAMING,
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.9,
+    textShadowColor: 'rgba(5, 9, 34, 0.95)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 12,
   },
-  brandSubtitle: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 4,
+  brandWordmarkAccent: {
+    color: NEON_CYAN,
+    textShadowColor: 'rgba(146, 238, 255, 0.55)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 14,
+  },
+
+  /* Form Content */
+  formContainer: {
+    paddingHorizontal: 22,
+    paddingTop: 6,
+  },
+  welcomeHeading: {
+    fontFamily: FONT_GAMING,
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#FFFFFF',
     textAlign: 'center',
+    letterSpacing: 0.2,
   },
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.xl,
-    ...platformCapabilities.cardShadow,
+  welcomeSubheading: {
+    fontFamily: FONT_BODY,
+    fontSize: 13,
+    color: TEXT_MUTED_NAVY,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 19,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginBottom: Spacing.lg,
+  topDivider: {
+    height: 1,
+    backgroundColor: DIVIDER_NAVY,
+    marginTop: 18,
+    marginBottom: 14,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+  helperCaption: {
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    color: 'rgba(180, 192, 224, 0.85)',
+    textAlign: 'center',
+    marginBottom: 18,
+  },
+
+  loginFormStack: {
+    gap: 14,
   },
   fieldGroup: {
-    marginBottom: Spacing.md,
+    gap: 7,
   },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    marginBottom: 6,
+  fieldLabel: {
+    fontFamily: FONT_BODY,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#E6EBFA',
+    paddingLeft: 2,
   },
-  input: {
-    height: 46,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.bg,
+  inputBox: {
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: INPUT_BG,
     borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    paddingHorizontal: Spacing.md,
-    color: Colors.textPrimary,
-    fontSize: 15,
-  },
-  passwordWrap: {
-    height: 46,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
+    borderColor: INPUT_BORDER,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: Spacing.md,
-    paddingRight: Spacing.sm,
+    gap: 11,
   },
-  passwordInput: {
+  inputBoxFocused: {
+    borderColor: INPUT_BORDER_FOCUS,
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
+  },
+  textInput: {
     flex: 1,
-    color: Colors.textPrimary,
-    fontSize: 15,
+    color: '#FFFFFF',
+    fontFamily: FONT_BODY,
+    fontSize: 16,
+    paddingVertical: 0,
   },
   eyeButton: {
-    padding: 6,
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rememberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
-    marginBottom: Spacing.lg,
-    marginTop: 2,
+    gap: 10,
+    paddingVertical: 2,
   },
   checkbox: {
-    width: 18,
-    height: 18,
+    width: 19,
+    height: 19,
     borderRadius: 5,
     borderWidth: 1.5,
-    borderColor: Colors.textMuted,
+    borderColor: 'rgba(148, 163, 200, 0.5)',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxChecked: {
-    backgroundColor: Colors.cyan,
-    borderColor: Colors.cyan,
+    backgroundColor: NEON_CYAN,
+    borderColor: NEON_CYAN,
   },
   rememberText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    color: TEXT_MUTED_NAVY,
     flex: 1,
   },
-  errorBox: {
-    backgroundColor: Colors.roseBg,
-    borderWidth: 1,
-    borderColor: Colors.roseBorder,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  errorText: {
-    fontSize: 12,
-    color: '#FDA4AF',
-    lineHeight: 18,
-  },
-  infoBox: {
-    backgroundColor: Colors.emeraldBg,
-    borderWidth: 1,
-    borderColor: Colors.emeraldBorder,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    marginTop: Spacing.md,
-  },
-  infoText: {
-    fontSize: 12,
-    color: '#6EE7B7',
-    lineHeight: 18,
-  },
-  primaryButtonWrap: {
-    borderRadius: Radius.md,
+
+  /* Primary Neon Cyan #92EEFF Glowing CTA */
+  primaryBtnWrap: {
+    borderRadius: 12,
     overflow: 'hidden',
+    marginTop: 4,
+    shadowColor: NEON_CYAN,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 18,
+    elevation: 8,
   },
-  primaryButton: {
-    height: 46,
+  primaryBtn: {
+    height: 52,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+    overflow: 'hidden',
   },
-  primaryButtonText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.white,
+  ctaShimmerBeam: {
+    position: 'absolute',
+    top: -10,
+    bottom: -10,
+    width: 56,
+    backgroundColor: 'rgba(255, 255, 255, 0.38)',
   },
+  primaryBtnText: {
+    fontFamily: FONT_GAMING,
+    fontSize: 16.5,
+    fontWeight: '700',
+    color: '#050922',
+    letterSpacing: 0.6,
+  },
+
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: Spacing.lg,
-    gap: Spacing.md,
+    gap: 12,
+    marginTop: 6,
+    marginBottom: 14,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: Colors.border,
+    backgroundColor: DIVIDER_NAVY,
   },
   dividerText: {
+    fontFamily: FONT_GAMING,
     fontSize: 11,
     fontWeight: '700',
-    color: Colors.textMuted,
-    letterSpacing: 0.8,
+    color: TEXT_MUTED_NAVY,
+    letterSpacing: 1.4,
   },
   googleButton: {
-    height: 46,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.white,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
   },
   googleButtonText: {
-    fontSize: 14,
+    fontFamily: FONT_BODY,
+    fontSize: 14.5,
     fontWeight: '700',
-    color: '#18181B',
+    color: '#FFFFFF',
   },
-  // OTP UI styles
-  otpHeaderCenter: {
+
+  /* OTP Step Panel */
+  otpPanel: {
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+    padding: 16,
+    gap: 12,
+  },
+  otpIconBadgeCenter: {
     alignItems: 'center',
-    marginBottom: Spacing.lg,
   },
-  otpIconBadge: {
+  otpIconCircle: {
     width: 48,
     height: 48,
-    borderRadius: Radius.lg,
-    backgroundColor: Colors.cyanBg,
+    borderRadius: 24,
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
     borderWidth: 1,
-    borderColor: Colors.cyanBorder,
+    borderColor: 'rgba(56, 189, 248, 0.30)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.sm,
-  },
-  otpTitle: {
-    fontSize: 19,
-    fontWeight: '900',
-    color: Colors.textPrimary,
-    textAlign: 'center',
-  },
-  otpSubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: 4,
   },
   channelBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: Spacing.md,
-    padding: Spacing.md,
-    borderRadius: Radius.lg,
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: Spacing.lg,
-  },
-  channelBannerAmber: {
-    backgroundColor: Colors.amberBg,
-    borderColor: Colors.amberBorder,
   },
   channelBannerCyan: {
-    backgroundColor: Colors.cyanBg,
-    borderColor: Colors.cyanBorder,
+    backgroundColor: 'rgba(6, 182, 212, 0.10)',
+    borderColor: 'rgba(6, 182, 212, 0.28)',
+  },
+  channelBannerAmber: {
+    backgroundColor: 'rgba(245, 158, 11, 0.10)',
+    borderColor: 'rgba(245, 158, 11, 0.28)',
   },
   channelIconWrap: {
     width: 34,
     height: 34,
-    borderRadius: Radius.md,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  channelIconAmber: {
-    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    flexShrink: 0,
   },
   channelIconCyan: {
-    backgroundColor: 'rgba(34, 211, 238, 0.2)',
+    backgroundColor: 'rgba(6, 182, 212, 0.16)',
+  },
+  channelIconAmber: {
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
   },
   channelTextWrap: {
     flex: 1,
+    gap: 3,
   },
   channelHeading: {
+    fontFamily: FONT_BODY,
     fontSize: 13,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    lineHeight: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   channelDesc: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    lineHeight: 16,
-    marginTop: 3,
+    fontFamily: FONT_BODY,
+    fontSize: 12,
+    color: TEXT_MUTED_NAVY,
+    lineHeight: 17,
   },
   otpLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
   },
   timerPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   timerText: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontFamily: FONT_BODY,
+    fontSize: 12,
+    fontWeight: '700',
     color: Colors.cyan,
     fontVariant: ['tabular-nums'],
   },
   timerExpired: {
     color: Colors.rose,
   },
-  otpAlertGap: {
-    marginTop: Spacing.md,
-    marginBottom: 0,
-  },
   otpSubmitGap: {
-    marginTop: Spacing.lg,
+    marginTop: 4,
   },
   emailFallbackBtn: {
-    marginTop: Spacing.md,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.amberBg,
-    borderWidth: 1,
-    borderColor: Colors.amberBorder,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: 'rgba(245, 158, 11, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.26)',
   },
   emailFallbackText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.amber,
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#FBBF24',
+    flexShrink: 1,
   },
   resendRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    marginTop: Spacing.lg,
+    paddingTop: 2,
   },
   resendMuted: {
-    fontSize: 12,
-    color: Colors.textSecondary,
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    color: TEXT_MUTED_NAVY,
   },
   resendAction: {
     flexDirection: 'row',
@@ -815,41 +1150,83 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   resendActionText: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    fontWeight: '700',
     color: Colors.cyan,
   },
   resendActionDisabled: {
-    color: Colors.textMuted,
+    color: TEXT_MUTED_NAVY,
   },
   backLoginBtn: {
-    marginTop: Spacing.md,
-    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    paddingVertical: 8,
   },
   backLoginText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textSecondary,
+    fontFamily: FONT_BODY,
+    fontSize: 13,
+    fontWeight: '600',
+    color: TEXT_MUTED_NAVY,
   },
-  disabled: {
-    opacity: 0.55,
+
+  /* Feedback Alerts */
+  infoBox: {
+    padding: 11,
+    borderRadius: 10,
+    backgroundColor: 'rgba(6, 182, 212, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(6, 182, 212, 0.28)',
   },
-  pressed: {
-    opacity: 0.85,
+  infoText: {
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    color: '#67E8F9',
+    textAlign: 'center',
+  },
+  errorBox: {
+    padding: 11,
+    borderRadius: 10,
+    backgroundColor: 'rgba(244, 63, 94, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(244, 63, 94, 0.30)',
+  },
+  errorText: {
+    fontFamily: FONT_BODY,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#FDA4AF',
+    textAlign: 'center',
+  },
+
+  /* Security Footer */
+  securityFooter: {
+    marginTop: 22,
+  },
+  footerDivider: {
+    height: 1,
+    backgroundColor: DIVIDER_NAVY,
+    marginBottom: 14,
   },
   securityNote: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    marginTop: Spacing.xl,
+    gap: 7,
   },
   securityNoteText: {
-    fontSize: 11,
-    color: Colors.textMuted,
+    fontFamily: FONT_BODY,
+    fontSize: 11.5,
+    color: 'rgba(148, 163, 200, 0.72)',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+  primaryDisabled: {
+    opacity: 0.72,
+  },
+  disabled: {
+    opacity: 0.48,
   },
 });
