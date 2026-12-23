@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -52,6 +53,15 @@ const INPUT_BORDER_FOCUS = 'rgba(146, 238, 255, 0.72)';
 const NEON_CYAN = '#92EEFF';
 const TEXT_MUTED_NAVY = '#94A3C8';
 const DIVIDER_NAVY = 'rgba(255, 255, 255, 0.09)';
+
+const WEB_INPUT_NO_OUTLINE: TextStyle | undefined =
+  Platform.OS === 'web'
+    ? ({
+        outlineStyle: 'none',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+      } as unknown as TextStyle)
+    : undefined;
 
 const FONT_GAMING = Platform.select({
   web: '"Chakra Petch", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -584,7 +594,7 @@ export function LoginScreen() {
                         autoCorrect={false}
                         editable={!busy}
                         returnKeyType="next"
-                        style={styles.textInput}
+                        style={[styles.textInput, WEB_INPUT_NO_OUTLINE]}
                       />
                     </View>
                   </View>
@@ -620,7 +630,7 @@ export function LoginScreen() {
                         editable={!busy}
                         returnKeyType="done"
                         onSubmitEditing={() => void handlePasswordSubmit()}
-                        style={styles.textInput}
+                        style={[styles.textInput, WEB_INPUT_NO_OUTLINE]}
                       />
                       <AnimatedPressable
                         onPress={() => setShowPassword((prev) => !prev)}
