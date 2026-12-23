@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 07:38 (GMT+7)
+Last updated: 2026-12-23 07:46 (GMT+7)
 
 Purpose:
 
@@ -3312,3 +3312,10 @@ caythuelol/
   - **Thiết kế lại `OrderProgressTab.tsx` & `OrderDetailScreen.tsx` chuẩn Web Mobile:** Hero Order Card (Logo game, `ORDER CODE`, trạng thái `ĐANG CÀY...`, banner Admin mở lại / Khiếu nại, nút thao tác nổi bật), thanh tab gạch chân hiện đại (`Thông tin đơn` | `Tiến độ & Trận` | `Chat`) kèm nút **Floating Chat FAB màu xanh** góc phải dưới, Hồ sơ Game & link OP.GG/Tracker.gg/MetaTFT, Tài khoản Game (logo Garena/Riot + cờ Vietnam `[VN]`), Dịch vụ (Lane/Role + Tướng + Add-ons + Lịch SLA), thẻ **Tiến độ Leo Rank** trực quan với 2 Huy hiệu Rank + thanh gradient + `W/L/WR%`, thẻ **Thông tin Booster** (avatar, trạng thái sẵn sàng, rating, đơn xong, hồ sơ game & dịch vụ), **Chi tiết tài chính & Ký quỹ**, và **Lịch sử giao dịch**.
   - `tests/unit/full-parity.test.ts`: Bổ sung unit test cho đối soát giá CPA, boosterProfile games/services, transactions, SLA schedule, và cờ `isActive`/`isAdminResumed`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa mở trực tiếp trên thiết bị vật lý iOS/Android (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để xem giao diện mới).*
+
+### 2026-12-23 07:46 (GMT+7) — Gỡ tab `Chat` khỏi thanh tab Chi tiết Đơn hàng Mobile & chuyển sang Popup Chat mở từ nút nổi (FAB) đồng bộ Web Mobile
+
+- **Thay đổi (`leorankmobile/src/features/chat/screens/OrderDetailScreen.tsx`):**
+  - Bỏ tab `Chat (N)` khỏi thanh tab trên cùng, giữ đúng 2 tab gọn gàng như Web Mobile: **`Thông tin đơn hàng`** và **`Tiến độ & Trận đấu (N)`**.
+  - Chuyển khung Chat realtime sang **Bottom Sheet / Modal tối hiện đại** mở tức thì khi chạm nút **Floating Blue Chat FAB** góc dưới phải (có nút đóng `X`, chạm vùng nền để đóng, và tự động mở nếu điều hướng từ thông báo `tab=chat`).
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**.

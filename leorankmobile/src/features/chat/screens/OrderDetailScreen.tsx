@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +17,7 @@ import {
   MessageSquare,
   RefreshCw,
   Send,
+  X,
 } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
@@ -42,7 +44,7 @@ import { OrderProgressTab } from '../components/OrderProgressTab';
 import { useOrderChat } from '../hooks/useOrderChat';
 import type { ChatMessageItem } from '../types/chat.types';
 
-type OrderWorkspaceTab = 'progress' | 'matches' | 'chat';
+type OrderWorkspaceTab = 'progress' | 'matches';
 
 interface PendingConfirmState {
   title: string;
@@ -54,7 +56,7 @@ interface PendingConfirmState {
 
 export function OrderDetailScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const user = useAuthStore((s) => s.user);
   const userRole = user?.role;
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
@@ -64,7 +66,10 @@ export function OrderDetailScreen() {
   const { order, messages, loading, refreshing, sending, sendMessage, reload } =
     useOrderChat(id, user?.id);
 
-  const [activeTab, setActiveTab] = useState<OrderWorkspaceTab>('progress');
+  const [activeTab, setActiveTab] = useState<OrderWorkspaceTab>(
+    tab === 'matches' ? 'matches' : 'progress'
+  );
+  const [chatModalOpen, setChatModalOpen] = useState(tab === 'chat');
   const [draft, setDraft] = useState('');
   const [busyAction, setBusyAction] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
@@ -186,7 +191,7 @@ export function OrderDetailScreen() {
         </Pressable>
       </View>
 
-      {/* Workspace Tabs (Web Mobile Underline Style) */}
+      {/* Workspace Tabs (2 Tabs chuẩn Web Mobile: Thông tin đơn hàng | Tiến độ & Trận đấu) */}
       <View style={styles.tabBar}>
         <Pressable
           onPress={() => setActiveTab('progress')}
@@ -196,7 +201,7 @@ export function OrderDetailScreen() {
             style={[styles.tabText, activeTab === 'progress' ? styles.tabTextActive : null]}
             numberOfLines={1}
           >
-            Thông tin đơn
+            Thông tin đơn hàng
           </Text>
         </Pressable>
 
@@ -208,19 +213,7 @@ export function OrderDetailScreen() {
             style={[styles.tabText, activeTab === 'matches' ? styles.tabTextActive : null]}
             numberOfLines={1}
           >
-            Tiến độ &amp; Trận ({order?.matchHistory.length ?? 0})
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => setActiveTab('chat')}
-          style={[styles.tabBtn, activeTab === 'chat' ? styles.tabBtnActive : null]}
-        >
-          <Text
-            style={[styles.tabText, activeTab === 'chat' ? styles.tabTextActive : null]}
-            numberOfLines={1}
-          >
-            Chat ({messages.length})
+            Tiến độ &amp; Trận đấu ({order?.matchHistory.length ?? 0})
           </Text>
         </Pressable>
       </View>
@@ -380,52 +373,113 @@ export function OrderDetailScreen() {
             })
           }
         />
-      ) : (
-        <KeyboardAvoidingView style={styles.flex} behavior={platformCapabilities.keyboardBehavior}>
-          <FlatList
-            ref={listRef}
-            data={messages}
-            keyExtractor={(item) => item.id}
-            renderItem={renderMessage}
-            contentContainerStyle={styles.chatContent}
-            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-            ListEmptyComponent={
-              <View style={styles.emptyChat}>
-                <Text style={styles.emptyChatText}>
-                  Bắt đầu trao đổi trực tiếp về đơn hàng này tại đây.
-                </Text>
-              </View>
-            }
-          />
+      ) : null}
 
-          <View style={styles.composer}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder="Nhắn tin trao đổi đơn hàng..."
-              placeholderTextColor={Colors.textMuted}
-              multiline
-              maxLength={1000}
-              style={styles.composerInput}
-            />
-            <Pressable
-              disabled={sending || !draft.trim()}
-              onPress={() => void handleSend()}
-              style={({ pressed }) => [
-                styles.sendBtn,
-                !draft.trim() || sending ? styles.sendBtnDisabled : null,
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              {sending ? (
-                <ActivityIndicator size="small" color={Colors.white} />
-              ) : (
-                <Send size={17} color={Colors.white} />
-              )}
-            </Pressable>
+      {/* Floating Blue Chat FAB (đồng bộ Web Mobile — mở popup Chat realtime) */}
+      <Pressable
+        onPress={() => setChatModalOpen(true)}
+        accessibilityLabel="Mở khung chat đơn hàng"
+        style={({ pressed }) => [styles.chatFab, pressed ? styles.pressed : null]}
+      >
+        <MessageSquare size={22} color={Colors.white} />
+        {messages.length > 0 ? (
+          <View style={styles.chatFabBadge}>
+            <Text style={styles.chatFabBadgeText}>
+              {messages.length > 99 ? '99+' : String(messages.length)}
+            </Text>
           </View>
-        </KeyboardAvoidingView>
-      )}
+        ) : null}
+      </Pressable>
+
+      {/* Realtime Order Chat Modal (mở từ nút Chat nổi giống Web Mobile) */}
+      <Modal
+        visible={chatModalOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setChatModalOpen(false)}
+      >
+        <View style={styles.chatModalBackdrop}>
+          <Pressable
+            style={styles.chatModalDismissArea}
+            onPress={() => setChatModalOpen(false)}
+          />
+          <KeyboardAvoidingView
+            style={styles.chatModalSheet}
+            behavior={platformCapabilities.keyboardBehavior}
+          >
+            <View style={styles.chatModalHeader}>
+              <View style={styles.chatModalHeaderLeft}>
+                <View style={styles.chatModalIcon}>
+                  <MessageSquare size={16} color={Colors.cyan} />
+                </View>
+                <View style={styles.chatModalTitleCol}>
+                  <Text style={styles.chatModalTitle} numberOfLines={1}>
+                    Chat đơn #
+                    {order?.orderCode ||
+                      String(id || '')
+                        .slice(-6)
+                        .toUpperCase()}
+                  </Text>
+                  <Text style={styles.chatModalSub} numberOfLines={1}>
+                    Trao đổi trực tiếp thời gian thực ({messages.length} tin nhắn)
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => setChatModalOpen(false)}
+                hitSlop={10}
+                accessibilityLabel="Đóng khung chat"
+                style={({ pressed }) => [styles.chatModalCloseBtn, pressed ? styles.pressed : null]}
+              >
+                <X size={18} color={Colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <FlatList
+              ref={listRef}
+              data={messages}
+              keyExtractor={(item) => item.id}
+              renderItem={renderMessage}
+              contentContainerStyle={styles.chatContent}
+              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+              ListEmptyComponent={
+                <View style={styles.emptyChat}>
+                  <Text style={styles.emptyChatText}>
+                    Bắt đầu trao đổi trực tiếp về đơn hàng này tại đây.
+                  </Text>
+                </View>
+              }
+            />
+
+            <View style={styles.composer}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="Nhắn tin trao đổi đơn hàng..."
+                placeholderTextColor={Colors.textMuted}
+                multiline
+                maxLength={1000}
+                style={styles.composerInput}
+              />
+              <Pressable
+                disabled={sending || !draft.trim()}
+                onPress={() => void handleSend()}
+                style={({ pressed }) => [
+                  styles.sendBtn,
+                  !draft.trim() || sending ? styles.sendBtnDisabled : null,
+                  pressed ? styles.pressed : null,
+                ]}
+              >
+                {sending ? (
+                  <ActivityIndicator size="small" color={Colors.white} />
+                ) : (
+                  <Send size={17} color={Colors.white} />
+                )}
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
 
       {/* Custom Confirmation Modal */}
       <ConfirmModal
@@ -537,24 +591,6 @@ export function OrderDetailScreen() {
           if (ok) setRejectDirectOpen(false);
         }}
       />
-
-      {/* Floating Blue Chat FAB (đồng bộ Web Mobile) */}
-      {activeTab !== 'chat' ? (
-        <Pressable
-          onPress={() => setActiveTab('chat')}
-          accessibilityLabel="Mở khung chat đơn hàng"
-          style={({ pressed }) => [styles.chatFab, pressed ? styles.pressed : null]}
-        >
-          <MessageSquare size={22} color={Colors.white} />
-          {messages.length > 0 ? (
-            <View style={styles.chatFabBadge}>
-              <Text style={styles.chatFabBadgeText}>
-                {messages.length > 99 ? '99+' : String(messages.length)}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -665,6 +701,80 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '800',
     color: Colors.bg,
+  },
+  chatModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    justifyContent: 'flex-end',
+  },
+  chatModalDismissArea: {
+    flex: 1,
+  },
+  chatModalSheet: {
+    height: '82%',
+    maxHeight: 680,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    backgroundColor: Colors.bg,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: Colors.borderStrong,
+    overflow: 'hidden',
+  },
+  chatModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    backgroundColor: Colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  chatModalHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  chatModalIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.cyanBg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatModalTitleCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  chatModalTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  chatModalSub: {
+    fontSize: 11,
+    color: Colors.textMuted,
+    marginTop: 1,
+  },
+  chatModalCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   feedbackBanner: {
     marginHorizontal: Spacing.lg,
