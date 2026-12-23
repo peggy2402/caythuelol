@@ -285,4 +285,94 @@ describe('Full Web-Parity Mobile Modules', () => {
       JSON.stringify({ pathname: '/(tabs)/orders', params: { mode: 'market' } })
     );
   });
+
+  it('maps rich order detail: CPA pricing, booster games, transactions, SLA & non-active reopened dispute', () => {
+    const mapped = mapMobileOrderDetail(
+      {
+        _id: 'ord-rich-1',
+        orderCode: 'BK-K86QG8',
+        serviceType: 'RANK_BOOST',
+        status: 'IN_PROGRESS',
+        snapshot: { gameCode: 'LOL', platformFeePercent: 5 },
+        pricing: {
+          base_price: 517750,
+          platform_fee: 25888,
+          total_amount: 543638,
+          deposit_amount: 543638,
+          deposit_percent: 100,
+        },
+        payment: { final_paid: true },
+        details: {
+          current_rank: 'Lục Bảo II',
+          desired_rank: 'Lục Bảo I',
+          current_lp: 6,
+          server: 'VN',
+          queue_type: 'SOLO_DUO',
+          ingame_name: 'Chill cả ngày#2111',
+          account_info: { platform: 'Riot', username: 'vietvq', password: 'pw' },
+        },
+        options: {
+          roles: ['jungle', 'top'],
+          champions: ['Anivia', 'Annie', 'Aphelios'],
+          streaming: true,
+          duo: true,
+          schedule: true,
+          scheduleDetails: {
+            startDate: '2026-12-19',
+            timeWindow: '19:00 - 23:00',
+            timezone: 'GMT+7',
+          },
+        },
+        dispute: {
+          status: 'RESOLVED',
+          resolution: 'ADMIN_RESUMED',
+          reason: 'Old issue',
+        },
+        boosterId: {
+          _id: 'b-1',
+          username: 'vixir22225',
+          profile: { avatar: '/default-avatar.png' },
+          booster_info: { isReady: true, rating: 5, completed_orders: 1 },
+        },
+      },
+      {
+        boosterProfile: {
+          displayName: 'vixir22225',
+          rating: 5,
+          completedOrders: 1,
+          games: [
+            {
+              gameCode: 'LOL',
+              servers: ['VN'],
+              services: ['RANK_BOOST', 'NET_WINS'],
+            },
+          ],
+        },
+        transactions: [
+          {
+            _id: 'tx-1',
+            type: 'PAYMENT_HOLD',
+            amount: -543638,
+            createdAt: '2026-12-19T08:05:00.000Z',
+          },
+        ],
+      }
+    );
+
+    assert.equal(mapped.serviceAmount, 517750);
+    assert.equal(mapped.platformFee, 25888);
+    assert.equal(mapped.platformFeePercent, 5);
+    assert.equal(mapped.isFullyPaid, true);
+    assert.equal(mapped.remainingAmount, 0);
+    assert.equal(mapped.dispute?.isActive, false);
+    assert.equal(mapped.dispute?.isAdminResumed, true);
+    assert.equal(JSON.stringify(mapped.roles), JSON.stringify(['jungle', 'top']));
+    assert.equal(JSON.stringify(mapped.champions), JSON.stringify(['Anivia', 'Annie', 'Aphelios']));
+    assert.equal(mapped.scheduleDetails?.timeWindow, '19:00 - 23:00');
+    assert.equal(mapped.boosterDetail?.username, 'vixir22225');
+    assert.equal(mapped.boosterDetail?.completedOrders, 1);
+    assert.equal(mapped.boosterDetail?.games[0].services.length, 2);
+    assert.equal(mapped.transactions.length, 1);
+    assert.equal(mapped.transactions[0].title, 'Thanh toán đơn (Escrow)');
+  });
 });

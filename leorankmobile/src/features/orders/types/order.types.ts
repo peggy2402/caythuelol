@@ -42,6 +42,8 @@ export interface OrderDisputeInfo {
   openedByRole: string | null;
   resolution: string | null;
   adminNote: string | null;
+  isActive: boolean;
+  isAdminResumed: boolean;
 }
 
 export interface OrderRatingInfo {
@@ -64,6 +66,42 @@ export interface OrderAddonsSummary {
   schedule: boolean;
 }
 
+export interface OrderScheduleDetails {
+  startDate: string | null;
+  timeWindow: string | null;
+  customStartTime: string | null;
+  customEndTime: string | null;
+  timezone: string;
+  customerNote: string | null;
+}
+
+export interface OrderBoosterGameSummary {
+  gameCode: GameCode;
+  servers: string[];
+  services: string[];
+}
+
+export interface OrderBoosterDetail {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  isReady: boolean | null;
+  rating: number;
+  completedOrders: number;
+  ingameName: string | null;
+  bio: string | null;
+  games: OrderBoosterGameSummary[];
+}
+
+export interface OrderTransactionItem {
+  id: string;
+  type: string;
+  amount: number;
+  title: string;
+  createdAt: string;
+}
+
 export interface MobileOrderDetail extends MobileOrder {
   customerId: string | null;
   boosterId: string | null;
@@ -73,16 +111,25 @@ export interface MobileOrderDetail extends MobileOrder {
   matchCount: number;
   currentLevel: number;
   targetLevel: number;
+  serviceAmount: number;
+  platformFee: number;
+  platformFeePercent: number;
   depositAmount: number;
   depositPercent: number;
   remainingAmount: number;
+  isFullyPaid: boolean;
   discountAmount: number;
   couponCode: string | null;
   note: string | null;
   queueType: string | null;
   settlementStatus: string | null;
+  roles: string[];
+  champions: string[];
+  scheduleDetails: OrderScheduleDetails | null;
   addons: OrderAddonsSummary;
   accountInfo: OrderAccountInfo | null;
+  boosterDetail: OrderBoosterDetail | null;
+  transactions: OrderTransactionItem[];
   matchHistory: OrderMatchItem[];
   timeline: OrderTimelineEntry[];
   dispute: OrderDisputeInfo | null;
@@ -105,4 +152,3 @@ export interface BoosterStatsSummary {
   totalEarnings: number;
   rating: number;
 }
-

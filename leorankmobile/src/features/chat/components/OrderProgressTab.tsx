@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -7,24 +8,34 @@ import {
   Text,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   AlertTriangle,
+  ArrowDownLeft,
   ArrowRight,
   ArrowRightLeft,
+  ArrowUpRight,
+  Award,
   CheckCircle2,
   Clock,
   CreditCard,
-  Edit3,
+  DollarSign,
+  ExternalLink,
   Eye,
   EyeOff,
   Flag,
+  Gamepad2,
+  History,
   KeyRound,
+  Pencil,
   Play,
-  ShieldCheck,
+  RefreshCw,
+  Scale,
+  Shield,
+  ShieldAlert,
   Sparkles,
   Star,
-  TrendingUp,
-  User,
+  Trophy,
   XCircle,
 } from 'lucide-react-native';
 
@@ -33,15 +44,24 @@ import {
   computeOrderProgress,
   type MobileOrderDetail,
 } from '@/features/orders';
-import { Badge } from '@/shared/components/ui/Badge';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
+import { LaneRoleBadge } from '@/shared/components/ui/LaneRoleBadge';
+import { PlatformBadge } from '@/shared/components/ui/PlatformBadge';
+import { RankEmblem } from '@/shared/components/ui/RankEmblem';
+import { ServerFlagBadge } from '@/shared/components/ui/ServerFlagBadge';
+import { UserAvatar } from '@/shared/components/ui/UserAvatar';
 import {
   formatServiceLabel,
   getGameMeta,
   getOrderStatusMeta,
 } from '@/shared/constants/games';
 import type { UserRole } from '@/shared/types/common.types';
-import { formatDateVi, formatTimeVi, formatVnd } from '@/shared/utils/formatters';
+import {
+  formatDateVi,
+  formatRankDisplay,
+  formatTimeVi,
+  formatVnd,
+} from '@/shared/utils/formatters';
 
 export interface OrderProgressTabProps {
   order: MobileOrderDetail;
@@ -67,6 +87,50 @@ export interface OrderProgressTabProps {
   onAdminResolveDispute: (
     decision: 'REFUND_CUSTOMER' | 'PAY_BOOSTER' | 'RESUME'
   ) => void;
+}
+
+function formatQueueLabelVi(order: MobileOrderDetail): string {
+  const code = order.gameCode;
+  const raw = String(order.queueType || '').trim().toUpperCase();
+  if (code === 'AOV') {
+    if (raw === 'NORMAL' || raw === 'CLASSIC') return 'Đấu Thường';
+    return 'Đấu Xếp Hạng';
+  }
+  if (code === 'VALORANT' || code === 'VALMOBILE') {
+    return 'Competitive (Đấu Hạng)';
+  }
+  if (code === 'TFT') {
+    return 'Đấu Xếp Hạng (TFT)';
+  }
+  if (raw === 'SOLO' || raw === 'SOLO_DUO') return 'Đơn / Đôi';
+  if (raw === 'FLEX') return 'Linh Hoạt';
+  return order.queueType || 'Đơn / Đôi';
+}
+
+function buildLookupExternalUrl(order: MobileOrderDetail): { label: string; url: string } | null {
+  const ign = (order.ingameName || '').trim();
+  if (!ign) return null;
+  if (order.gameCode === 'LOL') {
+    const slug = encodeURIComponent(ign.replace('#', '-'));
+    const region = (order.server || 'vn').trim().toLowerCase().split(/[\s(/,-]+/)[0] || 'vn';
+    return {
+      label: 'Xem trên OP.GG',
+      url: `https://www.op.gg/summoners/${encodeURIComponent(region)}/${slug}`,
+    };
+  }
+  if (order.gameCode === 'VALORANT') {
+    return {
+      label: 'Xem trên Tracker.gg',
+      url: `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(ign)}/overview`,
+    };
+  }
+  if (order.gameCode === 'TFT') {
+    return {
+      label: 'Xem trên MetaTFT',
+      url: `https://www.metatft.com/player/vn/${encodeURIComponent(ign.replace('#', '-'))}`,
+    };
+  }
+  return null;
 }
 
 export function OrderProgressTab({
@@ -96,7 +160,7 @@ export function OrderProgressTab({
 
   const game = getGameMeta(order.gameCode);
   const statusMeta = getOrderStatusMeta(order.status);
-  const progress = computeOrderProgress(order);
+  const progress = useMemo(() => computeOrderProgress(order), [order]);
 
   const status = order.status.toUpperCase();
   const isAdmin = userRole === 'ADMIN' || userRole === 'STAFF';
@@ -129,679 +193,1111 @@ export function OrderProgressTab({
     (status === 'COMPLETED' || status === 'SETTLED') &&
     !order.rating;
 
-  const activeAddons: string[] = [];
-  if (order.addons.express) activeAddons.push('Cày siêu tốc');
-  if (order.addons.duo) activeAddons.push('Chơi cùng Booster (Duo)');
-  if (order.addons.streaming) activeAddons.push('Livestream theo dõi');
-  if (order.addons.specificChamps) activeAddons.push(`Tùy chọn ${game.characterTerm}`);
-  if (order.addons.schedule) activeAddons.push('Đặt lịch cày riêng');
+  const currentRankLabel = formatRankDisplay(order.currentRank) || 'Chưa cập nhật';
+  const targetRankLabel = formatRankDisplay(order.targetRank) || 'Mục tiêu';
+  const totalMatches = progress.winsCount + progress.lossesCount;
+  const winRate = totalMatches > 0 ? Math.round((progress.winsCount / totalMatches) * 100) : 0;
+
+  const lookupLink = buildLookupExternalUrl(order);
+  const isValorant = order.gameCode === 'VALORANT' || order.gameCode === 'VALMOBILE';
+  const isAov = order.gameCode === 'AOV';
+
+  const simpleAddons: string[] = [];
+  if (order.addons.streaming) simpleAddons.push('Phát trực tiếp (Livestream)');
+  if (order.addons.duo) simpleAddons.push('Duo cùng Booster');
+  if (order.addons.express) simpleAddons.push('Cày siêu tốc');
+
+  const feePercentLabel = Number.isInteger(order.platformFeePercent)
+    ? `${order.platformFeePercent}%`
+    : `${order.platformFeePercent.toFixed(1)}%`;
+
+  const statusTonePalette =
+    status === 'IN_PROGRESS'
+      ? { bg: 'rgba(37, 99, 235, 0.16)', border: 'rgba(59, 130, 246, 0.42)', text: '#60A5FA', dot: '#3B82F6' }
+      : status === 'COMPLETED' || status === 'SETTLED'
+        ? { bg: Colors.emeraldBg, border: Colors.emeraldBorder, text: Colors.emerald, dot: Colors.emerald }
+        : status === 'DISPUTED' || status === 'CANCELLED' || status === 'REJECTED'
+          ? { bg: Colors.roseBg, border: Colors.roseBorder, text: Colors.rose, dot: Colors.rose }
+          : { bg: Colors.amberBg, border: Colors.amberBorder, text: Colors.amber, dot: Colors.amber };
 
   return (
     <ScrollView
       contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.cyan} />
       }
     >
-      {/* Progress Card */}
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeaderLeft}>
-            <GameLogo gameCode={order.gameCode} size={22} />
+      <View style={styles.pageInner}>
+        {/* ================= 1. HERO ORDER HEADER CARD ================= */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroTop}>
+            <GameLogo gameCode={order.gameCode} size={50} />
+            <View style={styles.heroTitleCol}>
+              <View style={styles.heroCodeRow}>
+                <View style={styles.heroGameChip}>
+                  <Text style={styles.heroGameChipText}>{game.shortName}</Text>
+                </View>
+                <Text style={styles.orderCodeCaption}>ORDER CODE</Text>
+                <View style={styles.orderCodeBadge}>
+                  <Text style={styles.orderCodeText}>#{order.orderCode}</Text>
+                </View>
+              </View>
+              <Text style={styles.heroServiceTitle} numberOfLines={2}>
+                {formatServiceLabel(order.serviceType)}
+              </Text>
+              <View style={styles.heroMetaRow}>
+                <Clock size={12} color={Colors.textMuted} />
+                <Text style={styles.heroMetaText}>
+                  {formatTimeVi(order.createdAt)} {formatDateVi(order.createdAt)}
+                </Text>
+                <Text style={styles.heroMetaSep}>·</Text>
+                <Text style={styles.heroMetaText}>Máy chủ:</Text>
+                <ServerFlagBadge server={order.server} compact />
+              </View>
+            </View>
+          </View>
+
+          {/* Status Pill */}
+          <View style={styles.statusRow}>
             <View
               style={[
-                styles.gameChip,
-                { backgroundColor: game.badgeBg, borderColor: game.badgeBorder },
+                styles.statusPill,
+                {
+                  backgroundColor: statusTonePalette.bg,
+                  borderColor: statusTonePalette.border,
+                },
               ]}
             >
-              <Text style={[styles.gameChipText, { color: game.accentColor }]}>
-                {game.shortName}
+              <View style={[styles.statusDot, { backgroundColor: statusTonePalette.dot }]} />
+              <Text style={[styles.statusPillText, { color: statusTonePalette.text }]}>
+                {status === 'IN_PROGRESS' ? 'ĐANG CÀY...' : statusMeta.label.toUpperCase()}
               </Text>
             </View>
-            <Text style={styles.serviceTitle} numberOfLines={1}>
-              {formatServiceLabel(order.serviceType)}
-            </Text>
           </View>
-          <Badge label={statusMeta.label} tone={statusMeta.tone} />
-        </View>
 
-        {/* Visual Rank Transition */}
-        {order.currentRank || order.targetRank ? (
-          <View style={styles.rankBox}>
-            <View style={styles.rankCol}>
-              <Text style={styles.rankHint}>Khởi điểm / Hiện tại</Text>
-              <Text style={styles.rankValue}>{order.currentRank || order.startRank || '—'}</Text>
-              {order.currentLp > 0 ? (
-                <Text style={styles.rankSub}>
-                  {order.currentLp} {game.pointUnit}
+          {/* Smart Banner: Admin Reopened Order (Blue) vs Active Dispute (Rose) */}
+          {order.dispute?.isAdminResumed ? (
+            <View style={styles.reopenedBanner}>
+              <Scale size={16} color="#60A5FA" style={styles.bannerIconTop} />
+              <View style={styles.bannerBody}>
+                <Text style={styles.reopenedTitle}>
+                  Ban Quản Trị đã mở lại đơn hàng để tiếp tục cày
+                </Text>
+                <Text style={styles.reopenedDesc}>
+                  {isBooster
+                    ? 'Ban Quản Trị đã phê duyệt mở lại đơn. Vui lòng hoàn thành đúng mục tiêu cam kết trước khi báo cáo hoàn thành.'
+                    : 'Ban Quản Trị đã mở lại đơn để Booster tiếp tục thực hiện. Sau khi đơn báo hoàn thành, bạn vẫn có đầy đủ 24 giờ đối soát và gửi khiếu nại nếu chưa đạt yêu cầu.'}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
+          {order.dispute?.isActive ? (
+            <View style={styles.disputeCard}>
+              <View style={styles.disputeHeader}>
+                <ShieldAlert size={16} color={Colors.rose} />
+                <Text style={styles.disputeTitle}>Đơn hàng đang ở trạng thái Khiếu nại</Text>
+              </View>
+              <Text style={styles.disputeReason}>{order.dispute.reason}</Text>
+              {order.dispute.adminNote ? (
+                <Text style={styles.disputeAdminNote}>
+                  Ghi chú Admin: {order.dispute.adminNote}
                 </Text>
               ) : null}
             </View>
-            <ArrowRight size={18} color={Colors.cyan} />
-            <View style={[styles.rankCol, styles.rankColRight]}>
-              <Text style={styles.rankHint}>Mục tiêu</Text>
-              <Text style={[styles.rankValue, styles.rankTarget]}>
-                {order.targetRank || `${order.targetLp} ${game.pointUnit}`}
+          ) : null}
+
+          {/* Hero Primary Action Buttons */}
+          <View style={styles.heroActions}>
+            {canBoosterApproveDirect ? (
+              <View style={styles.rowBtns}>
+                <Pressable
+                  disabled={busyAction}
+                  onPress={onApproveDirect}
+                  style={[styles.btnEmerald, styles.flexBtn]}
+                >
+                  <CheckCircle2 size={15} color={Colors.white} />
+                  <Text style={styles.btnText}>Nhận đơn chỉ định</Text>
+                </Pressable>
+                <Pressable
+                  disabled={busyAction}
+                  onPress={onRejectDirect}
+                  style={[styles.btnRoseOutline, styles.flexBtn]}
+                >
+                  <XCircle size={15} color={Colors.rose} />
+                  <Text style={styles.btnRoseText}>Từ chối</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {canBoosterStart ? (
+              <Pressable disabled={busyAction} onPress={onStartOrder} style={styles.btnPrimary}>
+                <Play size={15} color={Colors.white} />
+                <Text style={styles.btnText}>Bắt đầu cày ngay</Text>
+              </Pressable>
+            ) : null}
+
+            {canBoosterWork ? (
+              <>
+                <View style={styles.rowBtns}>
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={onOpenUpdateProgress}
+                    style={[styles.btnCyanOutline, styles.flexBtn]}
+                  >
+                    <Pencil size={14} color={Colors.cyan} />
+                    <Text style={styles.btnCyanText}>Cập nhật tiến độ</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={onCompleteOrder}
+                    style={[styles.btnEmerald, styles.flexBtn]}
+                  >
+                    <CheckCircle2 size={15} color={Colors.white} />
+                    <Text style={styles.btnText}>Hoàn thành đơn</Text>
+                  </Pressable>
+                </View>
+                {isBooster ? (
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={onOpenHandover}
+                    style={styles.btnAmberOutline}
+                  >
+                    <ArrowRightLeft size={14} color={Colors.amber} />
+                    <Text style={styles.btnAmberText}>Chuyển giao đơn lên sàn</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
+
+            {canCustomerPayRemaining ? (
+              <Pressable disabled={busyAction} onPress={onPayRemaining} style={styles.btnEmerald}>
+                <CreditCard size={15} color={Colors.white} />
+                <Text style={styles.btnText}>
+                  Thanh toán phần còn lại ({formatVnd(order.remainingAmount)})
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {canCustomerRate ? (
+              <Pressable disabled={busyAction} onPress={onOpenRate} style={styles.btnAmber}>
+                <Star size={15} color={Colors.bg} fill={Colors.bg} />
+                <Text style={styles.btnDarkText}>Đánh giá Booster</Text>
+              </Pressable>
+            ) : null}
+
+            {canCustomerCancel ? (
+              <Pressable disabled={busyAction} onPress={onCancelOrder} style={styles.btnRoseOutline}>
+                <XCircle size={15} color={Colors.rose} />
+                <Text style={styles.btnRoseText}>Hủy đơn hàng (Hoàn 100% tiền)</Text>
+              </Pressable>
+            ) : null}
+
+            {canWithdrawDispute ? (
+              <Pressable disabled={busyAction} onPress={onWithdrawDispute} style={styles.btnEmerald}>
+                <CheckCircle2 size={15} color={Colors.white} />
+                <Text style={styles.btnText}>
+                  {isBooster ? 'Rút báo cáo & Tiếp tục cày' : 'Rút lại khiếu nại'}
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {canOpenDispute ? (
+              <Pressable disabled={busyAction} onPress={onOpenDispute} style={styles.btnRoseOutline}>
+                <AlertTriangle size={15} color={Colors.rose} />
+                <Text style={styles.btnRoseText}>Báo lỗi / Có vấn đề</Text>
+              </Pressable>
+            ) : null}
+
+            {isAdmin && status === 'DISPUTED' ? (
+              <View style={styles.adminActionGroup}>
+                <Text style={styles.adminActionTitle}>Phân xử khiếu nại (Admin)</Text>
+                <View style={styles.rowBtns}>
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={() => onAdminResolveDispute('REFUND_CUSTOMER')}
+                    style={[styles.btnRose, styles.flexBtn]}
+                  >
+                    <Text style={styles.btnText}>Hoàn Khách</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={() => onAdminResolveDispute('PAY_BOOSTER')}
+                    style={[styles.btnEmerald, styles.flexBtn]}
+                  >
+                    <Text style={styles.btnText}>Trả Booster</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={busyAction}
+                    onPress={() => onAdminResolveDispute('RESUME')}
+                    style={[styles.btnCyanOutline, styles.flexBtn]}
+                  >
+                    <Text style={styles.btnCyanText}>Mở lại</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {isAdmin && ['IN_PROGRESS', 'COMPLETED'].includes(status) ? (
+              <View style={styles.rowBtns}>
+                <Pressable
+                  disabled={busyAction}
+                  onPress={onAdminSettle}
+                  style={[styles.btnEmerald, styles.flexBtn]}
+                >
+                  <Text style={styles.btnText}>Admin: Tất toán</Text>
+                </Pressable>
+                <Pressable
+                  disabled={busyAction}
+                  onPress={onAdminRefund}
+                  style={[styles.btnRoseOutline, styles.flexBtn]}
+                >
+                  <Text style={styles.btnRoseText}>Admin: Hoàn tiền</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        {/* ================= 2. HỒ SƠ GAME & LỘ TRÌNH CÀY RANK ================= */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionHeaderLeft}>
+              <Trophy size={15} color={Colors.amber} />
+              <Text style={styles.sectionHeading} numberOfLines={1}>
+                HỒ SƠ GAME &amp; LỘ TRÌNH CÀY RANK
+              </Text>
+              <View style={styles.miniGameTag}>
+                <Text style={styles.miniGameTagText}>{game.shortName}</Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={onRefresh}
+              hitSlop={8}
+              style={({ pressed }) => [styles.miniRefreshBtn, pressed ? styles.pressed : null]}
+            >
+              <RefreshCw size={13} color={Colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View style={styles.innerBox}>
+            <Text style={styles.innerLabel}>Mục tiêu cày rank:</Text>
+            <View style={styles.routeTitleRow}>
+              <Text style={styles.routeRankFrom}>{currentRankLabel}</Text>
+              <ArrowRight size={17} color={Colors.blue} />
+              <Text style={styles.routeRankTo}>{targetRankLabel}</Text>
+            </View>
+
+            <View style={styles.liveProgressRow}>
+              <Text style={styles.liveProgressPrefix}>Tiến độ thực tế:</Text>
+              <View style={styles.liveProgressBadge}>
+                <View style={styles.liveGreenDot} />
+                <Text style={styles.liveProgressText}>
+                  {order.currentRank
+                    ? `${currentRankLabel}${
+                        !isAov && order.currentLp > 0
+                          ? ` (${order.currentLp} ${game.pointUnit})`
+                          : ''
+                      }`
+                    : progress.label}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.ignBlock}>
+            <View style={styles.ignRow}>
+              <Text style={styles.ignLabel}>Tên Ingame:</Text>
+              <View style={styles.ignPill}>
+                <Text style={styles.ignValue} numberOfLines={1}>
+                  {order.ingameName || 'Chưa cập nhật'}
+                </Text>
+              </View>
+            </View>
+
+            {lookupLink ? (
+              <Pressable
+                onPress={() => void Linking.openURL(lookupLink.url)}
+                style={({ pressed }) => [styles.externalLinkRow, pressed ? styles.pressed : null]}
+              >
+                <Text style={styles.externalLinkText}>{lookupLink.label}</Text>
+                <ExternalLink size={12} color={Colors.blue} />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* ================= 3. TÀI KHOẢN GAME (LOGO NỀN TẢNG + CỜ MÁY CHỦ) ================= */}
+        {order.accountInfo || canCustomerEditAccount ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.blockHeader}>
+              <View style={styles.blockTitleRow}>
+                <Shield size={15} color={Colors.emerald} />
+                <Text style={styles.blockHeading}>TÀI KHOẢN GAME</Text>
+              </View>
+              {canCustomerEditAccount ? (
+                <Pressable onPress={onOpenUpdateAccount} style={styles.editLink}>
+                  <Pencil size={12} color={Colors.blue} />
+                  <Text style={styles.editLinkText}>Chỉnh sửa</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View style={styles.innerCard}>
+              <View style={styles.accountField}>
+                <Text style={styles.fieldMutedLabel}>Nền tảng / Loại tài khoản</Text>
+                <PlatformBadge
+                  platform={order.accountInfo?.platform ?? (isAov ? 'Garena' : 'Riot')}
+                />
+              </View>
+
+              <View style={styles.accountField}>
+                <Text style={styles.fieldMutedLabel}>Tên tài khoản / Đăng nhập</Text>
+                <Text style={styles.accountUsername} selectable>
+                  {order.accountInfo?.username || 'Chưa cập nhật'}
+                </Text>
+              </View>
+
+              <View style={styles.accountField}>
+                <Text style={styles.fieldMutedLabel}>Mật khẩu</Text>
+                <View style={styles.passwordRow}>
+                  <Text style={styles.accountPassword} selectable={showPassword}>
+                    {order.accountInfo?.password
+                      ? showPassword
+                        ? order.accountInfo.password
+                        : '••••••••'
+                      : 'Chưa cập nhật'}
+                  </Text>
+                  {order.accountInfo?.password ? (
+                    <Pressable
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      hitSlop={10}
+                      style={styles.eyeIconBtn}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={15} color={Colors.textSecondary} />
+                      ) : (
+                        <Eye size={15} color={Colors.textSecondary} />
+                      )}
+                    </Pressable>
+                  ) : (
+                    <KeyRound size={13} color={Colors.textMuted} />
+                  )}
+                </View>
+              </View>
+
+              <View style={styles.accountTwoCol}>
+                <View style={styles.accountHalfCol}>
+                  <Text style={styles.fieldMutedLabel}>Máy chủ (Server)</Text>
+                  <ServerFlagBadge server={order.server} />
+                </View>
+                <View style={styles.accountHalfCol}>
+                  <Text style={styles.fieldMutedLabel}>Chế độ</Text>
+                  <Text style={styles.queueValue} numberOfLines={1}>
+                    {formatQueueLabelVi(order)}
+                  </Text>
+                </View>
+              </View>
+
+              {order.note ? (
+                <View style={styles.noteBox}>
+                  <Text style={styles.fieldMutedLabel}>Ghi chú khách hàng</Text>
+                  <Text style={styles.noteText}>{order.note}</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
+        {/* ================= 4. DỊCH VỤ (LANES, TƯỚNG, TÙY CHỌN, LỊCH SLA) ================= */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.blockHeader}>
+            <View style={styles.blockTitleRow}>
+              <Trophy size={15} color={Colors.textSecondary} />
+              <Text style={styles.blockHeading}>DỊCH VỤ</Text>
+            </View>
+          </View>
+
+          <View style={styles.innerCard}>
+            <View style={styles.kvRow}>
+              <Text style={styles.kvLabel}>Loại dịch vụ:</Text>
+              <Text style={styles.kvValueBold}>{formatServiceLabel(order.serviceType)}</Text>
+            </View>
+
+            <View style={styles.kvRow}>
+              <Text style={styles.kvLabel}>Mục tiêu:</Text>
+              <View style={styles.kvTargetInline}>
+                <Text style={styles.kvValueBlue}>{currentRankLabel}</Text>
+                <ArrowRight size={13} color={Colors.blue} />
+                <Text style={styles.kvValueBlue}>{targetRankLabel}</Text>
+              </View>
+            </View>
+
+            {order.roles.length > 0 ? (
+              <View style={styles.serviceDividerBlock}>
+                <Text style={styles.kvLabel}>
+                  {isValorant ? 'Vai trò (Role):' : 'Vị trí / Đường:'}
+                </Text>
+                <View style={styles.pillsWrapRight}>
+                  {order.roles.map((r) => (
+                    <LaneRoleBadge key={r} role={r} gameCode={order.gameCode} />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {order.champions.length > 0 ? (
+              <View style={styles.serviceDividerBlock}>
+                <Text style={styles.kvLabel}>
+                  {isValorant ? 'Đặc vụ chỉ định:' : 'Tướng chỉ định:'}
+                </Text>
+                <View style={styles.pillsWrapRight}>
+                  {order.champions.map((champ) => (
+                    <View key={champ} style={styles.champPill}>
+                      <Sparkles size={11} color={Colors.amber} />
+                      <Text style={styles.champPillText}>{champ}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {simpleAddons.length > 0 ? (
+              <View style={styles.serviceDividerBlock}>
+                <Text style={styles.kvLabel}>Tùy chọn khác:</Text>
+                <View style={styles.pillsWrap}>
+                  {simpleAddons.map((label) => (
+                    <View key={label} style={styles.addonChip}>
+                      <Text style={styles.addonChipText}>{label}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {order.scheduleDetails ? (
+              <View style={styles.slaCard}>
+                <View style={styles.slaHeader}>
+                  <View style={styles.slaTitleRow}>
+                    <Clock size={13} color="#60A5FA" />
+                    <Text style={styles.slaTitle}>Lịch Cày Đặt Trước (SLA)</Text>
+                  </View>
+                  <View style={styles.slaTzPill}>
+                    <Text style={styles.slaTzText}>GMT+7</Text>
+                  </View>
+                </View>
+                <View style={styles.slaGrid}>
+                  <View style={styles.slaBox}>
+                    <Text style={styles.slaBoxLabel}>Ngày bắt đầu cày:</Text>
+                    <Text style={styles.slaBoxVal}>
+                      {order.scheduleDetails.startDate
+                        ? order.scheduleDetails.startDate.split('-').reverse().join('/')
+                        : 'Theo thỏa thuận'}
+                    </Text>
+                  </View>
+                  <View style={styles.slaBox}>
+                    <Text style={styles.slaBoxLabel}>Khung giờ thực hiện:</Text>
+                    <Text style={[styles.slaBoxVal, { color: Colors.cyan }]}>
+                      {order.scheduleDetails.timeWindow === 'CUSTOM'
+                        ? `${order.scheduleDetails.customStartTime || '19:00'} - ${order.scheduleDetails.customEndTime || '23:00'}`
+                        : order.scheduleDetails.timeWindow || '19:00 - 23:00'}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.slaCommitText}>
+                  <Text style={styles.slaCommitBold}>Cam kết: </Text>
+                  Booster đăng nhập đúng giờ · Khách không vào game trong khung giờ này.
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        {/* ================= 5. TIẾN ĐỘ LEO RANK (VISUAL RANK EMBLEMS) ================= */}
+        <View style={styles.rankProgressCard}>
+          <View style={styles.rankProgTop}>
+            <View style={styles.rankProgTitleRow}>
+              <Trophy size={16} color={Colors.blue} />
+              <Text style={styles.rankProgTitle}>Tiến độ Leo Rank</Text>
+            </View>
+            <View style={styles.wlRow}>
+              <View style={[styles.wlPill, styles.wlWin]}>
+                <Text style={[styles.wlText, { color: Colors.emerald }]}>
+                  W: {progress.winsCount}
+                </Text>
+              </View>
+              <View style={[styles.wlPill, styles.wlLoss]}>
+                <Text style={[styles.wlText, { color: Colors.rose }]}>
+                  L: {progress.lossesCount}
+                </Text>
+              </View>
+              <View style={[styles.wlPill, styles.wlRate]}>
+                <Text style={[styles.wlText, { color: '#60A5FA' }]}>WR: {winRate}%</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.emblemStage}>
+            <View style={styles.emblemCol}>
+              <RankEmblem
+                rankName={order.currentRank}
+                gameCode={order.gameCode}
+                size={66}
+              />
+              <Text style={styles.emblemHint}>HIỆN TẠI</Text>
+              <Text style={styles.emblemRankName} numberOfLines={2}>
+                {currentRankLabel}
+              </Text>
+              <Text style={styles.emblemSub}>
+                {isAov
+                  ? order.currentLp > 0
+                    ? `${order.currentLp} Sao`
+                    : game.shortName
+                  : `${order.currentLp} ${game.pointUnit}`}
+              </Text>
+            </View>
+
+            <View style={styles.emblemTrackCol}>
+              <View style={styles.emblemTrackBg}>
+                <LinearGradient
+                  colors={['#2563EB', '#9333EA', '#22D3EE']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={[
+                    styles.emblemTrackFill,
+                    { width: `${Math.max(8, Math.min(100, progress.percent))}%` },
+                  ]}
+                />
+              </View>
+              <ArrowRight size={16} color={Colors.textMuted} />
+              <Text style={styles.emblemPercentText}>{progress.percent}%</Text>
+            </View>
+
+            <View style={styles.emblemCol}>
+              <RankEmblem
+                rankName={order.targetRank}
+                gameCode={order.gameCode}
+                size={66}
+              />
+              <Text style={styles.emblemHint}>MỤC TIÊU</Text>
+              <Text style={[styles.emblemRankName, styles.emblemTargetName]} numberOfLines={2}>
+                {targetRankLabel}
               </Text>
               {order.targetLp > 0 ? (
-                <Text style={styles.rankSub}>
+                <Text style={styles.emblemSub}>
                   {order.targetLp} {game.pointUnit}
                 </Text>
               ) : null}
             </View>
           </View>
-        ) : null}
-
-        {/* Progress Bar */}
-        <View style={styles.progressSection}>
-          <View style={styles.progressHeader}>
-            <View style={styles.progressLabelRow}>
-              <TrendingUp size={14} color={Colors.cyan} />
-              <Text style={styles.progressLabel}>{progress.label}</Text>
-            </View>
-            <Text style={styles.progressPct}>{progress.percent}%</Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.max(4, Math.min(100, progress.percent))}%`,
-                  backgroundColor:
-                    status === 'DISPUTED'
-                      ? Colors.rose
-                      : progress.percent >= 100
-                        ? Colors.emerald
-                        : Colors.cyan,
-                },
-              ]}
-            />
-          </View>
-          <Text style={styles.progressDetail}>{progress.detailText}</Text>
         </View>
 
-        {/* Parties & Meta */}
-        <View style={styles.metaGrid}>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Khách hàng</Text>
-            <View style={styles.metaValRow}>
-              <User size={12} color={Colors.textMuted} />
-              <Text style={styles.metaVal}>{order.customerName || '—'}</Text>
-            </View>
-          </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Booster phụ trách</Text>
-            <View style={styles.metaValRow}>
-              <ShieldCheck size={12} color={Colors.cyan} />
-              <Text style={styles.metaVal}>{order.boosterName || 'Đang chờ nhận'}</Text>
-            </View>
-          </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Tên Ingame</Text>
-            <Text style={styles.metaVal}>{order.ingameName || 'Chưa cập nhật'}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Máy chủ</Text>
-            <Text style={styles.metaVal}>{order.server || 'VN'}</Text>
-          </View>
-        </View>
-
-        {activeAddons.length > 0 ? (
-          <View style={styles.addonsWrap}>
-            {activeAddons.map((addon) => (
-              <View key={addon} style={styles.addonChip}>
-                <Sparkles size={11} color={Colors.purple} />
-                <Text style={styles.addonChipText}>{addon}</Text>
+        {/* ================= 6. THÔNG TIN BOOSTER ================= */}
+        {!isBooster ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.blockHeader}>
+              <View style={styles.blockTitleRow}>
+                <Award size={15} color={Colors.blue} />
+                <Text style={styles.blockHeading}>THÔNG TIN BOOSTER</Text>
               </View>
-            ))}
-          </View>
-        ) : null}
-
-        {order.note ? (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteLabel}>Ghi chú đơn hàng</Text>
-            <Text style={styles.noteText}>{order.note}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      {/* Dispute Alert Banner */}
-      {order.dispute ? (
-        <View style={styles.disputeCard}>
-          <View style={styles.disputeHeader}>
-            <AlertTriangle size={16} color={Colors.rose} />
-            <Text style={styles.disputeTitle}>
-              {status === 'DISPUTED' ? 'Đơn hàng đang bị khiếu nại' : 'Lịch sử khiếu nại'}
-            </Text>
-          </View>
-          {order.dispute.category ? (
-            <Text style={styles.disputeCategory}>{order.dispute.category}</Text>
-          ) : null}
-          <Text style={styles.disputeReason}>{order.dispute.reason}</Text>
-          {order.dispute.resolution ? (
-            <Text style={styles.disputeResolution}>
-              Kết quả xử lý: {order.dispute.resolution}
-            </Text>
-          ) : null}
-
-          {canWithdrawDispute ? (
-            <Pressable
-              disabled={busyAction}
-              onPress={onWithdrawDispute}
-              style={({ pressed }) => [styles.amberBtn, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.actionBtnText}>Rút khiếu nại &amp; Tiếp tục đơn</Text>
-            </Pressable>
-          ) : null}
-
-          {isAdmin && status === 'DISPUTED' ? (
-            <View style={styles.adminActionCol}>
-              <Text style={styles.adminActionTitle}>Phán quyết Quản trị viên</Text>
-              <View style={styles.dualRow}>
-                <Pressable
-                  disabled={busyAction}
-                  onPress={() => onAdminResolveDispute('REFUND_CUSTOMER')}
-                  style={({ pressed }) => [styles.dangerBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-                >
-                  <Text style={styles.actionBtnText}>Hoàn tiền Khách</Text>
-                </Pressable>
-                <Pressable
-                  disabled={busyAction}
-                  onPress={() => onAdminResolveDispute('PAY_BOOSTER')}
-                  style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-                >
-                  <Text style={styles.actionBtnText}>Trả công Booster</Text>
-                </Pressable>
-              </View>
-              <Pressable
-                disabled={busyAction}
-                onPress={() => onAdminResolveDispute('RESUME')}
-                style={({ pressed }) => [styles.secondaryBtn, pressed ? styles.pressed : null]}
-              >
-                <Text style={styles.secondaryBtnText}>Mở lại đơn để tiếp tục cày</Text>
-              </Pressable>
             </View>
-          ) : null}
-        </View>
-      ) : null}
 
-      {/* Account Credentials Card */}
-      {order.accountInfo || canCustomerEditAccount ? (
-        <View style={styles.card}>
-          <View style={styles.sectionTop}>
-            <View style={styles.sectionTitleRow}>
-              <KeyRound size={15} color={Colors.cyan} />
-              <Text style={styles.sectionTitle}>Thông tin tài khoản Game</Text>
-            </View>
-            {canCustomerEditAccount ? (
-              <Pressable onPress={onOpenUpdateAccount} style={styles.inlineLink}>
-                <Edit3 size={13} color={Colors.cyan} />
-                <Text style={styles.inlineLinkText}>Cập nhật</Text>
-              </Pressable>
-            ) : null}
-          </View>
+            {order.boosterDetail ? (
+              <View style={styles.innerCard}>
+                <View style={styles.boosterTopRow}>
+                  <View style={styles.boosterAvatarWrap}>
+                    <UserAvatar uri={order.boosterDetail.avatarUrl} size={46} />
+                    {order.boosterDetail.isReady !== null ? (
+                      <View
+                        style={[
+                          styles.boosterOnlineDot,
+                          {
+                            backgroundColor: order.boosterDetail.isReady
+                              ? Colors.emerald
+                              : Colors.textMuted,
+                          },
+                        ]}
+                      />
+                    ) : null}
+                  </View>
 
-          {order.accountInfo ? (
-            <View style={styles.accountRows}>
-              <View style={styles.kvRow}>
-                <Text style={styles.kvKey}>Nền tảng</Text>
-                <Text style={styles.kvVal}>{order.accountInfo.platform}</Text>
-              </View>
-              <View style={styles.kvRow}>
-                <Text style={styles.kvKey}>Tài khoản</Text>
-                <Text style={styles.kvVal}>{order.accountInfo.username || '—'}</Text>
-              </View>
-              <View style={styles.kvRow}>
-                <Text style={styles.kvKey}>Mật khẩu</Text>
-                <View style={styles.passwordRow}>
-                  <Text style={styles.kvVal}>
-                    {showPassword ? order.accountInfo.password || '—' : '••••••••••'}
-                  </Text>
-                  <Pressable onPress={() => setShowPassword((p) => !p)} hitSlop={8}>
-                    {showPassword ? (
-                      <EyeOff size={15} color={Colors.textMuted} />
-                    ) : (
-                      <Eye size={15} color={Colors.cyan} />
-                    )}
-                  </Pressable>
+                  <View style={styles.boosterIdentity}>
+                    <Text style={styles.boosterDisplayName} numberOfLines={1}>
+                      {order.boosterDetail.displayName}
+                    </Text>
+                    <View style={styles.boosterHandleRow}>
+                      <Text style={styles.boosterHandle} numberOfLines={1}>
+                        @{order.boosterDetail.username}
+                      </Text>
+                      {order.boosterDetail.isReady !== null ? (
+                        <View
+                          style={[
+                            styles.readyBadge,
+                            order.boosterDetail.isReady
+                              ? styles.readyBadgeOn
+                              : styles.readyBadgeOff,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.readyBadgeText,
+                              {
+                                color: order.boosterDetail.isReady
+                                  ? Colors.emerald
+                                  : Colors.textMuted,
+                              },
+                            ]}
+                          >
+                            {order.boosterDetail.isReady ? 'Sẵn sàng' : 'Tạm nghỉ'}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
                 </View>
-              </View>
-            </View>
-          ) : (
-            <Text style={styles.mutedHint}>
-              Chưa có thông tin đăng nhập (đơn Duo hoặc khách chưa điền).
-            </Text>
-          )}
-        </View>
-      ) : null}
 
-      {/* Financial Breakdown Card */}
-      <View style={styles.card}>
-        <View style={styles.sectionTitleRow}>
-          <CreditCard size={15} color={Colors.emerald} />
-          <Text style={styles.sectionTitle}>Chi tiết thanh toán</Text>
-        </View>
-        <View style={styles.financeRows}>
-          <View style={styles.kvRow}>
-            <Text style={styles.kvKey}>
-              {isBooster ? 'Thù lao Booster dự kiến' : 'Tổng giá trị đơn'}
-            </Text>
-            <Text style={styles.pricePrimary}>
-              {formatVnd(
-                isBooster && order.boosterPayout > 0 ? order.boosterPayout : order.totalPrice
+                <View style={styles.boosterStatsStrip}>
+                  <View style={styles.ratingPill}>
+                    <Star size={12} color={Colors.amber} fill={Colors.amber} />
+                    <Text style={styles.ratingPillText}>
+                      {order.boosterDetail.rating.toFixed(1)}
+                    </Text>
+                  </View>
+                  <View style={styles.doneOrdersPill}>
+                    <Text style={styles.doneOrdersText}>
+                      {order.boosterDetail.completedOrders} đơn xong
+                    </Text>
+                  </View>
+                  {order.boosterDetail.ingameName ? (
+                    <View style={styles.ignChip}>
+                      <Text style={styles.ignChipText} numberOfLines={1}>
+                        IGN: {order.boosterDetail.ingameName}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {order.boosterDetail.games.length > 0 ? (
+                  <View style={styles.boosterGamesSection}>
+                    <View style={styles.boosterGamesHeader}>
+                      <View style={styles.blockTitleRow}>
+                        <Gamepad2 size={14} color={Colors.blue} />
+                        <Text style={styles.boosterGamesHeading}>
+                          HỒ SƠ GAME &amp; DỊCH VỤ CUNG CẤP
+                        </Text>
+                      </View>
+                      <Text style={styles.boosterGamesCount}>
+                        1/{order.boosterDetail.games.length}
+                      </Text>
+                    </View>
+
+                    {(() => {
+                      const primaryGame =
+                        order.boosterDetail.games.find((g) => g.gameCode === order.gameCode) ??
+                        order.boosterDetail.games[0];
+                      const pMeta = getGameMeta(primaryGame.gameCode);
+                      return (
+                        <View style={styles.boosterGameBox}>
+                          <View style={styles.boosterGameTop}>
+                            <View style={styles.boosterGameLeft}>
+                              <GameLogo gameCode={primaryGame.gameCode} size={34} />
+                              <View style={styles.boosterGameInfo}>
+                                <Text style={styles.boosterGameName}>{pMeta.shortName}</Text>
+                                <View style={styles.boosterServerRow}>
+                                  <Text style={styles.boosterServerLabel}>Server:</Text>
+                                  <View style={styles.boosterServerCode}>
+                                    <Text style={styles.boosterServerCodeText}>
+                                      {primaryGame.servers.join(', ')}
+                                    </Text>
+                                  </View>
+                                </View>
+                              </View>
+                            </View>
+                            <View style={styles.serviceCountPill}>
+                              <Text style={styles.serviceCountText}>
+                                {primaryGame.services.length} dịch vụ
+                              </Text>
+                            </View>
+                          </View>
+
+                          <Text style={styles.boosterSvcHeading}>CÁC DỊCH VỤ CUNG CẤP</Text>
+                          <View style={styles.boosterSvcWrap}>
+                            {primaryGame.services.slice(0, 6).map((svc) => (
+                              <View key={svc} style={styles.boosterSvcPill}>
+                                <View style={styles.svcBlueDot} />
+                                <Text style={styles.boosterSvcText}>{svc}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      );
+                    })()}
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.waitingBoosterBox}>
+                <View style={styles.waitingAmberDot} />
+                <Text style={styles.waitingBoosterText}>
+                  Booster đang tìm kiếm... Đơn hàng đang chờ cao thủ nhận trên sàn.
+                </Text>
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {/* ================= 7. CHI TIẾT TÀI CHÍNH & KÝ QUỸ ================= */}
+        <View style={styles.sectionBlock}>
+          <View style={styles.blockHeader}>
+            <View style={styles.blockTitleRow}>
+              <DollarSign size={15} color={Colors.textSecondary} />
+              <Text style={styles.blockHeading}>CHI TIẾT TÀI CHÍNH &amp; KÝ QUỸ</Text>
+            </View>
+          </View>
+
+          <View style={styles.innerCard}>
+            <View style={styles.kvRow}>
+              <Text style={styles.kvLabel}>
+                {isBooster ? 'Thu nhập dự kiến (100%):' : 'Tạm tính gói dịch vụ:'}
+              </Text>
+              <Text style={[styles.kvMono, isBooster ? { color: Colors.emerald } : null]}>
+                {formatVnd(isBooster ? order.boosterPayout : order.serviceAmount)}
+              </Text>
+            </View>
+
+            {order.platformFee > 0 ? (
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>Phí nền tảng Admin ({feePercentLabel}):</Text>
+                <Text style={styles.kvMono}>{formatVnd(order.platformFee)}</Text>
+              </View>
+            ) : null}
+
+            {order.discountAmount > 0 ? (
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>
+                  Giảm giá {order.couponCode ? `(${order.couponCode})` : ''}:
+                </Text>
+                <Text style={[styles.kvMono, { color: Colors.emerald }]}>
+                  -{formatVnd(order.discountAmount)}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.totalDividerRow}>
+              <Text style={styles.totalLabel}>Tổng giá trị đơn hàng:</Text>
+              <Text style={styles.totalAmountValue}>{formatVnd(order.totalPrice)}</Text>
+            </View>
+
+            <View style={styles.kvRow}>
+              <View style={styles.escrowLabelRow}>
+                <View
+                  style={[
+                    styles.escrowDot,
+                    { backgroundColor: order.isFullyPaid ? Colors.emerald : Colors.amber },
+                  ]}
+                />
+                <Text style={styles.kvLabel}>
+                  {order.isFullyPaid
+                    ? 'Đã thanh toán (Escrow):'
+                    : `Tiền cọc (${order.depositPercent}%):`}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.kvMonoBold,
+                  { color: order.isFullyPaid ? Colors.emerald : Colors.amber },
+                ]}
+              >
+                {formatVnd(order.depositAmount)}
+              </Text>
+            </View>
+
+            <View style={styles.settlementRow}>
+              <Text style={styles.kvLabel}>
+                {order.isFullyPaid ? 'Quyết toán:' : 'Còn phải thanh toán:'}
+              </Text>
+              {order.isFullyPaid ? (
+                <View style={styles.settledBadgeRow}>
+                  <CheckCircle2 size={13} color={Colors.emerald} />
+                  <Text style={styles.settledText}>Đã thanh toán 100%</Text>
+                </View>
+              ) : (
+                <Text style={[styles.kvMonoBold, { color: Colors.rose }]}>
+                  {formatVnd(order.remainingAmount)}
+                </Text>
               )}
-            </Text>
+            </View>
           </View>
-          {!isBooster ? (
-            <>
-              <View style={styles.kvRow}>
-                <Text style={styles.kvKey}>
-                  {order.depositPercent < 100
-                    ? `Đã đặt cọc (${order.depositPercent}%)`
-                    : 'Đã thanh toán'}
-                </Text>
-                <Text style={styles.kvVal}>{formatVnd(order.depositAmount)}</Text>
+        </View>
+
+        {/* ================= 8. LỊCH SỬ GIAO DỊCH ================= */}
+        {order.transactions.length > 0 ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.blockHeader}>
+              <View style={styles.blockTitleRow}>
+                <History size={15} color={Colors.textSecondary} />
+                <Text style={styles.blockHeading}>LỊCH SỬ GIAO DỊCH</Text>
               </View>
-              {order.remainingAmount > 0 ? (
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvKey}>Còn lại cần tất toán</Text>
-                  <Text style={styles.priceAmber}>{formatVnd(order.remainingAmount)}</Text>
-                </View>
-              ) : null}
-              {order.discountAmount > 0 ? (
-                <View style={styles.kvRow}>
-                  <Text style={styles.kvKey}>
-                    Giảm giá {order.couponCode ? `(${order.couponCode})` : ''}
-                  </Text>
-                  <Text style={styles.priceDiscount}>-{formatVnd(order.discountAmount)}</Text>
-                </View>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+              <View style={styles.txCountPill}>
+                <Text style={styles.txCountText}>{order.transactions.length} GD</Text>
+              </View>
+            </View>
 
-        {canCustomerPayRemaining ? (
-          <Pressable
-            disabled={busyAction}
-            onPress={onPayRemaining}
-            style={({ pressed }) => [styles.emeraldBtn, pressed ? styles.pressed : null]}
-          >
-            <CreditCard size={15} color={Colors.white} />
-            <Text style={styles.actionBtnText}>
-              Thanh toán phần còn lại ({formatVnd(order.remainingAmount)})
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {/* Rating Card */}
-      {order.rating ? (
-        <View style={styles.card}>
-          <View style={styles.sectionTitleRow}>
-            <Star size={15} color={Colors.amber} fill={Colors.amber} />
-            <Text style={styles.sectionTitle}>Đánh giá đơn hàng ({order.rating.stars}/5 sao)</Text>
-          </View>
-          {order.rating.comment ? (
-            <Text style={styles.ratingComment}>{order.rating.comment}</Text>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* Role-Specific Action Controls */}
-      <View style={styles.actionsCard}>
-        <Text style={styles.sectionTitle}>Thao tác xử lý đơn</Text>
-
-        {/* Booster Direct Order Respond */}
-        {canBoosterApproveDirect ? (
-          <View style={styles.dualRow}>
-            <Pressable
-              disabled={busyAction}
-              onPress={onApproveDirect}
-              style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-            >
-              <CheckCircle2 size={15} color={Colors.white} />
-              <Text style={styles.actionBtnText}>Nhận đơn chỉ định</Text>
-            </Pressable>
-            <Pressable
-              disabled={busyAction}
-              onPress={onRejectDirect}
-              style={({ pressed }) => [styles.dangerBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-            >
-              <XCircle size={15} color={Colors.white} />
-              <Text style={styles.actionBtnText}>Từ chối</Text>
-            </Pressable>
+            <View style={styles.txCard}>
+              {order.transactions.map((tx, idx) => {
+                const isPos = tx.amount > 0;
+                return (
+                  <View
+                    key={tx.id}
+                    style={[styles.txRow, idx > 0 ? styles.txRowBorder : null]}
+                  >
+                    <View
+                      style={[
+                        styles.txIconBox,
+                        isPos ? styles.txIconPos : styles.txIconNeg,
+                      ]}
+                    >
+                      {isPos ? (
+                        <ArrowDownLeft size={15} color={Colors.emerald} />
+                      ) : (
+                        <ArrowUpRight size={15} color={Colors.rose} />
+                      )}
+                    </View>
+                    <View style={styles.txBody}>
+                      <Text style={styles.txTitle} numberOfLines={1}>
+                        {tx.title}
+                      </Text>
+                      <Text style={styles.txDate}>
+                        {formatDateVi(tx.createdAt)} · {formatTimeVi(tx.createdAt)}
+                      </Text>
+                    </View>
+                    <Text
+                      style={[
+                        styles.txAmount,
+                        { color: isPos ? Colors.emerald : Colors.rose },
+                      ]}
+                    >
+                      {isPos ? '+' : '-'}
+                      {formatVnd(Math.abs(tx.amount))}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
         ) : null}
 
-        {/* Booster Start Boosting */}
-        {canBoosterStart ? (
-          <Pressable
-            disabled={busyAction}
-            onPress={onStartOrder}
-            style={({ pressed }) => [styles.primaryBtn, pressed ? styles.pressed : null]}
-          >
-            <Play size={15} color={Colors.white} />
-            <Text style={styles.actionBtnText}>Bắt đầu cày ngay</Text>
-          </Pressable>
-        ) : null}
-
-        {/* Booster Working Controls */}
-        {canBoosterWork ? (
-          <>
-            <View style={styles.dualRow}>
-              <Pressable
-                disabled={busyAction}
-                onPress={onOpenUpdateProgress}
-                style={({ pressed }) => [styles.primaryBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-              >
-                <TrendingUp size={15} color={Colors.white} />
-                <Text style={styles.actionBtnText}>Cập nhật tiến độ</Text>
-              </Pressable>
-              {isBooster ? (
-                <Pressable
-                  disabled={busyAction}
-                  onPress={onCompleteOrder}
-                  style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-                >
-                  <CheckCircle2 size={15} color={Colors.white} />
-                  <Text style={styles.actionBtnText}>Hoàn thành đơn</Text>
-                </Pressable>
+        {/* ================= 9. ĐÁNH GIÁ (NẾU ĐÃ ĐÁNH GIÁ) ================= */}
+        {order.rating ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.blockHeader}>
+              <View style={styles.blockTitleRow}>
+                <Star size={15} color={Colors.amber} fill={Colors.amber} />
+                <Text style={styles.blockHeading}>
+                  ĐÁNH GIÁ ({order.rating.stars}/5)
+                </Text>
+              </View>
+            </View>
+            <View style={styles.innerCard}>
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    size={16}
+                    color={n <= order.rating!.stars ? Colors.amber : Colors.borderStrong}
+                    fill={n <= order.rating!.stars ? Colors.amber : 'transparent'}
+                  />
+                ))}
+              </View>
+              {order.rating.comment ? (
+                <Text style={styles.ratingComment}>&ldquo;{order.rating.comment}&rdquo;</Text>
               ) : null}
             </View>
-            {isBooster ? (
-              <Pressable
-                disabled={busyAction}
-                onPress={onOpenHandover}
-                style={({ pressed }) => [styles.secondaryBtn, pressed ? styles.pressed : null]}
-              >
-                <ArrowRightLeft size={14} color={Colors.amber} />
-                <Text style={[styles.secondaryBtnText, { color: Colors.amber }]}>
-                  Chuyển giao đơn lên sàn việc làm
+          </View>
+        ) : null}
+
+        {/* ================= 10. LỊCH SỬ CẬP NHẬT ================= */}
+        {order.timeline.length > 0 ? (
+          <View style={styles.sectionBlock}>
+            <View style={styles.blockHeader}>
+              <View style={styles.blockTitleRow}>
+                <Flag size={14} color={Colors.textSecondary} />
+                <Text style={styles.blockHeading}>
+                  LỊCH SỬ CẬP NHẬT ({order.timeline.length})
                 </Text>
-              </Pressable>
-            ) : null}
-          </>
-        ) : null}
-
-        {/* Customer Rate */}
-        {canCustomerRate ? (
-          <Pressable
-            disabled={busyAction}
-            onPress={onOpenRate}
-            style={({ pressed }) => [styles.amberBtn, pressed ? styles.pressed : null]}
-          >
-            <Star size={15} color={Colors.white} />
-            <Text style={styles.actionBtnText}>Đánh giá Booster (1–5 sao)</Text>
-          </Pressable>
-        ) : null}
-
-        {/* Customer Cancel Before Start */}
-        {canCustomerCancel ? (
-          <Pressable
-            disabled={busyAction}
-            onPress={onCancelOrder}
-            style={({ pressed }) => [styles.dangerOutlineBtn, pressed ? styles.pressed : null]}
-          >
-            <XCircle size={15} color={Colors.rose} />
-            <Text style={styles.dangerOutlineText}>Hủy đơn &amp; Hoàn tiền ví</Text>
-          </Pressable>
-        ) : null}
-
-        {/* Open Dispute */}
-        {canOpenDispute ? (
-          <Pressable
-            disabled={busyAction}
-            onPress={onOpenDispute}
-            style={({ pressed }) => [styles.secondaryBtn, pressed ? styles.pressed : null]}
-          >
-            <Flag size={14} color={Colors.rose} />
-            <Text style={[styles.secondaryBtnText, { color: Colors.rose }]}>
-              Báo cáo sự cố / Mở khiếu nại
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {/* Admin Settle / Refund */}
-        {isAdmin && ['PAID', 'APPROVED', 'IN_PROGRESS', 'COMPLETED'].includes(status) ? (
-          <View style={styles.dualRow}>
-            <Pressable
-              disabled={busyAction}
-              onPress={onAdminSettle}
-              style={({ pressed }) => [styles.emeraldBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-            >
-              <CheckCircle2 size={14} color={Colors.white} />
-              <Text style={styles.actionBtnText}>Admin Tất toán</Text>
-            </Pressable>
-            <Pressable
-              disabled={busyAction}
-              onPress={onAdminRefund}
-              style={({ pressed }) => [styles.dangerBtn, styles.flexBtn, pressed ? styles.pressed : null]}
-            >
-              <XCircle size={14} color={Colors.white} />
-              <Text style={styles.actionBtnText}>Admin Hoàn tiền</Text>
-            </Pressable>
+              </View>
+            </View>
+            <View style={styles.innerCard}>
+              {order.timeline
+                .slice()
+                .reverse()
+                .slice(0, 8)
+                .map((entry, idx) => (
+                  <View
+                    key={`${entry.timestamp}-${idx}`}
+                    style={[styles.timelineItem, idx > 0 ? styles.timelineBorder : null]}
+                  >
+                    <View style={styles.timelineDot} />
+                    <View style={styles.timelineBody}>
+                      <View style={styles.timelineTop}>
+                        <Text style={styles.timelineStatus}>
+                          {getOrderStatusMeta(entry.status).label}
+                        </Text>
+                        <Text style={styles.timelineTime}>
+                          {formatTimeVi(entry.timestamp)} · {formatDateVi(entry.timestamp)}
+                        </Text>
+                      </View>
+                      {entry.note ? <Text style={styles.timelineNote}>{entry.note}</Text> : null}
+                    </View>
+                  </View>
+                ))}
+            </View>
           </View>
         ) : null}
       </View>
-
-      {/* Timeline History */}
-      {order.timeline.length > 0 ? (
-        <View style={styles.card}>
-          <View style={styles.sectionTitleRow}>
-            <Clock size={15} color={Colors.textSecondary} />
-            <Text style={styles.sectionTitle}>Lịch sử cập nhật ({order.timeline.length})</Text>
-          </View>
-          <View style={styles.timelineList}>
-            {order.timeline.slice(-8).reverse().map((entry, idx) => (
-              <View key={`${entry.timestamp}-${idx}`} style={styles.timelineRow}>
-                <View style={styles.timelineDot} />
-                <View style={styles.timelineBody}>
-                  <Text style={styles.timelineStatus}>{getOrderStatusMeta(entry.status).label}</Text>
-                  {entry.note ? <Text style={styles.timelineNote}>{entry.note}</Text> : null}
-                  <Text style={styles.timelineTime}>
-                    {formatTimeVi(entry.timestamp)} · {formatDateVi(entry.timestamp)}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: 92,
+  },
+  pageInner: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     gap: Spacing.md,
   },
-  card: {
+  heroCard: {
     backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: Spacing.md,
+    padding: 15,
+    gap: 12,
   },
-  actionsCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-  cardHeader: {
+  heroTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.sm,
+    alignItems: 'flex-start',
+    gap: 12,
   },
-  cardHeaderLeft: {
+  heroTitleCol: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  gameChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    minWidth: 0,
     gap: 4,
+  },
+  heroCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  heroGameChip: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: Radius.full,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.bg,
     borderWidth: 1,
+    borderColor: Colors.borderStrong,
   },
-  gameChipText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  serviceTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '800',
+  heroGameChipText: {
+    fontSize: 10.5,
+    fontWeight: '700',
     color: Colors.textPrimary,
   },
-  rankBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: Colors.bg,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.md,
-  },
-  rankCol: {
-    flex: 1,
-  },
-  rankColRight: {
-    alignItems: 'flex-end',
-  },
-  rankHint: {
-    fontSize: 10,
-    color: Colors.textMuted,
+  orderCodeCaption: {
+    fontSize: 9.5,
     fontWeight: '600',
-  },
-  rankValue: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    marginTop: 2,
-  },
-  rankTarget: {
-    color: Colors.cyan,
-  },
-  rankSub: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  progressSection: {
-    gap: 6,
-  },
-  progressHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  progressLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  progressLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  progressPct: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: Colors.cyan,
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.bg,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: Radius.full,
-  },
-  progressDetail: {
-    fontSize: 11,
     color: Colors.textMuted,
+    letterSpacing: 0.4,
   },
-  metaGrid: {
+  orderCodeBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+    backgroundColor: 'rgba(34, 211, 238, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(34, 211, 238, 0.25)',
+  },
+  orderCodeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.cyan,
+    fontVariant: ['tabular-nums'],
+  },
+  heroServiceTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    letterSpacing: -0.2,
+  },
+  heroMetaRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: Spacing.sm,
-  },
-  metaItem: {
-    width: '48%',
-    backgroundColor: Colors.bg,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.sm,
-  },
-  metaLabel: {
-    fontSize: 10,
-    color: Colors.textMuted,
-    marginBottom: 3,
-  },
-  metaValRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 5,
+    marginTop: 2,
   },
-  metaVal: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textPrimary,
+  heroMetaText: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    fontWeight: '500',
   },
-  addonsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+  heroMetaSep: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
   },
-  addonChip: {
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: Radius.full,
-    backgroundColor: Colors.purpleBg,
     borderWidth: 1,
-    borderColor: Colors.purpleBorder,
   },
-  addonChipText: {
-    fontSize: 11,
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  statusPillText: {
+    fontSize: 11.5,
     fontWeight: '700',
-    color: Colors.purple,
+    letterSpacing: 0.5,
   },
-  noteBox: {
-    backgroundColor: Colors.bg,
-    borderRadius: Radius.md,
+  reopenedBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: 'rgba(30, 58, 138, 0.22)',
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.border,
-    padding: Spacing.sm,
+    borderColor: 'rgba(59, 130, 246, 0.35)',
+    padding: 12,
   },
-  noteLabel: {
-    fontSize: 10,
+  bannerIconTop: {
+    marginTop: 2,
+  },
+  bannerBody: {
+    flex: 1,
+    gap: 3,
+  },
+  reopenedTitle: {
+    fontSize: 12.5,
     fontWeight: '700',
-    color: Colors.textMuted,
-    marginBottom: 3,
+    color: '#93C5FD',
   },
-  noteText: {
-    fontSize: 12,
+  reopenedDesc: {
+    fontSize: 11.5,
     color: Colors.textSecondary,
     lineHeight: 17,
   },
@@ -810,207 +1306,938 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.roseBorder,
-    padding: Spacing.md,
-    gap: Spacing.sm,
+    padding: 12,
+    gap: 6,
   },
   disputeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
   },
   disputeTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.rose,
-  },
-  disputeCategory: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: Colors.textPrimary,
+    color: '#FDA4AF',
   },
   disputeReason: {
     fontSize: 12,
-    color: Colors.textSecondary,
+    color: Colors.textPrimary,
     lineHeight: 18,
   },
-  disputeResolution: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.emerald,
+  disputeAdminNote: {
+    fontSize: 11.5,
+    color: Colors.amber,
+    fontWeight: '600',
   },
-  adminActionCol: {
-    gap: Spacing.sm,
-    marginTop: 4,
+  heroActions: {
+    gap: 8,
+    marginTop: 2,
   },
-  adminActionTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+  sectionCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    gap: 12,
   },
-  sectionTop: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
-  sectionTitleRow: {
+  sectionHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    flexWrap: 'wrap',
+    gap: 7,
   },
-  sectionTitle: {
-    fontSize: 14,
+  sectionHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    letterSpacing: 0.3,
+  },
+  miniGameTag: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.bg,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+  },
+  miniGameTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  miniRefreshBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  innerBox: {
+    backgroundColor: '#0B0C10',
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 13,
+    gap: 8,
+  },
+  innerLabel: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    fontWeight: '500',
+  },
+  routeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  routeRankFrom: {
+    fontSize: 18,
     fontWeight: '800',
     color: Colors.textPrimary,
   },
-  inlineLink: {
+  routeRankTo: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.cyan,
+  },
+  liveProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  liveProgressPrefix: {
+    fontSize: 11.5,
+    color: Colors.textSecondary,
+  },
+  liveProgressBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.30)',
+    borderRadius: Radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  liveGreenDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.emerald,
+  },
+  liveProgressText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.emerald,
+  },
+  ignBlock: {
+    gap: 8,
+    paddingTop: 2,
+  },
+  ignRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  ignLabel: {
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
+  ignPill: {
+    backgroundColor: '#0B0C10',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexShrink: 1,
+  },
+  ignValue: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  externalLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+  },
+  externalLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#60A5FA',
+    textDecorationLine: 'underline',
+  },
+  sectionBlock: {
+    gap: 8,
+  },
+  blockHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+  },
+  blockTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  blockHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    letterSpacing: 0.4,
+  },
+  editLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  inlineLinkText: {
+  editLinkText: {
     fontSize: 12,
+    fontWeight: '700',
+    color: '#60A5FA',
+  },
+  innerCard: {
+    backgroundColor: '#0B0C10',
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    gap: 11,
+  },
+  accountField: {
+    gap: 5,
+  },
+  fieldMutedLabel: {
+    fontSize: 11.5,
+    color: Colors.textMuted,
+    fontWeight: '500',
+  },
+  accountUsername: {
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.cyan,
-  },
-  accountRows: {
-    gap: 8,
-  },
-  financeRows: {
-    gap: 8,
-  },
-  kvRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  kvKey: {
-    fontSize: 12,
-    color: Colors.textMuted,
-  },
-  kvVal: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
   },
   passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  mutedHint: {
+  accountPassword: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    letterSpacing: 1,
+  },
+  eyeIconBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountTwoCol: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  accountHalfCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  queueValue: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  noteBox: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    gap: 4,
+  },
+  noteText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  kvRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  kvLabel: {
+    fontSize: 12.5,
+    color: Colors.textMuted,
+    fontWeight: '500',
+    flexShrink: 1,
+  },
+  kvValueBold: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    textAlign: 'right',
+    flexShrink: 1,
+  },
+  kvTargetInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 5,
+    flexShrink: 1,
+  },
+  kvValueBlue: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#60A5FA',
+  },
+  serviceDividerBlock: {
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    gap: 8,
+  },
+  pillsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  pillsWrapRight: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  champPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.amberBg,
+    borderWidth: 1,
+    borderColor: Colors.amberBorder,
+  },
+  champPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#FDE68A',
+  },
+  addonChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+  },
+  addonChipText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  slaCard: {
+    marginTop: 4,
+    backgroundColor: 'rgba(30, 58, 138, 0.20)',
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.35)',
+    padding: 12,
+    gap: 9,
+  },
+  slaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  slaTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  slaTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#60A5FA',
+  },
+  slaTzPill: {
+    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.4)',
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  slaTzText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#93C5FD',
+  },
+  slaGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  slaBox: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 9, 11, 0.72)',
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 9,
+    gap: 3,
+  },
+  slaBoxLabel: {
+    fontSize: 10.5,
+    color: Colors.textMuted,
+  },
+  slaBoxVal: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  slaCommitText: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    lineHeight: 16,
+  },
+  slaCommitBold: {
+    color: Colors.emerald,
+    fontWeight: '700',
+  },
+  rankProgressCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 16,
+    gap: 16,
+  },
+  rankProgTop: {
+    gap: 10,
+  },
+  rankProgTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rankProgTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  wlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  wlPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  wlWin: {
+    backgroundColor: Colors.emeraldBg,
+    borderColor: Colors.emeraldBorder,
+  },
+  wlLoss: {
+    backgroundColor: Colors.roseBg,
+    borderColor: Colors.roseBorder,
+  },
+  wlRate: {
+    backgroundColor: Colors.blueBg,
+    borderColor: Colors.blueBorder,
+  },
+  wlText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  emblemStage: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  emblemCol: {
+    width: 104,
+    alignItems: 'center',
+    gap: 4,
+  },
+  emblemHint: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: Colors.textMuted,
+    letterSpacing: 0.6,
+    marginTop: 4,
+  },
+  emblemRankName: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    textAlign: 'center',
+  },
+  emblemTargetName: {
+    color: Colors.amber,
+  },
+  emblemSub: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#60A5FA',
+  },
+  emblemTrackCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 7,
+  },
+  emblemTrackBg: {
+    width: '100%',
+    height: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.surfaceElevated,
+    overflow: 'hidden',
+  },
+  emblemTrackFill: {
+    height: '100%',
+    borderRadius: Radius.full,
+  },
+  emblemPercentText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  boosterTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  boosterAvatarWrap: {
+    position: 'relative',
+  },
+  boosterOnlineDot: {
+    position: 'absolute',
+    right: -1,
+    bottom: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#0B0C10',
+  },
+  boosterIdentity: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  boosterDisplayName: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  boosterHandleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  boosterHandle: {
     fontSize: 12,
     color: Colors.textMuted,
   },
-  pricePrimary: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: Colors.emerald,
+  readyBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+    borderWidth: 1,
   },
-  priceAmber: {
-    fontSize: 13,
-    fontWeight: '800',
+  readyBadgeOn: {
+    backgroundColor: Colors.emeraldBg,
+    borderColor: Colors.emeraldBorder,
+  },
+  readyBadgeOff: {
+    backgroundColor: Colors.surfaceElevated,
+    borderColor: Colors.border,
+  },
+  readyBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+  boosterStatsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 9,
+  },
+  ratingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.amberBg,
+    borderWidth: 1,
+    borderColor: Colors.amberBorder,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  ratingPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
     color: Colors.amber,
   },
-  priceDiscount: {
+  doneOrdersPill: {
+    backgroundColor: '#0B0C10',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  doneOrdersText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  ignChip: {
+    backgroundColor: Colors.cyanBg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: '100%',
+  },
+  ignChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.cyan,
+  },
+  boosterGamesSection: {
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    gap: 9,
+  },
+  boosterGamesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  boosterGamesHeading: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    letterSpacing: 0.3,
+  },
+  boosterGamesCount: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textMuted,
+  },
+  boosterGameBox: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 12,
+    gap: 10,
+  },
+  boosterGameTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  boosterGameLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  boosterGameInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  boosterGameName: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  boosterServerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  boosterServerLabel: {
+    fontSize: 11,
+    color: Colors.textMuted,
+  },
+  boosterServerCode: {
+    backgroundColor: '#0B0C10',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  boosterServerCodeText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  serviceCountPill: {
+    backgroundColor: Colors.blueBg,
+    borderWidth: 1,
+    borderColor: Colors.blueBorder,
+    borderRadius: Radius.md,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  serviceCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#60A5FA',
+  },
+  boosterSvcHeading: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  boosterSvcWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  boosterSvcPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#0B0C10',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  svcBlueDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: Colors.blue,
+  },
+  boosterSvcText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  waitingBoosterBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: Colors.amberBg,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.amberBorder,
+    padding: 13,
+  },
+  waitingAmberDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.amber,
+  },
+  waitingBoosterText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#FDE68A',
+    lineHeight: 17,
+  },
+  kvMono: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  kvMonoBold: {
     fontSize: 13,
     fontWeight: '800',
-    color: Colors.cyan,
+    fontVariant: ['tabular-nums'],
+  },
+  totalDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 9,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    gap: 8,
+  },
+  totalLabel: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  totalAmountValue: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: Colors.white,
+    fontVariant: ['tabular-nums'],
+  },
+  escrowLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  escrowDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  settlementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 9,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    gap: 8,
+  },
+  settledBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  settledText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.emerald,
+  },
+  txCountPill: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  txCountText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  txCard: {
+    backgroundColor: '#0B0C10',
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: 'hidden',
+  },
+  txRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+  },
+  txRowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  txIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  txIconPos: {
+    backgroundColor: Colors.emeraldBg,
+    borderColor: Colors.emeraldBorder,
+  },
+  txIconNeg: {
+    backgroundColor: Colors.roseBg,
+    borderColor: Colors.roseBorder,
+  },
+  txBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  txTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  txDate: {
+    fontSize: 11,
+    color: Colors.textMuted,
+  },
+  txAmount: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  starsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   ratingComment: {
     fontSize: 13,
     color: Colors.textSecondary,
     lineHeight: 19,
   },
-  dualRow: {
-    flexDirection: 'row',
-    gap: Spacing.sm,
-  },
-  flexBtn: {
-    flex: 1,
-  },
-  primaryBtn: {
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.blue,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  emeraldBtn: {
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.emerald,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  amberBtn: {
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.amber,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  dangerBtn: {
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.rose,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-  },
-  dangerOutlineBtn: {
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.roseBg,
-    borderWidth: 1,
-    borderColor: Colors.roseBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  dangerOutlineText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.rose,
-  },
-  secondaryBtn: {
-    height: 42,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.bg,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  secondaryBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-  },
-  actionBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.white,
-  },
-  timelineList: {
-    gap: 10,
-  },
-  timelineRow: {
+  timelineItem: {
     flexDirection: 'row',
     gap: 10,
+    paddingVertical: 8,
+  },
+  timelineBorder: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
   },
   timelineDot: {
     width: 8,
@@ -1021,23 +2248,141 @@ const styles = StyleSheet.create({
   },
   timelineBody: {
     flex: 1,
+    gap: 3,
+  },
+  timelineTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   timelineStatus: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 12.5,
+    fontWeight: '700',
     color: Colors.textPrimary,
   },
-  timelineNote: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
   timelineTime: {
-    fontSize: 10,
+    fontSize: 10.5,
     color: Colors.textMuted,
-    marginTop: 3,
+  },
+  timelineNote: {
+    fontSize: 11.5,
+    color: Colors.textSecondary,
+    lineHeight: 17,
+  },
+  rowBtns: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  flexBtn: {
+    flex: 1,
+  },
+  btnPrimary: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.blue,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  btnEmerald: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.emerald,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  btnAmber: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.amber,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  btnRose: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.rose,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  btnCyanOutline: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.cyanBg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  btnAmberOutline: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.amberBg,
+    borderWidth: 1,
+    borderColor: Colors.amberBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  btnRoseOutline: {
+    height: 44,
+    borderRadius: Radius.md,
+    backgroundColor: 'rgba(127, 29, 29, 0.22)',
+    borderWidth: 1,
+    borderColor: 'rgba(244, 63, 94, 0.30)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  btnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  btnDarkText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.bg,
+  },
+  btnCyanText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.cyan,
+  },
+  btnAmberText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Colors.amber,
+  },
+  btnRoseText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FDA4AF',
+  },
+  adminActionGroup: {
+    gap: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  adminActionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.purple,
   },
   pressed: {
-    opacity: 0.84,
+    opacity: 0.78,
   },
 });

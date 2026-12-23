@@ -6,17 +6,22 @@ import {
   asRecord,
   asString,
 } from '@/core/api/types/api.types';
-import { getGameMeta, normalizeGameCode } from '@/shared/constants/games';
+import { formatServiceLabel, getGameMeta, normalizeGameCode } from '@/shared/constants/games';
+import { resolveAvatarUrl } from '@/shared/utils/media-url';
 import type {
   BoosterStatsSummary,
   MobileOrder,
   MobileOrderDetail,
   OrderAccountInfo,
+  OrderBoosterDetail,
+  OrderBoosterGameSummary,
   OrderDisputeInfo,
   OrderMatchItem,
   OrderProgressInfo,
   OrderRatingInfo,
+  OrderScheduleDetails,
   OrderTimelineEntry,
+  OrderTransactionItem,
 } from '../types/order.types';
 
 export function mapMobileOrder(raw: unknown): MobileOrder {
@@ -78,11 +83,160 @@ function mapTimelineItem(raw: unknown): OrderTimelineEntry {
   };
 }
 
-export function mapMobileOrderDetail(raw: unknown): MobileOrderDetail {
+function extractStringList(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((v) => String(v || '').trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function mapOrderTransaction(raw: unknown, idx: number, depositPercent: number): OrderTransactionItem {
+  const tx = asRecord(raw);
+  const meta = asRecord(tx.metadata);
+  const type = asString(tx.type, 'TRANSACTION').toUpperCase();
+  const rawDesc = asString(tx.description, '');
+  let title = rawDesc;
+
+  if (type === 'PAYMENT_HOLD') {
+    title = depositPercent < 100 ? `Đặt cọc đơn (${depositPercent}%)` : 'Thanh toán đơn (Escrow)';
+  } else if (type === 'PAYMENT_RELEASE') {
+    title = 'Giải ngân / Thanh toán';
+  } else if (type === 'REFUND') {
+    title = meta.isNegativeProgressCompensation ? 'Bồi thường tụt điểm' : 'Hoàn tiền về ví';
+  } else if (type === 'DISPUTE_PENALTY') {
+    title = 'Trích bồi thường tụt điểm';
+  } else if (type === 'TIP_SENT') {
+    title = 'Gửi tiền Tip cho Booster';
+  } else if (type === 'TIP_RECEIVED') {
+    title = 'Nhận tiền Tip từ khách';
+  } else if (!title || title.startsWith('BankAPINotify')) {
+    title = type === 'DEPOSIT' ? 'Nạp tiền vào ví' : type;
+  }
+
+  return {
+    id: asString(tx._id ?? tx.id, `tx-${idx}`),
+    type,
+    amount: asNumber(tx.amount, 0),
+    title,
+    createdAt: asIsoDate(tx.createdAt),
+  };
+}
+
+function mapBoosterDetail(
+  boosterRaw: unknown,
+  boosterProfileRaw: unknown,
+  fallbackGameCode: MobileOrder['gameCode'],
+  fallbackServer: string | null,
+  fallbackServiceType: string
+): OrderBoosterDetail | null {
+  const b = asRecord(boosterRaw);
+  const bp = asRecord(boosterProfileRaw);
+  const bInfo = asRecord(b.booster_info);
+  const bProfile = asRecord(b.profile);
+  const svcSettings = asRecord(bInfo.service_settings);
+
+  const id = asString(b._id ?? b.id ?? bp.userId);
+  const username = asString(b.username ?? bp.username);
+  if (!id && !username) return null;
+
+  const displayName = asString(bp.displayName ?? b.username, username || 'Booster LeoRank');
+  const avatarUrl = resolveAvatarUrl(
+    asOptionalString(bProfile.avatar ?? bp.avatar ?? b.avatar)
+  );
+  const isReady =
+    typeof bInfo.isReady === 'boolean' ? bInfo.isReady : null;
+  const rating = asNumber(bp.rating ?? bInfo.rating, 5);
+  const completedOrders = asNumber(bp.completedOrders ?? bInfo.completed_orders, 0);
+
+  const games: OrderBoosterGameSummary[] = [];
+  const rawProfileGames = asArray(bp.games);
+  const rawCustomServices = asArray(svcSettings.customServices);
+  const rawSelectedGames = asArray(svcSettings.selectedGames);
+
+  if (rawProfileGames.length > 0) {
+    for (const item of rawProfileGames) {
+      const rec = asRecord(item);
+      const code = normalizeGameCode(asString(rec.gameCode ?? rec.code ?? item, fallbackGameCode));
+      const servers = extractStringList(rec.servers);
+      const services = asArray(rec.services)
+        .map((s) => {
+          if (typeof s === 'string') return formatServiceLabel(s);
+          const sRec = asRecord(s);
+          return asString(sRec.name, formatServiceLabel(asString(sRec.slug ?? sRec.serviceType)));
+        })
+        .filter(Boolean);
+      games.push({
+        gameCode: code,
+        servers: servers.length > 0 ? servers : [fallbackServer || 'VN'],
+        services: services.length > 0 ? services : [formatServiceLabel(fallbackServiceType)],
+      });
+    }
+  } else if (rawSelectedGames.length > 0) {
+    for (const g of rawSelectedGames) {
+      const code = normalizeGameCode(asString(g, fallbackGameCode));
+      const matchedServices = rawCustomServices
+        .filter((s) => {
+          const sRec = asRecord(s);
+          return (
+            sRec.isActive !== false &&
+            normalizeGameCode(asString(sRec.gameCode, fallbackGameCode)) === code
+          );
+        })
+        .map((s) => {
+          const sRec = asRecord(s);
+          return asString(sRec.name, formatServiceLabel(asString(sRec.serviceType ?? sRec.slug)));
+        });
+      games.push({
+        gameCode: code,
+        servers: [fallbackServer || 'VN'],
+        services:
+          matchedServices.length > 0 ? matchedServices : [formatServiceLabel(fallbackServiceType)],
+      });
+    }
+  } else {
+    games.push({
+      gameCode: fallbackGameCode,
+      servers: [fallbackServer || 'VN'],
+      services: [formatServiceLabel(fallbackServiceType)],
+    });
+  }
+
+  return {
+    id,
+    username: username || displayName,
+    displayName,
+    avatarUrl,
+    isReady,
+    rating,
+    completedOrders,
+    ingameName: asOptionalString(bInfo.ingame_name),
+    bio: asOptionalString(bp.bio ?? bInfo.bio),
+    games,
+  };
+}
+
+export interface MapOrderDetailContext {
+  boosterProfile?: unknown;
+  transactions?: unknown[];
+}
+
+export function mapMobileOrderDetail(
+  raw: unknown,
+  ctx?: MapOrderDetailContext
+): MobileOrderDetail {
   const base = mapMobileOrder(raw);
   const data = asRecord(raw);
   const details = asRecord(data.details);
+  const detailsAddons = asRecord(details.addons);
+  const serviceData = asRecord(details.service_data);
   const pricing = asRecord(data.pricing);
+  const payment = asRecord(data.payment);
   const options = asRecord(data.options);
   const snapshot = asRecord(data.snapshot);
   const initialState = asRecord(snapshot.initialState);
@@ -100,33 +254,47 @@ export function mapMobileOrderDetail(raw: unknown): MobileOrderDetail {
       : asOptionalString(boosterObj._id ?? boosterObj.id);
 
   const rawAccount = asRecord(details.account_info);
+  const rawCreds = asRecord(data.account_credentials);
   const accountUsername = asString(
-    rawAccount.username ?? details.account_username,
+    rawAccount.username ?? details.account_username ?? rawCreds.username,
     ''
   );
   const accountPassword = asString(
-    rawAccount.password ?? details.account_password,
+    rawAccount.password ?? details.account_password ?? rawCreds.password,
     ''
+  );
+  const accountPlatform = asString(
+    rawAccount.platform ?? details.account_type ?? rawCreds.platform,
+    base.gameCode === 'AOV' ? 'Garena' : 'Riot'
   );
   const accountInfo: OrderAccountInfo | null =
     accountUsername || accountPassword
       ? {
-          platform: asString(rawAccount.platform, 'Riot'),
+          platform: accountPlatform,
           username: accountUsername,
           password: accountPassword,
         }
       : null;
 
   const rawDispute = asRecord(data.dispute);
+  const upperStatus = base.status.toUpperCase();
+  const disputeResolution = asOptionalString(rawDispute.resolution);
+  const isDisputeActive = upperStatus === 'DISPUTED';
+  const isAdminResumed =
+    ['APPROVED', 'IN_PROGRESS'].includes(upperStatus) &&
+    String(disputeResolution || '').toUpperCase() === 'ADMIN_RESUMED';
+
   const dispute: OrderDisputeInfo | null =
-    rawDispute.reason || rawDispute.status || base.status === 'DISPUTED'
+    isDisputeActive || isAdminResumed || Boolean(rawDispute.reason)
       ? {
-          status: asString(rawDispute.status, base.status === 'DISPUTED' ? 'OPEN' : 'RESOLVED'),
+          status: asString(rawDispute.status, isDisputeActive ? 'OPEN' : 'RESOLVED'),
           reason: asString(rawDispute.reason, 'Đơn hàng đang có khiếu nại'),
           category: asOptionalString(rawDispute.category),
           openedByRole: asOptionalString(rawDispute.openedByRole ?? rawDispute.createdByRole),
-          resolution: asOptionalString(rawDispute.resolution),
+          resolution: disputeResolution,
           adminNote: asOptionalString(rawDispute.adminNote),
+          isActive: isDisputeActive,
+          isAdminResumed,
         }
       : null;
 
@@ -136,28 +304,122 @@ export function mapMobileOrderDetail(raw: unknown): MobileOrderDetail {
     stars > 0
       ? {
           stars,
-          comment: asString(rawRating.comment, ''),
+          comment: asString(rawRating.comment ?? data.review, ''),
           createdAt: asOptionalString(rawRating.createdAt),
         }
       : null;
 
+  // Đối soát tài chính chuẩn theo OrderPaymentCard.tsx trên Web
+  const totalAmount = base.totalPrice;
+  const explicitFeePercent =
+    typeof pricing.platform_fee_percent === 'number'
+      ? pricing.platform_fee_percent
+      : typeof snapshot.platformFeePercent === 'number'
+        ? snapshot.platformFeePercent
+        : null;
+  const explicitPlatformFee =
+    pricing.platform_fee !== undefined && pricing.platform_fee !== null
+      ? asNumber(pricing.platform_fee, 0)
+      : pricing.service_fee !== undefined && pricing.service_fee !== null
+        ? asNumber(pricing.service_fee, 0)
+        : null;
+  const basePlusAddons =
+    asNumber(pricing.base_price, 0) +
+    asNumber(pricing.option_fees ?? pricing.addons_cost, 0);
+  const serviceAmount = asNumber(
+    pricing.service_amount,
+    basePlusAddons > 0
+      ? basePlusAddons
+      : explicitPlatformFee !== null
+        ? Math.max(0, totalAmount - explicitPlatformFee)
+        : explicitFeePercent !== null && totalAmount > 0
+          ? Math.round(totalAmount / (1 + explicitFeePercent / 100))
+          : totalAmount
+  );
+  const platformFee =
+    explicitPlatformFee !== null
+      ? Math.max(0, explicitPlatformFee)
+      : Math.max(0, totalAmount - serviceAmount);
+  const feeBase = totalAmount > platformFee ? totalAmount - platformFee : serviceAmount;
+  const derivedFeePercent =
+    feeBase > 0 && platformFee > 0 ? Math.round((platformFee / feeBase) * 1000) / 10 : 0;
+  const platformFeePercent =
+    derivedFeePercent > 0 &&
+    (explicitFeePercent === null || Math.abs(explicitFeePercent - derivedFeePercent) > 0.5)
+      ? derivedFeePercent
+      : explicitFeePercent !== null
+        ? explicitFeePercent
+        : derivedFeePercent;
+
   const depositAmount = asNumber(
     pricing.deposit_amount ?? snapshot.depositAmount,
-    base.totalPrice
+    totalAmount
   );
   const depositPercent = asNumber(
     pricing.deposit_percent ?? snapshot.depositPercent,
-    base.totalPrice > 0 && depositAmount < base.totalPrice
-      ? Math.round((depositAmount / base.totalPrice) * 100)
+    totalAmount > 0 && depositAmount < totalAmount
+      ? Math.round((depositAmount / totalAmount) * 100)
       : 100
   );
   const isSettled =
-    base.status === 'SETTLED' ||
+    upperStatus === 'SETTLED' ||
     asString(data.settlement_status ?? pricing.settlement_status, '').toUpperCase() === 'SETTLED';
-  const remainingAmount = isSettled ? 0 : Math.max(0, base.totalPrice - depositAmount);
+  const isFullyPaid = Boolean(
+    payment.final_paid || isSettled || (totalAmount > 0 && depositAmount >= totalAmount)
+  );
+  const remainingAmount = isFullyPaid ? 0 : Math.max(0, totalAmount - depositAmount);
+
+  const roles = extractStringList(
+    options.roles ??
+      options.selectedRoles ??
+      details.roles ??
+      details.selectedRoles ??
+      detailsAddons.roles ??
+      detailsAddons.selectedRoles ??
+      serviceData.roles
+  );
+  const champions = extractStringList(
+    options.champions ??
+      options.selectedChampions ??
+      details.champions ??
+      details.selectedChampions ??
+      detailsAddons.champions ??
+      detailsAddons.selectedChampions ??
+      serviceData.champions
+  );
+
+  const rawSchedule = asRecord(
+    options.scheduleDetails ??
+      details.scheduleDetails ??
+      detailsAddons.scheduleDetails ??
+      serviceData.scheduleDetails
+  );
+  const hasScheduleFlag = Boolean(
+    options.schedule || detailsAddons.schedule || details.schedule || Object.keys(rawSchedule).length > 0
+  );
+  const scheduleDetails: OrderScheduleDetails | null = hasScheduleFlag
+    ? {
+        startDate: asOptionalString(rawSchedule.startDate),
+        timeWindow: asOptionalString(rawSchedule.timeWindow),
+        customStartTime: asOptionalString(rawSchedule.customStartTime),
+        customEndTime: asOptionalString(rawSchedule.customEndTime),
+        timezone: asString(rawSchedule.timezone, 'GMT+7'),
+        customerNote: asOptionalString(rawSchedule.customerNote),
+      }
+    : null;
 
   const matchHistory = asArray(data.match_history).map((m, idx) => mapMatchItem(m, idx));
   const timeline = asArray(data.timeline).map(mapTimelineItem);
+  const transactions = asArray(ctx?.transactions ?? data.transactions).map((tx, idx) =>
+    mapOrderTransaction(tx, idx, depositPercent)
+  );
+  const boosterDetail = mapBoosterDetail(
+    data.boosterId,
+    ctx?.boosterProfile ?? data.boosterProfile,
+    base.gameCode,
+    base.server,
+    base.serviceType
+  );
 
   return {
     ...base,
@@ -178,22 +440,33 @@ export function mapMobileOrderDetail(raw: unknown): MobileOrderDetail {
     ),
     currentLevel: asNumber(details.current_level, 0),
     targetLevel: asNumber(details.target_level, 0),
+    serviceAmount,
+    platformFee,
+    platformFeePercent,
     depositAmount,
     depositPercent,
     remainingAmount,
+    isFullyPaid,
     discountAmount: asNumber(pricing.discount_amount ?? snapshot.discountAmount, 0),
     couponCode: asOptionalString(pricing.coupon_code),
     note: asOptionalString(details.note),
     queueType: asOptionalString(details.queue_type ?? details.queueType),
     settlementStatus: asOptionalString(data.settlement_status ?? pricing.settlement_status),
+    roles,
+    champions,
+    scheduleDetails,
     addons: {
-      express: Boolean(options.express),
-      duo: Boolean(options.duo),
-      streaming: Boolean(options.streaming),
-      specificChamps: Boolean(options.specific_champs || options.specificChamps),
-      schedule: Boolean(options.schedule),
+      express: Boolean(options.express || options.flash || detailsAddons.express),
+      duo: Boolean(options.duo || detailsAddons.duo),
+      streaming: Boolean(options.streaming || options.livestream || detailsAddons.streaming || detailsAddons.livestream),
+      specificChamps: Boolean(
+        options.specific_champs || options.specificChamps || detailsAddons.specificChamps || champions.length > 0
+      ),
+      schedule: hasScheduleFlag,
     },
     accountInfo,
+    boosterDetail,
+    transactions,
     matchHistory,
     timeline,
     dispute,
@@ -322,4 +595,3 @@ export function mapBoosterStats(raw: unknown): BoosterStatsSummary {
     rating: asNumber(s.rating, 5),
   };
 }
-
