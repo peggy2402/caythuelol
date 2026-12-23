@@ -8,6 +8,7 @@ import EsportsGamesGrid from "@/components/home/EsportsGamesGrid";
 import EventsSection from "@/components/home/EventsSection";
 import PromotionalEventModal from "@/components/home/PromotionalEventModal";
 import LiveRankCalculator from "@/components/home/LiveRankCalculator";
+import TftTopCompsSection from "@/components/home/TftTopCompsSection";
 import VipMembershipBanner from "@/components/home/VipMembershipBanner";
 import CustomerReviews from "@/components/home/CustomerReviews";
 import FaqAccordion from "@/components/home/FaqAccordion";
@@ -100,6 +101,10 @@ export default function HomePageClient() {
 
         <ScrollSection delay={0.05}>
           <LiveRankCalculator />
+        </ScrollSection>
+
+        <ScrollSection delay={0.05}>
+          <TftTopCompsSection initialLimit={8} showFullPageLink={true} />
         </ScrollSection>
 
         <ScrollSection delay={0.05}>
