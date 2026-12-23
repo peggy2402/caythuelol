@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 19:10 (GMT+7)
+Last updated: 2026-12-23 20:14 (GMT+7)
 
 Purpose:
 
@@ -4172,3 +4172,11 @@ caythuelol/
   - Tách bố cục Desktop thành 3 cụm rõ ràng (`Logo` trái — `Nav Links` căn giữa `flex-1 justify-center` — `Language / Bell / User Pill` phải), tạo khoảng thở thoáng đãng hai bên.
   - Thu gọn User Pill (`px-2.5 py-1`, avatar `h-7 w-7`, `max-w-[115px] truncate` cho `username`).
 - **Kiểm thử:** `npx tsc --noEmit` PASS (0 lỗi).
+
+### 2026-12-23 20:14 (GMT+7) — Tích hợp & Tách bạch Dòng tiền Zero-Wallet (V2) vào `/admin/dashboard`
+
+- **Backend (`backend/src/modules/admin/services/admin-analytics.service.ts`):**
+  - Inject optional `OrderPayment`, `PayoutRequest`, `RefundTransaction` và trả về object `stats.financeV2` tách bạch hoàn toàn khỏi số liệu Ví cũ (V1), bao gồm cả số liệu **lũy kế (all-time)** và **theo kỳ lọc (period)**: `PaidOrders`, `PayoutsNet`, `PitWithheld`, `RefundsOut`, `NetCash`, `awaitingPaymentsCount`.
+- **Frontend (`src/app/(dashboard)/admin/dashboard/page.tsx`):**
+  - Gắn nhãn rõ `Luồng Ví cũ (V1)` cho khối Balance Sheet V1 và bổ sung khối riêng biệt **Dòng tiền Zero-Wallet (V2 — Thanh toán trực tiếp theo đơn)** kèm link nhanh sang `/admin/finance-v2`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
