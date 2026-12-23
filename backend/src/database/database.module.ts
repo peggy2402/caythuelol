@@ -33,6 +33,11 @@ import SocialPost from './schemas/SocialPost';
 import SocialAccount from './schemas/SocialAccount';
 import AiModel from './schemas/AiModel';
 import RefreshSession from './schemas/RefreshSession';
+import OrderPayment from './schemas/OrderPayment';
+import ContractorEarning from './schemas/ContractorEarning';
+import PayoutRequest from './schemas/PayoutRequest';
+import RefundTransaction from './schemas/RefundTransaction';
+import FinancialLedger from './schemas/FinancialLedger';
 
 const models = [
   { name: 'User', schema: User.schema },
@@ -67,6 +72,11 @@ const models = [
   { name: 'SocialAccount', schema: SocialAccount.schema },
   { name: 'AiModel', schema: AiModel.schema },
   { name: 'RefreshSession', schema: RefreshSession.schema },
+  { name: 'OrderPayment', schema: OrderPayment.schema },
+  { name: 'ContractorEarning', schema: ContractorEarning.schema },
+  { name: 'PayoutRequest', schema: PayoutRequest.schema },
+  { name: 'RefundTransaction', schema: RefundTransaction.schema },
+  { name: 'FinancialLedger', schema: FinancialLedger.schema },
 ];
 
 @Global()

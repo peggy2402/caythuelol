@@ -25,6 +25,7 @@ import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
+import { FinanceV2Service } from '../../finance-v2/finance-v2.service';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import {
   AOV_RANK_LADDER,
@@ -50,6 +51,7 @@ export class OrderLifecycleService implements OnModuleInit {
     private chatGateway: ChatGateway,
     private discordService: DiscordService,
     private discordVoiceTrackerService: DiscordVoiceTrackerService,
+    private financeV2Service: FinanceV2Service,
   ) {}
 
   onModuleInit() {
@@ -560,6 +562,8 @@ export class OrderLifecycleService implements OnModuleInit {
       let boosterBalanceAfterPenalty = 0;
       let boosterBanDeadline: Date | undefined;
 
+      const isV2Complete = await this.financeV2Service.isV2Enabled();
+
       // Xử lý tự động hoàn tiền cọc Escrow và bồi thường tụt điểm từ Booster (Mô hình B)
       const customerForSettlement =
         escrowRefundAmount > 0 || boosterPenaltyAmount > 0
@@ -567,23 +571,33 @@ export class OrderLifecycleService implements OnModuleInit {
           : null;
 
       if (escrowRefundAmount > 0 && customerForSettlement) {
-        customerForSettlement.wallet_balance += escrowRefundAmount;
-        await customerForSettlement.save({ session });
+        if (isV2Complete) {
+          await this.financeV2Service.createSystemRefundRecord({
+            orderId: order._id.toString(),
+            customerId: customerForSettlement._id.toString(),
+            refundAmount: escrowRefundAmount,
+            reason: `Hoàn tiền chênh lệch nghiệm thu đơn #${orderCodeDisplay}`,
+            isTest: Boolean(order.isTest),
+          });
+        } else {
+          customerForSettlement.wallet_balance += escrowRefundAmount;
+          await customerForSettlement.save({ session });
 
-        await this.transactionModel.create(
-          [
-            {
-              userId: customerForSettlement._id,
-              orderId: order._id,
-              type: TransactionType.REFUND,
-              amount: escrowRefundAmount,
-              balanceAfter: customerForSettlement.wallet_balance,
-              status: TransactionStatus.SUCCESS,
-              description: `Hoàn tiền cọc Escrow đơn cày thuê #${orderCodeDisplay}`,
-            },
-          ],
-          { session },
-        );
+          await this.transactionModel.create(
+            [
+              {
+                userId: customerForSettlement._id,
+                orderId: order._id,
+                type: TransactionType.REFUND,
+                amount: escrowRefundAmount,
+                balanceAfter: customerForSettlement.wallet_balance,
+                status: TransactionStatus.SUCCESS,
+                description: `Hoàn tiền cọc Escrow đơn cày thuê #${orderCodeDisplay}`,
+              },
+            ],
+            { session },
+          );
+        }
       }
 
       if (boosterPenaltyAmount > 0 && order.boosterId) {
@@ -666,32 +680,45 @@ export class OrderLifecycleService implements OnModuleInit {
           order.payment.booster_released = false;
           order.payment.booster_hold_until = holdUntil;
 
-          const booster = await this.userModel.findByIdAndUpdate(
-            order.boosterId,
-            { $inc: { pending_balance: boosterEarnings } },
-            { new: true, session },
-          );
+          if (isV2Complete) {
+            await this.financeV2Service.accrueContractorEarning({
+              orderId: order._id.toString(),
+              boosterId: order.boosterId.toString(),
+              grossOrderAmount: actualTotal,
+              contractorShareAmount: boosterEarnings,
+              holdUntil,
+              orderCode: order.orderCode,
+              isTest: Boolean(order.isTest),
+              session,
+            });
+          } else {
+            const booster = await this.userModel.findByIdAndUpdate(
+              order.boosterId,
+              { $inc: { pending_balance: boosterEarnings } },
+              { new: true, session },
+            );
 
-          await this.transactionModel.create(
-            [
-              {
-                userId: order.boosterId,
-                orderId: order._id,
-                type: TransactionType.PAYMENT_HOLD,
-                amount: boosterEarnings,
-                balanceAfter: booster!.wallet_balance,
-                status: TransactionStatus.SUCCESS,
-                description: `Tạm giữ tiền công đơn #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h chờ đối soát/nghiệm thu)`,
-                metadata: {
-                  boosterEarnings,
-                  orderCode: order.orderCode,
-                  holdUntil,
-                  isPendingHold: true,
+            await this.transactionModel.create(
+              [
+                {
+                  userId: order.boosterId,
+                  orderId: order._id,
+                  type: TransactionType.PAYMENT_HOLD,
+                  amount: boosterEarnings,
+                  balanceAfter: booster!.wallet_balance,
+                  status: TransactionStatus.SUCCESS,
+                  description: `Tạm giữ tiền công đơn #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h chờ đối soát/nghiệm thu)`,
+                  metadata: {
+                    boosterEarnings,
+                    orderCode: order.orderCode,
+                    holdUntil,
+                    isPendingHold: true,
+                  },
                 },
-              },
-            ],
-            { session },
-          );
+              ],
+              { session },
+            );
+          }
         }
 
         order.status = OrderStatus.COMPLETED;
