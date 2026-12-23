@@ -63,7 +63,7 @@ export default function EsportsFooter() {
               </span>
             </div>
             <p className="text-zinc-400 text-sm leading-relaxed mb-6 max-w-sm">
-              Sàn giao dịch cày thuê esports đa game uy tín hàng đầu. Cam kết bảo mật tài khoản tuyệt đối với bảo chứng tài chính 100% qua hệ thống ký quỹ Escrow thông minh.
+              Nền tảng cung ứng dịch vụ hỗ trợ, huấn luyện và nâng hạng game đa tựa game trực tuyến. Cam kết bảo mật tài khoản tuyệt đối, thanh toán trực tiếp minh bạch theo từng đơn hàng và chính sách hoàn tiền rõ ràng.
             </p>
 
             {/* Social Channels - Bổ sung Zalo, Facebook, X, Instagram, Threads, TikTok, Messenger, Discord */}
@@ -183,7 +183,12 @@ export default function EsportsFooter() {
                 </button>
               </li>
               <li><Link href="/terms" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Điều khoản dịch vụ</Link></li>
-              <li><Link href="/privacy" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chính sách bảo mật</Link></li>
+              <li><Link href="/chinh-sach-bao-mat" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chính sách bảo mật</Link></li>
+              <li><Link href="/co-che-giai-quyet-khieu-nai" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Giải quyết khiếu nại</Link></li>
+              <li><Link href="/chinh-sach-gia" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chính sách giá</Link></li>
+              <li><Link href="/chinh-sach-thanh-toan" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chính sách thanh toán</Link></li>
+              <li><Link href="/dieu-kien-cung-cap-dich-vu" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Điều kiện cung cấp dịch vụ</Link></li>
+              <li><Link href="/chinh-sach-hoan-tien-cham-dut-dich-vu" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5"><ChevronRight className="w-3.5 h-3.5 text-zinc-600" /> Chấm dứt &amp; Hoàn tiền</Link></li>
             </ul>
           </div>
 
@@ -193,7 +198,7 @@ export default function EsportsFooter() {
             <ul className="space-y-3 text-sm text-zinc-400">
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Headphones size={13} /></div>
-                <a href="mailto:support@leorankgg.vn" className="hover:text-cyan-300 transition-colors text-xs break-all">support@leorankgg.vn</a>
+                <a href="mailto:tranvanchien24022003@gmail.com" className="hover:text-cyan-300 transition-colors text-xs break-all">tranvanchien24022003@gmail.com</a>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 shrink-0"><Shield size={13} /></div>
@@ -208,11 +213,32 @@ export default function EsportsFooter() {
 
         </div>
 
-        <div className="border-t border-zinc-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-zinc-500">
-          <span>&copy; {currentYear} LEORANK. All rights reserved. Nền tảng cày thuê đa game uy tín hàng đầu.</span>
-          <div className="flex gap-6">
-            <Link href="/privacy" className="hover:text-zinc-300 transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-zinc-300 transition-colors">Terms of Service</Link>
+        <div className="border-t border-zinc-900 pt-7 space-y-4 text-xs text-zinc-500">
+          <div className="rounded-xl bg-zinc-950/70 border border-zinc-900 p-4 space-y-1.5 text-[11px] sm:text-xs text-zinc-400 leading-relaxed">
+            <p className="font-bold text-zinc-200">
+              Thông tin chủ sở hữu nền tảng TMĐT (leorankgg.vn):
+            </p>
+            <p>
+              Chủ sở hữu: <span className="text-zinc-200 font-medium">Trần Văn Chiến</span> • MST/CCCD:{' '}
+              <span className="text-zinc-200 font-mono">031203010921</span>
+            </p>
+            <p>Địa chỉ: TDP Quảng Thanh 3, P. Lê Ích Mộc, TP. Hải Phòng</p>
+            <p>
+              Hotline: <span className="text-zinc-200 font-mono">0862.587.229</span> • Email:{' '}
+              <span className="text-zinc-200">tranvanchien24022003@gmail.com</span>
+            </p>
+          </div>
+
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <span>&copy; {currentYear} LEORANK. All rights reserved. Nền tảng cung ứng dịch vụ game trực tuyến.</span>
+            <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
+              <Link href="/chinh-sach-bao-mat" className="hover:text-zinc-300 transition-colors">Chính sách bảo mật</Link>
+              <Link href="/co-che-giai-quyet-khieu-nai" className="hover:text-zinc-300 transition-colors">Giải quyết khiếu nại</Link>
+              <Link href="/chinh-sach-gia" className="hover:text-zinc-300 transition-colors">Chính sách giá</Link>
+              <Link href="/chinh-sach-thanh-toan" className="hover:text-zinc-300 transition-colors">Thanh toán</Link>
+              <Link href="/dieu-kien-cung-cap-dich-vu" className="hover:text-zinc-300 transition-colors">Điều kiện dịch vụ</Link>
+              <Link href="/chinh-sach-hoan-tien-cham-dut-dich-vu" className="hover:text-zinc-300 transition-colors">Hoàn tiền</Link>
+            </div>
           </div>
         </div>
       </div>
