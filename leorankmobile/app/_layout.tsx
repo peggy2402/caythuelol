@@ -27,6 +27,16 @@ configureForegroundNotifications();
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const fontId = 'leorank-mobile-google-fonts';
+  if (!document.getElementById(fontId)) {
+    const link = document.createElement('link');
+    link.id = fontId;
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&display=swap';
+    document.head.appendChild(link);
+  }
+
   const styleId = 'leorank-mobile-web-polish';
   if (!document.getElementById(styleId)) {
     const style = document.createElement('style');
