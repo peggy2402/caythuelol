@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 10:02 (GMT+7)
+Last updated: 2026-12-23 10:47 (GMT+7)
 
 Purpose:
 
@@ -3306,6 +3306,12 @@ caythuelol/
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
 
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3374,6 +3380,12 @@ caythuelol/
   - `backend/src/modules/boosters/boosters.controller.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/boosters/marketplace/services` và `GET /api/boosters` (áp dụng cho mọi tựa game `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`).
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
+
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3440,6 +3452,12 @@ caythuelol/
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
 
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3508,6 +3526,12 @@ caythuelol/
   - `backend/src/modules/boosters/boosters.controller.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/boosters/marketplace/services` và `GET /api/boosters` (áp dụng cho mọi tựa game `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`).
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
+
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3578,6 +3602,12 @@ caythuelol/
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
 
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3647,6 +3677,12 @@ caythuelol/
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
 
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3711,6 +3747,12 @@ caythuelol/
   - `backend/src/modules/boosters/boosters.controller.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/boosters/marketplace/services` và `GET /api/boosters` (áp dụng cho mọi tựa game `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`).
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
+
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3823,3 +3865,9 @@ caythuelol/
   - `backend/src/modules/boosters/boosters.controller.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/boosters/marketplace/services` và `GET /api/boosters` (áp dụng cho mọi tựa game `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`).
   - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
   - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
+
+### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
+
+- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
+  - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
+  - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
