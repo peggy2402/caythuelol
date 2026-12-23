@@ -161,7 +161,7 @@ export class OrderCheckoutService {
             Math.max(0, Math.round((effectiveTotalAmount * depositPercentNormalized) / 100)),
           );
 
-      const isV2 = this.financeV2Service.isV2Enabled();
+      const isV2 = await this.financeV2Service.isV2Enabled();
 
       if (!isV2 && user.wallet_balance < amountToDeduct) {
         throw new BadRequestException({
@@ -807,34 +807,48 @@ export class OrderCheckoutService {
       refundAmount > 0 &&
       (order.status === OrderStatus.PAID || canCancelDuringBoosterDispute || canCancelOverdueCoaching);
 
-    // Hoàn lại tiền vào ví khách hàng
-    if (shouldRefund) {
-      user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
-      await user.save();
+    const isV2Cancel = await this.financeV2Service.isV2Enabled();
 
-      await this.transactionModel.create({
-        userId: user._id,
-        orderId: order._id,
-        type: TransactionType.REFUND,
-        amount: refundAmount,
-        balanceAfter: user.wallet_balance,
-        status: TransactionStatus.SUCCESS,
-        description: canCancelOverdueCoaching
-          ? `Hoàn tiền 100% đơn Coaching #${order.orderCode || order._id.toString().slice(-6)} do quá hạn 24 giờ chưa bắt đầu`
-          : canCancelDuringBoosterDispute
-            ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
-            : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`,
-        metadata: {
+    // Hoàn lại tiền vào ví khách hàng (V1) hoặc tạo yêu cầu hoàn tiền về TK gốc (V2)
+    if (shouldRefund) {
+      const cancelDesc = canCancelOverdueCoaching
+        ? `Hoàn tiền 100% đơn Coaching #${order.orderCode || order._id.toString().slice(-6)} do quá hạn 24 giờ chưa bắt đầu`
+        : canCancelDuringBoosterDispute
+          ? `Hoàn tiền 100% đơn hàng #${order.orderCode || order._id.toString().slice(-6)} do khách hủy khi Booster báo sự cố tài khoản (chưa cày)`
+          : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`;
+
+      if (isV2Cancel) {
+        await this.financeV2Service.createSystemRefundRecord({
+          orderId: order._id.toString(),
+          customerId: user._id.toString(),
+          refundAmount,
+          reason: cancelDesc,
+          isTest: Boolean(order.isTest),
+        });
+      } else {
+        user.wallet_balance = (user.wallet_balance || 0) + refundAmount;
+        await user.save();
+
+        await this.transactionModel.create({
+          userId: user._id,
           orderId: order._id,
-          orderCode: order.orderCode,
-          reason: reason || (canCancelOverdueCoaching ? 'Đơn Coaching quá hạn 24h chưa bắt đầu' : 'Khách hàng tự hủy đơn'),
-        },
-      });
+          type: TransactionType.REFUND,
+          amount: refundAmount,
+          balanceAfter: user.wallet_balance,
+          status: TransactionStatus.SUCCESS,
+          description: cancelDesc,
+          metadata: {
+            orderId: order._id,
+            orderCode: order.orderCode,
+            reason: reason || (canCancelOverdueCoaching ? 'Đơn Coaching quá hạn 24h chưa bắt đầu' : 'Khách hàng tự hủy đơn'),
+          },
+        });
+      }
     }
 
     order.status = OrderStatus.CANCELLED;
     if (order.pricing) {
-      order.pricing.settlement_status = SettlementStatus.REFUNDED;
+      order.pricing.settlement_status = shouldRefund && isV2Cancel ? SettlementStatus.REFUND_NEEDED : SettlementStatus.REFUNDED;
     }
     if (canCancelDuringBoosterDispute && order.dispute) {
       order.dispute.status = 'RESOLVED';

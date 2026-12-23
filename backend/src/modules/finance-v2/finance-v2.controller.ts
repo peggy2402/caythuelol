@@ -121,7 +121,7 @@ export class FinanceV2Controller {
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Post('admin/refunds/:refundId/process')
-  @ApiOperation({ summary: 'Xác nhận hoàn tiền từ TK Công ty hoặc từ chối yêu cầu hoàn tiền' })
+  @ApiOperation({ summary: 'Xác nhận hoàn tiền về TK gốc của khách hàng hoặc từ chối yêu cầu hoàn tiền' })
   async processAdminRefund(
     @Param('refundId') refundId: string,
     @ReqUser() user: any,
@@ -133,5 +133,16 @@ export class FinanceV2Controller {
       action: body.action,
       bankTransferRef: body.bankTransferRef,
     });
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Post('admin/toggle')
+  @ApiOperation({ summary: 'Bật/tắt chế độ tài chính Zero-Wallet (Model B) qua SystemSetting' })
+  async toggleV2(
+    @ReqUser() user: any,
+    @Body() body: { enabled: boolean },
+  ) {
+    return this.financeV2Service.setV2Enabled(Boolean(body.enabled), user.userId);
   }
 }

@@ -210,6 +210,21 @@ export class FinanceV2Service {
 
   async getContractorEarnings(boosterId: string) {
     const boosterObjectId = new Types.ObjectId(boosterId);
+    const now = new Date();
+    await this.contractorEarningModel.updateMany(
+      {
+        boosterId: boosterObjectId,
+        status: ContractorEarningStatus.HELD,
+        holdUntil: { $lte: now },
+      },
+      {
+        $set: {
+          status: ContractorEarningStatus.AVAILABLE,
+          availableAt: now,
+        },
+      },
+    );
+
     const [earnings, payouts] = await Promise.all([
       this.contractorEarningModel
         .find({ boosterId: boosterObjectId })
@@ -622,5 +637,57 @@ export class FinanceV2Service {
     });
 
     return created;
+  }
+
+  /**
+   * Tạo yêu cầu hoàn tiền hệ thống (khi hủy đơn hoặc hoàn chênh lệch ở chế độ Zero-Wallet Model B).
+   */
+  async createSystemRefundRecord(params: {
+    orderId: string;
+    customerId: string;
+    refundAmount: number;
+    reason: string;
+    isTest?: boolean;
+  }) {
+    const amount = Math.max(0, Math.round(params.refundAmount));
+    if (amount <= 0) return null;
+
+    const customer = await this.userModel
+      .findById(params.customerId)
+      .select('profile.bank_info')
+      .lean();
+    const bankInfo = customer?.profile?.bank_info;
+
+    return this.refundTransactionModel.create({
+      orderId: new Types.ObjectId(params.orderId),
+      customerId: new Types.ObjectId(params.customerId),
+      refundAmount: amount,
+      reason: params.reason,
+      customerBankInfo: {
+        bankName: bankInfo?.bankName || 'Chờ khách cung cấp',
+        accountNumber: bankInfo?.accountNumber || 'Chờ khách cung cấp',
+        accountHolder: bankInfo?.accountHolder || 'Chờ khách cung cấp',
+      },
+      status: RefundTransactionStatus.PENDING,
+      isTest: Boolean(params.isTest),
+    });
+  }
+
+  async setV2Enabled(enabled: boolean, adminId: string) {
+    await this.settingModel.findOneAndUpdate(
+      { key: 'FINANCE_MODEL_V2_ENABLED' },
+      {
+        $set: {
+          value: enabled,
+          updatedBy: new Types.ObjectId(adminId),
+        },
+      },
+      { upsert: true, new: true },
+    );
+    return {
+      success: true,
+      v2Enabled: await this.isV2Enabled(),
+      envForced: process.env.FINANCE_MODEL_V2_ENABLED === 'true',
+    };
   }
 }

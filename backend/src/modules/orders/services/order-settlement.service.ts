@@ -144,7 +144,7 @@ export class OrderSettlementService {
         order.payment.booster_released = false;
         order.payment.booster_hold_until = holdUntil;
 
-        if (this.financeV2Service.isV2Enabled()) {
+        if (await this.financeV2Service.isV2Enabled()) {
           await this.financeV2Service.accrueContractorEarning({
             orderId: order._id.toString(),
             boosterId: order.boosterId.toString(),

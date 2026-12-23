@@ -252,7 +252,7 @@ export default function BoosterEarningsPage() {
           <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
             <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-400" />
             <span>
-              Đợt chi trả đạt ngưỡng từ 2.000.000đ nên hệ thống áp dụng khấu trừ 10% thuế TNCN tại nguồn để Công ty kê khai nộp thay.
+              Đợt chi trả đạt ngưỡng từ 2.000.000đ nên hệ thống áp dụng khấu trừ 10% thuế TNCN tại nguồn theo quy định.
             </span>
           </div>
         )}

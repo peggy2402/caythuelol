@@ -8,7 +8,7 @@ import { DiscordService } from '../../common/discord.service';
 import { EventBudgetService } from '../../common/event-budget.service';
 import { FinanceV2Service } from '../finance-v2/finance-v2.service';
 import { IOrderPayment, OrderPaymentStatus } from '../../database/schemas/OrderPayment';
-import { IOrder } from '../../database/schemas/Order';
+import { IOrder, OrderStatus, SettlementStatus } from '../../database/schemas/Order';
 
 import { IUser } from '../../database/schemas/User';
 import {
@@ -325,10 +325,39 @@ export class WebhooksService {
                 rawPayload: data as unknown as Record<string, any>,
               });
               if (!result.duplicate && this.orderModel) {
-                await this.orderModel.updateOne(
-                  { _id: pendingOrderPayment.orderId, status: 'AWAITING_PAYMENT' },
-                  { $set: { status: 'PENDING', payment_status: 'PAID' } },
-                );
+                const paidOrder = await this.orderModel.findOne({
+                  _id: pendingOrderPayment.orderId,
+                  status: OrderStatus.PENDING_PAYMENT,
+                });
+                if (paidOrder) {
+                  const totalAmt = Number(paidOrder.pricing?.total_amount || 0);
+                  const depositAmt = Number(paidOrder.pricing?.deposit_amount || totalAmt);
+                  const isFinalPaid = depositAmt >= totalAmt;
+                  paidOrder.status = OrderStatus.PAID;
+                  if (paidOrder.pricing) {
+                    paidOrder.pricing.settlement_status = isFinalPaid
+                      ? SettlementStatus.SETTLED
+                      : SettlementStatus.DEPOSIT_HELD;
+                  }
+                  paidOrder.payment = {
+                    ...(paidOrder.payment || {}),
+                    is_locked: true,
+                    deposit_paid: true,
+                    final_paid: isFinalPaid,
+                    booster_received_pending: Boolean(paidOrder.payment?.booster_received_pending),
+                  };
+                  paidOrder.timeline = paidOrder.timeline || [];
+                  paidOrder.timeline.push({
+                    status: OrderStatus.PAID,
+                    timestamp: new Date(),
+                    actor: paidOrder.customerId,
+                    note: `Khách hàng thanh toán trực tiếp thành công qua VietQR (${paymentRef})`,
+                  });
+                  await paidOrder.save();
+                  this.chatGateway?.broadcastBoosterJobsUpdated(
+                    paidOrder.boosterId ? paidOrder.boosterId.toString() : undefined,
+                  );
+                }
               }
               await this.safeRecordWebhookLog({
                 gateway: 'SePay',

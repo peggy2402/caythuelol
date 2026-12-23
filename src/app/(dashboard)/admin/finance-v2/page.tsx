@@ -99,6 +99,8 @@ export default function AdminFinanceV2Page() {
   const [bankTransferRef, setBankTransferRef] = useState('');
   const [actionNote, setActionNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [togglingV2, setTogglingV2] = useState(false);
+  const [toggleModalOpen, setToggleModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -213,6 +215,35 @@ export default function AdminFinanceV2Page() {
     }
   };
 
+  const handleToggleV2 = async () => {
+    if (!summary) return;
+    setTogglingV2(true);
+    try {
+      const nextState = !summary.v2Enabled;
+      const res = await fetch('/api/finance-v2/admin/toggle', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ enabled: nextState }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data.message || 'Không thể thay đổi chế độ Zero-Wallet');
+        return;
+      }
+      toast.success(
+        data.v2Enabled
+          ? 'Đã BẬT chế độ Cá nhân kinh doanh (Zero-Wallet / Order-Based)!'
+          : 'Đã TẮT chế độ V2 (quay về luồng ví cũ).',
+      );
+      setToggleModalOpen(false);
+      await fetchAll(true);
+    } catch {
+      toast.error('Lỗi kết nối khi cập nhật cấu hình V2');
+    } finally {
+      setTogglingV2(false);
+    }
+  };
+
   const filteredPayouts = payouts.filter((p) => {
     if (statusFilter === 'ALL') return true;
     const isDone = p.status === 'PAID' || p.status === 'REJECTED';
@@ -266,26 +297,28 @@ export default function AdminFinanceV2Page() {
             Quản lý dòng tiền thanh toán theo đơn, chi trả thù lao CTV (khấu trừ TNCN 10%), hoàn tiền về TK gốc và sổ cái bất biến.
           </p>
         </div>
-        <div className="flex items-center gap-3 self-start sm:self-auto">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border ${
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setToggleModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition min-h-[40px] ${
               summary?.v2Enabled
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30'
+                : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/30'
             }`}
           >
             {summary?.v2Enabled ? (
               <>
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                V2 Đang Kích Hoạt
+                Zero-Wallet: ĐANG BẬT
               </>
             ) : (
               <>
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                V2 Chế Độ Shadow (Tắt)
+                Zero-Wallet: ĐANG TẮT (Bấm để bật)
               </>
             )}
-          </span>
+          </button>
           <button
             type="button"
             onClick={() => fetchAll(true)}
@@ -692,6 +725,70 @@ export default function AdminFinanceV2Page() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Custom Toggle V2 Confirmation Modal */}
+      {mounted &&
+        toggleModalOpen &&
+        summary &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+            onClick={() => !togglingV2 && setToggleModalOpen(false)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl p-5 sm:p-6 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                    summary.v2Enabled
+                      ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  }`}
+                >
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white">
+                    {summary.v2Enabled
+                      ? 'Tắt chế độ Zero-Wallet (V2)?'
+                      : 'Bật chế độ Zero-Wallet (Cá nhân kinh doanh)?'}
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                    {summary.v2Enabled
+                      ? 'Hệ thống sẽ quay lại luồng ví nạp/trừ số dư cũ. Dữ liệu sổ cái V2 đã ghi vẫn được giữ nguyên.'
+                      : 'Khách hàng sẽ thanh toán trực tiếp từng đơn qua mã VietQR (LR...), ngừng nhận nạp ví mới và thù lao Booster sẽ vào sổ cái /booster/earnings.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={togglingV2}
+                  onClick={() => setToggleModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900 transition min-h-[40px]"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={togglingV2}
+                  onClick={handleToggleV2}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition min-h-[40px] ${
+                    summary.v2Enabled
+                      ? 'bg-amber-500 hover:bg-amber-400 text-zinc-950'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                  }`}
+                >
+                  {togglingV2 && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {summary.v2Enabled ? 'Xác nhận Tắt V2' : 'Xác nhận Bật V2'}
+                </button>
+              </div>
             </div>
           </div>,
           document.body,
