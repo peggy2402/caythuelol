@@ -14,6 +14,7 @@ import {
   Settings,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Briefcase,
   ListTodo,
   Wallet,
@@ -52,7 +53,7 @@ interface SidebarProps {
 
 const ADMIN_FOLDER_ROUTES: Record<string, string[]> = {
   ops: ['/admin/orders', '/admin/auto-dispatch', '/admin/boosters', '/admin/users', '/admin/disputes'],
-  finance: ['/admin/transactions', '/admin/withdrawals', '/admin/deposits'],
+  finance: ['/admin/transactions', '/admin/withdrawals', '/admin/deposits', '/admin/finance-v2'],
   marketing: ['/admin/vip', '/admin/events', '/admin/blogs', '/admin/marketing'],
   system: ['/admin/staffs', '/admin/games', '/admin/cron', '/admin/security', '/admin/traffic', '/admin/settings', '/admin/audit-logs'],
 };
@@ -537,6 +538,9 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                     />
                   )}
                   {staffPerms.includes('deposits') && <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc" pathname={pathname} onLinkClick={onLinkClick} />}
+                  {(staffPerms.includes('withdrawals') || staffPerms.includes('transactions')) && (
+                    <SidebarNavItem compact href="/admin/finance-v2" icon={ShieldCheck} label="Đối soát Model B" badge="V2" pathname={pathname} onLinkClick={onLinkClick} />
+                  )}
                 </SidebarNavFolder>
               )}
 
@@ -642,6 +646,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                 onLinkClick={onLinkClick}
               />
               <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc & Nạp" pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem compact href="/admin/finance-v2" icon={ShieldCheck} label="Đối soát Model B" badge="V2" pathname={pathname} onLinkClick={onLinkClick} />
             </SidebarNavFolder>
 
             {/* Folder 3: Marketing & Sự kiện */}

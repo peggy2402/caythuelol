@@ -22,6 +22,7 @@ import { PricingEngineService } from '../../pricing/pricing-engine.service';
 import { LoyaltyService } from '../../loyalty/loyalty.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
+import { FinanceV2Service } from '../../finance-v2/finance-v2.service';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import {
   AOV_RANK_LADDER,
@@ -46,6 +47,7 @@ export class OrderSettlementService {
     private notificationsService: NotificationsService,
     private chatGateway: ChatGateway,
     private discordService: DiscordService,
+    private financeV2Service: FinanceV2Service,
   ) {}
 
   async payRemaining(orderId: string, customerId: string) {
@@ -142,32 +144,45 @@ export class OrderSettlementService {
         order.payment.booster_released = false;
         order.payment.booster_hold_until = holdUntil;
 
-        const booster = await this.userModel.findByIdAndUpdate(
-          order.boosterId,
-          { $inc: { pending_balance: boosterEarnings } },
-          { new: true, session },
-        );
+        if (this.financeV2Service.isV2Enabled()) {
+          await this.financeV2Service.accrueContractorEarning({
+            orderId: order._id.toString(),
+            boosterId: order.boosterId.toString(),
+            grossOrderAmount: Number(order.pricing?.total_amount || 0),
+            contractorShareAmount: boosterEarnings,
+            holdUntil,
+            orderCode: order.orderCode,
+            isTest: Boolean(order.isTest),
+            session,
+          });
+        } else {
+          const booster = await this.userModel.findByIdAndUpdate(
+            order.boosterId,
+            { $inc: { pending_balance: boosterEarnings } },
+            { new: true, session },
+          );
 
-        await this.transactionModel.create(
-          [
-            {
-              userId: order.boosterId,
-              orderId: order._id,
-              type: TransactionType.PAYMENT_HOLD,
-              amount: boosterEarnings,
-              balanceAfter: booster!.wallet_balance,
-              status: TransactionStatus.SUCCESS,
-              description: `Tạm giữ tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h)`,
-              metadata: {
-                boosterEarnings,
-                orderCode: order.orderCode,
-                holdUntil,
-                isPendingHold: true,
+          await this.transactionModel.create(
+            [
+              {
+                userId: order.boosterId,
+                orderId: order._id,
+                type: TransactionType.PAYMENT_HOLD,
+                amount: boosterEarnings,
+                balanceAfter: booster!.wallet_balance,
+                status: TransactionStatus.SUCCESS,
+                description: `Tạm giữ tiền công quyết toán đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Escrow 24h)`,
+                metadata: {
+                  boosterEarnings,
+                  orderCode: order.orderCode,
+                  holdUntil,
+                  isPendingHold: true,
+                },
               },
-            },
-          ],
-          { session },
-        );
+            ],
+            { session },
+          );
+        }
       }
 
       order.status = OrderStatus.COMPLETED;

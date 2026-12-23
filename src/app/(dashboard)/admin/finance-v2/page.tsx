@@ -1,0 +1,701 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
+import {
+  ShieldCheck,
+  RefreshCw,
+  Loader2,
+  Banknote,
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Landmark,
+  AlertTriangle,
+  ArrowUpRight,
+  FileSpreadsheet,
+  X,
+} from 'lucide-react';
+
+const getAuthHeaders = (): HeadersInit => {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+};
+
+interface FinanceV2Summary {
+  v2Enabled: boolean;
+  grossPaidOrders: number;
+  paidOrdersCount: number;
+  awaitingPaymentsCount: number;
+  earningsByStatus: Array<{ _id: string; total: number; count: number }>;
+  pitWithheldLiability: number;
+  totalNetPaidToContractors: number;
+  pendingRefundAmount: number;
+  pendingRefundCount: number;
+  ledgerEntryCount: number;
+}
+
+interface PayoutItem {
+  _id: string;
+  boosterId?: { _id?: string; username?: string; email?: string };
+  earningIds: string[];
+  grossAmount: number;
+  pitTaxAmount: number;
+  netPayoutAmount: number;
+  bankInfo?: {
+    bankName?: string;
+    accountNumber?: string;
+    accountHolder?: string;
+  };
+  status: string;
+  bankTransferRef?: string;
+  note?: string;
+  createdAt: string;
+  paidAt?: string;
+}
+
+interface RefundItem {
+  _id: string;
+  orderId?: { _id?: string; orderCode?: string };
+  customerId?: { _id?: string; username?: string; email?: string };
+  refundAmount: number;
+  reason: string;
+  customerBankInfo?: {
+    bankName?: string;
+    accountNumber?: string;
+    accountHolder?: string;
+  };
+  status: string;
+  bankTransferRef?: string;
+  createdAt: string;
+  completedAt?: string;
+}
+
+const formatVnd = (n?: number) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
+
+export default function AdminFinanceV2Page() {
+  const [summary, setSummary] = useState<FinanceV2Summary | null>(null);
+  const [payouts, setPayouts] = useState<PayoutItem[]>([]);
+  const [refunds, setRefunds] = useState<RefundItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<'payouts' | 'refunds'>('payouts');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'DONE'>('ALL');
+
+  // Custom modal state (strictly no window.prompt / window.confirm)
+  const [actionModal, setActionModal] = useState<{
+    kind: 'payout' | 'refund';
+    action: 'APPROVE' | 'REJECT';
+    itemId: string;
+    title: string;
+    subtitle: string;
+    amount: number;
+  } | null>(null);
+  const [bankTransferRef, setBankTransferRef] = useState('');
+  const [actionNote, setActionNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!actionModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        setActionModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [actionModal, submitting]);
+
+  const fetchAll = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    try {
+      const [sumRes, queueRes] = await Promise.all([
+        fetch('/api/finance-v2/admin/summary', { headers: getAuthHeaders() }),
+        fetch('/api/finance-v2/admin/queue', { headers: getAuthHeaders() }),
+      ]);
+      const sumData = await sumRes.json();
+      const queueData = await queueRes.json();
+      if (sumRes.ok && sumData.success) {
+        setSummary(sumData);
+      } else {
+        toast.error(sumData.message || 'Không thể tải báo cáo tổng hợp Model B');
+      }
+      if (queueRes.ok && queueData.success) {
+        setPayouts(queueData.payouts || []);
+        setRefunds(queueData.refunds || []);
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi tải dữ liệu đối soát Model B');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
+
+  const openActionModal = (
+    kind: 'payout' | 'refund',
+    action: 'APPROVE' | 'REJECT',
+    itemId: string,
+    title: string,
+    subtitle: string,
+    amount: number,
+  ) => {
+    setBankTransferRef('');
+    setActionNote('');
+    setActionModal({ kind, action, itemId, title, subtitle, amount });
+  };
+
+  const handleConfirmAction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!actionModal) return;
+
+    if (actionModal.action === 'APPROVE' && !bankTransferRef.trim()) {
+      toast.error('Vui lòng nhập mã giao dịch chuyển khoản ngân hàng (bankTransferRef)');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const endpoint =
+        actionModal.kind === 'payout'
+          ? `/api/finance-v2/admin/payouts/${actionModal.itemId}/process`
+          : `/api/finance-v2/admin/refunds/${actionModal.itemId}/process`;
+
+      const payload =
+        actionModal.kind === 'payout'
+          ? {
+              action: actionModal.action === 'APPROVE' ? 'APPROVE_PAID' : 'REJECT',
+              bankTransferRef: bankTransferRef.trim() || undefined,
+              note: actionNote.trim() || undefined,
+            }
+          : {
+              action: actionModal.action === 'APPROVE' ? 'COMPLETE' : 'REJECT',
+              bankTransferRef: bankTransferRef.trim() || undefined,
+            };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data.message || 'Không thể xử lý yêu cầu');
+        return;
+      }
+
+      toast.success(
+        actionModal.action === 'APPROVE'
+          ? 'Đã xác nhận chi trả / hoàn tiền và ghi nhận sổ cái!'
+          : 'Đã từ chối yêu cầu!',
+      );
+      setActionModal(null);
+      await fetchAll(true);
+    } catch {
+      toast.error('Lỗi kết nối khi xử lý yêu cầu');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredPayouts = payouts.filter((p) => {
+    if (statusFilter === 'ALL') return true;
+    const isDone = p.status === 'PAID' || p.status === 'REJECTED';
+    return statusFilter === 'DONE' ? isDone : !isDone;
+  });
+
+  const filteredRefunds = refunds.filter((r) => {
+    if (statusFilter === 'ALL') return true;
+    const isDone = r.status === 'COMPLETED' || r.status === 'REJECTED';
+    return statusFilter === 'DONE' ? isDone : !isDone;
+  });
+
+  const statusBadge = (status: string) => {
+    if (status === 'PAID' || status === 'COMPLETED') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-500/30">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          {status === 'PAID' ? 'Đã chi trả' : 'Đã hoàn tiền'}
+        </span>
+      );
+    }
+    if (status === 'REJECTED') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-xs font-semibold text-rose-400 border border-rose-500/30">
+          <XCircle className="w-3.5 h-3.5 shrink-0" />
+          Từ chối
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-400 border border-amber-500/30">
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        Chờ xử lý
+      </span>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#070709] text-zinc-100 p-4 sm:p-6 lg:p-8 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 text-xs font-bold text-cyan-300 mb-2">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            MODEL B • ORDER-BASED & CONTRACTOR PAYOUT
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Đối Soát Tài Chính V2
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1">
+            Quản lý dòng tiền thanh toán theo đơn, chi trả thù lao CTV (khấu trừ TNCN 10%), hoàn tiền về TK gốc và sổ cái bất biến.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border ${
+              summary?.v2Enabled
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            }`}
+          >
+            {summary?.v2Enabled ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                V2 Đang Kích Hoạt
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                V2 Chế Độ Shadow (Tắt)
+              </>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => fetchAll(true)}
+            disabled={refreshing}
+            className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-3.5 py-2 text-sm font-semibold text-zinc-200 transition min-h-[40px]"
+          >
+            <RefreshCw className={`w-4 h-4 shrink-0 ${refreshing ? 'animate-spin' : ''}`} />
+            Làm mới
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded-2xl bg-zinc-900/60 border border-zinc-800 animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
+              <span>Doanh thu đơn đã thu (V2)</span>
+              <Banknote className="w-4 h-4 text-emerald-400 shrink-0" />
+            </div>
+            <div className="text-2xl font-extrabold text-white mt-2">
+              {formatVnd(summary?.grossPaidOrders)}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              {summary?.paidOrdersCount || 0} đơn đã đối soát • {summary?.awaitingPaymentsCount || 0} đơn chờ QR
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
+              <span>Đã chi trả CTV (Net)</span>
+              <ArrowUpRight className="w-4 h-4 text-cyan-400 shrink-0" />
+            </div>
+            <div className="text-2xl font-extrabold text-cyan-300 mt-2">
+              {formatVnd(summary?.totalNetPaidToContractors)}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              Thuế TNCN 10% đã giữ: <span className="text-amber-300 font-semibold">{formatVnd(summary?.pitWithheldLiability)}</span>
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
+              <span>Yêu cầu hoàn tiền chờ xử lý</span>
+              <Receipt className="w-4 h-4 text-rose-400 shrink-0" />
+            </div>
+            <div className="text-2xl font-extrabold text-rose-300 mt-2">
+              {formatVnd(summary?.pendingRefundAmount)}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              {summary?.pendingRefundCount || 0} yêu cầu hoàn tiền về TK gốc
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
+              <span>Bút toán sổ cái (Ledger)</span>
+              <FileSpreadsheet className="w-4 h-4 text-purple-400 shrink-0" />
+            </div>
+            <div className="text-2xl font-extrabold text-white mt-2">
+              {(summary?.ledgerEntryCount || 0).toLocaleString('vi-VN')}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              Ghi nhận bất biến thu / chi / thuế / hoàn tiền
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs & Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('payouts')}
+            className={`px-4 py-2 rounded-xl text-sm font-bold transition min-h-[40px] ${
+              activeTab === 'payouts'
+                ? 'bg-cyan-500 text-zinc-950'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
+            }`}
+          >
+            Chi trả thù lao CTV ({payouts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('refunds')}
+            className={`px-4 py-2 rounded-xl text-sm font-bold transition min-h-[40px] ${
+              activeTab === 'refunds'
+                ? 'bg-rose-500 text-white'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
+            }`}
+          >
+            Hoàn tiền TK gốc ({refunds.length})
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {(['ALL', 'PENDING', 'DONE'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setStatusFilter(f)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition min-h-[36px] ${
+                statusFilter === f
+                  ? 'bg-zinc-800 text-white border border-zinc-700'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {f === 'ALL' ? 'Tất cả' : f === 'PENDING' ? 'Chờ xử lý' : 'Đã xong'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Queue List */}
+      {activeTab === 'payouts' ? (
+        <div className="space-y-3">
+          {filteredPayouts.length === 0 ? (
+            <div className="rounded-2xl bg-zinc-900/40 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
+              Chưa có yêu cầu chi trả thù lao CTV nào trong mục này.
+            </div>
+          ) : (
+            filteredPayouts.map((p) => {
+              const isFinal = p.status === 'PAID' || p.status === 'REJECTED';
+              return (
+                <div
+                  key={p._id}
+                  className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white">
+                        @{p.boosterId?.username || 'Booster'}
+                      </span>
+                      {statusBadge(p.status)}
+                      <span className="text-xs text-zinc-400">
+                        • {p.earningIds?.length || 0} đơn hoàn thành
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
+                      <span>
+                        Gross: <strong className="text-white">{formatVnd(p.grossAmount)}</strong>
+                      </span>
+                      <span>
+                        Thuế TNCN 10%: <strong className="text-amber-400">-{formatVnd(p.pitTaxAmount)}</strong>
+                      </span>
+                      <span>
+                        Thực nhận: <strong className="text-emerald-400">{formatVnd(p.netPayoutAmount)}</strong>
+                      </span>
+                    </div>
+                    {p.bankInfo && (
+                      <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                        <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                        <span className="truncate">
+                          {p.bankInfo.bankName} — {p.bankInfo.accountNumber} — {p.bankInfo.accountHolder}
+                        </span>
+                      </div>
+                    )}
+                    {p.bankTransferRef && (
+                      <div className="text-xs text-emerald-400 font-mono">
+                        Mã GD NH: {p.bankTransferRef}
+                      </div>
+                    )}
+                  </div>
+
+                  {!isFinal && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openActionModal(
+                            'payout',
+                            'APPROVE',
+                            p._id,
+                            `Duyệt chi trả @${p.boosterId?.username || 'Booster'}`,
+                            `${p.bankInfo?.bankName || ''} • ${p.bankInfo?.accountNumber || ''} (${p.bankInfo?.accountHolder || ''})`,
+                            p.netPayoutAmount,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px]"
+                      >
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        Xác nhận đã CK
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openActionModal(
+                            'payout',
+                            'REJECT',
+                            p._id,
+                            `Từ chối chi trả @${p.boosterId?.username || 'Booster'}`,
+                            'Thù lao sẽ được trả về trạng thái AVAILABLE cho CTV.',
+                            p.netPayoutAmount,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px]"
+                      >
+                        <XCircle className="w-4 h-4 shrink-0" />
+                        Từ chối
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredRefunds.length === 0 ? (
+            <div className="rounded-2xl bg-zinc-900/40 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
+              Chưa có yêu cầu hoàn tiền nào trong mục này.
+            </div>
+          ) : (
+            filteredRefunds.map((r) => {
+              const isFinal = r.status === 'COMPLETED' || r.status === 'REJECTED';
+              return (
+                <div
+                  key={r._id}
+                  className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white">
+                        Đơn #{r.orderId?.orderCode || r._id.slice(-6)}
+                      </span>
+                      {statusBadge(r.status)}
+                      <span className="text-xs text-zinc-400">
+                        • Khách: @{r.customerId?.username || 'Customer'}
+                      </span>
+                    </div>
+                    <div className="text-sm font-extrabold text-rose-300">
+                      Số tiền hoàn: {formatVnd(r.refundAmount)}
+                    </div>
+                    <p className="text-xs text-zinc-400">Lý do: {r.reason}</p>
+                    {r.customerBankInfo && (
+                      <div className="inline-flex items-center gap-1.5 text-xs text-zinc-300">
+                        <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                        <span className="truncate">
+                          {r.customerBankInfo.bankName} — {r.customerBankInfo.accountNumber} — {r.customerBankInfo.accountHolder}
+                        </span>
+                      </div>
+                    )}
+                    {r.bankTransferRef && (
+                      <div className="text-xs text-emerald-400 font-mono">
+                        Mã GD hoàn tiền: {r.bankTransferRef}
+                      </div>
+                    )}
+                  </div>
+
+                  {!isFinal && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openActionModal(
+                            'refund',
+                            'APPROVE',
+                            r._id,
+                            `Xác nhận hoàn tiền đơn #${r.orderId?.orderCode || r._id.slice(-6)}`,
+                            `${r.customerBankInfo?.bankName || ''} • ${r.customerBankInfo?.accountNumber || ''} (${r.customerBankInfo?.accountHolder || ''})`,
+                            r.refundAmount,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px]"
+                      >
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        Đã hoàn tiền
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openActionModal(
+                            'refund',
+                            'REJECT',
+                            r._id,
+                            `Từ chối hoàn tiền đơn #${r.orderId?.orderCode || r._id.slice(-6)}`,
+                            'Hành động này sẽ đánh dấu yêu cầu hoàn tiền bị từ chối.',
+                            r.refundAmount,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px]"
+                      >
+                        <XCircle className="w-4 h-4 shrink-0" />
+                        Từ chối
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Custom Action Confirmation Modal (Portal) */}
+      {mounted &&
+        actionModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+            onClick={() => !submitting && setActionModal(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-zinc-950 border border-zinc-800 shadow-2xl p-5 sm:p-6 space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                      actionModal.action === 'APPROVE'
+                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                    }`}
+                  >
+                    {actionModal.action === 'APPROVE' ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : (
+                      <XCircle className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-base font-extrabold text-white">{actionModal.title}</h3>
+                    <p className="text-xs text-zinc-400 mt-0.5">{actionModal.subtitle}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setActionModal(null)}
+                  className="text-zinc-400 hover:text-white p-1 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-zinc-900/80 border border-zinc-800 p-3 flex items-center justify-between">
+                <span className="text-xs text-zinc-400">Số tiền thực hiện</span>
+                <span className="text-base font-extrabold text-emerald-400">
+                  {formatVnd(actionModal.amount)}
+                </span>
+              </div>
+
+              <form onSubmit={handleConfirmAction} className="space-y-3">
+                {actionModal.action === 'APPROVE' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                      Mã giao dịch chuyển khoản ngân hàng (bankTransferRef) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={bankTransferRef}
+                      onChange={(e) => setBankTransferRef(e.target.value)}
+                      placeholder="VD: FT261223998812"
+                      className="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500"
+                    />
+                  </div>
+                )}
+
+                {actionModal.kind === 'payout' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                      Ghi chú đối soát (tùy chọn)
+                    </label>
+                    <input
+                      type="text"
+                      value={actionNote}
+                      onChange={(e) => setActionNote(e.target.value)}
+                      placeholder="VD: Đã chi trả đợt cuối tuần"
+                      className="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500"
+                    />
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setActionModal(null)}
+                    className="px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-400 hover:text-white hover:bg-zinc-900 transition min-h-[40px]"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition min-h-[40px] ${
+                      actionModal.action === 'APPROVE'
+                        ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                        : 'bg-rose-500 hover:bg-rose-400 text-white'
+                    }`}
+                  >
+                    {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {actionModal.action === 'APPROVE' ? 'Xác nhận hoàn tất' : 'Xác nhận từ chối'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

@@ -565,4 +565,62 @@ export class FinanceV2Service {
 
     return { success: true, refund };
   }
+
+  /**
+   * Ghi nhận thù lao CTV (ContractorEarning) khi đơn hàng hoàn thành trong chế độ Model B.
+   * Thay thế cơ chế cộng pending_balance vào ví nội bộ.
+   */
+  async accrueContractorEarning(params: {
+    orderId: string;
+    boosterId: string;
+    grossOrderAmount: number;
+    contractorShareAmount: number;
+    holdUntil: Date;
+    orderCode?: string;
+    isTest?: boolean;
+    session?: any;
+  }) {
+    const orderObjectId = new Types.ObjectId(params.orderId);
+    const boosterObjectId = new Types.ObjectId(params.boosterId);
+    const shareAmount = Math.max(0, Math.round(params.contractorShareAmount));
+    const grossAmount = Math.max(0, Math.round(params.grossOrderAmount));
+
+    const existing = await this.contractorEarningModel
+      .findOne({ orderId: orderObjectId, boosterId: boosterObjectId })
+      .session(params.session || null);
+
+    if (existing) {
+      return existing;
+    }
+
+    const [created] = await this.contractorEarningModel.create(
+      [
+        {
+          orderId: orderObjectId,
+          boosterId: boosterObjectId,
+          grossOrderAmount: grossAmount,
+          contractorShareAmount: shareAmount,
+          status: ContractorEarningStatus.HELD,
+          holdUntil: params.holdUntil,
+          note: `Thù lao CTV đơn #${params.orderCode || params.orderId.slice(-6)} (Tạm giữ đối soát 24h)`,
+          isTest: Boolean(params.isTest),
+        },
+      ],
+      params.session ? { session: params.session } : undefined,
+    );
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.CONTRACTOR_ACCRUAL,
+      direction: LedgerDirection.CREDIT,
+      amount: shareAmount,
+      orderId: orderObjectId,
+      userId: boosterObjectId,
+      referenceId: created._id.toString(),
+      description: `Ghi nhận thù lao CTV đơn #${params.orderCode || params.orderId.slice(-6)} (HELD 24h)`,
+      createdBy: params.boosterId,
+      isTest: Boolean(params.isTest),
+    });
+
+    return created;
+  }
 }
