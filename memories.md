@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 18:38 (GMT+7)
+Last updated: 2026-12-23 19:10 (GMT+7)
 
 Purpose:
 
@@ -4163,3 +4163,12 @@ caythuelol/
   - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Tự động chuyển `ContractorEarning` từ `HELD` ➔ `AVAILABLE` khi quá `holdUntil` trong `getContractorEarnings()`, thêm `createSystemRefundRecord()` và `POST /api/finance-v2/admin/toggle` (`ADMIN` only) bật/tắt `FINANCE_MODEL_V2_ENABLED` qua `SystemSetting`.
   - `src/app/(dashboard)/admin/finance-v2/page.tsx` & `src/app/(dashboard)/booster/earnings/page.tsx`: Thêm nút bật/tắt chế độ Zero-Wallet kèm Custom Confirmation Modal tại `/admin/finance-v2`; bỏ wording *"Công ty"* để phù hợp mô hình Cá nhân kinh doanh.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
+### 2026-12-23 19:10 (GMT+7) — Tối ưu độ dày & khoảng thở thanh Navbar Desktop (`src/components/Navbar.tsx`)
+
+- **Nguyên nhân:** Toàn bộ cụm Nav Links + Actions nằm chung trong 1 flex container bên phải nên bị dồn sát vào logo `LEORANK`, đồng thời chiều cao `h-20` (80px) và pill tài khoản không giới hạn chiều rộng tên tạo cảm giác thanh menu dày, chật chội.
+- **Thay đổi:**
+  - Giảm chiều cao thanh `header` xuống `h-16` (`64px`) thanh thoát hơn.
+  - Tách bố cục Desktop thành 3 cụm rõ ràng (`Logo` trái — `Nav Links` căn giữa `flex-1 justify-center` — `Language / Bell / User Pill` phải), tạo khoảng thở thoáng đãng hai bên.
+  - Thu gọn User Pill (`px-2.5 py-1`, avatar `h-7 w-7`, `max-w-[115px] truncate` cho `username`).
+- **Kiểm thử:** `npx tsc --noEmit` PASS (0 lỗi).
