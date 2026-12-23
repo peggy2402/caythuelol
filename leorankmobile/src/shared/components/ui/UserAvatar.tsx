@@ -11,6 +11,7 @@ export interface UserAvatarProps {
   uri?: string | null;
   size?: number;
   borderColor?: string;
+  borderRadius?: number;
 }
 
 /**
@@ -22,11 +23,13 @@ export function UserAvatar({
   uri,
   size = 52,
   borderColor = Colors.cyanBorder,
+  borderRadius,
 }: UserAvatarProps) {
   const resolvedUri = resolveAvatarUrl(uri);
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
   const showRemote = Boolean(resolvedUri && failedUri !== resolvedUri);
+  const resolvedRadius = borderRadius ?? size / 2;
 
   return (
     <View
@@ -35,7 +38,7 @@ export function UserAvatar({
         {
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: resolvedRadius,
           borderColor,
         },
       ]}

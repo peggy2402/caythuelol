@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 08:01 (GMT+7)
+Last updated: 2026-12-23 09:02 (GMT+7)
 
 Purpose:
 
@@ -3330,3 +3330,17 @@ caythuelol/
     - `src/shared/components/ui/FadeSlideIn.tsx`: Chuyển cảnh nhẹ nhàng khi chuyển tab `Thông tin đơn hàng` ⇄ `Tiến độ & Trận đấu`.
   - **Áp dụng đồng bộ trên toàn bộ nút bấm & panel:** `ConfirmModal.tsx`, toàn bộ 7 modal trong `OrderActionModals.tsx`, `DepositModal.tsx`, `WithdrawModal.tsx`, `OrderDetailScreen.tsx` (Bottom Sheet Chat + nút FAB + chuyển tab), `OrderProgressTab.tsx` (chấm ping `ĐANG CÀY...`, thanh tiến độ leo rank chạy mượt 0➔% thực tế, toàn bộ nút hành động), `OrderCard.tsx`, `DashboardScreen.tsx`, `AccountWalletScreen.tsx`, và `NativeButton.{tsx,ios.tsx,android.tsx}`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ 16 file (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan hiệu ứng chạm & mở panel.*
+
+### 2026-12-23 09:02 (GMT+7) — Thiết kế lại Trang Tổng Quan (`DashboardScreen`) trên LeoRank Mobile đồng bộ 1:1 với bản Web Mobile & sửa lỗi cắt chữ thanh Tab Bar
+
+- **Thay đổi (`leorankmobile/`):**
+  - **Đóng gói 7 huy hiệu VIP & Vai trò chính thức từ `/public/images/icons/`** (`assets/badges/{vip-silver,vip-gold,vip-diamond,customer,booster,admin,staff}.png`), tạo component `VipBadgeIcon.tsx` và hàm chuẩn hóa hạng VIP `resolveVipTier()` (`src/shared/utils/vip-tier.ts`) khớp 100% logic Web (`dashboard/page.tsx`: ưu tiên gói VIP active `VIP Kim Cương -15%`, `VIP Vàng -10%`, `VIP Bạc -5%` hoặc fallback theo điểm tích lũy/chi tiêu).
+  - **Mở rộng DTO người dùng (`auth.types.ts`, `auth.mapper.ts`):** Bổ sung `vipTier`, `vipIsActive`, `totalPointsEarned`, `totalSpent` từ API `/api/user/profile` và thêm `borderRadius` tùy chọn cho `UserAvatar.tsx` (hỗ trợ khung avatar bo góc vuông phát sáng như Web).
+  - **Thiết kế lại toàn diện `DashboardScreen.tsx` khớp 1:1 giao diện Web Mobile `/dashboard`:**
+    1. **Command Center Header Card:** Nền gradient xanh tối phát sáng, Avatar khung vuông bo góc viền cyan-blue kèm huy hiệu khiên bảo mật, Tên người dùng + Huy hiệu VIP + Pill hạng (`VIP Bạc`...), pill trạng thái có chấm tỏa sóng `Đã xác thực KYC` + `Đang có X đơn cày`, nút chuông thông báo góc phải; nút chính gradient full-width **`Tạo Đơn Cày Mới`** (`Zap`) cùng 2 nút phụ **`Nạp VietQR`** (mở trực tiếp `DepositModal` ngay trên Tổng quan) & **`Ví Tiền`** (giữ nguyên bộ nút Chợ Nhận Đơn / Booster Studio cho Booster và Trung tâm Admin cho Admin/Staff).
+    2. **Spotlight Đơn Đang Cày (`ĐANG CÀY (LIVE TRACKING)`):** Tự động hiển thị khi có đơn đang chạy với chấm radar cyan, mã đơn, pill `Bảo đảm Ký quỹ`, logo tựa game + tên dịch vụ + lộ trình bậc rank (`Lục Bảo II → Lục Bảo I`), mô tả giám sát VPN đọc động đơn vị điểm theo game (`LP`/`RR`/`Sao`/`Điểm` chuẩn Multi-Game All-to-All), và nút CTA cyan sáng **`Xem Trận Đấu & Chat →`**.
+    3. **Lưới 2×2 Chỉ Số Cốt Lõi:** `SỐ DƯ KHẢ DỤNG` (`+ Nạp thêm tiền ↗`), `ĐANG THỰC HIỆN` (`Xem hàng đợi ↗`), `ĐÃ HOÀN THÀNH` (`Tỷ lệ: 100% Win`), và `TỔNG CHI TIÊU & VIP` (`Giảm: -5%/-10%/-15%`).
+    4. **Đặt Dịch Vụ Cày Nhanh (Lưới 2×2 cố định):** `PHỔ BIẾN NHẤT` (`LMHT: Cày Rank / Elo`), `BẢO MẬT VPN` (`Valorant Radiant Boost`), `TOP 1 THÁCH ĐẤU` (`ĐTCL / TFT Mùa Mới`), `KHÔNG CẦN ĐƯA ACC` (`Huấn Luyện & Duo 1-1`) kèm `Xem tất cả >`.
+    5. **Lịch Sử Đơn Hàng Gần Đây:** Bộ lọc thời gian (`Toàn thời gian` / `Hôm nay` / `7 ngày qua` / `30 ngày qua` mở qua `AnimatedPanel`), nút `Xem tất cả ↗`, và thẻ đơn kiểu Web (`#orderCode` + pill `• ĐANG CÀY...` có `PulseDot`, hàng `Dịch vụ` có logo game + chip game + tên dịch vụ + lộ trình rank, hàng `Tổng thanh toán` màu xanh lục, footer giờ/ngày + nút mũi tên vuông).
+  - **Sửa lỗi cắt chữ đáy thanh Bottom Tab Bar (`app/(tabs)/_layout.tsx`):** Tăng chiều cao `tabBarHeight = 68 + bottomInset`, tinh chỉnh `iconPill` (`28px`) và `tabLabel` (`lineHeight: 16`) để nhãn `Tổng quan`, `Đơn hàng`, `Thông báo`, `Ví & Tôi` hiển thị trọn vẹn trên Web/Windows, iOS & Android.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ 8 file (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (thêm test `resolveVipTier` & VIP DTO mapper), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Chưa kiểm tra trực tiếp trên thiết bị iOS/Android vật lý (đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan).*
