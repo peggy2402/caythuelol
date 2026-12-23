@@ -317,6 +317,7 @@ export class PublicController {
     @Query('days') days?: string,
     @Query('rank') rank?: string,
     @Query('sort') sort?: string,
+    @Query('sortDir') sortDir?: string,
     @Query('search') search?: string,
     @Query('limit') limit?: string,
   ) {
@@ -326,6 +327,7 @@ export class PublicController {
       days,
       rank,
       sort,
+      sortDir,
       search,
       limit,
     });

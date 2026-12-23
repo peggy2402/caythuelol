@@ -11,7 +11,9 @@ import {
   Check,
   SlidersHorizontal,
   X,
-  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Unlock,
 } from 'lucide-react';
 import { GameLogo } from '@/components/GameLogo';
 
@@ -27,6 +29,8 @@ interface TftUnit {
   cost: number;
   icon: string;
   isStar: boolean;
+  isUnlockable?: boolean;
+  unlockCondition?: string;
   items: TftUnitItem[];
 }
 
@@ -48,6 +52,10 @@ interface TftComp {
   pickRate: number;
   winRate: number;
   top4Rate: number;
+  top2Rate?: number;
+  winShare?: number;
+  top4Share?: number;
+  diffPlace?: number;
   count: number;
   units: TftUnit[];
   traits: TftTrait[];
@@ -66,7 +74,6 @@ interface FilterDropdownProps {
   options: DropdownOption[];
   onChange: (val: string) => void;
   accent?: boolean;
-  prefixIcon?: React.ReactNode;
 }
 
 function FilterDropdown({
@@ -75,7 +82,6 @@ function FilterDropdown({
   options,
   onChange,
   accent = false,
-  prefixIcon,
 }: FilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -108,16 +114,13 @@ function FilterDropdown({
         onClick={() => setOpen((prev) => !prev)}
         className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all cursor-pointer ${
           open
-            ? 'bg-zinc-900 border-cyan-500/70 shadow-[0_0_0_2px_rgba(6,182,212,0.15)]'
-            : 'bg-zinc-950/90 hover:bg-zinc-900 border-zinc-800 hover:border-zinc-700'
+            ? 'bg-[#1d2028] border-cyan-500/80 shadow-[0_0_0_2px_rgba(6,182,212,0.18)]'
+            : 'bg-[#111318] hover:bg-[#181b22] border-zinc-800 hover:border-zinc-700'
         } ${accent ? 'text-amber-300' : 'text-zinc-100'}`}
       >
-        <span className="flex items-center gap-1.5 min-w-0">
-          {prefixIcon}
-          <span className="truncate">
-            <span className="sm:hidden">{activeOption?.shortLabel || activeOption?.label}</span>
-            <span className="hidden sm:inline">{activeOption?.label}</span>
-          </span>
+        <span className="truncate">
+          <span className="sm:hidden">{activeOption?.shortLabel || activeOption?.label}</span>
+          <span className="hidden sm:inline">{activeOption?.label}</span>
         </span>
         <ChevronDown
           size={14}
@@ -131,7 +134,7 @@ function FilterDropdown({
         <div
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 right-0 sm:right-auto sm:min-w-[190px] mt-1.5 z-50 rounded-xl bg-zinc-900/95 backdrop-blur-xl border border-zinc-700/80 shadow-2xl py-1.5 overflow-hidden"
+          className="absolute left-0 right-0 sm:right-auto sm:min-w-[210px] mt-1.5 z-50 rounded-xl bg-[#181a20] border border-zinc-700/90 shadow-[0_18px_45px_rgba(0,0,0,0.92)] py-1.5 overflow-hidden"
         >
           {options.map((opt) => {
             const selected = opt.value === value;
@@ -145,17 +148,222 @@ function FilterDropdown({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`w-full px-3 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   selected
-                    ? 'bg-cyan-500/15 text-cyan-300'
-                    : 'text-zinc-200 hover:bg-zinc-800/80 hover:text-white'
+                    ? accent
+                      ? 'bg-amber-500/15 text-amber-300'
+                      : 'bg-cyan-500/15 text-cyan-300'
+                    : 'text-zinc-200 hover:bg-zinc-800 hover:text-white'
                 }`}
               >
                 <span>{opt.label}</span>
-                {selected && <Check size={14} className="text-cyan-400 shrink-0" />}
+                {selected && (
+                  <Check
+                    size={14}
+                    className={accent ? 'text-amber-400 shrink-0' : 'text-cyan-400 shrink-0'}
+                  />
+                )}
               </button>
             );
           })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface RankItem {
+  id: string;
+  label: string;
+  icon: string;
+}
+
+const RANK_ITEMS: RankItem[] = [
+  { id: 'IRON', label: 'Sắt', icon: '/images/ranks/iron.png' },
+  { id: 'BRONZE', label: 'Đồng', icon: '/images/ranks/bronze.png' },
+  { id: 'SILVER', label: 'Bạc', icon: '/images/ranks/silver.png' },
+  { id: 'GOLD', label: 'Vàng', icon: '/images/ranks/gold.png' },
+  { id: 'PLATINUM', label: 'Bạch Kim', icon: '/images/ranks/platinum.png' },
+  { id: 'EMERALD', label: 'Lục Bảo', icon: '/images/ranks/emerald.png' },
+  { id: 'DIAMOND', label: 'Kim Cương', icon: '/images/ranks/diamond.png' },
+  { id: 'MASTER', label: 'Cao Thủ', icon: '/images/ranks/master.png' },
+  { id: 'GRANDMASTER', label: 'Đại Cao Thủ', icon: '/images/ranks/grandmaster.png' },
+  { id: 'CHALLENGER', label: 'Thách Đấu', icon: '/images/ranks/challenger.png' },
+];
+
+const ALL_RANK_IDS = RANK_ITEMS.map((r) => r.id);
+
+function getRankSummaryLabel(selected: string[], isShort = false): string {
+  if (selected.length === 0 || selected.length === ALL_RANK_IDS.length) {
+    return isShort ? 'Mọi Rank' : 'Tất Cả Bậc Rank';
+  }
+  const joined = [...selected].sort().join(',');
+  if (joined === 'CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM') {
+    return 'Bạch Kim+';
+  }
+  if (joined === 'CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER') {
+    return 'Lục Bảo+';
+  }
+  if (joined === 'CHALLENGER,DIAMOND,GRANDMASTER,MASTER') {
+    return 'Kim Cương+';
+  }
+  if (joined === 'CHALLENGER,GRANDMASTER,MASTER') {
+    return 'Cao Thủ+';
+  }
+  if (selected.length === 1) {
+    return RANK_ITEMS.find((r) => r.id === selected[0])?.label || selected[0];
+  }
+  return `${selected.length} Bậc Rank`;
+}
+
+function RankFilterDropdown({
+  selectedRanks,
+  onApply,
+}: {
+  selectedRanks: string[];
+  onApply: (ranks: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<string[]>(selectedRanks);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setDraft(selectedRanks);
+  }, [selectedRanks]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const toggleRank = (id: string) => {
+    setDraft((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleApply = () => {
+    onApply(draft.length === 0 ? ALL_RANK_IDS : draft);
+    setOpen(false);
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label="Bậc xếp hạng"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+          open
+            ? 'bg-[#1d2028] border-cyan-500/80 shadow-[0_0_0_2px_rgba(6,182,212,0.18)]'
+            : 'bg-[#111318] hover:bg-[#181b22] border-zinc-800 hover:border-zinc-700'
+        } text-zinc-100`}
+      >
+        <span className="truncate">
+          <span className="sm:hidden">{getRankSummaryLabel(selectedRanks, true)}</span>
+          <span className="hidden sm:inline">{getRankSummaryLabel(selectedRanks, false)}</span>
+        </span>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-zinc-400 transition-transform duration-150 ${
+            open ? 'rotate-180 text-cyan-400' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Chọn bậc xếp hạng"
+          className="absolute left-0 right-0 sm:right-auto sm:w-[250px] mt-1.5 z-50 rounded-xl bg-[#181a20] border border-zinc-700/90 shadow-[0_18px_45px_rgba(0,0,0,0.94)] overflow-hidden"
+        >
+          <div className="px-3 py-2 border-b border-zinc-800 flex items-center justify-between gap-2 bg-[#14161b]">
+            <button
+              type="button"
+              onClick={() => setDraft(ALL_RANK_IDS)}
+              className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 cursor-pointer"
+            >
+              Chọn tất cả
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft(['PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'])
+              }
+              className="text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+            >
+              Bạch Kim+
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft([])}
+              className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer"
+            >
+              Bỏ chọn
+            </button>
+          </div>
+
+          <div className="max-h-[300px] overflow-y-auto custom-dark-scrollbar divide-y divide-zinc-800/50">
+            {RANK_ITEMS.map((item) => {
+              const checked = draft.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleRank(item.id)}
+                  className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    checked
+                      ? 'bg-[#20232b] text-white'
+                      : 'text-zinc-400 hover:bg-[#1e2027] hover:text-zinc-200'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={item.icon}
+                      alt={item.label}
+                      width={20}
+                      height={20}
+                      className="w-5 h-5 object-contain shrink-0"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
+                      checked
+                        ? 'bg-rose-500/15 border-rose-500/60 text-rose-400'
+                        : 'border-zinc-700 bg-zinc-900'
+                    }`}
+                  >
+                    {checked && <Check size={12} strokeWidth={3} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-2 border-t border-zinc-800 bg-[#14161b]">
+            <button
+              type="button"
+              onClick={handleApply}
+              className="w-full min-h-[36px] rounded-lg bg-zinc-800 hover:bg-cyan-600 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              Áp Dụng
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -180,19 +388,15 @@ const DAYS_OPTIONS: DropdownOption[] = [
   { value: '7', label: '7 Ngày Gần Nhất', shortLabel: '7 Ngày' },
 ];
 
-const RANK_OPTIONS: DropdownOption[] = [
-  { value: 'ALL', label: 'Tất Cả Bậc Rank', shortLabel: 'Mọi Rank' },
-  { value: 'PLATINUM_PLUS', label: 'Bạch Kim+' },
-  { value: 'EMERALD_PLUS', label: 'Lục Bảo+' },
-  { value: 'DIAMOND_PLUS', label: 'Kim Cương+' },
-  { value: 'MASTER_PLUS', label: 'Cao Thủ+' },
-];
-
 const SORT_OPTIONS: DropdownOption[] = [
-  { value: 'avg', label: 'Xếp: Hạng TB', shortLabel: 'Hạng TB' },
-  { value: 'pick', label: 'Xếp: Tỷ Lệ Chọn', shortLabel: 'Tỷ Lệ Chọn' },
-  { value: 'win', label: 'Xếp: Tỷ Lệ Thắng', shortLabel: 'Tỷ Lệ Thắng' },
-  { value: 'top4', label: 'Xếp: Tỷ Lệ Top 4', shortLabel: 'Tỷ Lệ Top 4' },
+  { value: 'avg', label: 'Thứ Hạng TB' },
+  { value: 'pick', label: 'Tỷ Lệ Chọn' },
+  { value: 'win', label: 'Tỷ Lệ Thắng' },
+  { value: 'top4', label: 'Tỷ Lệ Top 4' },
+  { value: 'top4Share', label: 'Tỷ Trọng Top 4' },
+  { value: 'winShare', label: 'Tỷ Trọng Thắng' },
+  { value: 'top2', label: 'Tỷ Lệ Đi Tiếp Top 2' },
+  { value: 'diffPlace', label: 'Biến Động Hạng TB' },
 ];
 
 const TIER_STYLES: Record<'S' | 'A' | 'B' | 'C', string> = {
@@ -228,20 +432,31 @@ export default function TftTopCompsSection({
   const [queue, setQueue] = useState<'1100' | '1160'>('1100');
   const [patch, setPatch] = useState<string>('19.2b');
   const [days, setDays] = useState<string>('3');
-  const [rank, setRank] = useState<string>('ALL');
+  const [selectedRanks, setSelectedRanks] = useState<string[]>(ALL_RANK_IDS);
   const [sort, setSort] = useState<string>('avg');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [search, setSearch] = useState<string>('');
+
+  const handleSortChange = (nextSort: string) => {
+    setSort(nextSort);
+    setSortDir(nextSort === 'avg' || nextSort === 'diffPlace' ? 'asc' : 'desc');
+  };
 
   const fetchComps = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
+      const rankParam =
+        selectedRanks.length === 0 || selectedRanks.length === ALL_RANK_IDS.length
+          ? 'ALL'
+          : selectedRanks.join(',');
       const qs = new URLSearchParams({
         queue,
         patch,
         days,
-        rank,
+        rank: rankParam,
         sort,
+        sortDir,
         limit: String(initialLimit),
       });
       if (search.trim()) qs.set('search', search.trim());
@@ -258,7 +473,7 @@ export default function TftTopCompsSection({
     } finally {
       setLoading(false);
     }
-  }, [queue, patch, days, rank, sort, search, initialLimit]);
+  }, [queue, patch, days, selectedRanks, sort, sortDir, search, initialLimit]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -271,16 +486,18 @@ export default function TftTopCompsSection({
     queue !== '1100' ||
     patch !== '19.2b' ||
     days !== '3' ||
-    rank !== 'ALL' ||
+    selectedRanks.length !== ALL_RANK_IDS.length ||
     sort !== 'avg' ||
+    sortDir !== 'asc' ||
     search.trim() !== '';
 
   const resetFilters = () => {
     setQueue('1100');
     setPatch('19.2b');
     setDays('3');
-    setRank('ALL');
+    setSelectedRanks(ALL_RANK_IDS);
     setSort('avg');
+    setSortDir('asc');
     setSearch('');
   };
 
@@ -333,7 +550,7 @@ export default function TftTopCompsSection({
       </div>
 
       {/* Filter Bar */}
-      <div className="p-3 sm:p-4 rounded-2xl bg-zinc-900/75 border border-white/10 backdrop-blur-md mb-5 space-y-3 relative z-30">
+      <div className="p-3 sm:p-4 rounded-2xl bg-zinc-900/85 border border-white/10 backdrop-blur-md mb-5 space-y-3 relative z-30">
         <div className="flex items-center justify-between gap-2 sm:hidden">
           <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
             <SlidersHorizontal size={13} className="text-cyan-400" />
@@ -351,43 +568,60 @@ export default function TftTopCompsSection({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
-          <FilterDropdown
-            ariaLabel="Loại hàng chờ"
-            value={queue}
-            options={QUEUE_OPTIONS}
-            onChange={(v) => setQueue(v as '1100' | '1160')}
-          />
-          <FilterDropdown
-            ariaLabel="Phiên bản"
-            value={patch}
-            options={PATCH_OPTIONS}
-            onChange={setPatch}
-          />
-          <FilterDropdown
-            ariaLabel="Khoảng thời gian"
-            value={days}
-            options={DAYS_OPTIONS}
-            onChange={setDays}
-          />
-          <FilterDropdown
-            ariaLabel="Bậc xếp hạng"
-            value={rank}
-            options={RANK_OPTIONS}
-            onChange={setRank}
-          />
-          <div className="col-span-2 sm:col-span-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2 sm:gap-2.5 items-center">
+          <div className="lg:col-span-2">
             <FilterDropdown
-              ariaLabel="Sắp xếp theo"
-              value={sort}
-              options={SORT_OPTIONS}
-              onChange={setSort}
-              accent
-              prefixIcon={<ArrowUpDown size={13} className="text-amber-400 shrink-0" />}
+              ariaLabel="Loại hàng chờ"
+              value={queue}
+              options={QUEUE_OPTIONS}
+              onChange={(v) => setQueue(v as '1100' | '1160')}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <FilterDropdown
+              ariaLabel="Phiên bản"
+              value={patch}
+              options={PATCH_OPTIONS}
+              onChange={setPatch}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <FilterDropdown
+              ariaLabel="Khoảng thời gian"
+              value={days}
+              options={DAYS_OPTIONS}
+              onChange={setDays}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <RankFilterDropdown
+              selectedRanks={selectedRanks}
+              onApply={setSelectedRanks}
             />
           </div>
 
-          <div className="relative col-span-2 sm:col-span-3 lg:col-span-1">
+          <div className="col-span-2 sm:col-span-2 lg:col-span-2 flex items-center gap-1.5">
+            <div className="flex-1 min-w-0">
+              <FilterDropdown
+                ariaLabel="Sắp xếp theo"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={handleSortChange}
+                accent
+              />
+            </div>
+            <button
+              type="button"
+              aria-label={sortDir === 'asc' ? 'Sắp xếp tăng dần' : 'Sắp xếp giảm dần'}
+              title={sortDir === 'asc' ? 'Tăng dần' : 'Giảm dần'}
+              onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+              className="min-h-[42px] w-[40px] shrink-0 rounded-xl bg-[#111318] hover:bg-[#181b22] border border-zinc-800 hover:border-zinc-700 flex items-center justify-center text-zinc-300 hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              {sortDir === 'asc' ? <ArrowUp size={15} /> : <ArrowDown size={15} />}
+            </button>
+          </div>
+
+          <div className="relative col-span-2 sm:col-span-1 lg:col-span-2">
             <Search
               size={14}
               className="text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -397,7 +631,7 @@ export default function TftTopCompsSection({
               placeholder="Tìm đội hình, tướng..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full min-h-[42px] bg-zinc-950/90 border border-zinc-800 rounded-xl pl-8 pr-8 py-2 text-base sm:text-xs text-white placeholder:text-zinc-500 outline-none focus:border-cyan-500"
+              className="w-full min-h-[42px] bg-[#111318] border border-zinc-800 rounded-xl pl-8 pr-8 py-2 text-base sm:text-xs text-white placeholder:text-zinc-500 outline-none focus:border-cyan-500"
             />
             {search && (
               <button
@@ -413,22 +647,28 @@ export default function TftTopCompsSection({
         </div>
 
         {!loading && comps.length > 0 && (
-          <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pt-0.5">
             <span>
               Đang hiển thị{' '}
               <strong className="text-white font-mono">{visibleComps.length}</strong> /{' '}
               <strong className="text-zinc-200 font-mono">{comps.length}</strong> đội hình
             </span>
-            {hasCustomFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
-              >
-                <X size={12} />
-                <span>Đặt lại bộ lọc</span>
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1 text-indigo-300/90">
+                <Unlock size={11} />
+                <span>Tướng mở khóa trong trận</span>
+              </span>
+              {hasCustomFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
+                >
+                  <X size={12} />
+                  <span>Đặt lại bộ lọc</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -542,23 +782,35 @@ export default function TftTopCompsSection({
                       </div>
                     )}
 
-                    {/* Mobile: 5-col wrap grid (no cut-off avatars, stars visible); Desktop: horizontal row */}
-                    <div className="sm:overflow-x-auto sm:no-scrollbar pt-2.5 pb-0.5">
-                      <div className="grid grid-cols-5 gap-x-1.5 gap-y-2.5 sm:flex sm:items-start sm:gap-2 sm:min-w-max">
+                    {/* Mobile: 5-col wrap grid; Desktop: horizontal row with headroom for stars & unlock */}
+                    <div className="sm:overflow-x-auto sm:no-scrollbar pt-3 pb-0.5">
+                      <div className="grid grid-cols-5 gap-x-1.5 gap-y-3 sm:flex sm:items-start sm:gap-2 sm:min-w-max">
                         {comp.units.slice(0, 9).map((u) => (
                           <div
                             key={u.id}
                             className="flex flex-col items-center sm:w-12 sm:shrink-0"
                           >
                             <div className="relative">
+                              {u.isUnlockable && (
+                                <div
+                                  title={
+                                    u.unlockCondition
+                                      ? `Tướng mở khóa: ${u.unlockCondition}`
+                                      : 'Tướng mở khóa trong trận'
+                                  }
+                                  className="absolute -top-1.5 -left-1.5 z-20 w-4 h-4 rounded-full bg-[#12162e] border border-indigo-400/80 text-indigo-300 flex items-center justify-center shadow"
+                                >
+                                  <Unlock size={9} strokeWidth={2.5} />
+                                </div>
+                              )}
                               {u.isStar && (
                                 <div
                                   title="Ưu tiên 3 sao"
-                                  className="absolute -top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 bg-zinc-950/95 border border-amber-500/40 px-1 py-[1px] rounded-full text-amber-400 shadow-sm"
+                                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 bg-zinc-950 border border-amber-500/50 px-1 py-[1px] rounded-full text-amber-400 shadow-sm"
                                 >
-                                  <Star size={8} className="fill-amber-400" />
-                                  <Star size={8} className="fill-amber-400" />
-                                  <Star size={8} className="fill-amber-400" />
+                                  <Star size={7} className="fill-amber-400" />
+                                  <Star size={7} className="fill-amber-400" />
+                                  <Star size={7} className="fill-amber-400" />
                                 </div>
                               )}
                               <img

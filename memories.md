@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 09:28 (GMT+7)
+Last updated: 2026-12-23 09:44 (GMT+7)
 
 Purpose:
 
@@ -3278,6 +3278,17 @@ caythuelol/
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3318,6 +3329,17 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3356,6 +3378,17 @@ caythuelol/
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3396,6 +3429,17 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3438,6 +3482,17 @@ caythuelol/
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3479,6 +3534,17 @@ caythuelol/
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3515,6 +3581,17 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3585,3 +3662,14 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
   - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
