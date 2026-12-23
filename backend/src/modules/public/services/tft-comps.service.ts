@@ -1,10 +1,35 @@
-import { Injectable, BadGatewayException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadGatewayException,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
+import * as crypto from 'crypto';
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const PREWARM_INTERVAL_MS = 25 * 60 * 1000;
+const ENVELOPE_PEPPER = 'LR_TFT_META_V2';
 
 interface CacheEntry<T> {
   data: T;
   expiresAt: number;
+}
+
+interface ParsedLookup {
+  unitMap: Map<
+    string,
+    { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
+  >;
+  traitMap: Map<string, string>;
+  itemMap: Map<string, string>;
+}
+
+interface BaseCompsCacheValue {
+  tftSet: string;
+  totalMatches: number;
+  updatedAt: string;
+  comps: any[];
 }
 
 const VALID_RANKS = new Set([
@@ -30,49 +55,150 @@ const RANK_FILTER_MAP: Record<string, string> = {
 };
 
 @Injectable()
-export class TftCompsService {
+export class TftCompsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(TftCompsService.name);
-  private readonly memoryCache = new Map<string, CacheEntry<any>>();
-  private readonly lookupCache = new Map<string, CacheEntry<any>>();
+  private readonly rawCache = new Map<string, CacheEntry<any>>();
+  private readonly lookupCache = new Map<string, CacheEntry<ParsedLookup>>();
+  private readonly baseCompsCache = new Map<string, CacheEntry<BaseCompsCacheValue>>();
+  private readonly inFlight = new Map<string, Promise<any>>();
+  private prewarmTimer: NodeJS.Timeout | null = null;
 
-  private getCached<T>(map: Map<string, CacheEntry<T>>, key: string): T | null {
-    const entry = map.get(key);
-    if (!entry) return null;
-    if (Date.now() > entry.expiresAt) {
-      map.delete(key);
-      return null;
+  onModuleInit() {
+    // Pre-warm ngầm ngay khi server khởi động để người dùng đầu tiên load tức thì
+    setTimeout(() => {
+      void this.warmDefaultCache();
+    }, 1000).unref();
+
+    this.prewarmTimer = setInterval(() => {
+      void this.warmDefaultCache();
+    }, PREWARM_INTERVAL_MS);
+    this.prewarmTimer.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.prewarmTimer) {
+      clearInterval(this.prewarmTimer);
+      this.prewarmTimer = null;
     }
-    return entry.data;
   }
 
-  private setCached<T>(map: Map<string, CacheEntry<T>>, key: string, data: T) {
-    map.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+  private async warmDefaultCache() {
+    try {
+      await this.getBaseComps({
+        queue: '1100',
+        patch: '19.2b',
+        days: 3,
+        rankParam: '',
+        forceRefresh: true,
+      });
+      this.logger.log('Pre-warmed TFT meta comps cache successfully');
+    } catch (err: any) {
+      this.logger.warn(`TFT pre-warm skipped: ${err?.message || err}`);
+    }
   }
 
-  private async fetchJsonCached<T>(
-    url: string,
-    map: Map<string, CacheEntry<T>>,
+  private async fetchWithDedup<T>(
     key: string,
+    cacheMap: Map<string, CacheEntry<T>>,
+    fetcher: () => Promise<T>,
+    forceRefresh = false,
   ): Promise<T> {
-    const cached = this.getCached(map, key);
-    if (cached) return cached;
+    const existing = cacheMap.get(key);
+    const now = Date.now();
 
+    if (existing && !forceRefresh) {
+      if (now <= existing.expiresAt) {
+        return existing.data;
+      }
+      // Stale-While-Revalidate: trả về ngay dữ liệu cũ, làm mới ngầm ở background
+      if (!this.inFlight.has(key)) {
+        const bg = fetcher()
+          .then((fresh) => {
+            cacheMap.set(key, { data: fresh, expiresAt: Date.now() + CACHE_TTL_MS });
+            return fresh;
+          })
+          .catch(() => existing.data)
+          .finally(() => this.inFlight.delete(key));
+        this.inFlight.set(key, bg);
+      }
+      return existing.data;
+    }
+
+    const running = this.inFlight.get(key);
+    if (running) return running as Promise<T>;
+
+    const promise = fetcher()
+      .then((fresh) => {
+        cacheMap.set(key, { data: fresh, expiresAt: Date.now() + CACHE_TTL_MS });
+        return fresh;
+      })
+      .finally(() => this.inFlight.delete(key));
+
+    this.inFlight.set(key, promise);
+    return promise;
+  }
+
+  private async fetchUpstreamJson<T>(url: string): Promise<T> {
     const res = await fetch(url, {
       headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
       throw new Error(`MetaTFT upstream error: ${res.status}`);
     }
-    const json = (await res.json()) as T;
-    this.setCached(map, key, json);
-    return json;
+    return (await res.json()) as T;
+  }
+
+  private async getParsedLookup(
+    tftSet: string,
+    forceRefresh = false,
+  ): Promise<ParsedLookup> {
+    const key = `lookup:${tftSet}:vi_vn`;
+    return this.fetchWithDedup(
+      key,
+      this.lookupCache,
+      async () => {
+        const unitMap = new Map<
+          string,
+          { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
+        >();
+        const traitMap = new Map<string, string>();
+        const itemMap = new Map<string, string>();
+        try {
+          const viLookup = await this.fetchUpstreamJson<any>(
+            `https://data.metatft.com/lookups/${tftSet}_latest_vi_vn.json`,
+          );
+          for (const u of viLookup.units || []) {
+            const k = u.apiName || u.characterName;
+            if (k) {
+              unitMap.set(k, {
+                name: u.name || k,
+                cost: typeof u.cost === 'number' ? u.cost : 1,
+                isUnlockable: Boolean(u.unlock),
+                unlockCondition: String(u.unlock?.manual_conditions || ''),
+              });
+            }
+          }
+          for (const t of viLookup.traits || []) {
+            if (t.apiName) traitMap.set(t.apiName, t.name || t.apiName);
+          }
+          for (const it of viLookup.items || []) {
+            if (it.apiName) itemMap.set(it.apiName, it.name || it.apiName);
+          }
+        } catch {
+          // Fallback nếu CDN lookup tạm gián đoạn
+        }
+        return { unitMap, traitMap, itemMap };
+      },
+      forceRefresh,
+    );
   }
 
   private translateLevelling(raw?: string): string {
     if (!raw) return 'Cơ bản';
     const lower = raw.toLowerCase().trim();
     if (lower === 'standard') return 'Cơ bản';
-    if (lower.startsWith('lvl ')) return `Cấp ${lower.replace('lvl ', '').trim()}`;
+    if (lower.startsWith('lvl ')) return raw.replace(/^lvl\s+/i, 'Cấp ');
     return raw;
   }
 
@@ -80,18 +206,288 @@ export class TftCompsService {
     label: string;
     key: 'easy' | 'medium' | 'hard';
   } {
-    const v = Number(diff ?? 0);
-    if (v <= -0.02) return { label: 'Dễ', key: 'easy' };
-    if (v >= 0.04) return { label: 'Khó', key: 'hard' };
-    return { label: 'Trung bình', key: 'medium' };
+    const val = typeof diff === 'number' ? diff : 0;
+    if (val <= 0) return { label: 'Dễ', key: 'easy' };
+    if (val <= 0.12) return { label: 'Trung Bình', key: 'medium' };
+    return { label: 'Khó', key: 'hard' };
   }
 
   private computeTier(avg: number, pickRate: number): 'S' | 'A' | 'B' | 'C' {
-    const score = avg - Math.min(0.18, pickRate * 0.25);
-    if (score <= 4.28) return 'S';
-    if (score <= 4.46) return 'A';
-    if (score <= 4.66) return 'B';
+    if (avg <= 4.32 && pickRate >= 0.15) return 'S';
+    if (avg <= 4.48) return 'A';
+    if (avg <= 4.72) return 'B';
     return 'C';
+  }
+
+  private async getBaseComps(params: {
+    queue: string;
+    patch: string;
+    days: number;
+    rankParam: string;
+    forceRefresh?: boolean;
+  }): Promise<BaseCompsCacheValue> {
+    const { queue, patch, days, rankParam, forceRefresh = false } = params;
+    const baseKey = `${queue}::${patch}::${days}::${rankParam || 'ALL'}`;
+
+    return this.fetchWithDedup(
+      baseKey,
+      this.baseCompsCache,
+      async () => {
+        const compsDataUrl = `https://api-hc.metatft.com/tft-comps-api/comps_data?queue=${queue}`;
+        const statsParams = new URLSearchParams({ queue, days: String(days) });
+        if (patch && patch !== 'ALL') statsParams.set('patch', patch);
+        if (rankParam) statsParams.set('rank', rankParam);
+        const compsStatsUrl = `https://api-hc.metatft.com/tft-comps-api/comps_stats?${statsParams.toString()}`;
+
+        const [compsData, compsStats] = await Promise.all([
+          this.fetchWithDedup(
+            `comps_data:${queue}`,
+            this.rawCache,
+            () => this.fetchUpstreamJson<any>(compsDataUrl),
+            forceRefresh,
+          ),
+          this.fetchWithDedup(
+            `comps_stats:${statsParams.toString()}`,
+            this.rawCache,
+            () => this.fetchUpstreamJson<any>(compsStatsUrl),
+            forceRefresh,
+          ),
+        ]);
+
+        const tftSet: string = compsData?.results?.data?.tft_set || 'TFTSet19';
+        const clusterDetails: Record<string, any> =
+          compsData?.results?.data?.cluster_details || {};
+        const { unitMap, traitMap, itemMap } = await this.getParsedLookup(
+          tftSet,
+          forceRefresh,
+        );
+
+        const statsRows: any[] = Array.isArray(compsStats?.results)
+          ? compsStats.results
+          : [];
+        const totalMatches = Number(
+          statsRows.find((r) => r.cluster === '')?.places?.[0] || 0,
+        );
+        const statsByCluster = new Map<string, any>();
+        for (const row of statsRows) {
+          if (row.cluster) statsByCluster.set(String(row.cluster), row);
+        }
+
+        const comps = Object.entries(clusterDetails).map(([clusterId, detail]) => {
+          const stat = statsByCluster.get(clusterId);
+          const places: number[] = Array.isArray(stat?.places) ? stat.places : [];
+          const count = Number(stat?.count || detail?.overall?.count || 0);
+
+          let avg = Number(detail?.overall?.avg || 4.5);
+          let winRate = 0;
+          let top4Rate = 0;
+          let top2Rate = 0;
+          let winShare = 0;
+          let top4Share = 0;
+          if (places.length >= 8 && count > 0) {
+            const weighted = places
+              .slice(0, 8)
+              .reduce((acc, p, idx) => acc + (idx + 1) * Number(p || 0), 0);
+            avg = Number((weighted / count).toFixed(2));
+            const p1 = Number(places[0] || 0);
+            const p2 = Number(places[1] || 0);
+            winRate = Number(((p1 / count) * 100).toFixed(1));
+            top2Rate = Number((((p1 + p2) / count) * 100).toFixed(1));
+            const top4Sum =
+              p1 + p2 + Number(places[2] || 0) + Number(places[3] || 0);
+            top4Rate = Number(((top4Sum / count) * 100).toFixed(1));
+            if (totalMatches > 0) {
+              winShare = Number(((p1 / totalMatches) * 100).toFixed(3));
+              top4Share = Number(((top4Sum / totalMatches) * 100).toFixed(3));
+            }
+          } else {
+            avg = Number(avg.toFixed(2));
+          }
+          const diffPlace = Number(Number(detail?.diff_place || 0).toFixed(2));
+
+          const pickRate =
+            totalMatches > 0 && count > 0
+              ? Number(((count / totalMatches) * 8).toFixed(2))
+              : Number(
+                  ((Array.isArray(detail?.trends) &&
+                    detail.trends[detail.trends.length - 1]?.pick) ||
+                    0) * 8,
+                );
+
+          const nameParts: string[] = [];
+          if (Array.isArray(detail?.name)) {
+            const unitPart = detail.name.find((n: any) => n.type === 'unit');
+            const traitPart = detail.name.find((n: any) => n.type === 'trait');
+            if (unitPart?.name) {
+              nameParts.push(
+                unitMap.get(unitPart.name)?.name ||
+                  unitPart.name.replace(/^DA_|\d+$/g, ''),
+              );
+            }
+            if (traitPart?.name) {
+              nameParts.push(
+                traitMap.get(traitPart.name) ||
+                  traitPart.name.replace(/^DA_|\d+$/g, ''),
+              );
+            }
+          }
+          const compName =
+            nameParts.length > 0
+              ? nameParts.join(' ')
+              : String(detail?.name_string || clusterId).replace(/DA_|19/g, '');
+
+          const starSet = new Set<string>(
+            Array.isArray(detail?.stars) ? detail.stars : [],
+          );
+          const buildsByUnit = new Map<string, string[]>();
+          if (Array.isArray(detail?.builds)) {
+            for (const b of detail.builds) {
+              if (b?.unit && Array.isArray(b.buildName) && !buildsByUnit.has(b.unit)) {
+                buildsByUnit.set(b.unit, b.buildName);
+              }
+            }
+          }
+
+          const unitIds = String(detail?.units_string || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+          const units = unitIds
+            .map((id) => {
+              const meta = unitMap.get(id);
+              const itemIds = buildsByUnit.get(id) || [];
+              return {
+                id,
+                name: meta?.name || id.replace(/^DA_|\d+(_\w+)?$/g, ''),
+                cost: meta?.cost ?? 1,
+                icon: `https://cdn.metatft.com/file/metatft/champions/${id.toLowerCase()}.png`,
+                isStar: starSet.has(id),
+                isUnlockable: meta?.isUnlockable ?? false,
+                unlockCondition: meta?.unlockCondition || '',
+                hasBuild: itemIds.length > 0,
+                items: itemIds.map((itId) => ({
+                  id: itId,
+                  name: itemMap.get(itId) || itId.replace(/^DA_/g, ''),
+                  icon: `https://cdn.metatft.com/file/metatft/items/${itId.toLowerCase()}.png`,
+                })),
+              };
+            })
+            .sort((a, b) => {
+              if (a.hasBuild !== b.hasBuild) return a.hasBuild ? -1 : 1;
+              return b.cost - a.cost;
+            });
+
+          const traits = String(detail?.traits_string || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .map((raw) => {
+              const lastUnderscore = raw.lastIndexOf('_');
+              const traitId = lastUnderscore > 0 ? raw.slice(0, lastUnderscore) : raw;
+              const level =
+                lastUnderscore > 0 ? Number(raw.slice(lastUnderscore + 1)) || 1 : 1;
+              return {
+                id: traitId,
+                name: traitMap.get(traitId) || traitId.replace(/^DA_|\d+$/g, ''),
+                level,
+                icon: `https://cdn.metatft.com/file/metatft/traits/${traitId.toLowerCase()}.png`,
+              };
+            })
+            .sort((a, b) => b.level - a.level);
+
+          const topItems = (
+            Array.isArray(detail?.top_itemNames) ? detail.top_itemNames : []
+          )
+            .slice(0, 6)
+            .map((it: any) => ({
+              id: it.itemNames,
+              name:
+                itemMap.get(it.itemNames) ||
+                String(it.itemNames || '').replace(/^DA_/g, ''),
+              icon: `https://cdn.metatft.com/file/metatft/items/${String(
+                it.itemNames || '',
+              ).toLowerCase()}.png`,
+              avg: Number(Number(it.avg || 0).toFixed(2)),
+            }));
+
+          const difficulty = this.translateDifficulty(detail?.difficulty);
+
+          return {
+            id: clusterId,
+            name: compName,
+            tier: this.computeTier(avg, pickRate),
+            levelling: this.translateLevelling(detail?.levelling),
+            difficulty: difficulty.label,
+            difficultyKey: difficulty.key,
+            avg,
+            pickRate,
+            winRate,
+            top4Rate,
+            top2Rate,
+            winShare,
+            top4Share,
+            diffPlace,
+            count,
+            units,
+            traits,
+            topItems,
+          };
+        });
+
+        return {
+          tftSet,
+          totalMatches,
+          updatedAt: new Date().toISOString(),
+          comps,
+        };
+      },
+      forceRefresh,
+    );
+  }
+
+  private deriveSeed(seedInput: string): number {
+    let hash = 2166136261;
+    for (let i = 0; i < seedInput.length; i++) {
+      hash ^= seedInput.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0) || 1;
+  }
+
+  private encodeDynamicEnvelope(payload: unknown): Record<string, string | number> {
+    const salt = crypto.randomBytes(6).toString('hex'); // 12 hex chars
+    const ts = Date.now();
+    const raw = Buffer.from(JSON.stringify(payload), 'utf8');
+    let state = this.deriveSeed(`${salt}:${ts}:${ENVELOPE_PEPPER}`);
+    const out = Buffer.allocUnsafe(raw.length);
+
+    for (let i = 0; i < raw.length; i++) {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      out[i] = raw[i] ^ ((state >>> 0) & 0xff);
+    }
+
+    const cipher = out
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '');
+
+    const makeKey = () =>
+      'k' + crypto.randomBytes(3).toString('hex');
+    const kSalt = makeKey();
+    let kTs = makeKey();
+    while (kTs === kSalt) kTs = makeKey();
+    let kCipher = makeKey();
+    while (kCipher === kSalt || kCipher === kTs) kCipher = makeKey();
+
+    return {
+      [kSalt]: salt,
+      [kTs]: ts,
+      [kCipher]: cipher,
+    };
   }
 
   async getTopComps(query: {
@@ -140,246 +536,23 @@ export class TftCompsService {
           ? Math.min(120, Math.floor(limitRaw))
           : 100;
 
-      const cacheKey = `${queue}::${patch}::${days}::${rankParam || 'ALL'}::${sort}::${sortDir}::${search}::${limit}`;
-      const hit = this.getCached(this.memoryCache, cacheKey);
-      if (hit) return hit;
-
-      const compsDataUrl = `https://api-hc.metatft.com/tft-comps-api/comps_data?queue=${queue}`;
-      const statsParams = new URLSearchParams({ queue, days: String(days) });
-      if (patch && patch !== 'ALL') statsParams.set('patch', patch);
-      if (rankParam) statsParams.set('rank', rankParam);
-      const compsStatsUrl = `https://api-hc.metatft.com/tft-comps-api/comps_stats?${statsParams.toString()}`;
-
-      const [compsData, compsStats] = await Promise.all([
-        this.fetchJsonCached<any>(compsDataUrl, this.memoryCache, `comps_data:${queue}`),
-        this.fetchJsonCached<any>(
-          compsStatsUrl,
-          this.memoryCache,
-          `comps_stats:${statsParams.toString()}`,
-        ),
-      ]);
-
-      const tftSet: string = compsData?.results?.data?.tft_set || 'TFTSet19';
-      const clusterDetails: Record<string, any> =
-        compsData?.results?.data?.cluster_details || {};
-
-      let viLookup: any = { units: [], traits: [], items: [] };
-      try {
-        viLookup = await this.fetchJsonCached<any>(
-          `https://data.metatft.com/lookups/${tftSet}_latest_vi_vn.json`,
-          this.lookupCache,
-          `lookup:${tftSet}:vi_vn`,
-        );
-      } catch {
-        // Fallback nếu CDN lookup tạm gián đoạn
-      }
-
-      const unitMap = new Map<
-        string,
-        { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
-      >();
-      for (const u of viLookup.units || []) {
-        const key = u.apiName || u.characterName;
-        if (key) {
-          unitMap.set(key, {
-            name: u.name || key,
-            cost: typeof u.cost === 'number' ? u.cost : 1,
-            isUnlockable: Boolean(u.unlock),
-            unlockCondition: String(u.unlock?.manual_conditions || ''),
-          });
-        }
-      }
-
-      const traitMap = new Map<string, string>();
-      for (const t of viLookup.traits || []) {
-        if (t.apiName) traitMap.set(t.apiName, t.name || t.apiName);
-      }
-
-      const itemMap = new Map<string, string>();
-      for (const it of viLookup.items || []) {
-        if (it.apiName) itemMap.set(it.apiName, it.name || it.apiName);
-      }
-
-      const statsRows: any[] = Array.isArray(compsStats?.results)
-        ? compsStats.results
-        : [];
-      const totalMatches = Number(
-        statsRows.find((r) => r.cluster === '')?.places?.[0] || 0,
-      );
-      const statsByCluster = new Map<string, any>();
-      for (const row of statsRows) {
-        if (row.cluster) statsByCluster.set(String(row.cluster), row);
-      }
-
-      let comps = Object.entries(clusterDetails).map(([clusterId, detail]) => {
-        const stat = statsByCluster.get(clusterId);
-        const places: number[] = Array.isArray(stat?.places) ? stat.places : [];
-        const count = Number(stat?.count || detail?.overall?.count || 0);
-
-        let avg = Number(detail?.overall?.avg || 4.5);
-        let winRate = 0;
-        let top4Rate = 0;
-        let top2Rate = 0;
-        let winShare = 0;
-        let top4Share = 0;
-        if (places.length >= 8 && count > 0) {
-          const weighted = places
-            .slice(0, 8)
-            .reduce((acc, p, idx) => acc + (idx + 1) * Number(p || 0), 0);
-          avg = Number((weighted / count).toFixed(2));
-          const p1 = Number(places[0] || 0);
-          const p2 = Number(places[1] || 0);
-          winRate = Number(((p1 / count) * 100).toFixed(1));
-          top2Rate = Number((((p1 + p2) / count) * 100).toFixed(1));
-          const top4Sum =
-            p1 + p2 + Number(places[2] || 0) + Number(places[3] || 0);
-          top4Rate = Number(((top4Sum / count) * 100).toFixed(1));
-          if (totalMatches > 0) {
-            winShare = Number(((p1 / totalMatches) * 100).toFixed(3));
-            top4Share = Number(((top4Sum / totalMatches) * 100).toFixed(3));
-          }
-        } else {
-          avg = Number(avg.toFixed(2));
-        }
-        const diffPlace = Number(Number(detail?.diff_place || 0).toFixed(2));
-
-        const pickRate =
-          totalMatches > 0 && count > 0
-            ? Number(((count / totalMatches) * 8).toFixed(2))
-            : Number(
-                ((Array.isArray(detail?.trends) &&
-                  detail.trends[detail.trends.length - 1]?.pick) ||
-                  0) * 8,
-              );
-
-        const nameParts: string[] = [];
-        if (Array.isArray(detail?.name)) {
-          const unitPart = detail.name.find((n: any) => n.type === 'unit');
-          const traitPart = detail.name.find((n: any) => n.type === 'trait');
-          if (unitPart?.name) {
-            nameParts.push(
-              unitMap.get(unitPart.name)?.name ||
-                unitPart.name.replace(/^DA_|\d+$/g, ''),
-            );
-          }
-          if (traitPart?.name) {
-            nameParts.push(
-              traitMap.get(traitPart.name) ||
-                traitPart.name.replace(/^DA_|\d+$/g, ''),
-            );
-          }
-        }
-        const compName =
-          nameParts.length > 0
-            ? nameParts.join(' ')
-            : String(detail?.name_string || clusterId).replace(/DA_|19/g, '');
-
-        const starSet = new Set<string>(
-          Array.isArray(detail?.stars) ? detail.stars : [],
-        );
-        const buildsByUnit = new Map<string, string[]>();
-        if (Array.isArray(detail?.builds)) {
-          for (const b of detail.builds) {
-            if (b?.unit && Array.isArray(b.buildName) && !buildsByUnit.has(b.unit)) {
-              buildsByUnit.set(b.unit, b.buildName);
-            }
-          }
-        }
-
-        const unitIds = String(detail?.units_string || '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-
-        const units = unitIds
-          .map((id) => {
-            const meta = unitMap.get(id);
-            const itemIds = buildsByUnit.get(id) || [];
-            return {
-              id,
-              name: meta?.name || id.replace(/^DA_|\d+(_\w+)?$/g, ''),
-              cost: meta?.cost ?? 1,
-              icon: `https://cdn.metatft.com/file/metatft/champions/${id.toLowerCase()}.png`,
-              isStar: starSet.has(id),
-              isUnlockable: meta?.isUnlockable ?? false,
-              unlockCondition: meta?.unlockCondition || '',
-              hasBuild: itemIds.length > 0,
-              items: itemIds.map((itId) => ({
-                id: itId,
-                name: itemMap.get(itId) || itId.replace(/^DA_/g, ''),
-                icon: `https://cdn.metatft.com/file/metatft/items/${itId.toLowerCase()}.png`,
-              })),
-            };
-          })
-          .sort((a, b) => {
-            if (a.hasBuild !== b.hasBuild) return a.hasBuild ? -1 : 1;
-            return b.cost - a.cost;
-          });
-
-        const traits = String(detail?.traits_string || '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((raw) => {
-            const lastUnderscore = raw.lastIndexOf('_');
-            const traitId = lastUnderscore > 0 ? raw.slice(0, lastUnderscore) : raw;
-            const level =
-              lastUnderscore > 0 ? Number(raw.slice(lastUnderscore + 1)) || 1 : 1;
-            return {
-              id: traitId,
-              name: traitMap.get(traitId) || traitId.replace(/^DA_|\d+$/g, ''),
-              level,
-              icon: `https://cdn.metatft.com/file/metatft/traits/${traitId.toLowerCase()}.png`,
-            };
-          })
-          .sort((a, b) => b.level - a.level);
-
-        const topItems = (
-          Array.isArray(detail?.top_itemNames) ? detail.top_itemNames : []
-        )
-          .slice(0, 6)
-          .map((it: any) => ({
-            id: it.itemNames,
-            name:
-              itemMap.get(it.itemNames) ||
-              String(it.itemNames || '').replace(/^DA_/g, ''),
-            icon: `https://cdn.metatft.com/file/metatft/items/${String(
-              it.itemNames || '',
-            ).toLowerCase()}.png`,
-            avg: Number(Number(it.avg || 0).toFixed(2)),
-          }));
-
-        const difficulty = this.translateDifficulty(detail?.difficulty);
-
-        return {
-          id: clusterId,
-          name: compName,
-          tier: this.computeTier(avg, pickRate),
-          levelling: this.translateLevelling(detail?.levelling),
-          difficulty: difficulty.label,
-          difficultyKey: difficulty.key,
-          avg,
-          pickRate,
-          winRate,
-          top4Rate,
-          top2Rate,
-          winShare,
-          top4Share,
-          diffPlace,
-          count,
-          units,
-          traits,
-          topItems,
-        };
+      const base = await this.getBaseComps({
+        queue,
+        patch,
+        days,
+        rankParam,
       });
 
+      let comps = base.comps;
       if (search) {
         comps = comps.filter(
           (c) =>
             c.name.toLowerCase().includes(search) ||
-            c.units.some((u) => u.name.toLowerCase().includes(search)) ||
-            c.traits.some((t) => t.name.toLowerCase().includes(search)),
+            c.units.some((u: any) => u.name.toLowerCase().includes(search)) ||
+            c.traits.some((t: any) => t.name.toLowerCase().includes(search)),
         );
+      } else {
+        comps = [...comps];
       }
 
       comps.sort((a, b) => {
@@ -397,19 +570,18 @@ export class TftCompsService {
 
       const payload = {
         success: true,
-        tftSet,
+        tftSet: base.tftSet,
         queue,
         patch: patch || 'ALL',
         days,
         rank: rankKey,
-        totalMatches,
-        updatedAt: new Date().toISOString(),
+        totalMatches: base.totalMatches,
+        updatedAt: base.updatedAt,
         totalComps: comps.length,
         data: comps.slice(0, limit),
       };
 
-      this.setCached(this.memoryCache, cacheKey, payload);
-      return payload;
+      return this.encodeDynamicEnvelope(payload);
     } catch (err: any) {
       this.logger.warn(`TftCompsService failed: ${err?.message || err}`);
       throw new BadGatewayException(

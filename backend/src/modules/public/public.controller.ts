@@ -9,10 +9,12 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiConsumes, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiConsumes, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { PublicService } from './public.service';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TftCompsService } from './services/tft-comps.service';
 import { Public } from '../../common/decorators/public.decorator';
 import {
@@ -306,7 +308,8 @@ export class PublicController {
     return this.publicService.lookupUnifiedMatch(dto);
   }
 
-  @Public()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Get('tft/comps')
   @ApiOperation({
     summary: 'Lấy bảng xếp hạng các đội hình ĐTCL (TFT) hàng đầu từ MetaTFT (cache 30 phút)',

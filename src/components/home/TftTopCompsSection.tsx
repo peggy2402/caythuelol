@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import {
   Search,
   ChevronDown,
@@ -14,8 +15,53 @@ import {
   ArrowUp,
   ArrowDown,
   Unlock,
+  Lock,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
 import { GameLogo } from '@/components/GameLogo';
+
+const ENVELOPE_PEPPER = 'LR_TFT_META_V2';
+
+function deriveSeed(seedInput: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seedInput.length; i++) {
+    hash ^= seedInput.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0 || 1;
+}
+
+function decodeDynamicEnvelope(rawBody: any): any {
+  if (!rawBody || typeof rawBody !== 'object') return null;
+  if ('success' in rawBody && 'data' in rawBody) return rawBody;
+
+  const vals = Object.values(rawBody);
+  const ts = vals.find((v): v is number => typeof v === 'number');
+  const salt = vals.find(
+    (v): v is string => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
+  );
+  const cipher = vals
+    .filter((v): v is string => typeof v === 'string' && v !== salt)
+    .sort((a, b) => b.length - a.length)[0];
+
+  if (!ts || !salt || !cipher) return null;
+
+  const b64 = cipher.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  let state = deriveSeed(`${salt}:${ts}:${ENVELOPE_PEPPER}`);
+
+  for (let i = 0; i < bin.length; i++) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    bytes[i] = bin.charCodeAt(i) ^ ((state >>> 0) & 0xff);
+  }
+
+  return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+}
 
 interface TftUnitItem {
   id: string;
@@ -424,6 +470,8 @@ export default function TftTopCompsSection({
   const [comps, setComps] = useState<TftComp[]>([]);
   const [totalMatches, setTotalMatches] = useState<number>(0);
   const [tftSet, setTftSet] = useState<string>('TFTSet19');
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -437,12 +485,26 @@ export default function TftTopCompsSection({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [search, setSearch] = useState<string>('');
 
+  useEffect(() => {
+    const token =
+      typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    const hasCookie =
+      typeof document !== 'undefined' && document.cookie.includes('token=');
+    const loggedIn = Boolean(token || hasCookie);
+    setIsAuthenticated(loggedIn);
+    setAuthChecked(true);
+    if (!loggedIn) {
+      setLoading(false);
+    }
+  }, []);
+
   const handleSortChange = (nextSort: string) => {
     setSort(nextSort);
     setSortDir(nextSort === 'avg' || nextSort === 'diffPlace' ? 'asc' : 'desc');
   };
 
   const fetchComps = useCallback(async () => {
+    if (!authChecked || !isAuthenticated) return;
     setLoading(true);
     setError('');
     try {
@@ -460,9 +522,18 @@ export default function TftTopCompsSection({
         limit: String(initialLimit),
       });
       if (search.trim()) qs.set('search', search.trim());
-      const res = await fetch(`/api/tft/comps?${qs.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const token =
+        typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/tft/comps?${qs.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        return;
+      }
+      const rawJson = await res.json();
+      const json = decodeDynamicEnvelope(rawJson);
+      if (!res.ok || !json?.success) {
         throw new Error('TFT_COMPS_UNAVAILABLE');
       }
       setComps(Array.isArray(json.data) ? json.data : []);
@@ -473,14 +544,26 @@ export default function TftTopCompsSection({
     } finally {
       setLoading(false);
     }
-  }, [queue, patch, days, selectedRanks, sort, sortDir, search, initialLimit]);
+  }, [
+    authChecked,
+    isAuthenticated,
+    queue,
+    patch,
+    days,
+    selectedRanks,
+    sort,
+    sortDir,
+    search,
+    initialLimit,
+  ]);
 
   useEffect(() => {
+    if (!authChecked || !isAuthenticated) return;
     const timer = setTimeout(() => {
       fetchComps();
     }, search ? 250 : 0);
     return () => clearTimeout(timer);
-  }, [fetchComps, search]);
+  }, [fetchComps, search, authChecked, isAuthenticated]);
 
   const hasCustomFilters =
     queue !== '1100' ||
@@ -674,7 +757,7 @@ export default function TftTopCompsSection({
       </div>
 
       {/* Content */}
-      {loading ? (
+      {!authChecked || loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
@@ -682,6 +765,36 @@ export default function TftTopCompsSection({
               className="h-28 rounded-2xl bg-zinc-900/60 border border-zinc-800 animate-pulse"
             />
           ))}
+        </div>
+      ) : !isAuthenticated ? (
+        <div className="p-8 sm:p-12 rounded-2xl bg-zinc-900/80 border border-cyan-500/25 text-center space-y-5 backdrop-blur-md">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 shadow-[0_0_24px_rgba(6,182,212,0.2)]">
+            <Lock size={26} />
+          </div>
+          <div className="space-y-2 max-w-md mx-auto">
+            <h2 className="text-lg sm:text-xl font-black text-white">
+              Đăng nhập để xem Meta ĐTCL Thời Gian Thực
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Dữ liệu đội hình hàng đầu, tỷ lệ thắng, trang bị chuẩn và bộ lọc theo bậc Rank được bảo vệ dành riêng cho thành viên LeoRank.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href="/login?redirect=/tft/comps"
+              className="inline-flex items-center gap-2 min-h-[42px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-cyan-500/20 transition-all"
+            >
+              <LogIn size={15} />
+              <span>Đăng Nhập Ngay</span>
+            </Link>
+            <Link
+              href="/register?redirect=/tft/comps"
+              className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-bold transition-colors"
+            >
+              <UserPlus size={15} />
+              <span>Tạo Tài Khoản</span>
+            </Link>
+          </div>
         </div>
       ) : error ? (
         <div className="p-6 rounded-2xl bg-zinc-900/80 border border-red-500/30 text-center space-y-3">
