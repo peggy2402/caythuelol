@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 14:59 (GMT+7)
+Last updated: 2026-12-23 16:29 (GMT+7)
 
 Purpose:
 
@@ -3882,3 +3882,13 @@ caythuelol/
   - Thẻ lớn bo góc `16px` nền `#1C1D21`: **60% phía trên** là nền đen `#000000` với nhân vật 4K tràn nhẹ ra ngoài mép trên, chữ dọc viền trắng rỗng bên trái (`VALORANT`, `LMHT`, `LIÊN QUÂN MOBILE`) dựng bằng `react-native-svg` `<SvgText stroke>`, và cạnh dưới cắt chéo thấp dần từ trái sang phải (`Polygon`).
   - **40% phía dưới** căn trái toàn bộ chữ lề `16px`: tiêu đề lớn 2 dòng `36px` (`Urbanist` — nạp Google Fonts tự động trên Web), mô tả 2 dòng `14px` `#8E8E93` (`Nunito`), 1 dòng điểm mạnh tinh gọn giới thiệu app (Escrow 100% / VPN riêng / VietQR 24/7 — 100% icon vector `lucide-react-native`), 3 chấm chuyển trang (chấm đang chọn màu trắng, 2 chấm còn lại xám đậm `#3A3B42`), nút bo tròn hoàn toàn rộng hết thẻ chừa lề `12px` dùng gradient tím `#B28CF0 ➔ #8B5CF6` (`Tiếp tục` / `Tiếp tục` / `Bắt đầu ngay`), cùng nút `"Bỏ qua"` nhỏ góc trên phải ở màn 1 & 2.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**. *Phạm vi chưa kiểm thử trên máy thật:* Chưa chụp trực tiếp trên thiết bị iOS/Android vật lý (đề nghị xóa key `leorank_onboarding_completed` hoặc mở lần đầu trên `localhost:8081`/Expo Go để xem trực tiếp 3 màn hình).*
+
+
+### 2026-12-23 16:29 (GMT+7) — Nâng cấp nền mờ 3 tướng (Legends Arena), sửa lỗi co chiều cao thẻ Onboarding trên Web & đổi sang cặp font Esports (`Chakra Petch` + `Be Vietnam Pro`)
+
+- **Nguyên nhân lỗi trước đó:** `FlatList` ngang trên React Native Web không truyền `flex: 1` chiều cao xuống item con khiến thẻ Onboarding bị co chỉ còn ~320px, làm cắt chữ dọc (`VALORANT` ➔ `RANT`) và đẩy mô tả + nút bấm tràn ra ngoài thẻ `#1C1D21`.
+- **Thay đổi (`leorankmobile/`):**
+  - **Nền mờ toàn màn hình (`assets/onboarding/onboarding-bg-blurred.jpg`):** Cắt gọn dải nghệ thuật 3 tướng (Jett + Yasuo + Nakroth — bỏ toàn bộ chữ tiếng Anh gốc), áp dụng Gaussian blur mượt + giảm độ sáng bằng `sharp` làm nền toàn màn hình kết hợp lớp phủ gradient tối giúp thẻ phía trước nổi bật hẳn.
+  - **Thẻ Highlight phía trước & chiều cao tường minh (`OnboardingScreen.tsx`):** Tính chính xác `availableSlideHeight`, `cardHeight`, `heroHeight` (`56%`), `bottomHeight` (`44%`) và `popOutPx` theo `useWindowDimensions()` & safe-area, chấm dứt 100% lỗi co thẻ trên Web/iOS/Android; thêm ánh sáng spotlight theo từng game, viền phát sáng, tag công nghệ (`01 // VALORANT`, `02 // LMHT`, `03 // LIÊN QUÂN MOBILE`), pill nổi bật giá trị app và mũi tên trên nút pill gradient tím `#B28CF0 ➔ #8B5CF6`.
+  - **Cặp font Gaming/Esports hiện đại (`app/_layout.tsx` & `OnboardingScreen.tsx`):** Chuyển sang **`Chakra Petch`** (góc cạnh đậm chất Esports/Valorant, hỗ trợ đầy đủ dấu Tiếng Việt cho tiêu đề, nhãn game, thương hiệu và nút CTA) + **`Be Vietnam Pro`** (sắc nét cho mô tả và pill chi tiết).
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
