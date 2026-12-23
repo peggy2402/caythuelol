@@ -33,7 +33,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     link.id = fontId;
     link.rel = 'stylesheet';
     link.href =
-      'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Urbanist:wght@700;800;900&display=swap';
+      'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&display=swap';
     document.head.appendChild(link);
   }
 
