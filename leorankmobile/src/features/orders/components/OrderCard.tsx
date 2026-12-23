@@ -1,10 +1,12 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { ArrowRight, ChevronRight, Clock, User } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { Badge } from '@/shared/components/ui/Badge';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { formatServiceLabel, getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { formatDateVi, formatRankDisplay, formatVnd } from '@/shared/utils/formatters';
 import type { MobileOrder } from '../types/order.types';
@@ -33,12 +35,13 @@ export const OrderCard = memo(function OrderCard({
   const targetRankLabel = formatRankDisplay(order.targetRank);
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={() => onPress(order)}
-      style={({ pressed }) => [
+      scaleTo={0.985}
+      haptic
+      style={[
         styles.card,
         isActive ? { borderColor: game.badgeBorder } : null,
-        pressed ? styles.cardPressed : null,
       ]}
     >
       {/* Subtle left game-color indicator for active orders */}
@@ -71,7 +74,7 @@ export const OrderCard = memo(function OrderCard({
             tone={statusMeta.tone}
             icon={
               order.status === 'IN_PROGRESS' ? (
-                <View style={styles.liveDot} />
+                <PulseDot color={Colors.cyan} size={6} />
               ) : undefined
             }
           />
@@ -138,7 +141,7 @@ export const OrderCard = memo(function OrderCard({
           </View>
         </View>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 });
 

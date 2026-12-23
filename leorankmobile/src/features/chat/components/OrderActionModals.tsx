@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,8 +19,9 @@ import {
   XCircle,
 } from 'lucide-react-native';
 
-import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPanel } from '@/shared/components/ui/AnimatedPanel';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import type { GameMeta } from '@/shared/constants/games';
 
 interface BaseModalShellProps {
@@ -45,50 +44,39 @@ function ModalShell({
   children,
 }: BaseModalShellProps) {
   return (
-    <Modal
+    <AnimatedPanel
       visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={() => {
-        if (!loading) onClose();
-      }}
+      variant="dialog"
+      locked={loading}
+      onClose={onClose}
+      contentStyle={styles.card}
     >
-      <KeyboardAvoidingView style={styles.backdrop} behavior={platformCapabilities.keyboardBehavior}>
-        <Pressable
-          style={styles.backdropOverlay}
-          onPress={() => {
-            if (!loading) onClose();
-          }}
-        />
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <View style={styles.iconBox}>{icon}</View>
-              <View style={styles.headerTextWrap}>
-                <Text style={styles.title}>{title}</Text>
-                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-              </View>
-            </View>
-            <Pressable
-              disabled={loading}
-              onPress={onClose}
-              hitSlop={10}
-              style={styles.closeBtn}
-            >
-              <X size={18} color={Colors.textSecondary} />
-            </Pressable>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.iconBox}>{icon}</View>
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.title}>{title}</Text>
+            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           </View>
-          <ScrollView
-            style={styles.bodyScroll}
-            contentContainerStyle={styles.bodyContent}
-            keyboardShouldPersistTaps="handled"
-          >
-            {children}
-          </ScrollView>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <AnimatedPressable
+          disabled={loading}
+          onPress={onClose}
+          hitSlop={10}
+          scaleTo={0.9}
+          style={styles.closeBtn}
+        >
+          <X size={18} color={Colors.textSecondary} />
+        </AnimatedPressable>
+      </View>
+      <ScrollView
+        style={styles.bodyScroll}
+        contentContainerStyle={styles.bodyContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </AnimatedPanel>
   );
 }
 

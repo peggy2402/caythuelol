@@ -2,8 +2,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -21,13 +19,16 @@ import {
 } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
-import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { orderService, useOrdersStore, type OrderMatchItem } from '@/features/orders';
 import { useWalletStore } from '@/features/wallet';
+import { AnimatedPanel } from '@/shared/components/ui/AnimatedPanel';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
+import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { getGameMeta, getOrderStatusMeta } from '@/shared/constants/games';
 import { MessageBubble } from '../components/MessageBubble';
 import {
@@ -159,13 +160,15 @@ export function OrderDetailScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Pressable
+        <AnimatedPressable
           onPress={() => router.back()}
           hitSlop={10}
-          style={({ pressed }) => [styles.backBtn, pressed ? styles.pressed : null]}
+          scaleTo={0.92}
+          haptic
+          style={styles.backBtn}
         >
           <ArrowLeft size={20} color={Colors.textPrimary} />
-        </Pressable>
+        </AnimatedPressable>
 
         <GameLogo gameCode={order?.gameCode} size={32} />
 
@@ -182,13 +185,15 @@ export function OrderDetailScreen() {
           </Text>
         </View>
 
-        <Pressable
+        <AnimatedPressable
           onPress={() => void reload()}
           hitSlop={10}
-          style={({ pressed }) => [styles.backBtn, pressed ? styles.pressed : null]}
+          scaleTo={0.92}
+          haptic
+          style={styles.backBtn}
         >
           <RefreshCw size={16} color={Colors.cyan} />
-        </Pressable>
+        </AnimatedPressable>
       </View>
 
       {/* Workspace Tabs (2 Tabs chuẩn Web Mobile: Thông tin đơn hàng | Tiến độ & Trận đấu) */}
@@ -245,7 +250,8 @@ export function OrderDetailScreen() {
           <ActivityIndicator size="large" color={Colors.cyan} />
         </View>
       ) : activeTab === 'progress' && order ? (
-        <OrderProgressTab
+        <FadeSlideIn key="tab-progress" style={styles.flex}>
+          <OrderProgressTab
           order={order}
           currentUserId={user?.id}
           userRole={user?.role}
@@ -356,8 +362,10 @@ export function OrderDetailScreen() {
             })
           }
         />
+        </FadeSlideIn>
       ) : activeTab === 'matches' && order ? (
-        <OrderMatchesTab
+        <FadeSlideIn key="tab-matches" style={styles.flex}>
+          <OrderMatchesTab
           order={order}
           canManageMatches={canManageMatches}
           refreshing={refreshing}
@@ -373,13 +381,16 @@ export function OrderDetailScreen() {
             })
           }
         />
+        </FadeSlideIn>
       ) : null}
 
-      {/* Floating Blue Chat FAB (đồng bộ Web Mobile — mở popup Chat realtime) */}
-      <Pressable
+      {/* Floating Blue Chat FAB (đồng bộ Web Mobile — mở popup Chat realtime mượt mà) */}
+      <AnimatedPressable
         onPress={() => setChatModalOpen(true)}
         accessibilityLabel="Mở khung chat đơn hàng"
-        style={({ pressed }) => [styles.chatFab, pressed ? styles.pressed : null]}
+        scaleTo={0.9}
+        haptic
+        style={styles.chatFab}
       >
         <MessageSquare size={22} color={Colors.white} />
         {messages.length > 0 ? (
@@ -389,97 +400,95 @@ export function OrderDetailScreen() {
             </Text>
           </View>
         ) : null}
-      </Pressable>
+      </AnimatedPressable>
 
-      {/* Realtime Order Chat Modal (mở từ nút Chat nổi giống Web Mobile) */}
-      <Modal
+      {/* Realtime Order Chat Bottom Sheet (trượt mượt từ cạnh dưới + backdrop fade + ESC) */}
+      <AnimatedPanel
         visible={chatModalOpen}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setChatModalOpen(false)}
+        variant="sheet"
+        onClose={() => setChatModalOpen(false)}
+        contentStyle={styles.chatModalSheet}
       >
-        <View style={styles.chatModalBackdrop}>
-          <Pressable
-            style={styles.chatModalDismissArea}
-            onPress={() => setChatModalOpen(false)}
-          />
-          <KeyboardAvoidingView
-            style={styles.chatModalSheet}
-            behavior={platformCapabilities.keyboardBehavior}
-          >
-            <View style={styles.chatModalHeader}>
-              <View style={styles.chatModalHeaderLeft}>
-                <View style={styles.chatModalIcon}>
-                  <MessageSquare size={16} color={Colors.cyan} />
-                </View>
-                <View style={styles.chatModalTitleCol}>
-                  <Text style={styles.chatModalTitle} numberOfLines={1}>
-                    Chat đơn #
-                    {order?.orderCode ||
-                      String(id || '')
-                        .slice(-6)
-                        .toUpperCase()}
-                  </Text>
-                  <Text style={styles.chatModalSub} numberOfLines={1}>
-                    Trao đổi trực tiếp thời gian thực ({messages.length} tin nhắn)
-                  </Text>
-                </View>
-              </View>
-              <Pressable
-                onPress={() => setChatModalOpen(false)}
-                hitSlop={10}
-                accessibilityLabel="Đóng khung chat"
-                style={({ pressed }) => [styles.chatModalCloseBtn, pressed ? styles.pressed : null]}
-              >
-                <X size={18} color={Colors.textSecondary} />
-              </Pressable>
-            </View>
-
-            <FlatList
-              ref={listRef}
-              data={messages}
-              keyExtractor={(item) => item.id}
-              renderItem={renderMessage}
-              contentContainerStyle={styles.chatContent}
-              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-              ListEmptyComponent={
-                <View style={styles.emptyChat}>
-                  <Text style={styles.emptyChatText}>
-                    Bắt đầu trao đổi trực tiếp về đơn hàng này tại đây.
-                  </Text>
-                </View>
-              }
-            />
-
-            <View style={styles.composer}>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Nhắn tin trao đổi đơn hàng..."
-                placeholderTextColor={Colors.textMuted}
-                multiline
-                maxLength={1000}
-                style={styles.composerInput}
-              />
-              <Pressable
-                disabled={sending || !draft.trim()}
-                onPress={() => void handleSend()}
-                style={({ pressed }) => [
-                  styles.sendBtn,
-                  !draft.trim() || sending ? styles.sendBtnDisabled : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                {sending ? (
-                  <ActivityIndicator size="small" color={Colors.white} />
-                ) : (
-                  <Send size={17} color={Colors.white} />
-                )}
-              </Pressable>
-            </View>
-          </KeyboardAvoidingView>
+        <View style={styles.sheetHandleWrap}>
+          <View style={styles.sheetHandle} />
         </View>
-      </Modal>
+        <View style={styles.chatModalHeader}>
+          <View style={styles.chatModalHeaderLeft}>
+            <View style={styles.chatModalIcon}>
+              <MessageSquare size={16} color={Colors.cyan} />
+            </View>
+            <View style={styles.chatModalTitleCol}>
+              <View style={styles.chatModalTitleRow}>
+                <Text style={styles.chatModalTitle} numberOfLines={1}>
+                  Chat đơn #
+                  {order?.orderCode ||
+                    String(id || '')
+                      .slice(-6)
+                      .toUpperCase()}
+                </Text>
+                <PulseDot color={Colors.emerald} size={6} />
+              </View>
+              <Text style={styles.chatModalSub} numberOfLines={1}>
+                Trao đổi trực tiếp thời gian thực ({messages.length} tin nhắn)
+              </Text>
+            </View>
+          </View>
+          <AnimatedPressable
+            onPress={() => setChatModalOpen(false)}
+            hitSlop={10}
+            scaleTo={0.9}
+            haptic
+            accessibilityLabel="Đóng khung chat"
+            style={styles.chatModalCloseBtn}
+          >
+            <X size={18} color={Colors.textSecondary} />
+          </AnimatedPressable>
+        </View>
+
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={(item) => item.id}
+          renderItem={renderMessage}
+          contentContainerStyle={styles.chatContent}
+          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+          ListEmptyComponent={
+            <View style={styles.emptyChat}>
+              <Text style={styles.emptyChatText}>
+                Bắt đầu trao đổi trực tiếp về đơn hàng này tại đây.
+              </Text>
+            </View>
+          }
+        />
+
+        <View style={styles.composer}>
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            placeholder="Nhắn tin trao đổi đơn hàng..."
+            placeholderTextColor={Colors.textMuted}
+            multiline
+            maxLength={1000}
+            style={styles.composerInput}
+          />
+          <AnimatedPressable
+            disabled={sending || !draft.trim()}
+            onPress={() => void handleSend()}
+            scaleTo={0.92}
+            haptic
+            style={[
+              styles.sendBtn,
+              !draft.trim() || sending ? styles.sendBtnDisabled : null,
+            ]}
+          >
+            {sending ? (
+              <ActivityIndicator size="small" color={Colors.white} />
+            ) : (
+              <Send size={17} color={Colors.white} />
+            )}
+          </AnimatedPressable>
+        </View>
+      </AnimatedPanel>
 
       {/* Custom Confirmation Modal */}
       <ConfirmModal
@@ -702,14 +711,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.bg,
   },
-  chatModalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
-    justifyContent: 'flex-end',
-  },
-  chatModalDismissArea: {
-    flex: 1,
-  },
   chatModalSheet: {
     height: '82%',
     maxHeight: 680,
@@ -723,6 +724,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
     borderColor: Colors.borderStrong,
     overflow: 'hidden',
+  },
+  sheetHandleWrap: {
+    alignItems: 'center',
+    paddingTop: 8,
+    paddingBottom: 2,
+    backgroundColor: Colors.surface,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.borderStrong,
+  },
+  chatModalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chatModalHeader: {
     flexDirection: 'row',

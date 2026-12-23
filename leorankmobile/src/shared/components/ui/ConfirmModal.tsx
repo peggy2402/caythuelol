@@ -1,8 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPanel } from './AnimatedPanel';
+import { AnimatedPressable } from './AnimatedPressable';
 
 export interface ConfirmModalProps {
   visible: boolean;
@@ -38,83 +40,59 @@ export function ConfirmModal({
     tone === 'danger' ? Colors.rose : tone === 'warning' ? Colors.amber : Colors.blue;
 
   return (
-    <Modal
+    <AnimatedPanel
       visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={() => {
-        if (!loading) onClose();
-      }}
+      variant="dialog"
+      locked={loading}
+      onClose={onClose}
+      contentStyle={styles.card}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={() => {
-          if (!loading) onClose();
-        }}
+      <View
+        style={[
+          styles.iconBadge,
+          { backgroundColor: iconConfig.bg, borderColor: iconConfig.border },
+        ]}
       >
-        <Pressable style={styles.card} onPress={() => undefined}>
-          <View
-            style={[
-              styles.iconBadge,
-              { backgroundColor: iconConfig.bg, borderColor: iconConfig.border },
-            ]}
-          >
-            {tone === 'danger' ? (
-              <ShieldAlert size={24} color={iconConfig.color} />
-            ) : tone === 'warning' ? (
-              <AlertTriangle size={24} color={iconConfig.color} />
-            ) : (
-              <CheckCircle2 size={24} color={iconConfig.color} />
-            )}
-          </View>
+        {tone === 'danger' ? (
+          <ShieldAlert size={24} color={iconConfig.color} />
+        ) : tone === 'warning' ? (
+          <AlertTriangle size={24} color={iconConfig.color} />
+        ) : (
+          <CheckCircle2 size={24} color={iconConfig.color} />
+        )}
+      </View>
 
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.description}>{description}</Text>
 
-          <View style={styles.actions}>
-            <Pressable
-              disabled={loading}
-              onPress={onClose}
-              style={({ pressed }) => [
-                styles.button,
-                styles.cancelButton,
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              <Text style={styles.cancelText}>{cancelLabel}</Text>
-            </Pressable>
+      <View style={styles.actions}>
+        <AnimatedPressable
+          disabled={loading}
+          onPress={onClose}
+          haptic
+          style={[styles.button, styles.cancelButton]}
+        >
+          <Text style={styles.cancelText}>{cancelLabel}</Text>
+        </AnimatedPressable>
 
-            <Pressable
-              disabled={loading}
-              onPress={onConfirm}
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: confirmBg },
-                pressed ? styles.pressed : null,
-              ]}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color={Colors.white} />
-              ) : (
-                <Text style={styles.confirmText}>{confirmLabel}</Text>
-              )}
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        <AnimatedPressable
+          disabled={loading}
+          onPress={onConfirm}
+          haptic
+          style={[styles.button, { backgroundColor: confirmBg }]}
+        >
+          {loading ? (
+            <ActivityIndicator size="small" color={Colors.white} />
+          ) : (
+            <Text style={styles.confirmText}>{confirmLabel}</Text>
+          )}
+        </AnimatedPressable>
+      </View>
+    </AnimatedPanel>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.78)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing.xl,
-  },
   card: {
     width: '100%',
     maxWidth: 360,
@@ -174,8 +152,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: Colors.white,
-  },
-  pressed: {
-    opacity: 0.82,
   },
 });

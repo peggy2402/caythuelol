@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 07:46 (GMT+7)
+Last updated: 2026-12-23 08:01 (GMT+7)
 
 Purpose:
 
@@ -3319,3 +3319,14 @@ caythuelol/
   - Bỏ tab `Chat (N)` khỏi thanh tab trên cùng, giữ đúng 2 tab gọn gàng như Web Mobile: **`Thông tin đơn hàng`** và **`Tiến độ & Trận đấu (N)`**.
   - Chuyển khung Chat realtime sang **Bottom Sheet / Modal tối hiện đại** mở tức thì khi chạm nút **Floating Blue Chat FAB** góc dưới phải (có nút đóng `X`, chạm vùng nền để đóng, và tự động mở nếu điều hướng từ thông báo `tab=chat`).
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**.
+
+### 2026-12-23 08:01 (GMT+7) — Bổ sung hệ thống Animation mượt mà 60–120fps trên LeoRank Mobile (Chấm radar `ĐANG CÀY...`, nút bấm Spring + Haptic, Modal/Panel Zoom & Slide, Thanh tiến độ & Chuyển Tab)
+
+- **Thay đổi (`leorankmobile/`):**
+  - **4 component animation GPU chuẩn React 19 (`useNativeDriver: Platform.OS !== 'web'`):**
+    - `src/shared/components/ui/PulseDot.tsx`: Hiệu ứng chấm tỏa sóng radar liên tục (`scale 1 ➔ 2.5`, `opacity 0.85 ➔ 0`, khớp `animate-ping` trên Web) cho trạng thái `• ĐANG CÀY...`, chấm xanh `Tiến độ thực tế`, chấm `Đang thực hiện` trên `OrderCard`, chấm chờ Booster và chấm live trong Chat.
+    - `src/shared/components/ui/AnimatedPressable.tsx`: Nút/thẻ 1 node (`Animated.createAnimatedComponent(Pressable)`) có phản hồi đàn hồi vật lý (`Spring scaleTo` + `opacity` + rung nhẹ `expo-haptics` trên iOS/Android), giữ nguyên 100% layout `flex`/`position`.
+    - `src/shared/components/ui/AnimatedPanel.tsx`: Hiệu ứng mở/đóng mượt cho mọi Modal & Bottom Sheet (`variant="dialog"` zoom-in spring 0.92➔1 + fade; `variant="sheet"` trượt mượt từ đáy lên; tự động hỗ trợ phím `ESC` trên Web).
+    - `src/shared/components/ui/FadeSlideIn.tsx`: Chuyển cảnh nhẹ nhàng khi chuyển tab `Thông tin đơn hàng` ⇄ `Tiến độ & Trận đấu`.
+  - **Áp dụng đồng bộ trên toàn bộ nút bấm & panel:** `ConfirmModal.tsx`, toàn bộ 7 modal trong `OrderActionModals.tsx`, `DepositModal.tsx`, `WithdrawModal.tsx`, `OrderDetailScreen.tsx` (Bottom Sheet Chat + nút FAB + chuyển tab), `OrderProgressTab.tsx` (chấm ping `ĐANG CÀY...`, thanh tiến độ leo rank chạy mượt 0➔% thực tế, toàn bộ nút hành động), `OrderCard.tsx`, `DashboardScreen.tsx`, `AccountWalletScreen.tsx`, và `NativeButton.{tsx,ios.tsx,android.tsx}`.
+- **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ 16 file (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan hiệu ứng chạm & mở panel.*

@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,8 +18,9 @@ import {
 } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
-import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPanel } from '@/shared/components/ui/AnimatedPanel';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { formatVnd } from '@/shared/utils/formatters';
 import { buildSepayQrUrl } from '../services/wallet.mapper';
 import { walletService } from '../services/wallet.service';
@@ -161,25 +160,27 @@ export function DepositModal({
       : null;
 
   return (
-    <Modal
+    <AnimatedPanel
       visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={handleResetAndClose}
+      variant="dialog"
+      locked={loading}
+      onClose={handleResetAndClose}
+      contentStyle={styles.card}
     >
-      <KeyboardAvoidingView style={styles.backdrop} behavior={platformCapabilities.keyboardBehavior}>
-        <Pressable style={styles.overlay} onPress={handleResetAndClose} />
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <QrCode size={18} color={Colors.emerald} />
-              <Text style={styles.title}>Nạp tiền tự động SePay QR</Text>
-            </View>
-            <Pressable onPress={handleResetAndClose} hitSlop={10} style={styles.closeBtn}>
-              <X size={18} color={Colors.textSecondary} />
-            </Pressable>
-          </View>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <QrCode size={18} color={Colors.emerald} />
+          <Text style={styles.title}>Nạp tiền tự động SePay QR</Text>
+        </View>
+        <AnimatedPressable
+          onPress={handleResetAndClose}
+          hitSlop={10}
+          scaleTo={0.9}
+          style={styles.closeBtn}
+        >
+          <X size={18} color={Colors.textSecondary} />
+        </AnimatedPressable>
+      </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             {successMsg ? (
@@ -310,9 +311,7 @@ export function DepositModal({
               </>
             )}
           </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </AnimatedPanel>
   );
 }
 
