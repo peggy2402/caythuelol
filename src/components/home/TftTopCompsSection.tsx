@@ -447,12 +447,14 @@ export default function TftTopCompsSection({
   useEffect(() => {
     const token =
       typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const hasCookie =
-      typeof document !== 'undefined' && document.cookie.includes('token=');
-    const loggedIn = Boolean(token || hasCookie);
+    const hasTokenCookie =
+      typeof document !== 'undefined' &&
+      /(?:^|;\s*)token=([^;]+)/.test(document.cookie);
+    const loggedIn = Boolean(token || hasTokenCookie);
     setIsAuthenticated(loggedIn);
     setAuthChecked(true);
     if (!loggedIn) {
+      setError('');
       setLoading(false);
     }
   }, []);
@@ -486,11 +488,17 @@ export default function TftTopCompsSection({
       const res = await fetch(`/api/tft/comps?${qs.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      if (res.status === 401) {
+      if (res.status === 401 || res.status === 403) {
+        setError('');
         setIsAuthenticated(false);
         return;
       }
       const rawJson = await res.json();
+      if (rawJson?.statusCode === 401 || rawJson?.statusCode === 403) {
+        setError('');
+        setIsAuthenticated(false);
+        return;
+      }
       const json = decodeDynamicEnvelope(rawJson);
       if (!res.ok || !json?.success) {
         throw new Error('TFT_COMPS_UNAVAILABLE');
@@ -563,35 +571,38 @@ export default function TftTopCompsSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {totalMatches > 0 && (
-            <div className="px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-400 flex items-center gap-2">
-              <TrendingUp size={14} className="text-emerald-400 shrink-0" />
-              <span>
-                Phân tích:{' '}
-                <strong className="text-white font-mono">
-                  {totalMatches.toLocaleString('vi-VN')}
-                </strong>{' '}
-                trận
-              </span>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={fetchComps}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw
-              size={13}
-              className={loading ? 'animate-spin text-cyan-400' : 'text-cyan-400'}
-            />
-            <span>Làm mới</span>
-          </button>
-        </div>
+        {authChecked && isAuthenticated && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {totalMatches > 0 && (
+              <div className="px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-400 flex items-center gap-2">
+                <TrendingUp size={14} className="text-emerald-400 shrink-0" />
+                <span>
+                  Phân tích:{' '}
+                  <strong className="text-white font-mono">
+                    {totalMatches.toLocaleString('vi-VN')}
+                  </strong>{' '}
+                  trận
+                </span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={fetchComps}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                size={13}
+                className={loading ? 'animate-spin text-cyan-400' : 'text-cyan-400'}
+              />
+              <span>Làm mới</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Filter Bar */}
+      {authChecked && isAuthenticated && (
       <div className="p-3 sm:p-4 rounded-2xl bg-zinc-900/85 border border-white/10 backdrop-blur-md mb-5 space-y-3 relative z-30">
         <div className="flex items-center justify-between gap-2 sm:hidden">
           <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
@@ -714,6 +725,7 @@ export default function TftTopCompsSection({
           </div>
         )}
       </div>
+      )}
 
       {/* Content */}
       {!authChecked || loading ? (
