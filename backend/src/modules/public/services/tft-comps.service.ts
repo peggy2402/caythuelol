@@ -101,11 +101,11 @@ export class TftCompsService {
       const rankParam = RANK_FILTER_MAP[rankKey] ?? '';
       const sort = (query.sort || 'avg').toLowerCase();
       const search = (query.search || '').trim().toLowerCase();
-      const limitRaw = Number(query.limit || 30);
+      const limitRaw = Number(query.limit || 100);
       const limit =
         Number.isFinite(limitRaw) && limitRaw > 0
-          ? Math.min(60, Math.floor(limitRaw))
-          : 30;
+          ? Math.min(120, Math.floor(limitRaw))
+          : 100;
 
       const cacheKey = `${queue}::${patch}::${days}::${rankKey}::${sort}::${search}::${limit}`;
       const hit = this.getCached(this.memoryCache, cacheKey);
@@ -229,7 +229,7 @@ export class TftCompsService {
             : String(detail?.name_string || clusterId).replace(/DA_|19/g, '');
 
         const starSet = new Set<string>(
-          Array.isArray(detail?.stars) ? detail.stars.slice(0, 4) : [],
+          Array.isArray(detail?.stars) ? detail.stars : [],
         );
         const buildsByUnit = new Map<string, string[]>();
         if (Array.isArray(detail?.builds)) {

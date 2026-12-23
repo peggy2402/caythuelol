@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 09:15 (GMT+7)
+Last updated: 2026-12-23 09:28 (GMT+7)
 
 Purpose:
 
@@ -3268,6 +3268,16 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3298,6 +3308,16 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3326,6 +3346,16 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3356,6 +3386,16 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3388,6 +3428,16 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3419,6 +3469,16 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3445,6 +3505,16 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3505,3 +3575,13 @@ caythuelol/
   - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
   - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
