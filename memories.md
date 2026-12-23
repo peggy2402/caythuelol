@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 16:40 (GMT+7)
+Last updated: 2026-12-23 16:50 (GMT+7)
 
 Purpose:
 
@@ -3312,6 +3312,15 @@ caythuelol/
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3386,6 +3395,15 @@ caythuelol/
 - **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3458,6 +3476,15 @@ caythuelol/
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3532,6 +3559,15 @@ caythuelol/
 - **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3608,6 +3644,15 @@ caythuelol/
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3683,6 +3728,15 @@ caythuelol/
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3753,6 +3807,15 @@ caythuelol/
 - **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
+
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3872,7 +3935,6 @@ caythuelol/
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
-
 ### 2026-12-23 14:59 (GMT+7) — Thiết kế bộ Onboarding 3 màn hình Dark Gaming LeoRankGG (`390×844`) & nâng cấp 3 ảnh nhân vật 4K sắc nét
 
 - **Nâng cấp hình ảnh 4K & xử lý tách nền tràn mép 3D (`leorankmobile/assets/onboarding/`):**
@@ -3904,3 +3966,12 @@ caythuelol/
     - **Vùng chữ nội dung (chạy vào tuần tự từng dòng):** Tech tag `01 // VALORANT` trượt từ trái kèm chấm tỏa sóng radar (`PulseDot`) ➔ Tiêu đề dòng 1 trượt lên (`delay 200ms`) ➔ Tiêu đề dòng 2 trượt lên (`delay 285ms`) ➔ Mô tả 2 dòng mờ dần hiện lên (`delay 375ms`) ➔ Pill giá trị nổi bật bật nhẹ kèm vệt sáng **shimmer** quét ngang định kỳ ➔ Thanh chấm & nút CTA gradient có mũi tên nhịp động (`translateX 0 ⇄ 4px`).
   - **Đồng bộ hiệu ứng vào app mượt mà trên toàn bộ màn hình chính:** Áp dụng `FadeSlideIn` phân tầng (staggered) cho `LoginScreen.tsx` (Brand Header + Panel Đăng nhập/OTP chuyển cảnh mượt), `OrdersScreen.tsx` (Header + Bộ lọc game + Danh sách đơn), `NotificationsScreen.tsx` (Header + Bộ lọc + Danh sách thông báo), `AccountWalletScreen.tsx` (Hồ sơ + Ví + Giao dịch + Thông tin bảo mật), và tự động nâng cấp toàn bộ `DashboardScreen.tsx`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 6 file (**0 lỗi, 0 cảnh báo**), **41/41** unit & integration tests PASS (11/11 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
+
+### 2026-12-23 16:50 (GMT+7) — Phase 1 Discovery: Kiểm toán pháp lý, dòng tiền & phân tích chuyển đổi mô hình kinh doanh (`docs/compliance/`)
+
+- **Phạm vi:** Chỉ khảo sát mã nguồn thực tế & đối chiếu quy định pháp luật Việt Nam (không sửa code production).
+- **Tài liệu đã xuất:**
+  - `docs/compliance/01_CURRENT_PLATFORM_AUDIT.md`: Sơ đồ dòng tiền As-Is (`ADMIN_BANK_INFO` ➔ SePay ➔ `wallet_balance` ➔ `PAYMENT_HOLD` ➔ `pending_balance` ➔ `Withdrawal`) và kiểm toán chi tiết `WalletController`, `WalletService`, `WebhooksService`, `OrderCheckoutService`, `OrderSettlementService`, `AdminFinanceService`, `TermsPage`, `PrivacyPage`.
+  - `docs/compliance/03_LEGAL_RISK_REGISTER.md`: Sổ đăng ký 10 rủi ro pháp lý (`LR-01` ➔ `LR-10`) đối chiếu NĐ 52/2024/NĐ-CP, NĐ 117/2025/NĐ-CP, Luật BVQLNTD 19/2023/QH15, ToS Riot/Garena.
+  - `docs/compliance/04_BUSINESS_MODEL_ANALYSIS.md`: Ma trận so sánh 9 tiêu chí giữa Model A (Sàn TMĐT), Model B (Cung ứng dịch vụ trực tiếp + CTV), Model C (Lai).
+  - `docs/compliance/05_RECOMMENDED_BUSINESS_MODEL.md`: Khuyến nghị ưu tiên Model B (hoặc lộ trình lên Model A) cùng lộ trình Approval Gate 5 bước trước khi refactor code.
