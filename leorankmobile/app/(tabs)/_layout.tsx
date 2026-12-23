@@ -29,8 +29,8 @@ export default function TabsLayout() {
   const refreshNotifications = useNotificationsStore((s) => s.refreshNotifications);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 10);
-  const tabBarHeight = 58 + bottomInset;
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 12);
+  const tabBarHeight = 68 + bottomInset;
 
   useEffect(() => {
     if (user?.id) {
@@ -120,18 +120,20 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   tabItem: {
-    paddingTop: 2,
+    paddingTop: 0,
     paddingBottom: 2,
+    justifyContent: 'center',
   },
   tabLabel: {
     fontSize: 11,
     fontWeight: '600',
-    lineHeight: 15,
+    lineHeight: 16,
     marginTop: 2,
+    marginBottom: 2,
   },
   iconPill: {
     width: 44,
-    height: 30,
+    height: 28,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
