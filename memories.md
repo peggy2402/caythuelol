@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 09:00 (GMT+7)
+Last updated: 2026-12-23 09:10 (GMT+7)
 
 Purpose:
 
@@ -3253,6 +3253,13 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3267,6 +3274,13 @@ caythuelol/
 - **Thay đổi:**
   - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
@@ -3281,6 +3295,13 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3295,6 +3316,13 @@ caythuelol/
 - **Thay đổi:**
   - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
@@ -3313,6 +3341,13 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3329,6 +3364,13 @@ caythuelol/
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3339,6 +3381,13 @@ caythuelol/
 - **Thay đổi:**
   - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
@@ -3384,4 +3433,11 @@ caythuelol/
 - **Thay đổi:**
   - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
   - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).

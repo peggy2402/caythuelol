@@ -1,16 +1,12 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import Link from 'next/link';
 import {
-  Sparkles,
   Search,
   ChevronDown,
   ChevronUp,
-  ArrowRight,
   RefreshCw,
   Star,
-  Filter,
   TrendingUp,
 } from 'lucide-react';
 import { GameLogo } from '@/components/GameLogo';
@@ -71,12 +67,10 @@ const COST_BORDER: Record<number, string> = {
 
 interface TftTopCompsSectionProps {
   initialLimit?: number;
-  showFullPageLink?: boolean;
 }
 
 export default function TftTopCompsSection({
-  initialLimit = 8,
-  showFullPageLink = true,
+  initialLimit = 30,
 }: TftTopCompsSectionProps) {
   const [comps, setComps] = useState<TftComp[]>([]);
   const [totalMatches, setTotalMatches] = useState<number>(0);
@@ -157,13 +151,15 @@ export default function TftTopCompsSection({
               </span>
             </div>
           )}
-          <Link
-            href="/services/tft/rank-boost"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-black font-extrabold text-xs transition-all shadow-lg shadow-amber-500/20"
+          <button
+            type="button"
+            onClick={fetchComps}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
           >
-            <span>Thuê Cày Rank ĐTCL</span>
-            <ArrowRight size={14} />
-          </Link>
+            <RefreshCw size={13} className={loading ? 'animate-spin text-cyan-400' : 'text-cyan-400'} />
+            <span>Làm mới</span>
+          </button>
         </div>
       </div>
 
@@ -470,19 +466,6 @@ export default function TftTopCompsSection({
               </div>
             );
           })}
-        </div>
-      )}
-
-      {showFullPageLink && (
-        <div className="mt-5 flex justify-center">
-          <Link
-            href="/tft/comps"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs sm:text-sm font-bold text-white transition-colors"
-          >
-            <Filter size={14} className="text-cyan-400" />
-            <span>Xem toàn bộ bảng xếp hạng đội hình ĐTCL</span>
-            <ArrowRight size={14} />
-          </Link>
         </div>
       )}
     </section>

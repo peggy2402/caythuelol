@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/services`, lastModified: now, changeFrequency: 'daily', priority: 0.95 },
     { url: `${baseUrl}/boosters`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/blogs`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${baseUrl}/tft/comps`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/vip`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${baseUrl}/download`, lastModified: now, changeFrequency: 'weekly', priority: 0.85 },
     { url: `${baseUrl}/boosters/apply`, lastModified: now, changeFrequency: 'monthly', priority: 0.75 },
