@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,8 +10,9 @@ import {
 import { ArrowUpRight, Landmark, X } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
-import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPanel } from '@/shared/components/ui/AnimatedPanel';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { formatVnd } from '@/shared/utils/formatters';
 import { walletService } from '../services/wallet.service';
 import type { UserBankInfo } from '../types/wallet.types';
@@ -77,37 +75,28 @@ export function WithdrawModal({
   };
 
   return (
-    <Modal
+    <AnimatedPanel
       visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={() => {
-        if (!loading) onClose();
-      }}
+      variant="dialog"
+      locked={loading}
+      onClose={onClose}
+      contentStyle={styles.card}
     >
-      <KeyboardAvoidingView style={styles.backdrop} behavior={platformCapabilities.keyboardBehavior}>
-        <Pressable
-          style={styles.overlay}
-          onPress={() => {
-            if (!loading) onClose();
-          }}
-        />
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <Landmark size={18} color={Colors.amber} />
-              <Text style={styles.title}>Rút tiền về ngân hàng</Text>
-            </View>
-            <Pressable
-              disabled={loading}
-              onPress={onClose}
-              hitSlop={10}
-              style={styles.closeBtn}
-            >
-              <X size={18} color={Colors.textSecondary} />
-            </Pressable>
-          </View>
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Landmark size={18} color={Colors.amber} />
+          <Text style={styles.title}>Rút tiền về ngân hàng</Text>
+        </View>
+        <AnimatedPressable
+          disabled={loading}
+          onPress={onClose}
+          hitSlop={10}
+          scaleTo={0.9}
+          style={styles.closeBtn}
+        >
+          <X size={18} color={Colors.textSecondary} />
+        </AnimatedPressable>
+      </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             <View style={styles.balanceStrip}>
@@ -160,10 +149,11 @@ export function WithdrawModal({
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <Pressable
+            <AnimatedPressable
               disabled={loading}
               onPress={() => void handleSubmit()}
-              style={({ pressed }) => [styles.submitBtn, pressed ? styles.pressed : null]}
+              haptic
+              style={styles.submitBtn}
             >
               {loading ? (
                 <ActivityIndicator size="small" color={Colors.white} />
@@ -173,11 +163,9 @@ export function WithdrawModal({
                   <Text style={styles.submitText}>Gửi yêu cầu rút tiền</Text>
                 </>
               )}
-            </Pressable>
+            </AnimatedPressable>
           </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </AnimatedPanel>
   );
 }
 

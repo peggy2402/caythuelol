@@ -19,6 +19,7 @@ import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { NativeButton } from '@/shared/components/native-button';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { Badge } from '@/shared/components/ui/Badge';
 import { ConfirmModal } from '@/shared/components/ui/ConfirmModal';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
@@ -114,29 +115,33 @@ export function AccountWalletScreen() {
           </View>
 
           <View style={styles.walletActionRow}>
-            <Pressable
+            <AnimatedPressable
               onPress={() => setDepositOpen(true)}
-              style={({ pressed }) => [styles.depositBtn, pressed ? styles.pressed : null]}
+              haptic
+              style={styles.depositBtn}
             >
               <ArrowDownLeft size={16} color={Colors.white} />
               <Text style={styles.walletBtnText}>Nạp tiền QR</Text>
-            </Pressable>
+            </AnimatedPressable>
 
-            <Pressable
+            <AnimatedPressable
               onPress={() => setWithdrawOpen(true)}
-              style={({ pressed }) => [styles.withdrawBtn, pressed ? styles.pressed : null]}
+              haptic
+              style={styles.withdrawBtn}
             >
               <ArrowUpRight size={16} color={Colors.amber} />
               <Text style={styles.withdrawBtnText}>Rút tiền</Text>
-            </Pressable>
+            </AnimatedPressable>
           </View>
         </View>
 
         {/* Role-Specific Control Center Shortcuts */}
         {isBooster ? (
-          <Pressable
+          <AnimatedPressable
             onPress={() => router.push('/booster/studio')}
-            style={({ pressed }) => [styles.shortcutCard, pressed ? styles.pressed : null]}
+            scaleTo={0.98}
+            haptic
+            style={styles.shortcutCard}
           >
             <View style={[styles.shortcutIcon, { backgroundColor: Colors.cyanBg, borderColor: Colors.cyanBorder }]}>
               <Sliders size={18} color={Colors.cyan} />
@@ -148,13 +153,15 @@ export function AccountWalletScreen() {
               </Text>
             </View>
             <ChevronRight size={18} color={Colors.cyan} />
-          </Pressable>
+          </AnimatedPressable>
         ) : null}
 
         {isAdmin ? (
-          <Pressable
+          <AnimatedPressable
             onPress={() => router.push('/admin')}
-            style={({ pressed }) => [styles.shortcutCard, pressed ? styles.pressed : null]}
+            scaleTo={0.98}
+            haptic
+            style={styles.shortcutCard}
           >
             <View style={[styles.shortcutIcon, { backgroundColor: Colors.purpleBg, borderColor: Colors.purpleBorder }]}>
               <Shield size={18} color={Colors.purple} />
@@ -166,7 +173,7 @@ export function AccountWalletScreen() {
               </Text>
             </View>
             <ChevronRight size={18} color={Colors.purple} />
-          </Pressable>
+          </AnimatedPressable>
         ) : null}
 
         {/* Recent Transactions */}

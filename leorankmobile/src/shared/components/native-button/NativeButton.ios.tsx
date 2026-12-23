@@ -1,8 +1,9 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import type { NativeButtonProps } from './NativeButton.types';
 
 /**
@@ -26,14 +27,12 @@ export function NativeButton({
   };
 
   return (
-    <Pressable
+    <AnimatedPressable
       disabled={isDisabled}
       onPress={handlePress}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         variant === 'danger' ? styles.danger : variant === 'ghost' ? styles.ghost : styles.primary,
-        isDisabled ? styles.disabled : null,
-        pressed ? styles.pressed : null,
         style,
       ]}
     >
@@ -57,7 +56,7 @@ export function NativeButton({
           </Text>
         </>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

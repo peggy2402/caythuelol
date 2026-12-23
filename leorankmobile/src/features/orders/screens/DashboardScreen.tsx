@@ -29,6 +29,7 @@ import {
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
 import { useNotificationsStore } from '@/features/notifications';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
@@ -181,10 +182,12 @@ export function DashboardScreen() {
                 </Text>
               </View>
 
-              <Pressable
+              <AnimatedPressable
                 onPress={() => router.push('/(tabs)/notifications')}
                 accessibilityLabel="Thông báo"
-                style={({ pressed }) => [styles.notifBtn, pressed ? styles.pressed : null]}
+                scaleTo={0.9}
+                haptic
+                style={styles.notifBtn}
               >
                 <Bell size={18} color={Colors.textPrimary} />
                 {unreadCount > 0 ? (
@@ -194,7 +197,7 @@ export function DashboardScreen() {
                     </Text>
                   </View>
                 ) : null}
-              </Pressable>
+              </AnimatedPressable>
             </View>
           </View>
 
@@ -215,30 +218,33 @@ export function DashboardScreen() {
                 <Text style={styles.heroLabel}>Số dư khả dụng</Text>
               </View>
 
-              <Pressable
+              <AnimatedPressable
                 onPress={() => router.push('/(tabs)/account')}
-                style={({ pressed }) => [styles.heroWalletPill, pressed ? styles.pressed : null]}
+                scaleTo={0.94}
+                haptic
+                style={styles.heroWalletPill}
               >
                 <Text style={styles.heroLinkText}>Nạp / Rút</Text>
                 <ChevronRight size={13} color={Colors.cyan} />
-              </Pressable>
+              </AnimatedPressable>
             </View>
 
             <View style={styles.balanceRow}>
               <Text style={styles.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
                 {hideBalance ? '•••••••• đ' : formatVnd(user?.walletBalance ?? 0)}
               </Text>
-              <Pressable
+              <AnimatedPressable
                 onPress={() => setHideBalance((prev) => !prev)}
                 accessibilityLabel={hideBalance ? 'Hiện số dư' : 'Ẩn số dư'}
-                style={({ pressed }) => [styles.eyeBtn, pressed ? styles.pressed : null]}
+                scaleTo={0.9}
+                style={styles.eyeBtn}
               >
                 {hideBalance ? (
                   <EyeOff size={16} color={Colors.textSecondary} />
                 ) : (
                   <Eye size={16} color={Colors.textSecondary} />
                 )}
-              </Pressable>
+              </AnimatedPressable>
             </View>
 
             <View style={styles.heroStatsRow}>
@@ -279,9 +285,11 @@ export function DashboardScreen() {
           {/* CUSTOMER QUICK ACTIONS */}
           {!isBooster && !isAdmin ? (
             <View style={styles.customerActionsWrap}>
-              <Pressable
+              <AnimatedPressable
                 onPress={() => router.push('/book')}
-                style={({ pressed }) => [styles.primaryCtaWrap, pressed ? styles.pressed : null]}
+                scaleTo={0.97}
+                haptic
+                style={styles.primaryCtaWrap}
               >
                 <LinearGradient
                   colors={['#2563EB', '#0284C7', '#0891B2']}
@@ -304,12 +312,14 @@ export function DashboardScreen() {
                     <ArrowRight size={16} color={Colors.white} />
                   </View>
                 </LinearGradient>
-              </Pressable>
+              </AnimatedPressable>
 
               <View style={styles.secondaryActionsRow}>
-                <Pressable
+                <AnimatedPressable
                   onPress={() => router.push('/boosters')}
-                  style={({ pressed }) => [styles.secondaryCard, pressed ? styles.pressed : null]}
+                  scaleTo={0.96}
+                  haptic
+                  style={styles.secondaryCard}
                 >
                   <View
                     style={[
@@ -327,11 +337,13 @@ export function DashboardScreen() {
                       Cao thủ uy tín
                     </Text>
                   </View>
-                </Pressable>
+                </AnimatedPressable>
 
-                <Pressable
+                <AnimatedPressable
                   onPress={() => router.push('/(tabs)/account')}
-                  style={({ pressed }) => [styles.secondaryCard, pressed ? styles.pressed : null]}
+                  scaleTo={0.96}
+                  haptic
+                  style={styles.secondaryCard}
                 >
                   <View
                     style={[
@@ -349,7 +361,7 @@ export function DashboardScreen() {
                       Tự động • 0đ
                     </Text>
                   </View>
-                </Pressable>
+                </AnimatedPressable>
               </View>
             </View>
           ) : null}
@@ -463,14 +475,12 @@ export function DashboardScreen() {
             contentContainerStyle={styles.gameChipsRow}
           >
             {SUPPORTED_GAMES.map((game) => (
-              <Pressable
+              <AnimatedPressable
                 key={game.code}
                 onPress={() => handleOpenGameFilter(game.code)}
-                style={({ pressed }) => [
-                  styles.gameTile,
-                  { borderColor: game.badgeBorder },
-                  pressed ? styles.gameTilePressed : null,
-                ]}
+                scaleTo={0.95}
+                haptic
+                style={[styles.gameTile, { borderColor: game.badgeBorder }]}
               >
                 <View
                   style={[styles.gameTileTopAccent, { backgroundColor: game.accentColor }]}
@@ -485,7 +495,7 @@ export function DashboardScreen() {
                     Leo {game.pointUnit}
                   </Text>
                 </View>
-              </Pressable>
+              </AnimatedPressable>
             ))}
           </ScrollView>
 

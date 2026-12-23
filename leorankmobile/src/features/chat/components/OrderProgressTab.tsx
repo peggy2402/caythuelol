@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Animated,
+  Easing,
   Linking,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -44,9 +45,11 @@ import {
   computeOrderProgress,
   type MobileOrderDetail,
 } from '@/features/orders';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { GameLogo } from '@/shared/components/ui/GameLogo';
 import { LaneRoleBadge } from '@/shared/components/ui/LaneRoleBadge';
 import { PlatformBadge } from '@/shared/components/ui/PlatformBadge';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { RankEmblem } from '@/shared/components/ui/RankEmblem';
 import { ServerFlagBadge } from '@/shared/components/ui/ServerFlagBadge';
 import { UserAvatar } from '@/shared/components/ui/UserAvatar';
@@ -162,6 +165,18 @@ export function OrderProgressTab({
   const statusMeta = getOrderStatusMeta(order.status);
   const progress = useMemo(() => computeOrderProgress(order), [order]);
 
+  // Hoạt ảnh thanh tiến độ leo rank mượt mà khi mở trang / thay đổi %
+  const [progressAnim] = useState(() => new Animated.Value(0));
+  const targetRatio = Math.max(8, Math.min(100, progress.percent));
+  useEffect(() => {
+    Animated.timing(progressAnim, {
+      toValue: targetRatio,
+      duration: 750,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [progressAnim, targetRatio]);
+
   const status = order.status.toUpperCase();
   const isAdmin = userRole === 'ADMIN' || userRole === 'STAFF';
   const isBooster =
@@ -258,7 +273,7 @@ export function OrderProgressTab({
             </View>
           </View>
 
-          {/* Status Pill */}
+          {/* Status Pill với chấm radar animate-ping giống Web */}
           <View style={styles.statusRow}>
             <View
               style={[
@@ -269,7 +284,11 @@ export function OrderProgressTab({
                 },
               ]}
             >
-              <View style={[styles.statusDot, { backgroundColor: statusTonePalette.dot }]} />
+              <PulseDot
+                color={statusTonePalette.dot}
+                size={7}
+                active={status === 'IN_PROGRESS' || status === 'PAID' || status === 'APPROVED'}
+              />
               <Text style={[styles.statusPillText, { color: statusTonePalette.text }]}>
                 {status === 'IN_PROGRESS' ? 'ĐANG CÀY...' : statusMeta.label.toUpperCase()}
               </Text>
@@ -312,149 +331,189 @@ export function OrderProgressTab({
           <View style={styles.heroActions}>
             {canBoosterApproveDirect ? (
               <View style={styles.rowBtns}>
-                <Pressable
+                <AnimatedPressable
                   disabled={busyAction}
                   onPress={onApproveDirect}
+                  haptic
                   style={[styles.btnEmerald, styles.flexBtn]}
                 >
                   <CheckCircle2 size={15} color={Colors.white} />
                   <Text style={styles.btnText}>Nhận đơn chỉ định</Text>
-                </Pressable>
-                <Pressable
+                </AnimatedPressable>
+                <AnimatedPressable
                   disabled={busyAction}
                   onPress={onRejectDirect}
+                  haptic
                   style={[styles.btnRoseOutline, styles.flexBtn]}
                 >
                   <XCircle size={15} color={Colors.rose} />
                   <Text style={styles.btnRoseText}>Từ chối</Text>
-                </Pressable>
+                </AnimatedPressable>
               </View>
             ) : null}
 
             {canBoosterStart ? (
-              <Pressable disabled={busyAction} onPress={onStartOrder} style={styles.btnPrimary}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onStartOrder}
+                haptic
+                style={styles.btnPrimary}
+              >
                 <Play size={15} color={Colors.white} />
                 <Text style={styles.btnText}>Bắt đầu cày ngay</Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {canBoosterWork ? (
               <>
                 <View style={styles.rowBtns}>
-                  <Pressable
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={onOpenUpdateProgress}
+                    haptic
                     style={[styles.btnCyanOutline, styles.flexBtn]}
                   >
                     <Pencil size={14} color={Colors.cyan} />
                     <Text style={styles.btnCyanText}>Cập nhật tiến độ</Text>
-                  </Pressable>
-                  <Pressable
+                  </AnimatedPressable>
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={onCompleteOrder}
+                    haptic
                     style={[styles.btnEmerald, styles.flexBtn]}
                   >
                     <CheckCircle2 size={15} color={Colors.white} />
                     <Text style={styles.btnText}>Hoàn thành đơn</Text>
-                  </Pressable>
+                  </AnimatedPressable>
                 </View>
                 {isBooster ? (
-                  <Pressable
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={onOpenHandover}
+                    haptic
                     style={styles.btnAmberOutline}
                   >
                     <ArrowRightLeft size={14} color={Colors.amber} />
                     <Text style={styles.btnAmberText}>Chuyển giao đơn lên sàn</Text>
-                  </Pressable>
+                  </AnimatedPressable>
                 ) : null}
               </>
             ) : null}
 
             {canCustomerPayRemaining ? (
-              <Pressable disabled={busyAction} onPress={onPayRemaining} style={styles.btnEmerald}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onPayRemaining}
+                haptic
+                style={styles.btnEmerald}
+              >
                 <CreditCard size={15} color={Colors.white} />
                 <Text style={styles.btnText}>
                   Thanh toán phần còn lại ({formatVnd(order.remainingAmount)})
                 </Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {canCustomerRate ? (
-              <Pressable disabled={busyAction} onPress={onOpenRate} style={styles.btnAmber}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onOpenRate}
+                haptic
+                style={styles.btnAmber}
+              >
                 <Star size={15} color={Colors.bg} fill={Colors.bg} />
                 <Text style={styles.btnDarkText}>Đánh giá Booster</Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {canCustomerCancel ? (
-              <Pressable disabled={busyAction} onPress={onCancelOrder} style={styles.btnRoseOutline}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onCancelOrder}
+                haptic
+                style={styles.btnRoseOutline}
+              >
                 <XCircle size={15} color={Colors.rose} />
                 <Text style={styles.btnRoseText}>Hủy đơn hàng (Hoàn 100% tiền)</Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {canWithdrawDispute ? (
-              <Pressable disabled={busyAction} onPress={onWithdrawDispute} style={styles.btnEmerald}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onWithdrawDispute}
+                haptic
+                style={styles.btnEmerald}
+              >
                 <CheckCircle2 size={15} color={Colors.white} />
                 <Text style={styles.btnText}>
                   {isBooster ? 'Rút báo cáo & Tiếp tục cày' : 'Rút lại khiếu nại'}
                 </Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {canOpenDispute ? (
-              <Pressable disabled={busyAction} onPress={onOpenDispute} style={styles.btnRoseOutline}>
+              <AnimatedPressable
+                disabled={busyAction}
+                onPress={onOpenDispute}
+                haptic
+                style={styles.btnRoseOutline}
+              >
                 <AlertTriangle size={15} color={Colors.rose} />
                 <Text style={styles.btnRoseText}>Báo lỗi / Có vấn đề</Text>
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
 
             {isAdmin && status === 'DISPUTED' ? (
               <View style={styles.adminActionGroup}>
                 <Text style={styles.adminActionTitle}>Phân xử khiếu nại (Admin)</Text>
                 <View style={styles.rowBtns}>
-                  <Pressable
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={() => onAdminResolveDispute('REFUND_CUSTOMER')}
+                    haptic
                     style={[styles.btnRose, styles.flexBtn]}
                   >
                     <Text style={styles.btnText}>Hoàn Khách</Text>
-                  </Pressable>
-                  <Pressable
+                  </AnimatedPressable>
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={() => onAdminResolveDispute('PAY_BOOSTER')}
+                    haptic
                     style={[styles.btnEmerald, styles.flexBtn]}
                   >
                     <Text style={styles.btnText}>Trả Booster</Text>
-                  </Pressable>
-                  <Pressable
+                  </AnimatedPressable>
+                  <AnimatedPressable
                     disabled={busyAction}
                     onPress={() => onAdminResolveDispute('RESUME')}
+                    haptic
                     style={[styles.btnCyanOutline, styles.flexBtn]}
                   >
                     <Text style={styles.btnCyanText}>Mở lại</Text>
-                  </Pressable>
+                  </AnimatedPressable>
                 </View>
               </View>
             ) : null}
 
             {isAdmin && ['IN_PROGRESS', 'COMPLETED'].includes(status) ? (
               <View style={styles.rowBtns}>
-                <Pressable
+                <AnimatedPressable
                   disabled={busyAction}
                   onPress={onAdminSettle}
+                  haptic
                   style={[styles.btnEmerald, styles.flexBtn]}
                 >
                   <Text style={styles.btnText}>Admin: Tất toán</Text>
-                </Pressable>
-                <Pressable
+                </AnimatedPressable>
+                <AnimatedPressable
                   disabled={busyAction}
                   onPress={onAdminRefund}
+                  haptic
                   style={[styles.btnRoseOutline, styles.flexBtn]}
                 >
                   <Text style={styles.btnRoseText}>Admin: Hoàn tiền</Text>
-                </Pressable>
+                </AnimatedPressable>
               </View>
             ) : null}
           </View>
@@ -472,13 +531,15 @@ export function OrderProgressTab({
                 <Text style={styles.miniGameTagText}>{game.shortName}</Text>
               </View>
             </View>
-            <Pressable
+            <AnimatedPressable
               onPress={onRefresh}
               hitSlop={8}
-              style={({ pressed }) => [styles.miniRefreshBtn, pressed ? styles.pressed : null]}
+              scaleTo={0.9}
+              haptic
+              style={styles.miniRefreshBtn}
             >
               <RefreshCw size={13} color={Colors.textSecondary} />
-            </Pressable>
+            </AnimatedPressable>
           </View>
 
           <View style={styles.innerBox}>
@@ -492,7 +553,7 @@ export function OrderProgressTab({
             <View style={styles.liveProgressRow}>
               <Text style={styles.liveProgressPrefix}>Tiến độ thực tế:</Text>
               <View style={styles.liveProgressBadge}>
-                <View style={styles.liveGreenDot} />
+                <PulseDot color={Colors.emerald} size={6} />
                 <Text style={styles.liveProgressText}>
                   {order.currentRank
                     ? `${currentRankLabel}${
@@ -517,13 +578,14 @@ export function OrderProgressTab({
             </View>
 
             {lookupLink ? (
-              <Pressable
+              <AnimatedPressable
                 onPress={() => void Linking.openURL(lookupLink.url)}
-                style={({ pressed }) => [styles.externalLinkRow, pressed ? styles.pressed : null]}
+                scaleTo={0.96}
+                style={styles.externalLinkRow}
               >
                 <Text style={styles.externalLinkText}>{lookupLink.label}</Text>
                 <ExternalLink size={12} color={Colors.blue} />
-              </Pressable>
+              </AnimatedPressable>
             ) : null}
           </View>
         </View>
@@ -537,10 +599,15 @@ export function OrderProgressTab({
                 <Text style={styles.blockHeading}>TÀI KHOẢN GAME</Text>
               </View>
               {canCustomerEditAccount ? (
-                <Pressable onPress={onOpenUpdateAccount} style={styles.editLink}>
+                <AnimatedPressable
+                  onPress={onOpenUpdateAccount}
+                  scaleTo={0.94}
+                  haptic
+                  style={styles.editLink}
+                >
                   <Pencil size={12} color={Colors.blue} />
                   <Text style={styles.editLinkText}>Chỉnh sửa</Text>
-                </Pressable>
+                </AnimatedPressable>
               ) : null}
             </View>
 
@@ -570,9 +637,10 @@ export function OrderProgressTab({
                       : 'Chưa cập nhật'}
                   </Text>
                   {order.accountInfo?.password ? (
-                    <Pressable
+                    <AnimatedPressable
                       onPress={() => setShowPassword((prev) => !prev)}
                       hitSlop={10}
+                      scaleTo={0.9}
                       style={styles.eyeIconBtn}
                     >
                       {showPassword ? (
@@ -580,7 +648,7 @@ export function OrderProgressTab({
                       ) : (
                         <Eye size={15} color={Colors.textSecondary} />
                       )}
-                    </Pressable>
+                    </AnimatedPressable>
                   ) : (
                     <KeyRound size={13} color={Colors.textMuted} />
                   )}
@@ -760,15 +828,24 @@ export function OrderProgressTab({
 
             <View style={styles.emblemTrackCol}>
               <View style={styles.emblemTrackBg}>
-                <LinearGradient
-                  colors={['#2563EB', '#9333EA', '#22D3EE']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
+                <Animated.View
                   style={[
-                    styles.emblemTrackFill,
-                    { width: `${Math.max(8, Math.min(100, progress.percent))}%` },
+                    styles.emblemTrackAnimatedWrap,
+                    {
+                      width: progressAnim.interpolate({
+                        inputRange: [0, 100],
+                        outputRange: ['0%', '100%'],
+                      }),
+                    },
                   ]}
-                />
+                >
+                  <LinearGradient
+                    colors={['#2563EB', '#9333EA', '#22D3EE']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.emblemTrackFill}
+                  />
+                </Animated.View>
               </View>
               <ArrowRight size={16} color={Colors.textMuted} />
               <Text style={styles.emblemPercentText}>{progress.percent}%</Text>
@@ -938,7 +1015,7 @@ export function OrderProgressTab({
               </View>
             ) : (
               <View style={styles.waitingBoosterBox}>
-                <View style={styles.waitingAmberDot} />
+                <PulseDot color={Colors.amber} size={7} />
                 <Text style={styles.waitingBoosterText}>
                   Booster đang tìm kiếm... Đơn hàng đang chờ cao thủ nhận trên sàn.
                 </Text>
@@ -1825,7 +1902,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceElevated,
     overflow: 'hidden',
   },
+  emblemTrackAnimatedWrap: {
+    height: '100%',
+    borderRadius: Radius.full,
+    overflow: 'hidden',
+  },
   emblemTrackFill: {
+    width: '100%',
     height: '100%',
     borderRadius: Radius.full,
   },

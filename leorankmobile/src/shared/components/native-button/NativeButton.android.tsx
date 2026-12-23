@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import type { NativeButtonProps } from './NativeButton.types';
 
 /**
@@ -22,45 +23,42 @@ export function NativeButton({
     variant === 'danger' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(255, 255, 255, 0.22)';
 
   return (
-    <View
+    <AnimatedPressable
+      disabled={isDisabled}
+      onPress={onPress}
+      android_ripple={{ color: rippleColor }}
+      haptic
       style={[
         styles.wrapper,
+        styles.pressable,
         variant === 'danger' ? styles.danger : variant === 'ghost' ? styles.ghost : styles.primary,
-        isDisabled ? styles.disabled : null,
         style,
       ]}
     >
-      <Pressable
-        disabled={isDisabled}
-        onPress={onPress}
-        android_ripple={{ color: rippleColor }}
-        style={styles.pressable}
-      >
-        {loading ? (
-          <ActivityIndicator
-            size="small"
-            color={variant === 'danger' ? Colors.rose : Colors.white}
-          />
-        ) : (
-          <>
-            {leftIcon ?? null}
-            <Text
-              style={[
-                styles.label,
-                variant === 'danger'
-                  ? styles.dangerText
-                  : variant === 'ghost'
-                    ? styles.ghostText
-                    : styles.primaryText,
-                textStyle,
-              ]}
-            >
-              {label}
-            </Text>
-          </>
-        )}
-      </Pressable>
-    </View>
+      {loading ? (
+        <ActivityIndicator
+          size="small"
+          color={variant === 'danger' ? Colors.rose : Colors.white}
+        />
+      ) : (
+        <>
+          {leftIcon ?? null}
+          <Text
+            style={[
+              styles.label,
+              variant === 'danger'
+                ? styles.dangerText
+                : variant === 'ghost'
+                  ? styles.ghostText
+                  : styles.primaryText,
+              textStyle,
+            ]}
+          >
+            {label}
+          </Text>
+        </>
+      )}
+    </AnimatedPressable>
   );
 }
 

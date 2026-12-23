@@ -1,7 +1,8 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
+import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import type { NativeButtonProps } from './NativeButton.types';
 
 /**
@@ -21,14 +22,13 @@ export function NativeButton({
   const isDisabled = disabled || loading;
 
   return (
-    <Pressable
+    <AnimatedPressable
       disabled={isDisabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      haptic
+      style={[
         styles.base,
         variant === 'danger' ? styles.danger : variant === 'ghost' ? styles.ghost : styles.primary,
-        isDisabled ? styles.disabled : null,
-        pressed ? styles.pressed : null,
         style,
       ]}
     >
@@ -52,7 +52,7 @@ export function NativeButton({
           </Text>
         </>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -91,11 +91,5 @@ const styles = StyleSheet.create({
   },
   ghostText: {
     color: Colors.textSecondary,
-  },
-  disabled: {
-    opacity: 0.55,
-  },
-  pressed: {
-    opacity: 0.82,
   },
 });
