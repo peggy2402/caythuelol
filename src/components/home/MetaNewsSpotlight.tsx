@@ -153,13 +153,22 @@ export default function MetaNewsSpotlight() {
               Meta Phân Tích & Cập Nhật Mới Nhất
             </h2>
           </div>
-          <Link
-            href="/blogs"
-            className="group text-cyan-400 hover:text-cyan-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 mt-3 md:mt-0 transition-colors"
-          >
-            <span>Xem tất cả cẩm nang</span>
+          <div className="flex flex-wrap items-center gap-3 mt-3 md:mt-0">
+            <Link
+              href="/tft/comps"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-xs font-bold transition-colors"
+            >
+              <span>Đội Hình ĐTCL</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+            <Link
+              href="/blogs"
+              className="group text-cyan-400 hover:text-cyan-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <span>Xem tất cả cẩm nang</span>
             <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
+          </div>
         </div>
 
         {/* Content Grid */}

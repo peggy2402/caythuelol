@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 08:01 (GMT+7)
+Last updated: 2026-12-23 09:44 (GMT+7)
 
 Purpose:
 
@@ -3246,6 +3246,49 @@ caythuelol/
   - **Chống Booster tự đặt / đặt chéo đơn Booster khác:** Thêm kiểm tra `user.role === UserRole.BOOSTER` tại `backend/src/modules/orders/services/order-checkout.service.ts` (`ForbiddenException`) và `handlePlaceOrder` ở Frontend.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3254,12 +3297,98 @@ caythuelol/
   - `backend/src/modules/boosters/services/booster-marketplace.service.ts` & `booster-workspace.service.ts`: Lọc bỏ các slug đã ngừng khỏi API `/api/boosters/services` và tự động dọn khi Booster lưu cấu hình.
   - `src/app/services/[game]/page.tsx`, `src/app/services/[game]/[service]/page.tsx`, `src/components/BoosterCard.tsx`, `src/app/b/[username]/page.tsx`, `src/app/(dashboard)/booster/services/page.tsx`: Lọc bỏ khỏi danh sách dịch vụ & hồ sơ Booster, đồng thời chuyển hướng các URL cũ `/services/[game]/battle-pass` và `/services/[game]/duo-stack-team` về `/services/[game]`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3268,6 +3397,49 @@ caythuelol/
   - `backend/src/modules/boosters/services/booster-marketplace.service.ts` & `booster-workspace.service.ts`: Lọc bỏ các slug đã ngừng khỏi API `/api/boosters/services` và tự động dọn khi Booster lưu cấu hình.
   - `src/app/services/[game]/page.tsx`, `src/app/services/[game]/[service]/page.tsx`, `src/components/BoosterCard.tsx`, `src/app/b/[username]/page.tsx`, `src/app/(dashboard)/booster/services/page.tsx`: Lọc bỏ khỏi danh sách dịch vụ & hồ sơ Booster, đồng thời chuyển hướng các URL cũ `/services/[game]/battle-pass` và `/services/[game]/duo-stack-team` về `/services/[game]`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3278,6 +3450,49 @@ caythuelol/
   - `layout.tsx` & `ServiceSeoGuideAndFaq.tsx`: Bổ sung tiêu đề SEO & FAQ cho `battle-pass`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3287,10 +3502,96 @@ caythuelol/
   - `src/app/services/[game]/page.tsx`, `src/app/services/[game]/[service]/page.tsx`, `src/components/BoosterCard.tsx`, `src/app/b/[username]/page.tsx`, `src/app/(dashboard)/booster/services/page.tsx`: Lọc bỏ khỏi danh sách dịch vụ & hồ sơ Booster, đồng thời chuyển hướng các URL cũ `/services/[game]/battle-pass` và `/services/[game]/duo-stack-team` về `/services/[game]`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3330,3 +3631,45 @@ caythuelol/
     - `src/shared/components/ui/FadeSlideIn.tsx`: Chuyển cảnh nhẹ nhàng khi chuyển tab `Thông tin đơn hàng` ⇄ `Tiến độ & Trận đấu`.
   - **Áp dụng đồng bộ trên toàn bộ nút bấm & panel:** `ConfirmModal.tsx`, toàn bộ 7 modal trong `OrderActionModals.tsx`, `DepositModal.tsx`, `WithdrawModal.tsx`, `OrderDetailScreen.tsx` (Bottom Sheet Chat + nút FAB + chuyển tab), `OrderProgressTab.tsx` (chấm ping `ĐANG CÀY...`, thanh tiến độ leo rank chạy mượt 0➔% thực tế, toàn bộ nút hành động), `OrderCard.tsx`, `DashboardScreen.tsx`, `AccountWalletScreen.tsx`, và `NativeButton.{tsx,ios.tsx,android.tsx}`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên toàn bộ 16 file (**0 lỗi, 0 cảnh báo**), **40/40** unit & integration tests PASS, Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**. *Phạm vi chưa kiểm tra trực tiếp trên máy thật:* Đề nghị F5 trên `localhost:8081` hoặc Reload Expo Go để kiểm tra trực quan hiệu ứng chạm & mở panel.*
+### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
+
+- **Thay đổi:**
+  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
+  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
+
+- **Thay đổi:**
+  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
+  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
+### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
+
+- **Nguyên nhân:**
+  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
+  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
+  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
+
+### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
+
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
+    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
+    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
+  - `src/components/home/TftTopCompsSection.tsx`:
+    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
+    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
+    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
