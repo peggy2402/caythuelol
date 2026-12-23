@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 09:10 (GMT+7)
+Last updated: 2026-12-23 09:15 (GMT+7)
 
 Purpose:
 
@@ -3260,6 +3260,14 @@ caythuelol/
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3282,6 +3290,14 @@ caythuelol/
   - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3302,6 +3318,14 @@ caythuelol/
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3324,6 +3348,14 @@ caythuelol/
   - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3348,6 +3380,14 @@ caythuelol/
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3371,6 +3411,14 @@ caythuelol/
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
 
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3389,6 +3437,14 @@ caythuelol/
   - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -3441,3 +3497,11 @@ caythuelol/
   - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
   - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
 - **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
+
+### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
+
+- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
+- **Thay đổi:**
+  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
+  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).

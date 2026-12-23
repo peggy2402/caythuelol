@@ -13,6 +13,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiConsumes, ApiQuery } from '@nestjs/swagger';
 import { PublicService } from './public.service';
+import { TftCompsService } from './services/tft-comps.service';
 import { Public } from '../../common/decorators/public.decorator';
 import {
   RiotPlayerLookupDto,
@@ -26,7 +27,10 @@ import {
 @ApiTags('Public & Utilities')
 @Controller()
 export class PublicController {
-  constructor(private publicService: PublicService) {}
+  constructor(
+    private publicService: PublicService,
+    private tftCompsService: TftCompsService,
+  ) {}
 
   @Public()
   @Get('settings/public')
@@ -300,6 +304,31 @@ export class PublicController {
   })
   async getUnifiedMatch(@Body() dto: GameMatchLookupDto) {
     return this.publicService.lookupUnifiedMatch(dto);
+  }
+
+  @Public()
+  @Get('tft/comps')
+  @ApiOperation({
+    summary: 'Lấy bảng xếp hạng các đội hình ĐTCL (TFT) hàng đầu từ MetaTFT (cache 30 phút)',
+  })
+  async getTftComps(
+    @Query('queue') queue?: string,
+    @Query('patch') patch?: string,
+    @Query('days') days?: string,
+    @Query('rank') rank?: string,
+    @Query('sort') sort?: string,
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.tftCompsService.getTopComps({
+      queue,
+      patch,
+      days,
+      rank,
+      sort,
+      search,
+      limit,
+    });
   }
 }
 

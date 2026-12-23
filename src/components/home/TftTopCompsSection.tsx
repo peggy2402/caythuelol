@@ -102,13 +102,13 @@ export default function TftTopCompsSection({
       const res = await fetch(`/api/tft/comps?${qs.toString()}`);
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.message || 'Không thể tải dữ liệu ĐTCL');
+        throw new Error('TFT_COMPS_UNAVAILABLE');
       }
       setComps(Array.isArray(json.data) ? json.data : []);
       setTotalMatches(Number(json.totalMatches || 0));
       if (json.tftSet) setTftSet(json.tftSet);
-    } catch (err: any) {
-      setError(err?.message || 'Lỗi kết nối MetaTFT');
+    } catch {
+      setError('Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau.');
     } finally {
       setLoading(false);
     }
