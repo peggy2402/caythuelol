@@ -1,0 +1,94 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Body,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { ReqUser } from '../../common/decorators/current-user.decorator';
+import { UserRole } from '../../database/schemas/User';
+import { FinanceV2Service } from './finance-v2.service';
+
+@ApiTags('Finance V2 (Model B)')
+@Controller('finance-v2')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+export class FinanceV2Controller {
+  constructor(private readonly financeV2Service: FinanceV2Service) {}
+
+  @Get('status')
+  @ApiOperation({ summary: 'Kiểm tra trạng thái chuyển đổi tài chính Model B' })
+  async getStatus() {
+    return this.financeV2Service.getStatus();
+  }
+
+  @Post('orders/:orderId/payment-intent')
+  @ApiOperation({ summary: 'Tạo mã thanh toán gắn với đơn hàng cụ thể (Order-Based Checkout)' })
+  async createOrderPaymentIntent(
+    @Param('orderId') orderId: string,
+    @ReqUser() user: any,
+  ) {
+    return this.financeV2Service.createOrderPaymentIntent(orderId, user.userId);
+  }
+
+  @Post('orders/:orderId/refund-request')
+  @ApiOperation({ summary: 'Gửi yêu cầu hoàn tiền về tài khoản ngân hàng gốc' })
+  async createRefundRequest(
+    @Param('orderId') orderId: string,
+    @ReqUser() user: any,
+    @Body()
+    body: {
+      refundAmount: number;
+      reason: string;
+      customerBankInfo: {
+        bankName: string;
+        accountNumber: string;
+        accountHolder: string;
+      };
+    },
+  ) {
+    return this.financeV2Service.createRefundRequest({
+      orderId,
+      customerId: user.userId,
+      refundAmount: body.refundAmount,
+      reason: body.reason,
+      customerBankInfo: body.customerBankInfo,
+    });
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @Get('contractor/earnings')
+  @ApiOperation({ summary: 'Xem sổ cái thù lao CTV (PENDING / HELD / AVAILABLE / PAID)' })
+  async getContractorEarnings(@ReqUser() user: any) {
+    return this.financeV2Service.getContractorEarnings(user.userId);
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @Post('contractor/payouts')
+  @ApiOperation({ summary: 'Tạo yêu cầu chi trả thù lao CTV (tự động tính khấu trừ TNCN 10%)' })
+  async createContractorPayout(
+    @ReqUser() user: any,
+    @Body() body: { earningIds: string[]; bankInfo?: any },
+  ) {
+    return this.financeV2Service.createContractorPayoutRequest(
+      user.userId,
+      body.earningIds,
+      body.bankInfo,
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Get('admin/summary')
+  @ApiOperation({ summary: 'Báo cáo tổng hợp đối soát tài chính Model B cho Admin' })
+  async getAdminSummary() {
+    return this.financeV2Service.getAdminFinanceSummary();
+  }
+}

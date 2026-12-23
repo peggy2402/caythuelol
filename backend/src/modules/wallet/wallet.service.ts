@@ -29,6 +29,12 @@ export class WalletService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
+    if ((await this.isFinanceV2Enabled()) && user.role === UserRole.CUSTOMER) {
+      throw new BadRequestException(
+        'Tài khoản Khách hàng không hỗ trợ rút ví tự do. Vui lòng sử dụng quy trình hoàn tiền trực tiếp trên đơn hàng.',
+      );
+    }
+
     const skip = (page - 1) * limit;
     const filter: any = { userId: new Types.ObjectId(userId) };
 
@@ -101,7 +107,21 @@ export class WalletService {
     return { success: true, transactions };
   }
 
+  private async isFinanceV2Enabled(): Promise<boolean> {
+    if (process.env.FINANCE_MODEL_V2_ENABLED === 'true') return true;
+    const setting = await this.settingModel
+      .findOne({ key: 'FINANCE_MODEL_V2_ENABLED' })
+      .lean();
+    return setting?.value === true || setting?.value === 'true';
+  }
+
   async confirmDeposit(userId: string, amount: number) {
+    if (await this.isFinanceV2Enabled()) {
+      throw new BadRequestException(
+        'Hệ thống đã chuyển sang thanh toán trực tiếp theo từng đơn hàng và ngừng nạp ví tự do.',
+      );
+    }
+
     if (!amount || amount < 10000) {
       throw new BadRequestException('Số tiền nạp tối thiểu là 10.000 VNĐ');
     }
@@ -118,6 +138,12 @@ export class WalletService {
 
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    if ((await this.isFinanceV2Enabled()) && user.role === UserRole.CUSTOMER) {
+      throw new BadRequestException(
+        'Tài khoản Khách hàng không hỗ trợ rút ví tự do. Vui lòng sử dụng quy trình hoàn tiền trực tiếp trên đơn hàng.',
+      );
+    }
 
     // Kiểm tra xem đã có giao dịch nạp PENDING nào cùng số tiền chưa để tái sử dụng, tránh spam bản ghi trùng lặp
     const existingPending = await this.transactionModel.findOne({
@@ -191,6 +217,12 @@ export class WalletService {
 
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
+
+    if ((await this.isFinanceV2Enabled()) && user.role === UserRole.CUSTOMER) {
+      throw new BadRequestException(
+        'Tài khoản Khách hàng không hỗ trợ rút ví tự do. Vui lòng sử dụng quy trình hoàn tiền trực tiếp trên đơn hàng.',
+      );
+    }
 
     if (user.debt_info?.is_in_debt || user.wallet_balance < 0) {
       const debtDisplay = Math.abs(Math.min(0, user.wallet_balance)).toLocaleString('vi-VN');

@@ -26,6 +26,7 @@ import { ActivityModule } from './modules/activity/activity.module';
 import { DesktopModule } from './modules/desktop/desktop.module';
 import { SpectatorModule } from './modules/spectator/spectator.module';
 import { MarketingModule } from './modules/marketing/marketing.module';
+import { FinanceV2Module } from './modules/finance-v2/finance-v2.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { MarketingModule } from './modules/marketing/marketing.module';
     DesktopModule,
     SpectatorModule,
     MarketingModule,
+    FinanceV2Module,
   ],
   controllers: [AppController],
   providers: [],

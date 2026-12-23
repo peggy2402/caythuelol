@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 16:56 (GMT+7)
+Last updated: 2026-12-23 17:01 (GMT+7)
 
 Purpose:
 
@@ -3329,6 +3329,16 @@ caythuelol/
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3420,6 +3430,16 @@ caythuelol/
   - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3509,6 +3529,16 @@ caythuelol/
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3600,6 +3630,16 @@ caythuelol/
   - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3693,6 +3733,16 @@ caythuelol/
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3785,6 +3835,16 @@ caythuelol/
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
 
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3793,66 +3853,6 @@ caythuelol/
 ### 2026-12-23 09:00 (GMT+7) — Bổ sung API `/api/tft/comps` & Khối "Các Đội Hình ĐTCL Hàng Đầu" (MetaTFT)
 
 - **Thay đổi:**
-  - `src/app/api/tft/comps/route.ts`: Triển khai Route Handler `GET /api/tft/comps` (cache 30 phút, ghép `comps_data` + `comps_stats` + `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier` (`S/A/B/C`), tên Tiếng Việt & icon CDN MetaTFT (`champions`, `traits`, `items`), hỗ trợ lọc `queue` (`1100`/`1160`), `patch`, `days`, `rank`, `sort`, `search`.
-  - `src/components/home/TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx` & `src/components/home/HomePageClient.tsx`: Hiển thị bảng xếp hạng **"Các Đội Hình ĐTCL Hàng Đầu"** trên Trang chủ và trang `/tft/comps` với bộ lọc đầy đủ, viền tướng theo giá vàng, trang bị carry và CTA sang `/services/tft/rank-boost`.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
-
-### 2026-12-23 09:10 (GMT+7) — Tách `/tft/comps` thành trang tra cứu Meta ĐTCL độc lập & bố trí lối vào UI/UX
-
-- **Thay đổi:**
-  - `HomePageClient.tsx` & `TftTopCompsSection.tsx` & `src/app/tft/comps/page.tsx`: Gỡ bảng đội hình ĐTCL khỏi Trang chủ và bỏ link CTA sang `/services/tft/rank-boost`, giữ `/tft/comps` là trang tra cứu Meta độc lập hoàn toàn.
-  - `Navbar.tsx` (Desktop & Mobile Drawer), `MetaNewsSpotlight.tsx`, `EsportsFooter.tsx`, `sitemap.ts`: Thêm lối vào **`Meta ĐTCL`** / **`Đội Hình ĐTCL`** (`/tft/comps`) đúng ngữ cảnh người đọc meta/tin tức và tối ưu SEO.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi).
-
-### 2026-12-23 09:15 (GMT+7) — Bổ sung endpoint `GET /api/tft/comps` trên NestJS Backend & ẩn thông báo lỗi kỹ thuật trên UI `/tft/comps`
-
-- **Nguyên nhân:** `ApiInterceptor.tsx` tự động chuyển hướng mọi `fetch('/api/...')` sang Backend (`NEXT_PUBLIC_API_URL`, port `4000` ở local / `api.leorankgg.vn` ở production), nên request tới `/api/tft/comps` trả về `404 Cannot GET /api/tft/comps?...` và UI `TftTopCompsSection.tsx` hiển thị nguyên văn chuỗi lỗi kỹ thuật này.
-- **Thay đổi:**
-  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.module.ts` & `public.controller.ts`: Triển khai endpoint công khai `@Public() @Get('tft/comps')` trên NestJS Backend (cache 30 phút, tải MetaTFT `comps_data`, `comps_stats`, và dữ liệu tiếng Việt `TFTSet*_latest_vi_vn.json`), tính chuẩn `avg`, `winRate`, `top4Rate`, `pickRate`, `tier`, hỗ trợ lọc `queue`, `patch`, `days`, `rank`, `sort`, `search`, `limit`.
-  - `src/components/home/TftTopCompsSection.tsx`: Ẩn toàn bộ thông báo lỗi API/path kỹ thuật (`Cannot GET /api/...`), chỉ hiển thị thông báo thân thiện `"Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau."`.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi).
-
-### 2026-12-23 09:28 (GMT+7) — Nâng cấp UI/UX `/tft/comps`: sửa lỗi cắt 3 sao, hiển thị đủ 68 đội hình, thêm hàng Tộc/Hệ & Custom Dropdown chuẩn Mobile
-
-- **Nguyên nhân:**
-  - `TftCompsService` cắt `detail.stars.slice(0, 4)` và giới hạn `limit` tối đa 60 (trong khi MetaTFT có 68 đội hình), đồng thời `overflow-x-auto` trên container tướng không có `pt-2.5` nên cắt mất huy hiệu `★★★` ở `-top-1.5`.
-  - Thanh bộ lọc dùng `<select>` mặc định trình duyệt và dãy tướng tràn ngang trên mobile `360px` gây cắt chữ (`3 Ngày Gần M`, `Sắp xếp: Hạr`) và cắt nửa avatar tướng.
-- **Thay đổi:**
-  - `backend/src/modules/public/services/tft-comps.service.ts`: Bỏ `.slice(0, 4)` khỏi `detail.stars`, nâng `limit` mặc định lên `100` (tối đa `120`) để trả đủ toàn bộ 68 đội hình.
-  - `src/app/tft/comps/page.tsx` & `src/components/home/TftTopCompsSection.tsx`: Thay `<select>` bằng `FilterDropdown` Dark Gaming (không cắt chữ trên mobile, có nút Đặt lại & bộ đếm `X / Y đội hình`), thêm hàng **Tộc/Hệ kích hoạt** phía trên tướng, sửa vùng `pt-2.5` để hiện đủ `★★★` vàng, chuyển dãy tướng trên mobile sang `grid-cols-5` gọn gàng không bị cắt nửa avatar, và thêm nút **"Xem tất cả 68 đội hình"**.
-- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm run lint` (0 lỗi), `npx --prefix backend tsc --noEmit && npm --prefix backend run build` (0 lỗi), `GET /api/tft/comps?limit=100` trả đủ 68/68 đội hình và `asheStars: ['Annie', 'Ashe', 'Lulu', 'Taric', 'Ziggs']`.
-
-### 2026-12-23 09:44 (GMT+7) — Bổ sung Rank Multi-select kèm huy hiệu, 8 kiểu Sắp xếp (nền đặc) & Icon Khóa Mở Tướng Set 19 trên `/tft/comps`
-
-- **Thay đổi:**
-  - `backend/src/modules/public/services/tft-comps.service.ts` & `public.controller.ts`:
-    - Hỗ trợ lọc `rank` nhiều bậc phân tách dấu phẩy (`IRON` ➔ `CHALLENGER`), thêm `isUnlockable` & `unlockCondition` từ `u.unlock.manual_conditions` (`TFTSet19_latest_vi_vn.json`).
-    - Tính thêm `top2Rate`, `winShare`, `top4Share`, `diffPlace` và hỗ trợ sắp xếp theo 8 tiêu chí kèm `sortDir` (`asc` | `desc`).
-  - `src/components/home/TftTopCompsSection.tsx`:
-    - Tạo `RankFilterDropdown` chọn nhiều bậc Rank kèm ảnh `/images/ranks/*.png` và nút **Áp Dụng**; chuyển toàn bộ dropdown sang nền đặc `#181a20` không xuyên thấu.
-    - Nâng cấp dropdown **Sắp Xếp Theo** với 8 tiêu chí sạch (không lặp `"Xếp:"`) kèm nút đảo chiều `ArrowUp`/`ArrowDown`.
-    - Hiển thị badge **Khóa Mở (`Unlock`)** kèm tooltip điều kiện mở khóa trong trận cho tướng Set 19 (`isUnlockable`).
-
-### 2026-12-23 09:58 (GMT+7) — Tăng tốc độ load (Pre-warm + SWR), gắn `JwtAuthGuard` & mã hóa key động cho `/api/tft/comps`
-
-- **Thay đổi:**
-  - `backend/src/modules/public/public.controller.ts`: Gỡ `@Public()` và gắn `@UseGuards(JwtAuthGuard)` cho `GET /api/tft/comps` (bắt buộc Bearer token/đăng nhập mới gọi được).
-  - `backend/src/modules/public/services/tft-comps.service.ts`:
-    - Bổ sung `OnModuleInit` pre-warm cache mặc định khi khởi động + interval 25 phút (`unref()`), kết hợp **Stale-While-Revalidate (SWR)** + request deduplication (`inFlight`) và tách cache `baseComps` khỏi tầng sort/search giúp load tức thì (< 5ms trên cache hit/sort).
-    - Thêm `encodeDynamicEnvelope()`: mỗi response sinh 3 tên key ngẫu nhiên hoàn toàn + mã hóa payload UTF-8 bằng XOR stream theo `salt` & `timestamp`, chống lộ cấu trúc API qua DevTools/Network.
-  - `src/components/home/TftTopCompsSection.tsx`: Kiểm tra đăng nhập (hiển thị **Login Gate** với CTA `/login?redirect=/tft/comps` khi chưa đăng nhập hoặc bị `401`), gửi kèm `Authorization: Bearer <token>`, và giải mã `decodeDynamicEnvelope()` trong < 1ms.
-
-### 2026-12-23 10:02 (GMT+7) — Áp dụng Dynamic Key Envelope toàn hệ thống cho Boosters Marketplace, Champions & Player Lookup (tất cả tựa game)
-
-- **Thay đổi:**
-  - `backend/src/common/utils/dynamic-envelope.util.ts` & `backend/src/common/interceptors/dynamic-envelope.interceptor.ts`: Tách `encodeDynamicEnvelope()` thành utility dùng chung và tạo decorator `@DynamicEnvelope()` (`DynamicEnvelopeInterceptor`) tự động bọc response bằng 3 key ngẫu nhiên + XOR Base64URL.
-  - `backend/src/modules/boosters/boosters.controller.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/boosters/marketplace/services` và `GET /api/boosters` (áp dụng cho mọi tựa game `LOL`, `VALORANT`, `AOV`, `TFT`, `WILDRIFT`).
-  - `backend/src/modules/public/public.controller.ts` & `tft-comps.service.ts`: Gắn `@DynamicEnvelope()` cho `GET /api/champions` và `POST /api/games/player` (tất cả game), đồng thời tái sử dụng `encodeDynamicEnvelope` trong `TftCompsService`.
-  - `src/lib/dynamic-envelope.ts`, `src/components/ApiInterceptor.tsx`, `src/lib/api.ts`, `TftTopCompsSection.tsx`: Tạo `isDynamicEnvelope()` + `decodeDynamicEnvelope()` dùng chung và tích hợp tự động giải mã trong `ApiInterceptor` (`window.fetch`) & `apiFetch`, giúp toàn bộ UI Frontend hoạt động bình thường trong khi Network Tab / curl chỉ thấy key động đã mã hóa.
-
-### 2026-12-23 10:47 (GMT+7) — Fix triệt để hiển thị Login Gate khi chưa đăng nhập hoặc bị 401 trên `/tft/comps`
-
-- **Thay đổi (`src/components/home/TftTopCompsSection.tsx`):**
   - Chuẩn hóa kiểm tra cookie bằng regex `/(?:^|;\s*)token=([^;]+)/` (tránh khớp nhầm cookie phụ có đuôi `token=`), xóa `error` và chuyển về **Login Gate** ngay cả khi nhận `401`/`403` trong response hoặc `statusCode: 401`.
   - Ẩn thanh bộ lọc & nút `Làm mới` khi chưa đăng nhập để người dùng thấy ngay thẻ yêu cầu đăng nhập gọn đẹp.
 
@@ -3872,6 +3872,16 @@ caythuelol/
   - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -4039,3 +4049,13 @@ caythuelol/
   - `docs/compliance/06_FINANCIAL_ARCHITECTURE.md`: Kiến trúc Zero-Wallet (bỏ Customer Wallet), `Order-Based Checkout` về TK Công ty, `ContractorEarnings` (`PENDING` ➔ `HELD` ➔ `AVAILABLE` ➔ `PAID`), khấu trừ thuế TNCN 10% (ngưỡng 2.000.000đ/lần), hoàn tiền trực tiếp về TK gốc và Sổ cái bất biến (`financial_ledger`).
   - `docs/compliance/08_DATABASE_AND_API_MIGRATION.md`: Thiết kế 5 collection mới (`order_payments`, `contractor_earnings`, `payout_requests`, `refund_transactions`, `financial_ledger`), lộ trình chuyển đổi API/UI và chiến lược cutover bảo toàn 100% số dư cũ qua feature flag `FINANCE_MODEL_V2_ENABLED`.
   - `docs/contracts/{CUSTOMER_TERMS_DRAFT,BOOSTER_CONTRACTOR_AGREEMENT_DRAFT,PAYMENT_REFUND_POLICY_DRAFT,PRIVACY_POLICY_DRAFT}.md`: 04 bản nháp hợp đồng & chính sách cho Model B (`DRAFT – SUBJECT TO VIETNAMESE LEGAL COUNSEL REVIEW`).
+
+### 2026-12-23 17:01 (GMT+7) — Phase 6 (Đợt 1 Backend): Triển khai 5 Schema Model B, `FinanceV2Module`, Khấu trừ TNCN 10% & Cổng Feature Flag `FINANCE_MODEL_V2_ENABLED`
+
+- **Thay đổi (`backend/`):**
+  - **5 Mongoose Schemas mới (`backend/src/database/schemas/` & `database.module.ts`):** `OrderPayment.ts`, `ContractorEarning.ts`, `PayoutRequest.ts`, `RefundTransaction.ts`, `FinancialLedger.ts` (append-only, unique `entryCode`).
+  - **`FinanceV2Module` (`backend/src/modules/finance-v2/` & `app.module.ts`):**
+    - `finance-v2.utils.ts`: `calculatePitBreakdown()` tự động khấu trừ 10% thuế TNCN tại nguồn với đợt chi trả >= `2.000.000đ` (làm tròn chuẩn VND).
+    - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
+  - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
