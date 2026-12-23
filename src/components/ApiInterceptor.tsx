@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { decodeDynamicEnvelope, isDynamicEnvelope } from '@/lib/dynamic-envelope';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.leorankgg.vn';
 
@@ -64,6 +65,25 @@ export default function ApiInterceptor() {
             const body = await cloned.json().catch(() => null);
             if (body && body.code === 'SESSION_REVOKED') {
               window.dispatchEvent(new CustomEvent('session-revoked', { detail: body }));
+            }
+          } catch {}
+        }
+
+        // Tự động giải mã payload nếu Backend trả về Dynamic Key Envelope
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          try {
+            const cloned = res.clone();
+            const rawJson = await cloned.json().catch(() => null);
+            if (isDynamicEnvelope(rawJson)) {
+              const decoded = decodeDynamicEnvelope(rawJson);
+              const nextHeaders = new Headers(res.headers);
+              nextHeaders.delete('content-length');
+              return new Response(JSON.stringify(decoded), {
+                status: res.status,
+                statusText: res.statusText,
+                headers: nextHeaders,
+              });
             }
           } catch {}
         }

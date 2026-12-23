@@ -9,10 +9,13 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  UseGuards,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiOperation, ApiConsumes, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiConsumes, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { PublicService } from './public.service';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { DynamicEnvelope } from '../../common/interceptors/dynamic-envelope.interceptor';
 import { TftCompsService } from './services/tft-comps.service';
 import { Public } from '../../common/decorators/public.decorator';
 import {
@@ -80,6 +83,7 @@ export class PublicController {
   }
 
   @Public()
+  @DynamicEnvelope()
   @Get('champions')
   @ApiOperation({ summary: 'Get champions list by game (LOL, AOV/Liên Quân)' })
   @ApiQuery({ name: 'game', required: false, description: 'Game code: LOL, AOV, LIENQUAN' })
@@ -275,6 +279,7 @@ export class PublicController {
 
   // 8. Unified Game Match & Player Lookup (Dùng chung cho mọi Game)
   @Public()
+  @DynamicEnvelope()
   @ApiTags('Game Match Lookup')
   @Post('games/player')
   @ApiOperation({
@@ -306,7 +311,8 @@ export class PublicController {
     return this.publicService.lookupUnifiedMatch(dto);
   }
 
-  @Public()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Get('tft/comps')
   @ApiOperation({
     summary: 'Lấy bảng xếp hạng các đội hình ĐTCL (TFT) hàng đầu từ MetaTFT (cache 30 phút)',
