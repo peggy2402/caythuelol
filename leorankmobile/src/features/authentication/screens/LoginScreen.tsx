@@ -280,19 +280,19 @@ export function LoginScreen() {
             {/* Lớp phủ mờ mượt từ ảnh game chuyển sang xanh đêm #050922 */}
             <LinearGradient
               colors={[
-                'rgba(5, 9, 34, 0.25)',
-                'rgba(5, 9, 34, 0.52)',
-                'rgba(5, 9, 34, 0.90)',
+                'rgba(5, 9, 34, 0.22)',
+                'rgba(5, 9, 34, 0.56)',
+                'rgba(5, 9, 34, 0.94)',
                 MIDNIGHT_BG,
               ]}
-              locations={[0, 0.42, 0.78, 1]}
+              locations={[0, 0.38, 0.72, 1]}
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
               style={styles.heroFadeOverlay}
               pointerEvents="none"
             />
 
-            {/* LOGO + CHỮ "Leo Rank GG" NỔI BẬT CHÍNH GIỮA ẢNH */}
+            {/* LOGO + CHỮ "Leo Rank GG" NỔI BẬT KHÔNG VIỀN CHÍNH GIỮA ẢNH */}
             <FadeSlideIn
               delay={110}
               offsetY={18}
@@ -304,20 +304,19 @@ export function LoginScreen() {
                 <View style={styles.logoWrap}>
                   <Animated.View
                     pointerEvents="none"
-                    style={[styles.logoGlowRing, { opacity: logoGlowOpacity }]}
+                    style={[styles.logoGlowHalo, { opacity: logoGlowOpacity }]}
                   />
-                  <View style={styles.logoCircle}>
-                    <Image
-                      source={BRAND_LOGO}
-                      style={styles.logoImg}
-                      contentFit="contain"
-                    />
-                  </View>
+                  <Image
+                    source={BRAND_LOGO}
+                    style={styles.logoImg}
+                    contentFit="contain"
+                  />
                 </View>
 
                 <View style={styles.brandWordmarkWrap}>
                   <Text style={styles.brandWordmark} maxFontSizeMultiplier={1.15}>
-                    Leo Rank <Text style={styles.brandWordmarkAccent}>GG</Text>
+                    Leo Rank{' '}
+                    <Text style={styles.brandWordmarkAccent}>GG</Text>
                   </Text>
                 </View>
               </View>
@@ -787,7 +786,7 @@ const styles = StyleSheet.create({
     left: 0,
   },
   centerBrandAnchor: {
-    paddingBottom: 14,
+    paddingBottom: 12,
     paddingHorizontal: 16,
     alignItems: 'center',
     zIndex: 4,
@@ -795,60 +794,44 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 18,
-    backgroundColor: 'rgba(5, 9, 34, 0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.55,
-    shadowRadius: 18,
-    elevation: 10,
+    gap: 11,
   },
   logoWrap: {
     position: 'relative',
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoGlowRing: {
-    position: 'absolute',
     width: 52,
     height: 52,
-    borderRadius: 16,
-    backgroundColor: 'rgba(56, 189, 248, 0.28)',
-  },
-  logoCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    backgroundColor: '#0A122E',
-    borderWidth: 1.5,
-    borderColor: 'rgba(56, 189, 248, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 5,
+  },
+  logoGlowHalo: {
+    position: 'absolute',
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: 'rgba(146, 238, 255, 0.22)',
   },
   logoImg: {
-    width: '100%',
-    height: '100%',
+    width: 48,
+    height: 48,
   },
   brandWordmarkWrap: {
     justifyContent: 'center',
   },
   brandWordmark: {
     fontFamily: FONT_GAMING,
-    fontSize: 23,
+    fontSize: 28,
     fontWeight: '700',
     color: '#FFFFFF',
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
+    textShadowColor: 'rgba(5, 9, 34, 0.95)',
+    textShadowOffset: { width: 0, height: 3 },
+    textShadowRadius: 12,
   },
   brandWordmarkAccent: {
-    color: '#38BDF8',
+    color: NEON_CYAN,
+    textShadowColor: 'rgba(146, 238, 255, 0.55)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 14,
   },
 
   /* Form Content */
