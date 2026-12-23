@@ -1,4 +1,4 @@
-import { Injectable, Logger, UnauthorizedException, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException, InternalServerErrorException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as crypto from 'crypto';
@@ -6,6 +6,9 @@ import axios from 'axios';
 import { ChatGateway } from '../chat/chat.gateway';
 import { DiscordService } from '../../common/discord.service';
 import { EventBudgetService } from '../../common/event-budget.service';
+import { FinanceV2Service } from '../finance-v2/finance-v2.service';
+import { IOrderPayment, OrderPaymentStatus } from '../../database/schemas/OrderPayment';
+import { IOrder } from '../../database/schemas/Order';
 
 import { IUser } from '../../database/schemas/User';
 import {
@@ -48,6 +51,9 @@ export class WebhooksService {
     private readonly chatGateway: ChatGateway,
     private readonly discordService: DiscordService,
     private readonly eventBudgetService: EventBudgetService,
+    @Optional() private readonly financeV2Service?: FinanceV2Service,
+    @Optional() @InjectModel('OrderPayment') private orderPaymentModel?: Model<IOrderPayment>,
+    @Optional() @InjectModel('Order') private orderModel?: Model<IOrder>,
   ) {}
 
   /**
@@ -295,6 +301,86 @@ export class WebhooksService {
           startTime,
         );
         if (boosterFeeResult) return boosterFeeResult;
+      }
+
+      // 3.6. Kiểm tra thanh toán trực tiếp theo đơn hàng (Model B — OrderPayment: LR[A-Z0-9]{6,24})
+      if (this.financeV2Service && this.orderPaymentModel) {
+        const refMatch =
+          rawContent.match(/\b(LR[A-Z0-9]{6,24})\b/i) ||
+          (data.code ? data.code.match(/^(LR[A-Z0-9]{6,24})$/i) : null);
+        if (refMatch) {
+          const paymentRef = refMatch[1].toUpperCase();
+          const pendingOrderPayment = await this.orderPaymentModel
+            .findOne({
+              paymentReference: paymentRef,
+              status: OrderPaymentStatus.PENDING,
+            })
+            .lean();
+          if (pendingOrderPayment) {
+            try {
+              const result = await this.financeV2Service.markOrderPaymentPaid({
+                paymentReference: paymentRef,
+                gatewayTransactionId: String(data.id),
+                paidAmount: data.transferAmount,
+                rawPayload: data as unknown as Record<string, any>,
+              });
+              if (!result.duplicate && this.orderModel) {
+                await this.orderModel.updateOne(
+                  { _id: pendingOrderPayment.orderId, status: 'AWAITING_PAYMENT' },
+                  { $set: { status: 'PENDING', payment_status: 'PAID' } },
+                );
+              }
+              await this.safeRecordWebhookLog({
+                gateway: 'SePay',
+                gatewayTransactionId: String(data.id),
+                ip: context?.ip,
+                headers: { userAgent: context?.userAgent },
+                rawPayload: data,
+                status: result.duplicate ? 'IGNORED' : 'SUCCESS',
+                reason: result.duplicate
+                  ? `Duplicate OrderPayment gateway tx ${data.id}`
+                  : `OrderPayment ${paymentRef} marked PAID`,
+                matchedUserId: pendingOrderPayment.customerId as Types.ObjectId,
+                processingTimeMs: Date.now() - startTime,
+              });
+              return {
+                success: true,
+                mode: 'ORDER_DIRECT_PAYMENT',
+                paymentReference: paymentRef,
+                duplicate: result.duplicate,
+              };
+            } catch (orderPayErr: any) {
+              await this.unmatchedDepositModel.findOneAndUpdate(
+                { gatewayTransactionId: String(data.id) },
+                {
+                  gateway: 'SePay',
+                  gatewayTransactionId: String(data.id),
+                  transferAmount: data.transferAmount,
+                  content: rawContent,
+                  description: data.description || '',
+                  accountNumber: data.accountNumber,
+                  referenceCode: data.referenceCode,
+                  transactionDate: data.transactionDate,
+                  rawPayload: data,
+                  status: 'PENDING_REVIEW',
+                  failReason: `OrderPayment mismatch (${paymentRef}): ${orderPayErr?.message || orderPayErr}`,
+                },
+                { upsert: true, new: true },
+              );
+              await this.safeRecordWebhookLog({
+                gateway: 'SePay',
+                gatewayTransactionId: String(data.id),
+                ip: context?.ip,
+                headers: { userAgent: context?.userAgent },
+                rawPayload: data,
+                status: 'FAILED',
+                reason: orderPayErr?.message || 'OrderPayment mismatch',
+                processingTimeMs: Date.now() - startTime,
+              });
+              return { success: true, message: 'OrderPayment mismatch logged for review' };
+            }
+          }
+        }
       }
 
       // 4. Tìm kiếm User qua nhiều chiến lược đối soát chính xác

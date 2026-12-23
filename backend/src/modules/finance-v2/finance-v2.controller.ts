@@ -91,4 +91,47 @@ export class FinanceV2Controller {
   async getAdminSummary() {
     return this.financeV2Service.getAdminFinanceSummary();
   }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Get('admin/queue')
+  @ApiOperation({ summary: 'Danh sách yêu cầu chi trả CTV & hoàn tiền chờ xử lý' })
+  async getAdminQueue() {
+    return this.financeV2Service.getAdminPayoutsAndRefunds();
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Post('admin/payouts/:payoutId/process')
+  @ApiOperation({ summary: 'Duyệt chi trả hoặc từ chối yêu cầu thù lao CTV kèm mã chuyển khoản' })
+  async processAdminPayout(
+    @Param('payoutId') payoutId: string,
+    @ReqUser() user: any,
+    @Body() body: { action: 'APPROVE_PAID' | 'REJECT'; bankTransferRef?: string; note?: string },
+  ) {
+    return this.financeV2Service.processAdminPayout({
+      payoutId,
+      adminId: user.userId,
+      action: body.action,
+      bankTransferRef: body.bankTransferRef,
+      note: body.note,
+    });
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Post('admin/refunds/:refundId/process')
+  @ApiOperation({ summary: 'Xác nhận hoàn tiền từ TK Công ty hoặc từ chối yêu cầu hoàn tiền' })
+  async processAdminRefund(
+    @Param('refundId') refundId: string,
+    @ReqUser() user: any,
+    @Body() body: { action: 'COMPLETE' | 'REJECT'; bankTransferRef?: string },
+  ) {
+    return this.financeV2Service.processAdminRefund({
+      refundId,
+      adminId: user.userId,
+      action: body.action,
+      bankTransferRef: body.bankTransferRef,
+    });
+  }
 }

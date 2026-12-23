@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 17:01 (GMT+7)
+Last updated: 2026-12-23 17:10 (GMT+7)
 
 Purpose:
 
@@ -3339,6 +3339,16 @@ caythuelol/
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3440,6 +3450,16 @@ caythuelol/
     - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
 
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
@@ -3539,6 +3559,16 @@ caythuelol/
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3640,6 +3670,16 @@ caythuelol/
     - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
 
 ### 2026-12-22 22:35 (GMT+7) — Bổ sung `Kéo Rank` cho Valorant & sửa cấu hình `Battle Pass / Hợp Đồng Đặc Vụ` về Trọn gói
 
@@ -3743,6 +3783,16 @@ caythuelol/
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
+
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
 - **Nguyên nhân:** Các Booster từng lưu `battle-pass` hoặc gói tùy chỉnh cũ `duo-stack-team` trong `booster_info.service_settings.customServices` trên MongoDB vẫn bị trả về ở API công khai và trang `/services/[game]`.
@@ -3845,6 +3895,16 @@ caythuelol/
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
 
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
+
 ### 2026-12-22 22:38 (GMT+7) — Loại bỏ hoàn toàn dịch vụ `battle-pass` (Cày Battle Pass / Hợp Đồng Đặc Vụ) khỏi hệ thống
 
 - **Thay đổi:** Gỡ bỏ mẫu và metadata `battle-pass` khỏi `src/lib/games.ts`, `backend/src/modules/boosters/services/booster-marketplace.service.ts`, `src/app/services/[game]/[service]/layout.tsx` và `src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx`.
@@ -3882,6 +3942,16 @@ caythuelol/
     - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.
 
 ### 2026-12-22 23:02 (GMT+7) — Ẩn & lọc triệt để các dịch vụ đã ngừng (`battle-pass`, `duo-stack-team`, `duo-boost`) khỏi dữ liệu Booster cũ & giao diện Customer
 
@@ -4059,3 +4129,13 @@ caythuelol/
     - `finance-v2.service.ts` & `finance-v2.controller.ts`: Cung cấp các endpoint `GET /api/finance-v2/status`, `POST /api/finance-v2/orders/:orderId/payment-intent` (Order-Based Checkout), `POST /api/finance-v2/orders/:orderId/refund-request`, `GET /api/finance-v2/contractor/earnings`, `POST /api/finance-v2/contractor/payouts` (`@Roles(UserRole.BOOSTER)`), và `GET /api/finance-v2/admin/summary`.
   - **Bảo vệ luồng ví cũ (`backend/src/modules/wallet/wallet.service.ts`):** Gắn feature flag `FINANCE_MODEL_V2_ENABLED` (mặc định `false`); khi bật sẽ chặn nạp ví tự do (`confirmDeposit`) và chặn `CUSTOMER` rút ví (`requestWithdrawal`).
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), **4/4** unit test `finance-v2.utils.test.ts` PASS.
+
+### 2026-12-23 17:10 (GMT+7) — Phase 6 (Đợt 2): Tích hợp SePay Webhook cho `OrderPayment`, Admin Payout/Refund API & Giao diện `/booster/earnings` + `OrderDirectCheckoutModal`
+
+- **Thay đổi Backend (`backend/`):**
+  - `backend/src/modules/webhooks/webhooks.module.ts` & `webhooks.service.ts`: Bổ sung nhánh **3.6** nhận diện mã `LR[A-Z0-9]{6,24}` trong SePay Webhook/Sync, tự động đối soát `OrderPayment` (kiểm tra khớp `expectedAmount`, chống trùng `gatewayTransactionId`), chuyển trạng thái đơn `AWAITING_PAYMENT` ➔ `PENDING` (`payment_status: 'PAID'`) và ghi bút toán `ORDER_REVENUE` vào `FinancialLedger`; nếu lệch tiền tự động đẩy vào `UnmatchedDeposit` để Admin xử lý.
+  - `backend/src/modules/finance-v2/finance-v2.{service,controller}.ts`: Bổ sung `GET /api/finance-v2/admin/queue`, `POST /api/finance-v2/admin/payouts/:payoutId/process` (duyệt chi trả kèm `bankTransferRef`, ghi `PAYOUT_DISBURSEMENT` & `PIT_WITHHELD`), và `POST /api/finance-v2/admin/refunds/:refundId/process` (xác nhận hoàn tiền về TK gốc, ghi `REFUND_OUT`).
+- **Thay đổi Frontend (`src/`):**
+  - `src/app/(dashboard)/booster/earnings/page.tsx`: Trang **Thu Nhập & Thanh Toán CTV** hiển thị `HELD` / `AVAILABLE` / `PAID`, bảng tạm tính **Thuế TNCN 10%** tại nguồn, chọn đơn & gửi yêu cầu chi trả kèm lịch sử thanh toán.
+  - `src/components/finance/OrderDirectCheckoutModal.tsx`: Modal QR thanh toán trực tiếp cho từng đơn hàng (`Order-Based Checkout`, đếm ngược 30 phút).
+  - `src/app/(dashboard)/wallet/page.tsx`: Tự động kiểm tra `GET /api/finance-v2/status`; khi bật `FINANCE_MODEL_V2_ENABLED=true`, ẩn nút nạp/rút ví tự do cho `CUSTOMER` và gắn nút mở `/booster/earnings` cho `BOOSTER`.

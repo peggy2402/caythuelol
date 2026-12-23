@@ -421,4 +421,148 @@ export class FinanceV2Service {
       ledgerEntryCount: ledgerCount,
     };
   }
+
+  async getAdminPayoutsAndRefunds() {
+    const [payouts, refunds] = await Promise.all([
+      this.payoutRequestModel
+        .find()
+        .populate('boosterId', 'username email')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      this.refundTransactionModel
+        .find()
+        .populate('customerId', 'username email')
+        .populate('orderId', 'orderCode')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+    ]);
+    return { success: true, payouts, refunds };
+  }
+
+  async processAdminPayout(params: {
+    payoutId: string;
+    adminId: string;
+    action: 'APPROVE_PAID' | 'REJECT';
+    bankTransferRef?: string;
+    note?: string;
+  }) {
+    if (!Types.ObjectId.isValid(params.payoutId)) {
+      throw new BadRequestException('Mã yêu cầu chi trả không hợp lệ');
+    }
+    const payout = await this.payoutRequestModel.findById(params.payoutId);
+    if (!payout) throw new NotFoundException('Không tìm thấy yêu cầu chi trả');
+    if (
+      payout.status === PayoutRequestStatus.PAID ||
+      payout.status === PayoutRequestStatus.REJECTED
+    ) {
+      throw new BadRequestException('Yêu cầu chi trả này đã được xử lý trước đó');
+    }
+
+    if (params.action === 'REJECT') {
+      payout.status = PayoutRequestStatus.REJECTED;
+      payout.note = params.note || 'Từ chối bởi Admin';
+      payout.approvedBy = new Types.ObjectId(params.adminId);
+      await payout.save();
+
+      await this.contractorEarningModel.updateMany(
+        { _id: { $in: payout.earningIds } },
+        { $set: { status: ContractorEarningStatus.AVAILABLE }, $unset: { payoutRequestId: 1 } },
+      );
+      return { success: true, payout };
+    }
+
+    if (!params.bankTransferRef?.trim()) {
+      throw new BadRequestException('Vui lòng nhập mã giao dịch chuyển khoản ngân hàng (bankTransferRef)');
+    }
+
+    payout.status = PayoutRequestStatus.PAID;
+    payout.bankTransferRef = params.bankTransferRef.trim();
+    payout.approvedBy = new Types.ObjectId(params.adminId);
+    payout.paidAt = new Date();
+    if (params.note) payout.note = params.note;
+    await payout.save();
+
+    await this.contractorEarningModel.updateMany(
+      { _id: { $in: payout.earningIds } },
+      { $set: { status: ContractorEarningStatus.PAID, paidAt: payout.paidAt } },
+    );
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.PAYOUT_DISBURSEMENT,
+      direction: LedgerDirection.DEBIT,
+      amount: payout.netPayoutAmount,
+      userId: payout.boosterId,
+      referenceId: payout.bankTransferRef,
+      description: `Chi trả thù lao CTV (${payout.earningIds.length} đơn)`,
+      createdBy: params.adminId,
+      isTest: payout.isTest,
+    });
+
+    if (payout.pitTaxAmount > 0) {
+      await this.recordLedgerEntry({
+        entryType: LedgerEntryType.PIT_WITHHELD,
+        direction: LedgerDirection.CREDIT,
+        amount: payout.pitTaxAmount,
+        userId: payout.boosterId,
+        referenceId: payout.bankTransferRef,
+        description: `Khấu trừ thuế TNCN 10% tại nguồn (đợt chi trả ${payout._id})`,
+        createdBy: params.adminId,
+        isTest: payout.isTest,
+      });
+    }
+
+    return { success: true, payout };
+  }
+
+  async processAdminRefund(params: {
+    refundId: string;
+    adminId: string;
+    action: 'COMPLETE' | 'REJECT';
+    bankTransferRef?: string;
+  }) {
+    if (!Types.ObjectId.isValid(params.refundId)) {
+      throw new BadRequestException('Mã hoàn tiền không hợp lệ');
+    }
+    const refund = await this.refundTransactionModel.findById(params.refundId);
+    if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền');
+    if (
+      refund.status === RefundTransactionStatus.COMPLETED ||
+      refund.status === RefundTransactionStatus.REJECTED
+    ) {
+      throw new BadRequestException('Yêu cầu hoàn tiền đã được xử lý trước đó');
+    }
+
+    if (params.action === 'REJECT') {
+      refund.status = RefundTransactionStatus.REJECTED;
+      refund.processedBy = new Types.ObjectId(params.adminId);
+      await refund.save();
+      return { success: true, refund };
+    }
+
+    if (!params.bankTransferRef?.trim()) {
+      throw new BadRequestException('Vui lòng nhập mã giao dịch hoàn tiền ngân hàng (bankTransferRef)');
+    }
+
+    refund.status = RefundTransactionStatus.COMPLETED;
+    refund.bankTransferRef = params.bankTransferRef.trim();
+    refund.processedBy = new Types.ObjectId(params.adminId);
+    refund.completedAt = new Date();
+    await refund.save();
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.REFUND_OUT,
+      direction: LedgerDirection.DEBIT,
+      amount: refund.refundAmount,
+      orderId: refund.orderId,
+      userId: refund.customerId,
+      referenceId: refund.bankTransferRef,
+      description: `Hoàn tiền đơn hàng về TK gốc (${refund.reason})`,
+      createdBy: params.adminId,
+      isTest: refund.isTest,
+    });
+
+    return { success: true, refund };
+  }
 }

@@ -11,6 +11,7 @@ import { playDepositSuccessSound } from '@/lib/sound';
 import { Wallet, ArrowUpRight, ArrowDownLeft, History, CreditCard, Loader2, QrCode, Copy, Check, X, RefreshCw, XCircle, CheckCircle2, ShieldCheck, AlertCircle, ChevronLeft, ChevronRight, Clock, Lock, Search, Filter, Zap, Crown, Sparkles, Heart, TrendingUp } from 'lucide-react';
 import DepositModal from '@/components/dashboard/DepositModal';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import Link from 'next/link';
 
 interface Transaction {
   _id: string;
@@ -43,6 +44,8 @@ export default function WalletPage() {
   const { t } = useLanguage();
   const router = useRouter();
   const [balance, setBalance] = useState(0);
+  const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
+  const [userRole, setUserRole] = useState<string>('');
   const [availableBalance, setAvailableBalance] = useState(0);
   const [lockedBalance, setLockedBalance] = useState(0);
   const [pendingBalance, setPendingBalance] = useState(0);
@@ -136,12 +139,25 @@ export default function WalletPage() {
     }
   };
 
-  // Fetch Withdraw Fee
+  // Fetch Withdraw Fee & Finance V2 status
   useEffect(() => {
+    try {
+      const rawUser = localStorage.getItem('user');
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        if (parsed?.role) setUserRole(String(parsed.role).toUpperCase());
+      }
+    } catch {}
     fetch('/api/settings/withdraw-fee')
       .then(res => res.json())
       .then(data => setWithdrawFee(data.fee || 5000))
       .catch(() => setWithdrawFee(5000));
+    fetch('/api/finance-v2/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.v2Enabled) setFinanceV2Enabled(true);
+      })
+      .catch(() => {});
   }, []);
 
   // Lắng nghe phím ESC để đóng popup
@@ -772,20 +788,46 @@ export default function WalletPage() {
             </div>
             
             <div className="flex flex-wrap gap-2.5 sm:gap-3">
-              <button 
-                onClick={() => setIsDepositModalOpen(true)}
-                className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
-              >
-                <ArrowUpRight className="w-4 h-4 shrink-0" />
-                {t('deposit')}
-              </button>
-              <button 
-                onClick={handleWithdrawClick}
-                className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition-colors whitespace-nowrap shrink-0"
-              >
-                <ArrowDownLeft className="w-4 h-4 shrink-0" />
-                {t('withdraw')}
-              </button>
+              {financeV2Enabled && userRole === 'CUSTOMER' ? (
+                <div className="w-full p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span>
+                    Hệ thống đã chuyển sang <strong>thanh toán trực tiếp theo từng đơn hàng</strong>. Vui lòng đặt đơn hoặc kiểm tra hoàn tiền tại trang Đơn hàng.
+                  </span>
+                  <Link
+                    href="/orders"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold whitespace-nowrap shrink-0"
+                  >
+                    Xem Đơn Hàng
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  {!financeV2Enabled && (
+                    <button 
+                      onClick={() => setIsDepositModalOpen(true)}
+                      className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ArrowUpRight className="w-4 h-4 shrink-0" />
+                      {t('deposit')}
+                    </button>
+                  )}
+                  <button 
+                    onClick={handleWithdrawClick}
+                    className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <ArrowDownLeft className="w-4 h-4 shrink-0" />
+                    {t('withdraw')}
+                  </button>
+                  {userRole === 'BOOSTER' && (
+                    <Link
+                      href="/booster/earnings"
+                      className="flex items-center justify-center gap-2 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-300 px-4 sm:px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Thu nhập CTV (Model B)
+                    </Link>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>
