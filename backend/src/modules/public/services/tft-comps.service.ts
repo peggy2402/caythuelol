@@ -7,6 +7,20 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+const VALID_RANKS = new Set([
+  'UNRANKED',
+  'IRON',
+  'BRONZE',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'EMERALD',
+  'DIAMOND',
+  'MASTER',
+  'GRANDMASTER',
+  'CHALLENGER',
+]);
+
 const RANK_FILTER_MAP: Record<string, string> = {
   ALL: '',
   PLATINUM_PLUS: 'PLATINUM,EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER',
@@ -86,6 +100,7 @@ export class TftCompsService {
     days?: string | number;
     rank?: string;
     sort?: string;
+    sortDir?: string;
     search?: string;
     limit?: string | number;
   }) {
@@ -97,17 +112,35 @@ export class TftCompsService {
         Number.isFinite(daysRaw) && daysRaw >= 1 && daysRaw <= 7
           ? Math.floor(daysRaw)
           : 3;
-      const rankKey = (query.rank || 'ALL').toUpperCase();
-      const rankParam = RANK_FILTER_MAP[rankKey] ?? '';
+      const rankKey = (query.rank || 'ALL').toUpperCase().trim();
+      let rankParam = '';
+      if (RANK_FILTER_MAP[rankKey] !== undefined) {
+        rankParam = RANK_FILTER_MAP[rankKey];
+      } else {
+        const picked = rankKey
+          .split(',')
+          .map((r) => r.trim())
+          .filter((r) => VALID_RANKS.has(r));
+        rankParam =
+          picked.length > 0 && picked.length < VALID_RANKS.size
+            ? picked.join(',')
+            : '';
+      }
       const sort = (query.sort || 'avg').toLowerCase();
+      const sortDir =
+        query.sortDir === 'asc' || query.sortDir === 'desc'
+          ? query.sortDir
+          : sort === 'avg' || sort === 'diffplace'
+            ? 'asc'
+            : 'desc';
       const search = (query.search || '').trim().toLowerCase();
-      const limitRaw = Number(query.limit || 30);
+      const limitRaw = Number(query.limit || 100);
       const limit =
         Number.isFinite(limitRaw) && limitRaw > 0
-          ? Math.min(60, Math.floor(limitRaw))
-          : 30;
+          ? Math.min(120, Math.floor(limitRaw))
+          : 100;
 
-      const cacheKey = `${queue}::${patch}::${days}::${rankKey}::${sort}::${search}::${limit}`;
+      const cacheKey = `${queue}::${patch}::${days}::${rankParam || 'ALL'}::${sort}::${sortDir}::${search}::${limit}`;
       const hit = this.getCached(this.memoryCache, cacheKey);
       if (hit) return hit;
 
@@ -141,13 +174,18 @@ export class TftCompsService {
         // Fallback nếu CDN lookup tạm gián đoạn
       }
 
-      const unitMap = new Map<string, { name: string; cost: number }>();
+      const unitMap = new Map<
+        string,
+        { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
+      >();
       for (const u of viLookup.units || []) {
         const key = u.apiName || u.characterName;
         if (key) {
           unitMap.set(key, {
             name: u.name || key,
             cost: typeof u.cost === 'number' ? u.cost : 1,
+            isUnlockable: Boolean(u.unlock),
+            unlockCondition: String(u.unlock?.manual_conditions || ''),
           });
         }
       }
@@ -181,21 +219,29 @@ export class TftCompsService {
         let avg = Number(detail?.overall?.avg || 4.5);
         let winRate = 0;
         let top4Rate = 0;
+        let top2Rate = 0;
+        let winShare = 0;
+        let top4Share = 0;
         if (places.length >= 8 && count > 0) {
           const weighted = places
             .slice(0, 8)
             .reduce((acc, p, idx) => acc + (idx + 1) * Number(p || 0), 0);
           avg = Number((weighted / count).toFixed(2));
-          winRate = Number(((Number(places[0] || 0) / count) * 100).toFixed(1));
+          const p1 = Number(places[0] || 0);
+          const p2 = Number(places[1] || 0);
+          winRate = Number(((p1 / count) * 100).toFixed(1));
+          top2Rate = Number((((p1 + p2) / count) * 100).toFixed(1));
           const top4Sum =
-            Number(places[0] || 0) +
-            Number(places[1] || 0) +
-            Number(places[2] || 0) +
-            Number(places[3] || 0);
+            p1 + p2 + Number(places[2] || 0) + Number(places[3] || 0);
           top4Rate = Number(((top4Sum / count) * 100).toFixed(1));
+          if (totalMatches > 0) {
+            winShare = Number(((p1 / totalMatches) * 100).toFixed(3));
+            top4Share = Number(((top4Sum / totalMatches) * 100).toFixed(3));
+          }
         } else {
           avg = Number(avg.toFixed(2));
         }
+        const diffPlace = Number(Number(detail?.diff_place || 0).toFixed(2));
 
         const pickRate =
           totalMatches > 0 && count > 0
@@ -229,7 +275,7 @@ export class TftCompsService {
             : String(detail?.name_string || clusterId).replace(/DA_|19/g, '');
 
         const starSet = new Set<string>(
-          Array.isArray(detail?.stars) ? detail.stars.slice(0, 4) : [],
+          Array.isArray(detail?.stars) ? detail.stars : [],
         );
         const buildsByUnit = new Map<string, string[]>();
         if (Array.isArray(detail?.builds)) {
@@ -255,6 +301,8 @@ export class TftCompsService {
               cost: meta?.cost ?? 1,
               icon: `https://cdn.metatft.com/file/metatft/champions/${id.toLowerCase()}.png`,
               isStar: starSet.has(id),
+              isUnlockable: meta?.isUnlockable ?? false,
+              unlockCondition: meta?.unlockCondition || '',
               hasBuild: itemIds.length > 0,
               items: itemIds.map((itId) => ({
                 id: itId,
@@ -314,6 +362,10 @@ export class TftCompsService {
           pickRate,
           winRate,
           top4Rate,
+          top2Rate,
+          winShare,
+          top4Share,
+          diffPlace,
           count,
           units,
           traits,
@@ -331,10 +383,16 @@ export class TftCompsService {
       }
 
       comps.sort((a, b) => {
-        if (sort === 'pick') return b.pickRate - a.pickRate;
-        if (sort === 'win') return b.winRate - a.winRate;
-        if (sort === 'top4') return b.top4Rate - a.top4Rate;
-        return a.avg - b.avg;
+        let diff = 0;
+        if (sort === 'pick') diff = a.pickRate - b.pickRate;
+        else if (sort === 'win') diff = a.winRate - b.winRate;
+        else if (sort === 'top4') diff = a.top4Rate - b.top4Rate;
+        else if (sort === 'top4share') diff = a.top4Share - b.top4Share;
+        else if (sort === 'winshare') diff = a.winShare - b.winShare;
+        else if (sort === 'top2') diff = a.top2Rate - b.top2Rate;
+        else if (sort === 'diffplace') diff = a.diffPlace - b.diffPlace;
+        else diff = a.avg - b.avg;
+        return sortDir === 'asc' ? diff : -diff;
       });
 
       const payload = {
