@@ -18,7 +18,13 @@ interface CacheEntry<T> {
 interface ParsedLookup {
   unitMap: Map<
     string,
-    { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
+    {
+      name: string;
+      cost: number;
+      code: string;
+      isUnlockable: boolean;
+      unlockCondition: string;
+    }
   >;
   traitMap: Map<string, string>;
   itemMap: Map<string, string>;
@@ -26,6 +32,7 @@ interface ParsedLookup {
 
 interface BaseCompsCacheValue {
   tftSet: string;
+  clusterGroupId: string | number | null;
   totalMatches: number;
   updatedAt: string;
   comps: any[];
@@ -159,7 +166,13 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
       async () => {
         const unitMap = new Map<
           string,
-          { name: string; cost: number; isUnlockable: boolean; unlockCondition: string }
+          {
+            name: string;
+            cost: number;
+            code: string;
+            isUnlockable: boolean;
+            unlockCondition: string;
+          }
         >();
         const traitMap = new Map<string, string>();
         const itemMap = new Map<string, string>();
@@ -170,9 +183,16 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
           for (const u of viLookup.units || []) {
             const k = u.apiName || u.characterName;
             if (k) {
+              const hexCode =
+                typeof u.code === 'string' && u.code.trim()
+                  ? u.code.trim().toLowerCase().padStart(3, '0').slice(-3)
+                  : typeof u.codeValue === 'number' && u.codeValue > 0
+                    ? u.codeValue.toString(16).padStart(3, '0').slice(-3)
+                    : '';
               unitMap.set(k, {
                 name: u.name || k,
                 cost: typeof u.cost === 'number' ? u.cost : 1,
+                code: hexCode,
                 isUnlockable: Boolean(u.unlock),
                 unlockCondition: String(u.unlock?.manual_conditions || ''),
               });
@@ -412,9 +432,19 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
 
           const difficulty = this.translateDifficulty(detail?.difficulty);
 
+          const plannerCodes = units
+            .map((u) => unitMap.get(u.id)?.code || '')
+            .filter((c) => c.length === 3)
+            .slice(0, 10);
+          const teamCode =
+            plannerCodes.length > 0
+              ? `02${plannerCodes.concat(Array(10 - plannerCodes.length).fill('000')).join('')}${tftSet}`
+              : '';
+
           return {
             id: clusterId,
             name: compName,
+            teamCode,
             tier: this.computeTier(avg, pickRate),
             levelling: this.translateLevelling(detail?.levelling),
             difficulty: difficulty.label,
@@ -436,6 +466,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
 
         return {
           tftSet,
+          clusterGroupId: compsData?.results?.data?.cluster_id ?? null,
           totalMatches,
           updatedAt: new Date().toISOString(),
           comps,
@@ -526,6 +557,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
       const payload = {
         success: true,
         tftSet: base.tftSet,
+        clusterGroupId: base.clusterGroupId,
         queue,
         patch: patch || 'ALL',
         days,
