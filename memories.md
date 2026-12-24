@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 13:57 (GMT+7)
+Last updated: 2026-12-24 14:27 (GMT+7)
 
 Purpose:
 
@@ -4300,3 +4300,9 @@ caythuelol/
 - **UI ([TftHexBoard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftHexBoard.tsx) & [TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):**
   - Render bàn cờ lục giác 4×7 chuẩn ĐTCL trong panel mở rộng của từng đội hình (lazy-fetch khi mở), ánh xạ `cell_1..28` về tọa độ bàn cờ không trùng ô, kèm viền giá tiền, sao 3★, icon mở khóa và trang bị trên từng tướng.
 - **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 14:27 (GMT+7) — Sửa lỗi `GET /api/wallet` 400 (V2) & `404` cho `/api/tft/comps/[compId]/detail`
+
+- **Backend ([wallet.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/wallet/wallet.service.ts)):** Gỡ bỏ chặn `BadRequestException` ở hàm đọc `getWallet()` khi bật V2 (chỉ chặn nạp `confirmDeposit` và chặn rút `requestWithdrawal`), giúp khách hàng xem được lịch sử giao dịch cũ và không còn lỗi `400` trên Network tab.
+- **Frontend ([ApiInterceptor.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/ApiInterceptor.tsx)):** Miễn rewrite sang `api.leorankgg.vn` cho route Next.js nội bộ `/api/tft/comps/[compId]/detail`, khắc phục lỗi `404` khi mở bàn cờ vị trí đặt tướng trên Production.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.

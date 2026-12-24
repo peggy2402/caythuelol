@@ -29,12 +29,6 @@ export class WalletService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('Không tìm thấy người dùng');
 
-    if ((await this.isFinanceV2Enabled()) && user.role === UserRole.CUSTOMER) {
-      throw new BadRequestException(
-        'Tài khoản Khách hàng không hỗ trợ rút ví tự do. Vui lòng sử dụng quy trình hoàn tiền trực tiếp trên đơn hàng.',
-      );
-    }
-
     const skip = (page - 1) * limit;
     const filter: any = { userId: new Types.ObjectId(userId) };
 
