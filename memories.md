@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 12:27 (GMT+7)
+Last updated: 2026-12-24 12:43 (GMT+7)
 
 Purpose:
 
@@ -4284,4 +4284,11 @@ caythuelol/
 
 - **API ([route.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/api/tft/comps/route.ts)):** Trích xuất mã hex 3 ký tự (`code` / `codeValue`) của từng tướng từ MetaTFT lookup (`TFTSet19_latest_vi_vn.json`), tạo chuỗi chuẩn Riot Team Planner (`02` + 10 slot × 3 hex pad `000` + `tftSet`, VD: `024214033fc4133fe4493f340f000000TFTSet19`) trả về trong `comp.teamCode`.
 - **UI ([TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):** Bổ sung nút icon `<Copy />` (chuyển sang `<Check />` khi đã sao chép + toast `sonner`) ngay trên mỗi dòng đội hình để người chơi copy dán trực tiếp vào Công cụ Lập Đội trong game.
+- **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 12:43 (GMT+7) — Bổ sung Khối "Đội Hình Đề Xuất" & Công Cụ Gợi Ý Xoay Bài Theo Tướng Đang Có (`/tft/comps`)
+
+- **Thay đổi ([TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):**
+  - **Khối 3 Đội Hình Đề Xuất Theo Dữ Liệu Meta:** Tự động chọn 3 bài không trùng lặp từ pool Tier S/A (`An Toàn Top 4`, `Tỷ Lệ Thắng Cao`, `Ít Bị Tranh Bài`) kèm top 5 tướng, chỉ số, nút Copy mã đội hình và bấm vào để cuộn thẳng tới & mở chi tiết đội hình đó.
+  - **Công cụ Gợi ý xoay bài theo tướng đang có:** Cho phép chọn 1–6 tướng đang có trên sân (có ô tìm nhanh tướng), tự động lọc, chấm điểm khớp (`Khớp X/Y tướng`), sắp xếp ưu tiên đội hình khớp nhiều tướng nhất + làm nổi bật viền vàng các tướng đã khớp.
 - **Kiểm thử:** `npx tsc --noEmit`.

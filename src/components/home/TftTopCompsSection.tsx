@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -19,6 +19,9 @@ import {
   LogIn,
   UserPlus,
   Copy,
+  Sparkles,
+  Crown,
+  ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { GameLogo } from '@/components/GameLogo';
@@ -438,6 +441,11 @@ export default function TftTopCompsSection({
   const [error, setError] = useState<string>('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedCompId, setCopiedCompId] = useState<string | null>(null);
+  const [showRecommended, setShowRecommended] = useState<boolean>(true);
+  const [isUnitPickerOpen, setIsUnitPickerOpen] = useState<boolean>(false);
+  const [unitPickerQuery, setUnitPickerQuery] = useState<string>('');
+  const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([]);
+  const compRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const handleCopyTeamCode = async (e: React.MouseEvent, comp: TftComp) => {
     e.stopPropagation();
@@ -561,7 +569,8 @@ export default function TftTopCompsSection({
     selectedRanks.length !== ALL_RANK_IDS.length ||
     sort !== 'avg' ||
     sortDir !== 'asc' ||
-    search.trim() !== '';
+    search.trim() !== '' ||
+    selectedUnitIds.length > 0;
 
   const resetFilters = () => {
     setQueue('1100');
@@ -571,10 +580,135 @@ export default function TftTopCompsSection({
     setSort('avg');
     setSortDir('asc');
     setSearch('');
+    setSelectedUnitIds([]);
+    setUnitPickerQuery('');
   };
 
+  // Tổng hợp danh sách tướng duy nhất để người chơi chọn xoay bài
+  const allUnitsCatalog = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; cost: number; icon: string; freq: number }>();
+    for (const c of comps) {
+      for (const u of c.units) {
+        const existing = map.get(u.id);
+        if (existing) {
+          existing.freq += 1;
+        } else {
+          map.set(u.id, { id: u.id, name: u.name, cost: u.cost, icon: u.icon, freq: 1 });
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.freq - a.freq || a.cost - b.cost);
+  }, [comps]);
+
+  const filteredUnitCatalog = useMemo(() => {
+    const q = unitPickerQuery.trim().toLowerCase();
+    if (!q) return allUnitsCatalog.slice(0, 36);
+    return allUnitsCatalog.filter((u) => u.name.toLowerCase().includes(q)).slice(0, 36);
+  }, [allUnitsCatalog, unitPickerQuery]);
+
+  const toggleSelectedUnit = (unitId: string) => {
+    setSelectedUnitIds((prev) => {
+      if (prev.includes(unitId)) return prev.filter((id) => id !== unitId);
+      if (prev.length >= 6) {
+        toast.info('Tối đa chọn 6 tướng đang có trên sân');
+        return prev;
+      }
+      return [...prev, unitId];
+    });
+  };
+
+  // Tính 3 Đội Hình Đề Xuất nổi bật (không trùng nhau)
+  const recommendedCards = useMemo(() => {
+    if (comps.length === 0) return [];
+    const usedIds = new Set<string>();
+    const results: Array<{
+      key: string;
+      badge: string;
+      reason: string;
+      accent: 'emerald' | 'amber' | 'cyan';
+      comp: TftComp;
+    }> = [];
+
+    const poolSA = comps.filter((c) => c.tier === 'S' || c.tier === 'A');
+    const sourcePool = poolSA.length > 0 ? poolSA : comps;
+
+    // 1. An toàn Top 4
+    const safeTop4 = [...sourcePool].sort(
+      (a, b) => b.top4Rate - a.top4Rate || a.avg - b.avg,
+    )[0];
+    if (safeTop4) {
+      usedIds.add(safeTop4.id);
+      results.push({
+        key: 'safe-top4',
+        badge: 'An Toàn Top 4',
+        reason: `Top 4 đạt ${safeTop4.top4Rate.toFixed(1)}% · ${safeTop4.difficulty}`,
+        accent: 'emerald',
+        comp: safeTop4,
+      });
+    }
+
+    // 2. Tỷ lệ Top 1 cao nhất
+    const top1Best = [...sourcePool]
+      .filter((c) => !usedIds.has(c.id))
+      .sort((a, b) => b.winRate - a.winRate || a.avg - b.avg)[0];
+    if (top1Best) {
+      usedIds.add(top1Best.id);
+      results.push({
+        key: 'top1-carry',
+        badge: 'Tỷ Lệ Thắng Cao',
+        reason: `Tỷ lệ Top 1 đạt ${top1Best.winRate.toFixed(1)}%`,
+        accent: 'amber',
+        comp: top1Best,
+      });
+    }
+
+    // 3. Dễ xoay bài / ít bị tranh
+    const lowContested = [...sourcePool]
+      .filter((c) => !usedIds.has(c.id))
+      .sort((a, b) => a.pickRate - b.pickRate || a.avg - b.avg)[0];
+    if (lowContested) {
+      usedIds.add(lowContested.id);
+      results.push({
+        key: 'low-contested',
+        badge: 'Ít Bị Tranh Bài',
+        reason: `Tỷ lệ chọn chỉ ${lowContested.pickRate.toFixed(2)} · Hạng TB ${lowContested.avg.toFixed(2)}`,
+        accent: 'cyan',
+        comp: lowContested,
+      });
+    }
+
+    return results;
+  }, [comps]);
+
+  const jumpToComp = (compId: string) => {
+    setExpandedId(compId);
+    setTimeout(() => {
+      const el = compRowRefs.current[compId];
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+  };
+
+  // Lọc & chấm điểm độ khớp khi người chơi chọn tướng đang có trên sân
+  const matchedComps = useMemo(() => {
+    if (selectedUnitIds.length === 0) {
+      return comps.map((c) => ({ comp: c, matchedCount: 0 }));
+    }
+    const selectedSet = new Set(selectedUnitIds);
+    return comps
+      .map((c) => {
+        const matchedCount = c.units.filter((u) => selectedSet.has(u.id)).length;
+        return { comp: c, matchedCount };
+      })
+      .filter((item) => item.matchedCount > 0)
+      .sort((a, b) => b.matchedCount - a.matchedCount || a.comp.avg - b.comp.avg);
+  }, [comps, selectedUnitIds]);
+
   const visibleComps =
-    showAll || search.trim().length > 0 ? comps : comps.slice(0, 30);
+    selectedUnitIds.length > 0 || showAll || search.trim().length > 0
+      ? matchedComps
+      : matchedComps.slice(0, 30);
 
   return (
     <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14 relative z-10">
@@ -722,32 +856,270 @@ export default function TftTopCompsSection({
         </div>
 
         {!loading && comps.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 pt-0.5">
-            <span>
-              Đang hiển thị{' '}
-              <strong className="text-white font-mono">{visibleComps.length}</strong> /{' '}
-              <strong className="text-zinc-200 font-mono">{comps.length}</strong> đội hình
-            </span>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1 text-indigo-300/90">
-                <Unlock size={11} />
-                <span>Tướng mở khóa trong trận</span>
-              </span>
-              {hasCustomFilters && (
+          <div className="pt-2 border-t border-zinc-800/70 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setIsUnitPickerOpen((v) => !v)}
+                className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                  isUnitPickerOpen || selectedUnitIds.length > 0
+                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                    : 'bg-[#111318] border-zinc-800 text-zinc-300 hover:border-zinc-700 hover:text-white'
+                }`}
+              >
+                <Sparkles size={13} className="shrink-0" />
+                <span>
+                  Gợi ý xoay bài theo tướng đang có
+                  {selectedUnitIds.length > 0 ? ` (${selectedUnitIds.length})` : ''}
+                </span>
+                {isUnitPickerOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+              </button>
+
+              <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+                <span>
+                  Hiển thị{' '}
+                  <strong className="text-white font-mono">{visibleComps.length}</strong> /{' '}
+                  <strong className="text-zinc-200 font-mono">{comps.length}</strong> đội hình
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1 text-indigo-300/90">
+                  <Unlock size={11} />
+                  <span>Tướng mở khóa</span>
+                </span>
+                {hasCustomFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
+                  >
+                    <X size={12} />
+                    <span>Đặt lại</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Selected unit chips */}
+            {selectedUnitIds.length > 0 && !isUnitPickerOpen && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-zinc-400 mr-1">Đang chọn:</span>
+                {selectedUnitIds.map((uid) => {
+                  const unit = allUnitsCatalog.find((u) => u.id === uid);
+                  if (!unit) return null;
+                  return (
+                    <button
+                      key={uid}
+                      type="button"
+                      onClick={() => toggleSelectedUnit(uid)}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 text-[11px] font-semibold cursor-pointer hover:bg-amber-500/25"
+                    >
+                      <img src={unit.icon} alt={unit.name} className="w-4 h-4 rounded object-cover" />
+                      <span>{unit.name}</span>
+                      <X size={11} />
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={resetFilters}
-                  className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
+                  onClick={() => setSelectedUnitIds([])}
+                  className="text-[11px] text-rose-300 hover:text-rose-200 font-semibold ml-1 cursor-pointer"
                 >
-                  <X size={12} />
-                  <span>Đặt lại bộ lọc</span>
+                  Xóa hết
                 </button>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* Unit Picker Drawer */}
+            {isUnitPickerOpen && (
+              <div className="p-3 rounded-xl bg-[#0d0f14] border border-zinc-800 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="relative flex-1 max-w-xs">
+                    <Search
+                      size={13}
+                      className="text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={unitPickerQuery}
+                      onChange={(e) => setUnitPickerQuery(e.target.value)}
+                      placeholder="Tìm nhanh tên tướng đang có..."
+                      className="w-full rounded-lg bg-zinc-900 border border-zinc-700 pl-8 pr-7 py-1.5 text-base sm:text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                    />
+                    {unitPickerQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setUnitPickerQuery('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                    <span>Chọn 1–6 tướng để hệ thống đề xuất bài khớp nhất</span>
+                    {selectedUnitIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUnitIds([])}
+                        className="text-rose-300 hover:text-rose-200 font-bold cursor-pointer"
+                      >
+                        Bỏ chọn ({selectedUnitIds.length})
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-dark-scrollbar pr-1">
+                  {filteredUnitCatalog.map((u) => {
+                    const active = selectedUnitIds.includes(u.id);
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => toggleSelectedUnit(u.id)}
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm'
+                            : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:border-zinc-600 hover:text-white'
+                        }`}
+                      >
+                        <img
+                          src={u.icon}
+                          alt={u.name}
+                          className={`w-5 h-5 rounded object-cover border ${
+                            COST_BORDER[u.cost] || COST_BORDER[1]
+                          }`}
+                        />
+                        <span>{u.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
       )}
+
+      {/* Khối 3 Đội Hình Đề Xuất Nổi Bật */}
+      {authChecked &&
+        isAuthenticated &&
+        !loading &&
+        !error &&
+        selectedUnitIds.length === 0 &&
+        recommendedCards.length > 0 && (
+          <div className="mb-5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                <Sparkles size={14} />
+                <span>Đội Hình Đề Xuất Theo Dữ Liệu Meta</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRecommended((v) => !v)}
+                className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer"
+              >
+                {showRecommended ? 'Thu gọn' : 'Mở rộng'}
+              </button>
+            </div>
+
+            {showRecommended && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {recommendedCards.map((item) => {
+                  const accentBorder =
+                    item.accent === 'emerald'
+                      ? 'border-emerald-500/30 hover:border-emerald-400/60'
+                      : item.accent === 'amber'
+                        ? 'border-amber-500/30 hover:border-amber-400/60'
+                        : 'border-cyan-500/30 hover:border-cyan-400/60';
+                  const badgeStyle =
+                    item.accent === 'emerald'
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      : item.accent === 'amber'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+                  const BadgeIcon =
+                    item.accent === 'emerald'
+                      ? ShieldCheck
+                      : item.accent === 'amber'
+                        ? Crown
+                        : Sparkles;
+
+                  return (
+                    <div
+                      key={item.key}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => jumpToComp(item.comp.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          jumpToComp(item.comp.id);
+                        }
+                      }}
+                      className={`rounded-2xl bg-zinc-900/80 border ${accentBorder} p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-3`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeStyle}`}
+                          >
+                            <BadgeIcon size={11} />
+                            <span>{item.badge}</span>
+                          </span>
+                          <div className="font-extrabold text-sm text-white truncate mt-1.5">
+                            {item.comp.name}
+                          </div>
+                          <div className="text-[11px] text-zinc-400 mt-0.5">{item.reason}</div>
+                        </div>
+
+                        {item.comp.teamCode && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleCopyTeamCode(e, item.comp)}
+                            title="Sao chép mã đội hình ĐTCL"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-zinc-700/80 bg-zinc-950/80 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
+                          >
+                            {copiedCompId === item.comp.id ? (
+                              <Check size={14} className="text-emerald-400" />
+                            ) : (
+                              <Copy size={14} />
+                            )}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                        <div className="flex items-center gap-1">
+                          {item.comp.units.slice(0, 5).map((u) => (
+                            <img
+                              key={u.id}
+                              src={u.icon}
+                              alt={u.name}
+                              title={u.name}
+                              className={`w-7 h-7 rounded-lg object-cover border ${
+                                COST_BORDER[u.cost] || COST_BORDER[1]
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <div className="text-right font-mono text-[11px] shrink-0">
+                          <span className="text-emerald-400 font-bold">
+                            {item.comp.avg.toFixed(2)}
+                          </span>
+                          <span className="text-zinc-500 mx-1">·</span>
+                          <span className="text-cyan-300 font-semibold">
+                            {item.comp.top4Rate.toFixed(0)}% T4
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
       {/* Content */}
       {!authChecked || loading ? (
@@ -807,11 +1179,14 @@ export default function TftTopCompsSection({
         </div>
       ) : (
         <div className="space-y-3">
-          {visibleComps.map((comp) => {
+          {visibleComps.map(({ comp, matchedCount }) => {
             const isExpanded = expandedId === comp.id;
             return (
               <div
                 key={comp.id}
+                ref={(el) => {
+                  compRowRefs.current[comp.id] = el;
+                }}
                 className="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 hover:border-zinc-700 transition-all overflow-hidden"
               >
                 <div
@@ -855,6 +1230,11 @@ export default function TftTopCompsSection({
                           >
                             {comp.difficulty}
                           </span>
+                          {matchedCount > 0 && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                              Khớp {matchedCount}/{selectedUnitIds.length} tướng
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -926,7 +1306,9 @@ export default function TftTopCompsSection({
                                 height={44}
                                 loading="lazy"
                                 className={`w-11 h-11 rounded-xl object-cover border-2 bg-zinc-950 ${
-                                  COST_BORDER[u.cost] || COST_BORDER[1]
+                                  selectedUnitIds.includes(u.id)
+                                    ? 'border-amber-400 ring-2 ring-amber-400/50'
+                                    : COST_BORDER[u.cost] || COST_BORDER[1]
                                 }`}
                               />
                               {u.items.length > 0 && (
