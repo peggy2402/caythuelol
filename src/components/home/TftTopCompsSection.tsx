@@ -387,6 +387,15 @@ const QUEUE_OPTIONS: DropdownOption[] = [
   { value: '1160', label: 'Cặp Đôi Hoàn Hảo', shortLabel: 'Cặp Đôi' },
 ];
 
+const SERVER_OPTIONS: DropdownOption[] = [
+  { value: 'ALL', label: 'Mọi Máy Chủ (Global)', shortLabel: 'Global' },
+  { value: 'VN2', label: 'Việt Nam (VN2)', shortLabel: 'VN2' },
+  { value: 'KR', label: 'Hàn Quốc (KR)', shortLabel: 'KR' },
+  { value: 'NA1', label: 'Bắc Mỹ (NA1)', shortLabel: 'NA1' },
+  { value: 'EUW1', label: 'Tây Âu (EUW1)', shortLabel: 'EUW1' },
+  { value: 'TW2', label: 'Đài Loan (TW2)', shortLabel: 'TW2' },
+];
+
 const PATCH_OPTIONS: DropdownOption[] = [
   { value: '19.2b', label: 'Patch 19.2b' },
   { value: '19.2', label: 'Patch 19.2' },
@@ -473,6 +482,7 @@ export default function TftTopCompsSection({
   const [showAll, setShowAll] = useState<boolean>(false);
 
   const [queue, setQueue] = useState<'1100' | '1160'>('1100');
+  const [server, setServer] = useState<string>('ALL');
   const [patch, setPatch] = useState<string>('19.2b');
   const [days, setDays] = useState<string>('3');
   const [selectedRanks, setSelectedRanks] = useState<string[]>(ALL_RANK_IDS);
@@ -511,6 +521,7 @@ export default function TftTopCompsSection({
           : selectedRanks.join(',');
       const qs = new URLSearchParams({
         queue,
+        server,
         patch,
         days,
         rank: rankParam,
@@ -552,6 +563,7 @@ export default function TftTopCompsSection({
     authChecked,
     isAuthenticated,
     queue,
+    server,
     patch,
     days,
     selectedRanks,
@@ -603,6 +615,7 @@ export default function TftTopCompsSection({
 
   const hasCustomFilters =
     queue !== '1100' ||
+    server !== 'ALL' ||
     patch !== '19.2b' ||
     days !== '3' ||
     selectedRanks.length !== ALL_RANK_IDS.length ||
@@ -613,6 +626,7 @@ export default function TftTopCompsSection({
 
   const resetFilters = () => {
     setQueue('1100');
+    setServer('ALL');
     setPatch('19.2b');
     setDays('3');
     setSelectedRanks(ALL_RANK_IDS);
@@ -816,8 +830,8 @@ export default function TftTopCompsSection({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-12 gap-2 sm:gap-2.5 items-center">
-          <div className="lg:col-span-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 sm:gap-2.5 items-center">
+          <div>
             <FilterDropdown
               ariaLabel="Loại hàng chờ"
               value={queue}
@@ -825,7 +839,15 @@ export default function TftTopCompsSection({
               onChange={(v) => setQueue(v as '1100' | '1160')}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div>
+            <FilterDropdown
+              ariaLabel="Máy chủ"
+              value={server}
+              options={SERVER_OPTIONS}
+              onChange={setServer}
+            />
+          </div>
+          <div>
             <FilterDropdown
               ariaLabel="Phiên bản"
               value={patch}
@@ -833,7 +855,7 @@ export default function TftTopCompsSection({
               onChange={setPatch}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <FilterDropdown
               ariaLabel="Khoảng thời gian"
               value={days}
@@ -841,14 +863,14 @@ export default function TftTopCompsSection({
               onChange={setDays}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <RankFilterDropdown
               selectedRanks={selectedRanks}
               onApply={setSelectedRanks}
             />
           </div>
 
-          <div className="col-span-2 sm:col-span-2 lg:col-span-2 flex items-center gap-1.5">
+          <div className="col-span-2 sm:col-span-1 flex items-center gap-1.5">
             <div className="flex-1 min-w-0">
               <FilterDropdown
                 ariaLabel="Sắp xếp theo"
@@ -869,7 +891,7 @@ export default function TftTopCompsSection({
             </button>
           </div>
 
-          <div className="relative col-span-2 sm:col-span-1 lg:col-span-2">
+          <div className="relative col-span-2 sm:col-span-2 lg:col-span-1">
             <Search
               size={14}
               className="text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1226,7 +1248,7 @@ export default function TftTopCompsSection({
                 ref={(el) => {
                   compRowRefs.current[comp.id] = el;
                 }}
-                className="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 hover:border-zinc-700 transition-all overflow-hidden"
+                className="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 hover:border-zinc-700 transition-all"
               >
                 <div
                   role="button"
@@ -1395,7 +1417,18 @@ export default function TftTopCompsSection({
 
                   {/* Right: Stats + Desktop Expand */}
                   <div className="flex items-center justify-between lg:justify-end gap-4 sm:gap-5 pt-2.5 lg:pt-0 border-t lg:border-t-0 border-zinc-800/80 shrink-0">
-                    <div className="w-full lg:w-auto grid grid-cols-4 gap-2 sm:gap-5 text-center bg-zinc-950/60 lg:bg-transparent rounded-xl p-2 lg:p-0 border border-zinc-800/60 lg:border-0">
+                    <div
+                      title={`${comp.count.toLocaleString('vi-VN')} người chơi cầm bài này trong ${Math.max(1, Math.round(totalMatches / 8)).toLocaleString('vi-VN')} trận ${queue === '1160' ? 'Cặp Đôi Hoàn Hảo' : 'Xếp Hạng'} (${SERVER_OPTIONS.find((s) => s.value === server)?.label || 'Global'})`}
+                      className="group/stats relative w-full lg:w-auto grid grid-cols-4 gap-2 sm:gap-5 text-center bg-zinc-950/60 lg:bg-transparent rounded-xl p-2 lg:p-0 border border-zinc-800/60 lg:border-0"
+                    >
+                      {totalMatches > 0 && (
+                        <div className="pointer-events-none hidden lg:group-hover/stats:block absolute -top-11 right-0 z-40 whitespace-nowrap rounded-lg bg-zinc-100 text-zinc-900 px-3 py-1.5 text-[11px] font-semibold shadow-xl">
+                          {comp.count.toLocaleString('vi-VN')} người chơi cầm bài này trong{' '}
+                          {Math.max(1, Math.round(totalMatches / 8)).toLocaleString('vi-VN')} trận{' '}
+                          {queue === '1160' ? 'Cặp Đôi' : 'Xếp Hạng'} (
+                          {SERVER_OPTIONS.find((s) => s.value === server)?.shortLabel || 'Global'})
+                        </div>
+                      )}
                       <div>
                         <div
                           className={`text-sm sm:text-base font-black font-mono tabular-nums ${
@@ -1455,7 +1488,7 @@ export default function TftTopCompsSection({
 
                 {/* Expanded Detail Panel */}
                 {isExpanded && (
-                  <div className="px-3.5 sm:px-4 pb-4 pt-3 border-t border-zinc-800/80 bg-zinc-950/60 space-y-4">
+                  <div className="px-3.5 sm:px-4 pb-4 pt-3 border-t border-zinc-800/80 bg-zinc-950/60 rounded-b-2xl space-y-4">
                     <TftHexBoard
                       units={comp.units}
                       positioning={positioningByComp[`${comp.id}:${queue}`] || null}
