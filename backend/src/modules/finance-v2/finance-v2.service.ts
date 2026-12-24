@@ -116,15 +116,28 @@ export class FinanceV2Service {
       throw new ForbiddenException('Bạn không có quyền thanh toán đơn hàng này');
     }
 
-    const existing = await this.orderPaymentModel
-      .findOne({
-        orderId: order._id,
-        status: { $in: [OrderPaymentStatus.PENDING, OrderPaymentStatus.PAID] },
-      })
-      .sort({ createdAt: -1 });
+    const [existing, adminBankSetting] = await Promise.all([
+      this.orderPaymentModel
+        .findOne({
+          orderId: order._id,
+          status: { $in: [OrderPaymentStatus.PENDING, OrderPaymentStatus.PAID] },
+        })
+        .sort({ createdAt: -1 }),
+      this.settingModel.findOne({ key: 'ADMIN_BANK_INFO' }).lean(),
+    ]);
+
+    const rawBank: any = adminBankSetting?.value || null;
+    const bankInfo = rawBank
+      ? {
+          bankId: rawBank.bankId || rawBank.bankName || 'MB',
+          bankName: rawBank.bankName || rawBank.bankId || 'MB Bank',
+          accountNo: rawBank.accountNo || rawBank.accountNumber || '',
+          accountName: rawBank.accountName || rawBank.accountHolder || '',
+        }
+      : null;
 
     if (existing && (existing.status === OrderPaymentStatus.PAID || existing.expiresAt > new Date())) {
-      return { success: true, payment: existing, reused: true };
+      return { success: true, payment: existing, bankInfo, reused: true };
     }
 
     const expectedAmount = Math.max(
@@ -152,7 +165,7 @@ export class FinanceV2Service {
       metadata: { orderCode: order.orderCode },
     });
 
-    return { success: true, payment, reused: false };
+    return { success: true, payment, bankInfo, reused: false };
   }
 
   async markOrderPaymentPaid(params: {

@@ -2994,7 +2994,7 @@ function ServiceBookingContent() {
         setDirectCheckoutOrder({
           orderId: data.order._id,
           orderCode: data.order.orderCode,
-          bankInfo: data.payment?.bankInfo || null,
+          bankInfo: data.bankInfo || data.payment?.bankInfo || null,
         });
         toast.info('Đơn hàng đã được khởi tạo! Vui lòng quét mã VietQR để hoàn tất thanh toán.');
       } else if (res.ok && data.success) {
