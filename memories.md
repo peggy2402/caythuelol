@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 09:05 (GMT+7)
+Last updated: 2026-12-24 09:15 (GMT+7)
 
 Purpose:
 
@@ -4264,3 +4264,10 @@ caythuelol/
   - [OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx): Khi `payment.isTest === true`, hiển thị nút **Giả lập thanh toán thành công (Tài khoản Test)** giúp test end-to-end luồng Model B không cần chuyển khoản tiền thật.
   - [Navbar.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/Navbar.tsx): Tự động kiểm tra `GET /api/finance-v2/status`; khi bật V2 và `wallet_balance <= 0`, ẩn dòng `0đ` ở cả Desktop & Mobile để tránh gây hiểu nhầm cho khách hàng.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
+
+### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
+
+- **Thay đổi (`src/`):**
+  - [HeroSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/HeroSection.tsx): Đổi thông điệp ở cả 4 ngôn ngữ (`vi`, `en`, `kr`, `jp`) từ *"Sàn giao dịch... ký quỹ Escrow Protection"* sang *"Nền tảng cung ứng dịch vụ hỗ trợ & nâng hạng esports trực tiếp · Order Protection"*.
+  - [LiveRankCalculator.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/LiveRankCalculator.tsx), [FaqAccordion.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/FaqAccordion.tsx), [MetaNewsSpotlight.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/MetaNewsSpotlight.tsx), [CustomerReviews.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/CustomerReviews.tsx), [layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/layout.tsx): Bỏ wording *"ký quỹ Escrow"* trên giao diện chính và JSON-LD SEO, thay bằng *"thanh toán trực tiếp theo mã đơn & bảo chứng hoàn tiền 100%"*.
+- **Kiểm thử:** `npx tsc --noEmit`.
