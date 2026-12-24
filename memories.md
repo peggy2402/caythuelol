@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 09:28 (GMT+7)
+Last updated: 2026-12-24 12:27 (GMT+7)
 
 Purpose:
 
@@ -4278,4 +4278,10 @@ caythuelol/
   - [layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/layout.tsx): Ẩn số dư `0 đ` ở góc trên phải Dashboard Header khi bật `FINANCE_MODEL_V2_ENABLED` và số dư ví `<= 0` (chỉ hiện nếu còn số dư cũ `> 0`).
   - [profile/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/profile/page.tsx): Ẩn ô `Số dư ví: 0 đ` trên banner Customer và thay thẻ `Số Dư Khả Dụng / Nạp tiền ví` bằng `Thanh Toán Trực Tiếp / Theo từng đơn` khi bật V2 và số dư `<= 0`.
   - [booster/dashboard/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/dashboard/page.tsx) & [wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx): Đổi nhãn `Ký quỹ Escrow` ➔ `Minh bạch 24h` và `Tạm giữ Escrow (24h đối soát)` ➔ `Tạm giữ đối soát 24h (V1 cũ)`.
+- **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 12:27 (GMT+7) — Bổ sung nút Copy Mã Đội Hình ĐTCL (`TFT Team Planner Code`) trên `/tft/comps`
+
+- **API ([route.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/api/tft/comps/route.ts)):** Trích xuất mã hex 3 ký tự (`code` / `codeValue`) của từng tướng từ MetaTFT lookup (`TFTSet19_latest_vi_vn.json`), tạo chuỗi chuẩn Riot Team Planner (`02` + 10 slot × 3 hex pad `000` + `tftSet`, VD: `024214033fc4133fe4493f340f000000TFTSet19`) trả về trong `comp.teamCode`.
+- **UI ([TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):** Bổ sung nút icon `<Copy />` (chuyển sang `<Check />` khi đã sao chép + toast `sonner`) ngay trên mỗi dòng đội hình để người chơi copy dán trực tiếp vào Công cụ Lập Đội trong game.
 - **Kiểm thử:** `npx tsc --noEmit`.

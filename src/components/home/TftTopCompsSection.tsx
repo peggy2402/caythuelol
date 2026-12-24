@@ -18,7 +18,9 @@ import {
   Lock,
   LogIn,
   UserPlus,
+  Copy,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { GameLogo } from '@/components/GameLogo';
 import { decodeDynamicEnvelope } from '@/lib/dynamic-envelope';
 
@@ -62,6 +64,7 @@ interface TftComp {
   top4Share?: number;
   diffPlace?: number;
   count: number;
+  teamCode?: string;
   units: TftUnit[];
   traits: TftTrait[];
   topItems: Array<{ id: string; name: string; icon: string; avg: number }>;
@@ -434,6 +437,25 @@ export default function TftTopCompsSection({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedCompId, setCopiedCompId] = useState<string | null>(null);
+
+  const handleCopyTeamCode = async (e: React.MouseEvent, comp: TftComp) => {
+    e.stopPropagation();
+    if (!comp.teamCode) {
+      toast.error('Đội hình này chưa có mã nhập nhanh');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(comp.teamCode);
+      setCopiedCompId(comp.id);
+      toast.success(`Đã sao chép mã đội hình ${comp.name}!`);
+      setTimeout(() => {
+        setCopiedCompId((prev) => (prev === comp.id ? null : prev));
+      }, 1500);
+    } catch {
+      toast.error('Không thể sao chép tự động');
+    }
+  };
   const [showAll, setShowAll] = useState<boolean>(false);
 
   const [queue, setQueue] = useState<'1100' | '1160'>('1100');
@@ -970,9 +992,26 @@ export default function TftTopCompsSection({
                       </div>
                     </div>
 
-                    <span className="hidden lg:inline-flex text-zinc-400 hover:text-white p-1">
-                      {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {comp.teamCode && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyTeamCode(e, comp)}
+                          title="Sao chép mã đội hình ĐTCL"
+                          aria-label={`Sao chép mã đội hình ${comp.name}`}
+                          className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-zinc-700/80 bg-zinc-950/80 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
+                        >
+                          {copiedCompId === comp.id ? (
+                            <Check size={15} className="text-emerald-400" />
+                          ) : (
+                            <Copy size={15} />
+                          )}
+                        </button>
+                      )}
+                      <span className="hidden lg:inline-flex text-zinc-400 hover:text-white p-1">
+                        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                      </span>
+                    </div>
                   </div>
                 </div>
 

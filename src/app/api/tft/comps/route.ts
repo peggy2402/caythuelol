@@ -133,13 +133,20 @@ export async function GET(req: NextRequest) {
       // Fallback sang tên rút gọn nếu lookup tạm lỗi
     }
 
-    const unitMap = new Map<string, { name: string; cost: number }>();
+    const unitMap = new Map<string, { name: string; cost: number; code: string }>();
     for (const u of viLookup.units || []) {
       const key = u.apiName || u.characterName;
       if (key) {
+        const hexCode =
+          typeof u.code === 'string' && u.code.trim()
+            ? u.code.trim().toLowerCase().padStart(3, '0').slice(-3)
+            : typeof u.codeValue === 'number' && u.codeValue > 0
+              ? u.codeValue.toString(16).padStart(3, '0').slice(-3)
+              : '';
         unitMap.set(key, {
           name: u.name || key,
           cost: typeof u.cost === 'number' ? u.cost : 1,
+          code: hexCode,
         });
       }
     }
@@ -274,9 +281,19 @@ export async function GET(req: NextRequest) {
 
       const difficulty = translateDifficulty(detail?.difficulty);
 
+      const plannerCodes = units
+        .map((u) => unitMap.get(u.id)?.code || '')
+        .filter((c) => c.length === 3)
+        .slice(0, 10);
+      const teamCode =
+        plannerCodes.length > 0
+          ? `02${plannerCodes.concat(Array(10 - plannerCodes.length).fill('000')).join('')}${tftSet}`
+          : '';
+
       return {
         id: clusterId,
         name: compName,
+        teamCode,
         tier: computeTier(avg, pickRate),
         levelling: translateLevelling(detail?.levelling),
         difficulty: difficulty.label,
