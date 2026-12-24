@@ -373,6 +373,7 @@ export default function ProfilePage() {
   const { t } = useLanguage();
   const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
+  const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -386,6 +387,17 @@ export default function ProfilePage() {
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [bio, setBio] = useState('');
+
+  useEffect(() => {
+    fetch('/api/finance-v2/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.v2Enabled === 'boolean') {
+          setFinanceV2Enabled(data.v2Enabled);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Booster Specific States
   const [globalCurrentRank, setGlobalCurrentRank] = useState('Cao Thủ');
@@ -1127,15 +1139,17 @@ export default function ProfilePage() {
 
           {user.role === 'CUSTOMER' && (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
-              <div className="px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-2.5 min-w-0">
-                <Wallet className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[10px] text-zinc-400 font-bold uppercase whitespace-nowrap">Số dư ví</div>
-                  <div className="text-sm sm:text-base font-black text-emerald-400 whitespace-nowrap">
-                    {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
+              {(!financeV2Enabled || (user.wallet_balance || 0) > 0) && (
+                <div className="px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/5 flex items-center gap-2.5 min-w-0">
+                  <Wallet className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-zinc-400 font-bold uppercase whitespace-nowrap">Số dư ví</div>
+                    <div className="text-sm sm:text-base font-black text-emerald-400 whitespace-nowrap">
+                      {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
               <Link
                 href="/services"
                 className="justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap shrink-0"
@@ -1680,21 +1694,39 @@ export default function ProfilePage() {
 
           {/* Customer Dashboard Quick Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4 sm:p-5 backdrop-blur-md">
-              <div className="flex items-center justify-between gap-2 text-zinc-400 mb-2">
-                <span className="text-xs font-bold uppercase truncate">Số Dư Khả Dụng</span>
-                <Wallet className="w-4 h-4 text-emerald-400 shrink-0" />
+            {financeV2Enabled && (user.wallet_balance || 0) <= 0 ? (
+              <div className="rounded-2xl border border-cyan-500/20 bg-zinc-900/60 p-4 sm:p-5 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-2 text-zinc-400 mb-2">
+                  <span className="text-xs font-bold uppercase truncate">Thanh Toán Trực Tiếp</span>
+                  <Wallet className="w-4 h-4 text-cyan-400 shrink-0" />
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-cyan-300 whitespace-nowrap">
+                  Theo từng đơn
+                </div>
+                <Link
+                  href="/services"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-bold"
+                >
+                  Đặt dịch vụ mới <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-              <div className="text-xl sm:text-2xl font-black text-emerald-400 whitespace-nowrap">
-                {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
+            ) : (
+              <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4 sm:p-5 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-2 text-zinc-400 mb-2">
+                  <span className="text-xs font-bold uppercase truncate">Số Dư Khả Dụng</span>
+                  <Wallet className="w-4 h-4 text-emerald-400 shrink-0" />
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-emerald-400 whitespace-nowrap">
+                  {new Intl.NumberFormat('vi-VN').format(user.wallet_balance || 0)} đ
+                </div>
+                <Link
+                  href="/wallet"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-bold"
+                >
+                  Nạp tiền ví <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
-              <Link
-                href="/wallet"
-                className="mt-3 inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-bold"
-              >
-                Nạp tiền ví <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+            )}
 
             <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5 backdrop-blur-md">
               <div className="flex items-center justify-between text-zinc-400 mb-2">

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 09:15 (GMT+7)
+Last updated: 2026-12-24 09:28 (GMT+7)
 
 Purpose:
 
@@ -4270,4 +4270,12 @@ caythuelol/
 - **Thay đổi (`src/`):**
   - [HeroSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/HeroSection.tsx): Đổi thông điệp ở cả 4 ngôn ngữ (`vi`, `en`, `kr`, `jp`) từ *"Sàn giao dịch... ký quỹ Escrow Protection"* sang *"Nền tảng cung ứng dịch vụ hỗ trợ & nâng hạng esports trực tiếp · Order Protection"*.
   - [LiveRankCalculator.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/LiveRankCalculator.tsx), [FaqAccordion.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/FaqAccordion.tsx), [MetaNewsSpotlight.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/MetaNewsSpotlight.tsx), [CustomerReviews.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/CustomerReviews.tsx), [layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/layout.tsx): Bỏ wording *"ký quỹ Escrow"* trên giao diện chính và JSON-LD SEO, thay bằng *"thanh toán trực tiếp theo mã đơn & bảo chứng hoàn tiền 100%"*.
+- **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 09:28 (GMT+7) — Đồng bộ Zero-Wallet trên Dashboard Header, `/profile`, `/booster/dashboard` & `/wallet`
+
+- **Thay đổi (`src/`):**
+  - [layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/layout.tsx): Ẩn số dư `0 đ` ở góc trên phải Dashboard Header khi bật `FINANCE_MODEL_V2_ENABLED` và số dư ví `<= 0` (chỉ hiện nếu còn số dư cũ `> 0`).
+  - [profile/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/profile/page.tsx): Ẩn ô `Số dư ví: 0 đ` trên banner Customer và thay thẻ `Số Dư Khả Dụng / Nạp tiền ví` bằng `Thanh Toán Trực Tiếp / Theo từng đơn` khi bật V2 và số dư `<= 0`.
+  - [booster/dashboard/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/dashboard/page.tsx) & [wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx): Đổi nhãn `Ký quỹ Escrow` ➔ `Minh bạch 24h` và `Tạm giữ Escrow (24h đối soát)` ➔ `Tạm giữ đối soát 24h (V1 cũ)`.
 - **Kiểm thử:** `npx tsc --noEmit`.
