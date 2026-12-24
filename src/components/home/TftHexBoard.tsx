@@ -108,13 +108,13 @@ export default function TftHexBoard({
           Chưa có dữ liệu vị trí đặt cho đội hình này.
         </div>
       ) : (
-        <div className="overflow-x-auto no-scrollbar py-1">
-          <div className="min-w-[320px] max-w-[460px] mx-auto space-y-1 sm:space-y-1.5 select-none">
+        <div className="py-1.5 px-1">
+          <div className="w-full max-w-[440px] mx-auto space-y-1 sm:space-y-1.5 select-none">
             {boardGrid.map((row, rIdx) => (
               <div
                 key={rIdx}
-                className={`grid grid-cols-7 gap-1 sm:gap-1.5 ${
-                  rIdx % 2 === 1 ? 'pl-[6.8%]' : 'pr-[6.8%]'
+                className={`grid grid-cols-7 gap-0.5 sm:gap-1.5 ${
+                  rIdx % 2 === 1 ? 'pl-[6.5%]' : 'pr-[6.5%]'
                 }`}
               >
                 {row.map((unit, cIdx) => {
