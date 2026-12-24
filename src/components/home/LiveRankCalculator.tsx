@@ -502,7 +502,7 @@ export default function LiveRankCalculator() {
                 <div className="flex items-center gap-2 text-[11px] sm:text-xs text-emerald-400 bg-emerald-950/30 border border-emerald-500/20 rounded-xl px-3 py-2">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span className="leading-snug">
-                    Bảo chứng Escrow 100% – Hoàn tiền nếu không đạt mục tiêu
+                    Bảo chứng hoàn tiền 100% nếu không đạt mục tiêu
                   </span>
                 </div>
 
@@ -522,13 +522,13 @@ export default function LiveRankCalculator() {
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cyan-400 mb-3 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-800/40">
                 <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                LeoRank Escrow System
+                LeoRank Order Protection
               </div>
               <h3 className="text-2xl sm:text-4xl font-black text-white tracking-tight mb-3 sm:mb-4 leading-tight">
                 Cày Rank An Toàn, Minh Bạch &amp; Bảo Vệ Khách Hàng Tuyệt Đối
               </h3>
               <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-                Không còn nỗi lo mất tài khoản hay bị giữ tiền vô cớ. Mọi đơn cày trên LeoRank đều được vận hành theo cơ chế ký quỹ thông minh (Escrow Hold) chuẩn tài chính.
+                Không còn nỗi lo mất tài khoản hay phát sinh chi phí ẩn. Mọi đơn hàng trên LeoRank đều thanh toán trực tiếp theo mã đơn, đối soát minh bạch và hoàn tiền về tài khoản gốc nếu không đạt cam kết.
               </p>
             </div>
 
@@ -536,7 +536,7 @@ export default function LiveRankCalculator() {
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-zinc-900/80 border border-cyan-500/20 backdrop-blur-sm">
               <div className="text-center p-2 rounded-xl bg-zinc-950/60 border border-white/5">
                 <span className="text-base sm:text-lg font-mono font-black text-cyan-400 block">100%</span>
-                <span className="text-[10px] text-zinc-400 font-medium">Bảo chứng Escrow</span>
+                <span className="text-[10px] text-zinc-400 font-medium">Bảo chứng hoàn tiền</span>
               </div>
               <div className="text-center p-2 rounded-xl bg-zinc-950/60 border border-white/5">
                 <span className="text-base sm:text-lg font-mono font-black text-emerald-400 block">0%</span>
@@ -553,8 +553,8 @@ export default function LiveRankCalculator() {
               {[
                 {
                   icon: Lock,
-                  title: '100% Escrow Hold Payment',
-                  desc: 'Tiền cọc được hệ thống đóng băng an toàn. Booster chỉ nhận tiền sau khi bạn kiểm tra và bấm xác nhận hoàn thành.',
+                  title: 'Thanh Toán Theo Đơn & Hoàn Tiền 100%',
+                  desc: 'Thanh toán trực tiếp từng đơn qua VietQR đối soát tự động. Chỉ nghiệm thu sau khi bạn kiểm tra đạt mục tiêu; hoàn tiền về TK gốc nếu phát sinh lỗi.',
                   color: 'text-cyan-400',
                   bg: 'bg-cyan-500/10',
                   border: 'border-cyan-500/20',

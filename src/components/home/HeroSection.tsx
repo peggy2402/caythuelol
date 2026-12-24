@@ -29,14 +29,14 @@ const HERO_COPY: Record<
     headlineSub: 'Nâng Tầm Đẳng Cấp Xếp Hạng',
     typewriterWords: [
       'Dịch vụ Cày Thuê LoL & Đa Game Uy Tín #1',
-      'Bảo chứng tài chính 100% qua LeoRank Escrow',
-      'Booster Thách Đấu 1000+ LP định danh KYC',
+      'Thanh toán trực tiếp theo đơn · Bảo chứng hoàn tiền 100%',
+      'Đội ngũ kỹ thuật viên Thách Đấu định danh KYC',
       'Chế độ VPN riêng & Offline ẩn danh tuyệt đối',
     ],
     descBefore:
-      'Sàn giao dịch cày thuê esports đầu tiên bảo chứng giao dịch 100% bằng cơ chế ký quỹ ',
+      'Nền tảng cung ứng dịch vụ hỗ trợ & nâng hạng esports trực tiếp với cơ chế ',
     descAfter:
-      '. Booster Thách Đấu thi đấu ẩn danh, theo dõi trực tiếp từng trận qua Dashboard.',
+      '. Kỹ thuật viên Thách Đấu thi đấu ẩn danh, theo dõi trực tiếp từng trận qua Dashboard.',
     ctaCalc: 'Tính Giá & Đặt Cày Ngay',
     ctaServices: 'Khám Phá Dịch Vụ',
     topGame: 'Top Game:',
@@ -47,15 +47,15 @@ const HERO_COPY: Record<
     trustCompleted: '25,000+ Completed Orders',
     headlineSub: 'Elevate Your Competitive Rank',
     typewriterWords: [
-      '#1 Trusted LoL & Multi-Game Boosting Platform',
-      '100% Financial Guarantee via LeoRank Escrow',
-      'KYC-Verified 1000+ LP Challenger Boosters',
+      '#1 Trusted LoL & Multi-Game Boosting Service',
+      'Order-Based Checkout · 100% Refund Guarantee',
+      'KYC-Verified 1000+ LP Challenger Players',
       'Dedicated VPN & Full Offline Stealth Mode',
     ],
     descBefore:
-      'The first esports boosting marketplace with 100% protected transactions via ',
+      'Direct esports rank & coaching service platform with 100% ',
     descAfter:
-      '. Challenger Boosters play anonymously while you track every match live on your Dashboard.',
+      '. Challenger specialists play anonymously while you track every match live on your Dashboard.',
     ctaCalc: 'Calculate Price & Order Now',
     ctaServices: 'Explore Services',
     topGame: 'Top Games:',
@@ -66,15 +66,15 @@ const HERO_COPY: Record<
     trustCompleted: '25,000+건 완료',
     headlineSub: '차원이 다른 랭크 상승의 시작',
     typewriterWords: [
-      '신뢰도 1위 LoL & 멀티게임 대리 부스팅 플랫폼',
-      'LeoRank 에스크로 100% 안전 결제 보장',
-      'KYC 인증 1000+ LP 챌린저 부스터 팀',
+      '신뢰도 1위 LoL & 멀티게임 대리 부스팅 서비스',
+      '주문별 직접 결제 · 100% 환불 보장',
+      'KYC 인증 1000+ LP 챌린저 전담 팀',
       '전용 VPN 및 오프라인 완벽 익명 모드 지원',
     ],
     descBefore:
-      '에스크로 보호 시스템으로 100% 안전 거래를 보장하는 최초의 이스포츠 부스팅 마켓플레이스 ',
+      '100% 안전 거래를 보장하는 직접 서비스 이스포츠 부스팅 플랫폼 ',
     descAfter:
-      '. 챌린저 부스터가 익명으로 진행하며 대시보드에서 매 경기를 실시간으로 확인할 수 있습니다.',
+      '. 챌린저 전담 팀이 익명으로 진행하며 대시보드에서 매 경기를 실시간으로 확인할 수 있습니다.',
     ctaCalc: '가격 계산 & 지금 주문',
     ctaServices: '서비스 둘러보기',
     topGame: '인기 게임:',
@@ -86,14 +86,14 @@ const HERO_COPY: Record<
     headlineSub: 'ランク体験を次のステージへ',
     typewriterWords: [
       '信頼度No.1 LoL＆マルチゲーム・ブースティング',
-      'LeoRank エスクローで100%安全な決済保証',
-      'KYC認証済み 1000+ LP チャレンジャーブースター',
+      '注文別直接決済・100%返金保証',
+      'KYC認証済み 1000+ LP チャレンジャー専任チーム',
       '専用VPN＆完全オフライン匿名モード対応',
     ],
     descBefore:
-      'エスクロー保護システムで取引を100%保証する初のeスポーツ・ブースティングプラットフォーム ',
+      '100%安全取引を保証する直営eスポーツ・ブースティングサービス ',
     descAfter:
-      '。チャレンジャーブースターが匿名でプレイし、ダッシュボードから全試合をリアルタイム追跡できます。',
+      '。チャレンジャー専任チームが匿名でプレイし、ダッシュボードから全試合をリアルタイム追跡できます。',
     ctaCalc: '料金計算＆今すぐ注文',
     ctaServices: 'サービスを見る',
     topGame: '人気ゲーム:',
@@ -219,7 +219,7 @@ export default function HeroSection() {
           >
             {copy.descBefore}
             <span className="text-white font-semibold" data-no-translate="true">
-              Escrow Protection
+              Order Protection
             </span>
             {copy.descAfter}
           </motion.p>

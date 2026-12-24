@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     default: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
     template: "%s | LEORANK GG",
   },
-  description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%, hoàn tiền minh bạch.",
+  description: "Dịch vụ hỗ trợ & cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, thanh toán minh bạch theo đơn, hoàn tiền 100%.",
   keywords: [
     "leorank",
     "leo rank",
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   creator: "LEORANK",
   openGraph: {
     title: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
-    description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%, hoàn tiền minh bạch.",
+    description: "Dịch vụ hỗ trợ & cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, thanh toán minh bạch theo đơn, hoàn tiền 100%.",
     url: "https://www.leorankgg.vn",
     siteName: "LEORANK",
     images: [
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "LEORANK GG - Cày Thuê LMHT, Liên Quân, Valorant Uy Tín",
-    description: "Dịch vụ cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, ký quỹ Escrow an toàn 100%.",
+    description: "Dịch vụ hỗ trợ & cày thuê LMHT, Liên Quân, Valorant, Tốc Chiến, ĐTCL uy tín #1. Bảo mật VPN, thanh toán minh bạch theo đơn, hoàn tiền 100%.",
     images: ["https://www.leorankgg.vn/og-image.png?v=2"],
     creator: "@leorank",
   },
@@ -191,10 +191,10 @@ export default function RootLayout({
                     },
                     {
                       "@type": "Question",
-                      "name": "Cơ chế ký quỹ Escrow bảo vệ tôi như thế nào?",
+                      "name": "Chính sách thanh toán theo đơn và hoàn tiền bảo vệ tôi như thế nào?",
                       "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Khoản tiền của bạn sẽ được giữ an toàn tại tài khoản Escrow của hệ thống. Booster chỉ được thanh toán sau khi bạn đăng nhập xác nhận đúng mức rank cam kết và hài lòng."
+                        "text": "Bạn thanh toán trực tiếp theo từng mã đơn hàng qua VietQR tự động đối soát. Khoản thu được bảo chứng nghiệm thu và hoàn trả trực tiếp về tài khoản ngân hàng gốc của bạn nếu không đạt mục tiêu cam kết."
                       }
                     },
                     {

@@ -25,10 +25,10 @@ interface BlogPost {
 const FALLBACK_POSTS: BlogPost[] = [
   {
     _id: 'seed-1',
-    title: 'Nâng Cấp Hệ Thống Bảo Chứng Escrow & An Toàn Tuyệt Đối Cho Mọi Đơn Hàng',
+    title: 'Nâng Cấp Hệ Thống Thanh Toán Theo Đơn & An Toàn Tuyệt Đối Cho Mọi Đơn Hàng',
     slug: 'thong-bao-nang-cap-he-thong-escrow-bao-mat-leorank',
     excerpt:
-      'LeoRank chính thức áp dụng cơ chế ký quỹ thông minh 3 lớp, đảm bảo tiền cọc của khách hàng được bảo vệ 100% cho đến khi nghiệm thu hài lòng.',
+      'LeoRank chính thức áp dụng quy trình thanh toán trực tiếp theo mã đơn hàng và đối soát tự động 3 lớp, đảm bảo quyền lợi hoàn tiền 100% cho đến khi nghiệm thu hài lòng.',
     thumbnail: '/images/games/lol-card.jpg',
     tags: ['HỆ THỐNG', 'BẢO MẬT'],
     createdAt: '2026-11-17T08:00:00Z',

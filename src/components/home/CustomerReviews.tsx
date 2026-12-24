@@ -48,7 +48,7 @@ const COLUMN_1_REVIEWS: ReviewItem[] = [
     stars: 5,
     timeAgo: '1 ngày trước',
     comment:
-      'Hệ thống Escrow giữ tiền làm mình rất yên tâm. Khi nào lên đủ điểm Chiến Tướng mình vào kiểm tra xong mới bấm thanh toán giải ngân.',
+      'Quy trình thanh toán theo đơn và nghiệm thu 24h làm mình rất yên tâm. Khi nào lên đủ điểm Chiến Tướng mình vào kiểm tra xong mới xác nhận hoàn thành.',
     avatarBg: 'from-amber-600 to-yellow-500',
     boosterRole: 'Chiến Thần 85★',
   },
@@ -162,7 +162,7 @@ export default function CustomerReviews() {
                 Hơn 25.000 Game Thủ Đã Lên Rank Thành Công
               </h2>
               <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
-                Minh chứng thực tế cho chất lượng dịch vụ và cơ chế bảo chứng ký quỹ (Escrow) số 1 thị trường.
+                Minh chứng thực tế cho chất lượng dịch vụ và quy trình thanh toán, hoàn tiền minh bạch hàng đầu thị trường.
               </p>
             </div>
 

@@ -15,8 +15,8 @@ const FAQS_LEFT: FaqItem[] = [
     a: "LeoRank áp dụng 100% công nghệ ảo hóa VPN định tuyến theo vị trí máy chủ của bạn và bật chế độ Offline trong game. Booster không chat, không troll game, đảm bảo an toàn tài khoản tối đa với cam kết bảo hiểm 100% giá trị nick."
   },
   {
-    q: "Cơ chế ký quỹ Escrow bảo vệ tôi như thế nào?",
-    a: "Khoản tiền của bạn sẽ được giữ an toàn tại tài khoản Escrow của hệ thống. Booster chỉ được thanh toán sau khi bạn đăng nhập xác nhận đúng mức rank cam kết và hài lòng tuyệt đối."
+    q: "Chính sách thanh toán theo đơn và hoàn tiền bảo vệ tôi như thế nào?",
+    a: "Bạn thanh toán trực tiếp theo từng mã đơn hàng qua VietQR tự động đối soát. Khoản thu được bảo chứng nghiệm thu và hoàn trả trực tiếp về tài khoản ngân hàng gốc của bạn nếu hủy đơn trước khi thực hiện hoặc không đạt đúng mục tiêu cam kết."
   },
   {
     q: "Tôi có thể chơi Duo với Booster mà không cần đưa tài khoản không?",
