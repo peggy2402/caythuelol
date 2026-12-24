@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Loader2,
   Landmark,
+  FlaskConical,
 } from 'lucide-react';
 
 interface BankInfo {
@@ -51,7 +52,9 @@ export default function OrderDirectCheckoutModal({
     expectedAmount: number;
     status: string;
     expiresAt: string;
+    isTest?: boolean;
   } | null>(null);
+  const [simulatingTest, setSimulatingTest] = useState(false);
   const [copiedField, setCopiedField] = useState<string>('');
   const [secondsLeft, setSecondsLeft] = useState<number>(1800);
   const paidHandledRef = useRef(false);
@@ -137,6 +140,33 @@ export default function OrderDirectCheckoutModal({
       setTimeout(() => setCopiedField(''), 1500);
     } catch {
       toast.error('Không thể sao chép tự động');
+    }
+  };
+
+  const handleSimulateTestPayment = async () => {
+    if (!orderId || simulatingTest) return;
+    setSimulatingTest(true);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/finance-v2/orders/${orderId}/simulate-test-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        toast.error(json?.message || 'Không thể giả lập thanh toán Test');
+        return;
+      }
+      paidHandledRef.current = true;
+      toast.success('Đã giả lập thanh toán thành công (Tài khoản Test)!');
+      onPaid?.();
+    } catch {
+      toast.error('Lỗi kết nối khi giả lập thanh toán Test');
+    } finally {
+      setSimulatingTest(false);
     }
   };
 
@@ -289,12 +319,28 @@ export default function OrderDirectCheckoutModal({
             <button
               type="button"
               onClick={() => initIntent(false)}
-              disabled={loading}
+              disabled={loading || simulatingTest}
               className="w-full min-h-[42px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               <span>Kiểm tra trạng thái thanh toán</span>
             </button>
+
+            {payment.isTest && payment.status !== 'PAID' && (
+              <button
+                type="button"
+                onClick={handleSimulateTestPayment}
+                disabled={simulatingTest || loading}
+                className="w-full min-h-[42px] rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {simulatingTest ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <FlaskConical size={14} />
+                )}
+                <span>Giả lập thanh toán thành công (Tài khoản Test)</span>
+              </button>
+            )}
           </div>
         ) : null}
       </DialogContent>

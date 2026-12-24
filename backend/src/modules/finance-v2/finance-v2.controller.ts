@@ -36,6 +36,15 @@ export class FinanceV2Controller {
     return this.financeV2Service.createOrderPaymentIntent(orderId, user.userId);
   }
 
+  @Post('orders/:orderId/simulate-test-payment')
+  @ApiOperation({ summary: 'Giả lập thanh toán thành công dành riêng cho tài khoản Test' })
+  async simulateTestPayment(
+    @Param('orderId') orderId: string,
+    @ReqUser() user: any,
+  ) {
+    return this.financeV2Service.simulateTestOrderPayment(orderId, user.userId);
+  }
+
   @Post('orders/:orderId/refund-request')
   @ApiOperation({ summary: 'Gửi yêu cầu hoàn tiền về tài khoản ngân hàng gốc' })
   async createRefundRequest(
