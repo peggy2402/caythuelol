@@ -343,8 +343,8 @@ export default function BoosterDashboardPage() {
             </div>
           </div>
           <div className="text-[10px] sm:text-xs text-zinc-400 flex items-center justify-between mt-auto pt-1">
-            <span>Cơ chế bảo vệ:</span>
-            <span className="text-emerald-400 font-bold">Ký quỹ Escrow</span>
+            <span>Đối soát &amp; nghiệm thu:</span>
+            <span className="text-emerald-400 font-bold">Minh bạch 24h</span>
           </div>
         </div>
       </div>

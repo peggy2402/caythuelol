@@ -77,12 +77,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     handleMarkAllRead,
   } = useNotificationsFeed();
   const [boosterJobsCount, setBoosterJobsCount] = useState<number>(0);
+  const [financeV2Enabled, setFinanceV2Enabled] = useState<boolean>(false);
   const pathname = usePathname();
   const { t, language, setLanguage } = useLanguage();
   const router = useRouter();
   const langMenuRef = useRef<HTMLDivElement>(null);
   const notiRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch('/api/finance-v2/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.v2Enabled === 'boolean') {
+          setFinanceV2Enabled(data.v2Enabled);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Tự động đóng menu Ngôn ngữ / Thông báo / User khi click ra ngoài, nhấn ESC hoặc chuyển trang
   useEffect(() => {
@@ -602,9 +614,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       tooltipPosition="bottom"
                     />
                   </div>
-                  <div className="text-xs text-blue-400 font-medium">
-                    {user?.wallet_balance?.toLocaleString('vi-VN') || 0} đ
-                  </div>
+                  {(!financeV2Enabled || Number(user?.wallet_balance || 0) > 0) && (
+                    <div className="text-xs text-blue-400 font-medium">
+                      {user?.wallet_balance?.toLocaleString('vi-VN') || 0} đ
+                    </div>
+                  )}
                 </div>
                 <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 p-[1px]">
                   <div className="h-full w-full rounded-full bg-zinc-900 flex items-center justify-center overflow-hidden">

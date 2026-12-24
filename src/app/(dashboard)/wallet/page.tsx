@@ -782,7 +782,7 @@ export default function WalletPage() {
               {pendingBalance > 0 && (
                 <div className="flex items-center gap-2 text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg w-fit max-w-full border border-amber-500/20">
                   <Clock className="w-4 h-4 text-amber-400 animate-pulse shrink-0" />
-                  <span className="text-xs sm:text-sm font-medium min-w-0">Tạm giữ Escrow (24h đối soát): <span className="whitespace-nowrap font-mono font-bold">{formatCurrency(pendingBalance)}</span></span>
+                  <span className="text-xs sm:text-sm font-medium min-w-0">Tạm giữ đối soát 24h (V1 cũ): <span className="whitespace-nowrap font-mono font-bold">{formatCurrency(pendingBalance)}</span></span>
                 </div>
               )}
             </div>
