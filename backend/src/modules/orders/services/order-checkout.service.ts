@@ -469,6 +469,7 @@ export class OrderCheckoutService {
           requiresDirectPayment: true,
           message: 'Đơn hàng đã được khởi tạo. Vui lòng quét mã VietQR để hoàn tất thanh toán.',
           payment: paymentIntent.payment,
+          bankInfo: (paymentIntent as any).bankInfo || null,
           order: newOrder,
         };
       }

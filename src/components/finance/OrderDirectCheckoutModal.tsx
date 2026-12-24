@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -17,19 +17,22 @@ import {
   RefreshCw,
   ShieldCheck,
   Loader2,
+  Landmark,
 } from 'lucide-react';
+
+interface BankInfo {
+  bankId: string;
+  bankName?: string;
+  accountNo: string;
+  accountName: string;
+}
 
 interface OrderDirectCheckoutModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   orderId: string;
   orderCode?: string;
-  bankInfo?: {
-    bankId: string;
-    bankName?: string;
-    accountNo: string;
-    accountName: string;
-  } | null;
+  bankInfo?: BankInfo | null;
   onPaid?: () => void;
 }
 
@@ -42,6 +45,7 @@ export default function OrderDirectCheckoutModal({
   onPaid,
 }: OrderDirectCheckoutModalProps) {
   const [loading, setLoading] = useState(false);
+  const [resolvedBankInfo, setResolvedBankInfo] = useState<BankInfo | null>(bankInfo || null);
   const [payment, setPayment] = useState<{
     paymentReference: string;
     expectedAmount: number;
@@ -50,35 +54,66 @@ export default function OrderDirectCheckoutModal({
   } | null>(null);
   const [copiedField, setCopiedField] = useState<string>('');
   const [secondsLeft, setSecondsLeft] = useState<number>(1800);
+  const paidHandledRef = useRef(false);
 
-  const initIntent = useCallback(async () => {
-    if (!orderId) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/finance-v2/orders/${orderId}/payment-intent`, {
-        method: 'POST',
-      });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        throw new Error(json?.message || 'Không thể khởi tạo thanh toán đơn hàng');
-      }
-      setPayment(json.payment);
-      if (json.payment?.status === 'PAID') {
-        toast.success('Đơn hàng đã được thanh toán thành công!');
-        onPaid?.();
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Không thể khởi tạo thanh toán đơn hàng');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (bankInfo) {
+      setResolvedBankInfo(bankInfo);
     }
-  }, [orderId, onPaid]);
+  }, [bankInfo]);
+
+  const initIntent = useCallback(
+    async (silent = false) => {
+      if (!orderId) return;
+      if (!silent) setLoading(true);
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+        const res = await fetch(`/api/finance-v2/orders/${orderId}/payment-intent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        const json = await res.json();
+        if (!res.ok || !json?.success) {
+          throw new Error(json?.message || 'Không thể khởi tạo thanh toán đơn hàng');
+        }
+        setPayment(json.payment);
+        if (json.bankInfo) {
+          setResolvedBankInfo(json.bankInfo);
+        }
+        if (json.payment?.status === 'PAID' && !paidHandledRef.current) {
+          paidHandledRef.current = true;
+          toast.success('Đơn hàng đã được thanh toán thành công!');
+          onPaid?.();
+        }
+      } catch (err: any) {
+        if (!silent) {
+          toast.error(err?.message || 'Không thể khởi tạo thanh toán đơn hàng');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [orderId, onPaid],
+  );
 
   useEffect(() => {
     if (open && orderId) {
-      initIntent();
+      paidHandledRef.current = false;
+      initIntent(false);
     }
   }, [open, orderId, initIntent]);
+
+  // Tự động kiểm tra trạng thái thanh toán mỗi 5 giây khi modal đang mở
+  useEffect(() => {
+    if (!open || !orderId || payment?.status === 'PAID') return;
+    const pollTimer = setInterval(() => {
+      initIntent(true);
+    }, 5000);
+    return () => clearInterval(pollTimer);
+  }, [open, orderId, payment?.status, initIntent]);
 
   useEffect(() => {
     if (!payment?.expiresAt || payment.status === 'PAID') return;
@@ -108,23 +143,30 @@ export default function OrderDirectCheckoutModal({
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
-  const qrUrl =
-    bankInfo && payment
+  const activeBank = resolvedBankInfo;
+  const sepayQrUrl =
+    activeBank && activeBank.accountNo && payment
+      ? `https://qr.sepay.vn/img?acc=${encodeURIComponent(activeBank.accountNo)}&bank=${encodeURIComponent(
+          activeBank.bankId || 'MB',
+        )}&amount=${payment.expectedAmount}&des=${encodeURIComponent(payment.paymentReference)}`
+      : '';
+  const fallbackVietQrUrl =
+    activeBank && activeBank.accountNo && payment
       ? `https://img.vietqr.io/image/${encodeURIComponent(
-          bankInfo.bankId || 'MB',
-        )}-${encodeURIComponent(bankInfo.accountNo)}-compact2.png?amount=${
+          activeBank.bankId || 'MB',
+        )}-${encodeURIComponent(activeBank.accountNo)}-compact2.png?amount=${
           payment.expectedAmount
         }&addInfo=${encodeURIComponent(payment.paymentReference)}&accountName=${encodeURIComponent(
-          bankInfo.accountName || '',
+          activeBank.accountName || '',
         )}`
       : '';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-zinc-950 border border-zinc-800 text-zinc-100 rounded-2xl max-w-md w-[calc(100vw-24px)] p-5 sm:p-6">
+      <DialogContent className="bg-zinc-950 border border-zinc-800 text-zinc-100 rounded-2xl max-w-md w-[calc(100vw-24px)] p-5 sm:p-6 max-h-[92dvh] overflow-y-auto custom-dark-scrollbar">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
               <QrCode size={18} />
             </div>
             <div>
@@ -132,7 +174,7 @@ export default function OrderDirectCheckoutModal({
                 Thanh Toán Đơn Hàng {orderCode ? `#${orderCode}` : ''}
               </DialogTitle>
               <DialogDescription className="text-xs text-zinc-400">
-                Chuyển khoản đúng số tiền & nội dung cho đơn hàng này
+                Quét mã VietQR hoặc chuyển khoản đúng số tiền &amp; nội dung
               </DialogDescription>
             </div>
           </div>
@@ -145,22 +187,74 @@ export default function OrderDirectCheckoutModal({
           </div>
         ) : payment ? (
           <div className="space-y-4 mt-2">
-            {qrUrl && (
+            {sepayQrUrl ? (
               <div className="bg-white rounded-2xl p-3 w-52 h-52 mx-auto flex items-center justify-center shadow-lg">
                 <img
-                  src={qrUrl}
+                  src={sepayQrUrl}
                   alt="VietQR thanh toán đơn hàng"
                   className="w-full h-full object-contain"
+                  onError={(e) => {
+                    if (fallbackVietQrUrl && e.currentTarget.src !== fallbackVietQrUrl) {
+                      e.currentTarget.src = fallbackVietQrUrl;
+                    }
+                  }}
                 />
+              </div>
+            ) : (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-300 flex items-center gap-2">
+                <Landmark size={15} className="shrink-0" />
+                <span>Chưa cấu hình tài khoản ngân hàng nhận thanh toán (ADMIN_BANK_INFO) trong Cài đặt Admin.</span>
               </div>
             )}
 
             <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 divide-y divide-zinc-800/80 text-xs">
+              {activeBank && (
+                <>
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <span className="text-zinc-400">Ngân hàng</span>
+                    <span className="font-bold text-white text-right">
+                      {activeBank.bankName || activeBank.bankId}
+                    </span>
+                  </div>
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <span className="text-zinc-400">Số tài khoản</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText('số tài khoản', activeBank.accountNo)}
+                      className="inline-flex items-center gap-1.5 font-mono font-bold text-white hover:text-cyan-300 cursor-pointer"
+                    >
+                      <span>{activeBank.accountNo}</span>
+                      {copiedField === 'số tài khoản' ? (
+                        <Check size={13} className="text-emerald-400" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                    </button>
+                  </div>
+                  {activeBank.accountName && (
+                    <div className="p-3 flex items-center justify-between gap-2">
+                      <span className="text-zinc-400">Chủ tài khoản</span>
+                      <span className="font-bold text-zinc-200 text-right uppercase">
+                        {activeBank.accountName}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="p-3 flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Số tiền thanh toán</span>
-                <span className="font-black font-mono text-sm text-emerald-400">
-                  {payment.expectedAmount.toLocaleString('vi-VN')} đ
-                </span>
+                <button
+                  type="button"
+                  onClick={() => copyText('số tiền', String(payment.expectedAmount))}
+                  className="inline-flex items-center gap-1.5 font-black font-mono text-sm text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                >
+                  <span>{payment.expectedAmount.toLocaleString('vi-VN')} đ</span>
+                  {copiedField === 'số tiền' ? (
+                    <Check size={13} className="text-emerald-400" />
+                  ) : (
+                    <Copy size={13} />
+                  )}
+                </button>
               </div>
               <div className="p-3 flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Nội dung chuyển khoản</span>
@@ -177,14 +271,6 @@ export default function OrderDirectCheckoutModal({
                   )}
                 </button>
               </div>
-              {bankInfo && (
-                <div className="p-3 flex items-center justify-between gap-2">
-                  <span className="text-zinc-400">Tài khoản thụ hưởng</span>
-                  <span className="font-semibold text-zinc-200 text-right">
-                    {bankInfo.bankName || bankInfo.bankId} · {bankInfo.accountNo}
-                  </span>
-                </div>
-              )}
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-zinc-400 px-1">
@@ -196,13 +282,13 @@ export default function OrderDirectCheckoutModal({
               </span>
               <span className="inline-flex items-center gap-1 text-emerald-400">
                 <ShieldCheck size={13} />
-                <span>Thanh toán trực tiếp</span>
+                <span>Tự động xác nhận sau CK</span>
               </span>
             </div>
 
             <button
               type="button"
-              onClick={initIntent}
+              onClick={() => initIntent(false)}
               disabled={loading}
               className="w-full min-h-[42px] rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
             >

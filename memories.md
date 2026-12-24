@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-23 22:37 (GMT+7)
+Last updated: 2026-12-24 08:47 (GMT+7)
 
 Purpose:
 
@@ -4241,3 +4241,17 @@ caythuelol/
   - Tạo [TmdtPolicyLayout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/legal/TmdtPolicyLayout.tsx) và 06 trang chính sách công khai (`/chinh-sach-bao-mat`, `/co-che-giai-quyet-khieu-nai`, `/chinh-sach-gia`, `/chinh-sach-thanh-toan`, `/dieu-kien-cung-cap-dich-vu`, `/chinh-sach-hoan-tien-cham-dut-dich-vu`) khớp 100% nội dung PDF.
   - Cập nhật [EsportsFooter.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/EsportsFooter.tsx): Bỏ wording *"Sàn giao dịch"* & *"ký quỹ Escrow"*, bổ sung thông tin chủ sở hữu (Trần Văn Chiến • MST/CCCD 031203010921 • TDP Quảng Thanh 3, P. Lê Ích Mộc, TP. Hải Phòng • 0862.587.229 • tranvanchien24022003@gmail.com) và 06 đường dẫn chính sách TMĐT.
 - **Kiểm thử:** `npx tsc --noEmit` PASS (0 lỗi).
+
+### 2026-12-24 08:28 (GMT+7) — Sửa lỗi cắt mất nửa icon Mở khóa (`Unlock`) trên trang Meta ĐTCL (`/tft/comps`)
+
+- **Nguyên nhân:** Container danh sách tướng trong [TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx#L870) dùng `sm:overflow-x-auto` nhưng thiếu padding ngang, khiến badge `-top-1.5 -left-1.5` của tướng đầu tiên (như Mordekaiser, Vladimir) bị cắt mất nửa bên trái theo biên scrollport.
+- **Thay đổi:** Bổ sung `px-2 -mx-2 pt-3.5 pb-1` để mở rộng vùng hiển thị cho badge mà vẫn giữ thẳng hàng lề trái/phải với bố cục thẻ.
+- **Kiểm thử:** `npx tsc --noEmit` PASS (0 lỗi).
+
+### 2026-12-24 08:47 (GMT+7) — Khắc phục thiếu mã VietQR & Thông tin Ngân hàng trong `OrderDirectCheckoutModal`
+
+- **Nguyên nhân:** `FinanceV2Service.createOrderPaymentIntent()` chưa trả về `bankInfo` (đọc từ `SystemSetting` `ADMIN_BANK_INFO`), khiến `OrderDirectCheckoutModal` nhận `bankInfo = null` và ẩn cả ảnh QR lẫn thông tin tài khoản thụ hưởng.
+- **Thay đổi:**
+  - [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts): Đọc `ADMIN_BANK_INFO` và trả về `bankInfo` chuẩn hóa cùng `payment` intent.
+  - [OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx) & [page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/page.tsx): Hiển thị đầy đủ ảnh VietQR (`qr.sepay.vn` + fallback `img.vietqr.io`), Ngân hàng, Số tài khoản (có nút Copy), Chủ tài khoản, Số tiền (có nút Copy), Nội dung chuyển khoản (`LR...`), và tự động poll mỗi 5 giây để chuyển sang trang chi tiết đơn ngay khi thanh toán thành công.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
