@@ -243,10 +243,11 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
     patch: string;
     days: number;
     rankParam: string;
+    server?: string;
     forceRefresh?: boolean;
   }): Promise<BaseCompsCacheValue> {
-    const { queue, patch, days, rankParam, forceRefresh = false } = params;
-    const baseKey = `${queue}::${patch}::${days}::${rankParam || 'ALL'}`;
+    const { queue, patch, days, rankParam, server = 'ALL', forceRefresh = false } = params;
+    const baseKey = `${queue}::${patch}::${days}::${rankParam || 'ALL'}::${server}`;
 
     return this.fetchWithDedup(
       baseKey,
@@ -256,6 +257,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
         const statsParams = new URLSearchParams({ queue, days: String(days) });
         if (patch && patch !== 'ALL') statsParams.set('patch', patch);
         if (rankParam) statsParams.set('rank', rankParam);
+        if (server && server !== 'ALL') statsParams.set('server', server);
         const compsStatsUrl = `https://api-hc.metatft.com/tft-comps-api/comps_stats?${statsParams.toString()}`;
 
         const [compsData, compsStats] = await Promise.all([
@@ -481,6 +483,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
     patch?: string;
     days?: string | number;
     rank?: string;
+    server?: string;
     sort?: string;
     sortDir?: string;
     search?: string;
@@ -494,6 +497,9 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
         Number.isFinite(daysRaw) && daysRaw >= 1 && daysRaw <= 7
           ? Math.floor(daysRaw)
           : 3;
+      const validServers = new Set(['ALL', 'VN2', 'KR', 'NA1', 'EUW1', 'TW2']);
+      const serverRaw = String(query.server || 'ALL').toUpperCase().trim();
+      const server = validServers.has(serverRaw) ? serverRaw : 'ALL';
       const rankKey = (query.rank || 'ALL').toUpperCase().trim();
       let rankParam = '';
       if (RANK_FILTER_MAP[rankKey] !== undefined) {
@@ -527,6 +533,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
         patch,
         days,
         rankParam,
+        server,
       });
 
       let comps = base.comps;
@@ -559,6 +566,7 @@ export class TftCompsService implements OnModuleInit, OnModuleDestroy {
         tftSet: base.tftSet,
         clusterGroupId: base.clusterGroupId,
         queue,
+        server,
         patch: patch || 'ALL',
         days,
         rank: rankKey,
