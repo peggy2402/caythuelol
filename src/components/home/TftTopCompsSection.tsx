@@ -867,7 +867,7 @@ export default function TftTopCompsSection({
                     )}
 
                     {/* Mobile: 5-col wrap grid; Desktop: horizontal row with headroom for stars & unlock */}
-                    <div className="sm:overflow-x-auto sm:no-scrollbar pt-3 pb-0.5">
+                    <div className="sm:overflow-x-auto sm:no-scrollbar pt-3.5 pb-1 px-2 -mx-2">
                       <div className="grid grid-cols-5 gap-x-1.5 gap-y-3 sm:flex sm:items-start sm:gap-2 sm:min-w-max">
                         {comp.units.slice(0, 9).map((u) => (
                           <div
