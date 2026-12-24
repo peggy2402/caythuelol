@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 12:43 (GMT+7)
+Last updated: 2026-12-24 13:57 (GMT+7)
 
 Purpose:
 
@@ -4291,4 +4291,12 @@ caythuelol/
 - **Thay đổi ([TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):**
   - **Khối 3 Đội Hình Đề Xuất Theo Dữ Liệu Meta:** Tự động chọn 3 bài không trùng lặp từ pool Tier S/A (`An Toàn Top 4`, `Tỷ Lệ Thắng Cao`, `Ít Bị Tranh Bài`) kèm top 5 tướng, chỉ số, nút Copy mã đội hình và bấm vào để cuộn thẳng tới & mở chi tiết đội hình đó.
   - **Công cụ Gợi ý xoay bài theo tướng đang có:** Cho phép chọn 1–6 tướng đang có trên sân (có ô tìm nhanh tướng), tự động lọc, chấm điểm khớp (`Khớp X/Y tướng`), sắp xếp ưu tiên đội hình khớp nhiều tướng nhất + làm nổi bật viền vàng các tướng đã khớp.
+- **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 13:57 (GMT+7) — Hiển thị Bàn Cờ Vị Trí Đặt Tướng 4×7 Lục Giác Trên `/tft/comps`
+
+- **API ([detail/route.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/api/tft/comps/[compId]/detail/route.ts) & [comps/route.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/api/tft/comps/route.ts)):**
+  - Trả về `clusterGroupId` từ `/api/tft/comps` và tạo endpoint `/api/tft/comps/[compId]/detail` lấy dữ liệu `positioning.units` (`cell_1`..`cell_28`) từ MetaTFT `comp_details` (cache 30 phút).
+- **UI ([TftHexBoard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftHexBoard.tsx) & [TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):**
+  - Render bàn cờ lục giác 4×7 chuẩn ĐTCL trong panel mở rộng của từng đội hình (lazy-fetch khi mở), ánh xạ `cell_1..28` về tọa độ bàn cờ không trùng ô, kèm viền giá tiền, sao 3★, icon mở khóa và trang bị trên từng tướng.
 - **Kiểm thử:** `npx tsc --noEmit`.
