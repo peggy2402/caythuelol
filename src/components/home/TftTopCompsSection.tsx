@@ -26,6 +26,7 @@ import {
 import { toast } from 'sonner';
 import { GameLogo } from '@/components/GameLogo';
 import { decodeDynamicEnvelope } from '@/lib/dynamic-envelope';
+import TftHexBoard from './TftHexBoard';
 
 interface TftUnitItem {
   id: string;
@@ -435,6 +436,11 @@ export default function TftTopCompsSection({
   const [comps, setComps] = useState<TftComp[]>([]);
   const [totalMatches, setTotalMatches] = useState<number>(0);
   const [tftSet, setTftSet] = useState<string>('TFTSet19');
+  const [clusterGroupId, setClusterGroupId] = useState<string | number | null>(null);
+  const [positioningByComp, setPositioningByComp] = useState<
+    Record<string, Record<string, Array<{ cell: string; count: number }>>>
+  >({});
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -536,6 +542,7 @@ export default function TftTopCompsSection({
       setComps(Array.isArray(json.data) ? json.data : []);
       setTotalMatches(Number(json.totalMatches || 0));
       if (json.tftSet) setTftSet(json.tftSet);
+      if (json.clusterGroupId !== undefined) setClusterGroupId(json.clusterGroupId);
     } catch {
       setError('Không thể tải dữ liệu đội hình ĐTCL lúc này. Vui lòng thử lại sau.');
     } finally {
@@ -561,6 +568,38 @@ export default function TftTopCompsSection({
     }, search ? 250 : 0);
     return () => clearTimeout(timer);
   }, [fetchComps, search, authChecked, isAuthenticated]);
+
+  useEffect(() => {
+    if (!expandedId || !isAuthenticated) return;
+    const cacheKey = `${expandedId}:${queue}`;
+    if (positioningByComp[cacheKey]) return;
+
+    let cancelled = false;
+    setLoadingDetailId(expandedId);
+    const params = new URLSearchParams({ queue });
+    if (clusterGroupId) params.set('clusterGroupId', String(clusterGroupId));
+
+    fetch(`/api/tft/comps/${expandedId}/detail?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.success && data.positioning) {
+          setPositioningByComp((prev) => ({
+            ...prev,
+            [cacheKey]: data.positioning,
+          }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingDetailId((prev) => (prev === expandedId ? null : prev));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [expandedId, queue, clusterGroupId, isAuthenticated, positioningByComp]);
 
   const hasCustomFilters =
     queue !== '1100' ||
@@ -1399,8 +1438,17 @@ export default function TftTopCompsSection({
 
                 {/* Expanded Detail Panel */}
                 {isExpanded && (
-                  <div className="px-3.5 sm:px-4 pb-4 pt-3 border-t border-zinc-800/80 bg-zinc-950/60 grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
+                  <div className="px-3.5 sm:px-4 pb-4 pt-3 border-t border-zinc-800/80 bg-zinc-950/60 space-y-4">
+                    <TftHexBoard
+                      units={comp.units}
+                      positioning={positioningByComp[`${comp.id}:${queue}`] || null}
+                      loading={
+                        loadingDetailId === comp.id && !positioningByComp[`${comp.id}:${queue}`]
+                      }
+                    />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
                       <div className="text-[11px] font-bold uppercase text-zinc-400 mb-2">
                         Tộc / Hệ Kích Hoạt
                       </div>
@@ -1452,6 +1500,7 @@ export default function TftTopCompsSection({
                       </div>
                     </div>
                   </div>
+                </div>
                 )}
               </div>
             );

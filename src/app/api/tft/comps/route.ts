@@ -328,6 +328,7 @@ export async function GET(req: NextRequest) {
     const payload = {
       success: true,
       tftSet,
+      clusterGroupId: compsData?.results?.data?.cluster_id ?? null,
       queue,
       patch: patch || 'ALL',
       days,
