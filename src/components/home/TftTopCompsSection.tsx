@@ -1278,9 +1278,26 @@ export default function TftTopCompsSection({
                       </div>
                     </div>
 
-                    <span className="lg:hidden text-zinc-400 p-1 shrink-0">
-                      {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                    </span>
+                    <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+                      {comp.teamCode && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyTeamCode(e, comp)}
+                          title="Sao chép mã đội hình ĐTCL"
+                          aria-label={`Sao chép mã đội hình ${comp.name}`}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-zinc-700/80 bg-zinc-950/80 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
+                        >
+                          {copiedCompId === comp.id ? (
+                            <Check size={14} className="text-emerald-400" />
+                          ) : (
+                            <Copy size={14} />
+                          )}
+                        </button>
+                      )}
+                      <span className="text-zinc-400 p-1 shrink-0">
+                        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Middle: Traits Strip + Champions & Items */}
@@ -1413,7 +1430,7 @@ export default function TftTopCompsSection({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="hidden lg:flex items-center gap-1.5 shrink-0">
                       {comp.teamCode && (
                         <button
                           type="button"

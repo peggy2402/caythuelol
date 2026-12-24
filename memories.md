@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 14:27 (GMT+7)
+Last updated: 2026-12-24 14:37 (GMT+7)
 
 Purpose:
 
@@ -4306,3 +4306,9 @@ caythuelol/
 - **Backend ([wallet.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/wallet/wallet.service.ts)):** Gỡ bỏ chặn `BadRequestException` ở hàm đọc `getWallet()` khi bật V2 (chỉ chặn nạp `confirmDeposit` và chặn rút `requestWithdrawal`), giúp khách hàng xem được lịch sử giao dịch cũ và không còn lỗi `400` trên Network tab.
 - **Frontend ([ApiInterceptor.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/ApiInterceptor.tsx)):** Miễn rewrite sang `api.leorankgg.vn` cho route Next.js nội bộ `/api/tft/comps/[compId]/detail`, khắc phục lỗi `404` khi mở bàn cờ vị trí đặt tướng trên Production.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
+
+### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
+
+- **[TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx):** Đưa nút Copy mã đội hình (`<Copy />`) lên góc trên bên phải cạnh mũi tên mở rộng trên Mobile (`lg:hidden`) để không bị đẩy lệch khỏi `grid-cols-4`, giữ nguyên vị trí bên phải trên Desktop (`hidden lg:flex`).
+- **[TftHexBoard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftHexBoard.tsx):** Bỏ `min-w-[320px]`, dùng `w-full max-w-[440px] mx-auto` với `gap-0.5 sm:gap-1.5` để cả 7 cột lục giác tự co giãn vừa khít 100% trên màn hình Mobile 360px–430px mà không bị cắt mép.
+- **Kiểm thử:** `npx tsc --noEmit`.
