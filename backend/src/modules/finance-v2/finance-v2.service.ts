@@ -7,7 +7,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import * as crypto from 'crypto';
-import { IOrder } from '../../database/schemas/Order';
+import { IOrder, OrderStatus, SettlementStatus } from '../../database/schemas/Order';
 import { IUser, UserRole } from '../../database/schemas/User';
 import { ISystemSetting } from '../../database/schemas/SystemSetting';
 import {
@@ -701,6 +701,80 @@ export class FinanceV2Service {
       success: true,
       v2Enabled: await this.isV2Enabled(),
       envForced: process.env.FINANCE_MODEL_V2_ENABLED === 'true',
+    };
+  }
+
+  /**
+   * Giả lập thanh toán thành công cho đơn hàng của Tài khoản Test (isTestAccount === true).
+   * Tuyệt đối chặn tài khoản thường.
+   */
+  async simulateTestOrderPayment(orderId: string, customerId: string) {
+    if (!Types.ObjectId.isValid(orderId)) {
+      throw new BadRequestException('Mã đơn hàng không hợp lệ');
+    }
+    const user = await this.userModel
+      .findById(customerId)
+      .select('isTestAccount username')
+      .lean();
+    if (!user?.isTestAccount) {
+      throw new ForbiddenException(
+        'Chỉ tài khoản Test (isTestAccount) mới được phép giả lập thanh toán',
+      );
+    }
+
+    const order = await this.orderModel.findById(orderId);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+    if (String(order.customerId) !== String(customerId)) {
+      throw new ForbiddenException('Bạn không có quyền thao tác đơn hàng này');
+    }
+    if (!order.isTest) {
+      throw new ForbiddenException('Chỉ đơn hàng Test mới được phép giả lập thanh toán');
+    }
+
+    const intent = await this.createOrderPaymentIntent(orderId, customerId);
+    const paymentDoc: any = intent.payment;
+
+    if (paymentDoc.status !== OrderPaymentStatus.PAID) {
+      await this.markOrderPaymentPaid({
+        paymentReference: paymentDoc.paymentReference,
+        gatewayTransactionId: `TEST-${Date.now()}`,
+        paidAmount: paymentDoc.expectedAmount,
+        rawPayload: { simulatedByTestAccount: true, customerId },
+      });
+    }
+
+    if (order.status === OrderStatus.PENDING_PAYMENT) {
+      const totalAmt = Number(order.pricing?.total_amount || 0);
+      const depositAmt = Number(order.pricing?.deposit_amount || totalAmt);
+      const isFinalPaid = depositAmt >= totalAmt;
+      order.status = OrderStatus.PAID;
+      if (order.pricing) {
+        order.pricing.settlement_status = isFinalPaid
+          ? SettlementStatus.SETTLED
+          : SettlementStatus.DEPOSIT_HELD;
+      }
+      order.payment = {
+        ...(order.payment || {}),
+        is_locked: true,
+        deposit_paid: true,
+        final_paid: isFinalPaid,
+        booster_received_pending: Boolean(order.payment?.booster_received_pending),
+      };
+      order.timeline = order.timeline || [];
+      order.timeline.push({
+        status: OrderStatus.PAID,
+        timestamp: new Date(),
+        actor: order.customerId,
+        note: `Giả lập thanh toán thành công cho tài khoản Test (${paymentDoc.paymentReference})`,
+      });
+      await order.save();
+    }
+
+    return {
+      success: true,
+      simulated: true,
+      payment: { ...paymentDoc.toObject?.(), status: OrderPaymentStatus.PAID },
+      order,
     };
   }
 }

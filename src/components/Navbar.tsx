@@ -173,6 +173,7 @@ function LanguageDropdown({
 
 export default function Navbar() {
   const [user, setUser] = useState<any>(null);
+  const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -207,6 +208,17 @@ export default function Navbar() {
   const { t, language, setLanguage } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    fetch('/api/finance-v2/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && typeof data.v2Enabled === 'boolean') {
+          setFinanceV2Enabled(data.v2Enabled);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Tự động đóng menu Thông báo / Tài khoản khi bấm ra ngoài, nhấn ESC hoặc chuyển trang
   useEffect(() => {
@@ -637,9 +649,11 @@ export default function Navbar() {
                           size="sm"
                         />
                       </div>
-                      <div className="text-[11px] font-medium text-emerald-400">
-                        {user.wallet_balance?.toLocaleString('vi-VN')}đ
-                      </div>
+                      {(!financeV2Enabled || Number(user.wallet_balance || 0) > 0) && (
+                        <div className="text-[11px] font-medium text-emerald-400">
+                          {user.wallet_balance?.toLocaleString('vi-VN')}đ
+                        </div>
+                      )}
                     </div>
 
                     <ChevronDown
@@ -994,9 +1008,11 @@ export default function Navbar() {
                             />
                           </span>
                         </div>
-                        <div className="text-sm font-medium text-emerald-400 mt-0.5">
-                          {user.wallet_balance?.toLocaleString('vi-VN')} đ
-                        </div>
+                        {(!financeV2Enabled || Number(user.wallet_balance || 0) > 0) && (
+                          <div className="text-sm font-medium text-emerald-400 mt-0.5">
+                            {user.wallet_balance?.toLocaleString('vi-VN')} đ
+                          </div>
+                        )}
                       </div>
                     </div>
 
