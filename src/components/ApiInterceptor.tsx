@@ -16,7 +16,11 @@ export default function ApiInterceptor() {
       let isOurApi = false;
 
       if (typeof input === 'string') {
-        if (input.startsWith('/api/')) {
+        const isNextTftDetailRoute = /^\/api\/tft\/comps\/[^/]+\/detail(\?|$)/.test(input);
+        if (isNextTftDetailRoute) {
+          targetUrl = input;
+          isOurApi = false;
+        } else if (input.startsWith('/api/')) {
           targetUrl = `${API_BASE_URL}${input}`;
           isOurApi = true;
         } else if (input.startsWith('http://localhost:3000/api/')) {
