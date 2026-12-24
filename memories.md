@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 14:37 (GMT+7)
+Last updated: 2026-12-24 14:44 (GMT+7)
 
 Purpose:
 
@@ -4312,3 +4312,9 @@ caythuelol/
 - **[TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx):** Đưa nút Copy mã đội hình (`<Copy />`) lên góc trên bên phải cạnh mũi tên mở rộng trên Mobile (`lg:hidden`) để không bị đẩy lệch khỏi `grid-cols-4`, giữ nguyên vị trí bên phải trên Desktop (`hidden lg:flex`).
 - **[TftHexBoard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftHexBoard.tsx):** Bỏ `min-w-[320px]`, dùng `w-full max-w-[440px] mx-auto` với `gap-0.5 sm:gap-1.5` để cả 7 cột lục giác tự co giãn vừa khít 100% trên màn hình Mobile 360px–430px mà không bị cắt mép.
 - **Kiểm thử:** `npx tsc --noEmit`.
+
+### 2026-12-24 14:44 (GMT+7) — Bổ sung `teamCode` & `clusterGroupId` vào NestJS `TftCompsService` để hiện nút Copy trên Production
+
+- **Nguyên nhân:** Trên Production, `ApiInterceptor` chuyển `/api/tft/comps` sang Backend NestJS (`api.leorankgg.vn`), nơi `TftCompsService` chưa sinh `teamCode` nên UI ẩn nút Copy.
+- **Thay đổi ([tft-comps.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/public/services/tft-comps.service.ts)):** Trích xuất mã hex `code`/`codeValue` vào `unitMap`, tạo `teamCode` (`02` + 10 slot × 3 hex + `tftSet`) cho từng đội hình và trả kèm `clusterGroupId`.
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` & `npm --prefix backend run build` PASS.
