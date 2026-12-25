@@ -811,19 +811,21 @@ export default function WalletPage() {
                       {t('deposit')}
                     </button>
                   )}
-                  <button 
-                    onClick={handleWithdrawClick}
-                    className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <ArrowDownLeft className="w-4 h-4 shrink-0" />
-                    {t('withdraw')}
-                  </button>
+                  {(!financeV2Enabled || userRole !== 'BOOSTER' || availableBalance > 0) && (
+                    <button 
+                      onClick={handleWithdrawClick}
+                      className="flex items-center justify-center gap-2 bg-zinc-800 hover:bg-zinc-700 text-white px-4 sm:px-6 py-2.5 rounded-lg font-medium text-sm transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ArrowDownLeft className="w-4 h-4 shrink-0" />
+                      {t('withdraw')}
+                    </button>
+                  )}
                   {userRole === 'BOOSTER' && (
                     <Link
                       href="/booster/earnings"
                       className="flex items-center justify-center gap-2 bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/40 text-cyan-300 px-4 sm:px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
                     >
-                      Thu nhập CTV (Model B)
+                      Thu nhập CTV
                     </Link>
                   )}
                 </>

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-24 15:32 (GMT+7)
+Last updated: 2026-12-25 10:47 (GMT+7)
 
 Purpose:
 
@@ -4192,6 +4192,17 @@ caythuelol/
   - Gắn nhãn rõ `Luồng Ví cũ (V1)` cho khối Balance Sheet V1 và bổ sung khối riêng biệt **Dòng tiền Zero-Wallet (V2 — Thanh toán trực tiếp theo đơn)** kèm link nhanh sang `/admin/finance-v2`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
 
+### 2026-12-25 10:47 (GMT+7) — Sửa lỗi trùng giải ngân khi đánh giá Booster (Model B) & Việt hóa trạng thái `/booster/earnings`
+
+- **Nguyên nhân:** Khi Khách hàng đánh giá Booster sau khi hoàn thành đơn, `OrderLifecycleService.rateBooster()` chưa kiểm tra `financeV2Service.isV2Enabled()` nên vẫn cộng `baseBoosterValue` vào `booster.wallet_balance` (V1) trong khi đơn đã được ghi nhận trên sổ cái `ContractorEarning` (V2).
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `releaseContractorEarning(orderId, boosterId)` trong `FinanceV2Service` để mở khóa `ContractorEarning` từ `HELD`/`PENDING` sang `AVAILABLE`.
+  - Cập nhật `OrderLifecycleService.rateBooster()`: khi bật V2 (`isV2Enabled() === true`), chỉ mở khóa `ContractorEarning` sang `AVAILABLE` và gửi thông báo cho Booster, tuyệt đối không cộng trùng vào `wallet_balance` V1.
+- **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
+  - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
+  - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 
 ### 2026-12-23 22:15 (GMT+7) — Đổi màu nút Đăng nhập Mobile sang xanh nước biển neon `#92EEFF` đồng bộ thương hiệu
 
@@ -4256,6 +4267,17 @@ caythuelol/
   - [OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx) & [page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/page.tsx): Hiển thị đầy đủ ảnh VietQR (`qr.sepay.vn` + fallback `img.vietqr.io`), Ngân hàng, Số tài khoản (có nút Copy), Chủ tài khoản, Số tiền (có nút Copy), Nội dung chuyển khoản (`LR...`), và tự động poll mỗi 5 giây để chuyển sang trang chi tiết đơn ngay khi thanh toán thành công.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
 
+### 2026-12-25 10:47 (GMT+7) — Sửa lỗi trùng giải ngân khi đánh giá Booster (Model B) & Việt hóa trạng thái `/booster/earnings`
+
+- **Nguyên nhân:** Khi Khách hàng đánh giá Booster sau khi hoàn thành đơn, `OrderLifecycleService.rateBooster()` chưa kiểm tra `financeV2Service.isV2Enabled()` nên vẫn cộng `baseBoosterValue` vào `booster.wallet_balance` (V1) trong khi đơn đã được ghi nhận trên sổ cái `ContractorEarning` (V2).
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `releaseContractorEarning(orderId, boosterId)` trong `FinanceV2Service` để mở khóa `ContractorEarning` từ `HELD`/`PENDING` sang `AVAILABLE`.
+  - Cập nhật `OrderLifecycleService.rateBooster()`: khi bật V2 (`isV2Enabled() === true`), chỉ mở khóa `ContractorEarning` sang `AVAILABLE` và gửi thông báo cho Booster, tuyệt đối không cộng trùng vào `wallet_balance` V1.
+- **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
+  - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
+  - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-24 09:05 (GMT+7) — Ẩn số dư `0đ` trên Navbar khi bật Zero-Wallet & Thêm nút Giả lập thanh toán cho Tài khoản Test
 
 - **Backend (`backend/src/modules/finance-v2/`):**
@@ -4264,6 +4286,17 @@ caythuelol/
   - [OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx): Khi `payment.isTest === true`, hiển thị nút **Giả lập thanh toán thành công (Tài khoản Test)** giúp test end-to-end luồng Model B không cần chuyển khoản tiền thật.
   - [Navbar.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/Navbar.tsx): Tự động kiểm tra `GET /api/finance-v2/status`; khi bật V2 và `wallet_balance <= 0`, ẩn dòng `0đ` ở cả Desktop & Mobile để tránh gây hiểu nhầm cho khách hàng.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
+
+### 2026-12-25 10:47 (GMT+7) — Sửa lỗi trùng giải ngân khi đánh giá Booster (Model B) & Việt hóa trạng thái `/booster/earnings`
+
+- **Nguyên nhân:** Khi Khách hàng đánh giá Booster sau khi hoàn thành đơn, `OrderLifecycleService.rateBooster()` chưa kiểm tra `financeV2Service.isV2Enabled()` nên vẫn cộng `baseBoosterValue` vào `booster.wallet_balance` (V1) trong khi đơn đã được ghi nhận trên sổ cái `ContractorEarning` (V2).
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `releaseContractorEarning(orderId, boosterId)` trong `FinanceV2Service` để mở khóa `ContractorEarning` từ `HELD`/`PENDING` sang `AVAILABLE`.
+  - Cập nhật `OrderLifecycleService.rateBooster()`: khi bật V2 (`isV2Enabled() === true`), chỉ mở khóa `ContractorEarning` sang `AVAILABLE` và gửi thông báo cho Booster, tuyệt đối không cộng trùng vào `wallet_balance` V1.
+- **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
+  - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
+  - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
 
@@ -4307,6 +4340,17 @@ caythuelol/
 - **Frontend ([ApiInterceptor.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/ApiInterceptor.tsx)):** Miễn rewrite sang `api.leorankgg.vn` cho route Next.js nội bộ `/api/tft/comps/[compId]/detail`, khắc phục lỗi `404` khi mở bàn cờ vị trí đặt tướng trên Production.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
 
+### 2026-12-25 10:47 (GMT+7) — Sửa lỗi trùng giải ngân khi đánh giá Booster (Model B) & Việt hóa trạng thái `/booster/earnings`
+
+- **Nguyên nhân:** Khi Khách hàng đánh giá Booster sau khi hoàn thành đơn, `OrderLifecycleService.rateBooster()` chưa kiểm tra `financeV2Service.isV2Enabled()` nên vẫn cộng `baseBoosterValue` vào `booster.wallet_balance` (V1) trong khi đơn đã được ghi nhận trên sổ cái `ContractorEarning` (V2).
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `releaseContractorEarning(orderId, boosterId)` trong `FinanceV2Service` để mở khóa `ContractorEarning` từ `HELD`/`PENDING` sang `AVAILABLE`.
+  - Cập nhật `OrderLifecycleService.rateBooster()`: khi bật V2 (`isV2Enabled() === true`), chỉ mở khóa `ContractorEarning` sang `AVAILABLE` và gửi thông báo cho Booster, tuyệt đối không cộng trùng vào `wallet_balance` V1.
+- **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
+  - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
+  - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
 
 - **[TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx):** Đưa nút Copy mã đội hình (`<Copy />`) lên góc trên bên phải cạnh mũi tên mở rộng trên Mobile (`lg:hidden`) để không bị đẩy lệch khỏi `grid-cols-4`, giữ nguyên vị trí bên phải trên Desktop (`hidden lg:flex`).
@@ -4324,3 +4368,14 @@ caythuelol/
 - **Backend ([public.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/public/public.controller.ts) & [tft-comps.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/public/services/tft-comps.service.ts)):** Hỗ trợ tham số `server` truyền `&server=${server}` lên MetaTFT `comps_stats`.
 - **Frontend ([TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx)):** Thêm dropdown **Máy chủ** trên thanh bộ lọc và tooltip hiển thị chi tiết `{count} người chơi cầm bài này trong {totalMatches/8} trận {queue} ({server})` khi rê chuột vào chỉ số đội hình.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build`.
+
+### 2026-12-25 10:47 (GMT+7) — Sửa lỗi trùng giải ngân khi đánh giá Booster (Model B) & Việt hóa trạng thái `/booster/earnings`
+
+- **Nguyên nhân:** Khi Khách hàng đánh giá Booster sau khi hoàn thành đơn, `OrderLifecycleService.rateBooster()` chưa kiểm tra `financeV2Service.isV2Enabled()` nên vẫn cộng `baseBoosterValue` vào `booster.wallet_balance` (V1) trong khi đơn đã được ghi nhận trên sổ cái `ContractorEarning` (V2).
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts) & [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `releaseContractorEarning(orderId, boosterId)` trong `FinanceV2Service` để mở khóa `ContractorEarning` từ `HELD`/`PENDING` sang `AVAILABLE`.
+  - Cập nhật `OrderLifecycleService.rateBooster()`: khi bật V2 (`isV2Enabled() === true`), chỉ mở khóa `ContractorEarning` sang `AVAILABLE` và gửi thông báo cho Booster, tuyệt đối không cộng trùng vào `wallet_balance` V1.
+- **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
+  - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
+  - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
