@@ -9,8 +9,10 @@ interface OrderSettlementBannerProps {
   isCustomer: boolean;
   isBooster: boolean;
   walletBalance: number;
+  financeV2Enabled?: boolean;
   onRefresh: () => void;
   onOpenDepositModal: (missingAmount: number) => void;
+  onOpenDirectPaymentModal?: () => void;
 }
 
 export default function OrderSettlementBanner({
@@ -18,8 +20,10 @@ export default function OrderSettlementBanner({
   isCustomer,
   isBooster,
   walletBalance,
+  financeV2Enabled = false,
   onRefresh,
   onOpenDepositModal,
+  onOpenDirectPaymentModal,
 }: OrderSettlementBannerProps) {
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,6 +47,10 @@ export default function OrderSettlementBanner({
 
   const handlePayRemaining = async () => {
     if (walletBalance < remainingAmount) {
+      if (financeV2Enabled && onOpenDirectPaymentModal) {
+        onOpenDirectPaymentModal();
+        return;
+      }
       const missing = remainingAmount - walletBalance;
       toast.error(
         `Số dư ví (${walletBalance.toLocaleString('vi-VN')} đ) không đủ để thanh toán phần còn lại (${remainingAmount.toLocaleString('vi-VN')} đ). Vui lòng nạp thêm!`,
@@ -69,6 +77,10 @@ export default function OrderSettlementBanner({
         toast.success('Thanh toán phần còn lại và quyết toán đơn hàng thành công!');
         onRefresh();
       } else {
+        if (data.requiresDirectPayment && onOpenDirectPaymentModal) {
+          onOpenDirectPaymentModal();
+          return;
+        }
         if (data.insufficientBalance && data.missingAmount) {
           onOpenDepositModal(Number(data.missingAmount));
         }
@@ -110,7 +122,7 @@ export default function OrderSettlementBanner({
               <>
                 Bạn đã gửi báo cáo hoàn thành. Tiền cọc{' '}
                 <b className="text-amber-300 font-mono whitespace-nowrap">{depositAmount.toLocaleString('vi-VN')} đ</b> của khách đang được giữ an toàn trong Escrow. Hệ thống đang đợi khách thanh toán nốt{' '}
-                <b className="text-rose-400 font-mono whitespace-nowrap">{remainingAmount.toLocaleString('vi-VN')} đ</b> để tự động giải ngân toàn bộ tiền công vào ví của bạn.
+                <b className="text-rose-400 font-mono whitespace-nowrap">{remainingAmount.toLocaleString('vi-VN')} đ</b> để ghi nhận toàn bộ thù lao vào mục Thu nhập CTV của bạn.
               </>
             )}
           </p>

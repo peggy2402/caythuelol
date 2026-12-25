@@ -174,6 +174,10 @@ export class OrdersService {
     return this.settlementService.payRemaining(orderId, customerId);
   }
 
+  rejectQuote(orderId: string, customerId: string) {
+    return this.lifecycleService.rejectQuote(orderId, customerId);
+  }
+
   settleOrder(orderId: string, userId: string, body?: any, userRole?: string) {
     return this.settlementService.settleOrder(orderId, userId, body, userRole);
   }

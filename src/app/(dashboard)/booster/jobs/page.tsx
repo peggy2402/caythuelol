@@ -82,6 +82,7 @@ const REJECTION_REASONS = [
 interface Job {
   _id: string;
   orderCode?: string;
+  status?: string;
   serviceType: string;
   customerId: {
     username: string;
@@ -143,6 +144,17 @@ export default function JobMarketPage() {
     job: null,
     mode: 'CLAIM',
   });
+  const [quoteAmountInput, setQuoteAmountInput] = useState('');
+  const [platformFeePercent, setPlatformFeePercent] = useState(10);
+
+  useEffect(() => {
+    fetch('/api/public/platform-fee')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.fee === 'number') setPlatformFeePercent(d.fee);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchJobs = async () => {
     try {
@@ -234,13 +246,15 @@ export default function JobMarketPage() {
   };
 
   // Helper: Xử lý logic API Claim
-  const processClaim = async (jobId: string) => {
+  const processClaim = async (jobId: string, quoteAmount?: number) => {
     setProcessingId(jobId);
     try {
       let res = await fetch(`/api/boosters/jobs/${jobId}/claim`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quoteAmount ? { quoteAmount } : {}),
       });
-      if (res.status === 404) {
+      if (res.status === 404 && !quoteAmount) {
         res = await fetch(`/api/orders/${jobId}/confirm`, {
           method: 'POST',
         });
@@ -249,8 +263,13 @@ export default function JobMarketPage() {
 
       if (!res.ok) throw new Error(data.message || data.error || 'Không thể xử lý đơn hàng');
 
-      toast.success('Nhận đơn thành công!');
-      router.push(`/orders/${jobId}`);
+      if (data.quoteSubmitted) {
+        toast.success('Đã gửi báo giá! Chờ Khách hàng xác nhận & thanh toán.');
+        fetchJobs();
+      } else {
+        toast.success('Nhận đơn thành công!');
+        router.push(`/orders/${jobId}`);
+      }
     } catch (error: any) {
       const msg = error.message || 'Có lỗi xảy ra';
       if (/kết nối discord|\/profile/i.test(msg)) {
@@ -272,6 +291,7 @@ export default function JobMarketPage() {
 
   // Xử lý Claim cho Đơn công khai (Mở Modal Căn Giữa Màn Hình)
   const handleClaim = (job: Job) => {
+    setQuoteAmountInput('');
     setAcceptModal({
       isOpen: true,
       job,
@@ -281,11 +301,18 @@ export default function JobMarketPage() {
 
   const confirmAccept = () => {
     if (!acceptModal.job) return;
-    const jobId = acceptModal.job._id;
+    const job = acceptModal.job;
+    const jobId = job._id;
     const mode = acceptModal.mode;
+    const isQuoteJob = job.status === 'AWAITING_QUOTE';
+    const parsedQuote = Number(quoteAmountInput.replace(/\D/g, '') || 0);
+    if (isQuoteJob && parsedQuote < 10000) {
+      toast.error('Vui lòng nhập Báo giá hợp lệ (tối thiểu 10.000 đ)!');
+      return;
+    }
     setAcceptModal((prev) => ({ ...prev, isOpen: false }));
-    if (mode === 'CLAIM') {
-      processClaim(jobId);
+    if (mode === 'CLAIM' || isQuoteJob) {
+      processClaim(jobId, isQuoteJob ? parsedQuote : undefined);
     } else {
       processRespond(jobId, 'approve');
     }
@@ -294,6 +321,56 @@ export default function JobMarketPage() {
   // Helper: Render thông tin chi tiết dựa trên loại dịch vụ
   const renderJobInfo = (job: Job) => {
     const { serviceType, details } = job;
+
+    if (job.status === 'AWAITING_QUOTE' || details?.pricing_mode === 'QUOTE' || details?.selected_champion) {
+      const champ = details?.selected_champion;
+      const badgeImg = details?.target_badge_image;
+      const badgeLabel = details?.target_badge_label || details?.target_badge;
+      return (
+        <div className="p-3 bg-black/25 rounded-xl border border-cyan-500/20 space-y-2.5 text-xs">
+          {champ?.name && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-400">Tướng cày Top</span>
+              <div className="flex items-center gap-2 font-bold text-white">
+                {champ.imageUrl && (
+                  <img
+                    src={champ.imageUrl}
+                    alt={champ.name}
+                    className="w-6 h-6 rounded-full object-cover border border-amber-400/50 shrink-0"
+                  />
+                )}
+                <span>{champ.name}</span>
+              </div>
+            </div>
+          )}
+          {badgeLabel && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-400">Cục Top mục tiêu</span>
+              <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                {badgeImg && (
+                  <img src={badgeImg} alt={badgeLabel} className="w-5 h-5 object-contain shrink-0" />
+                )}
+                <span>{badgeLabel}</span>
+              </div>
+            </div>
+          )}
+          {details?.current_rank && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-400">Rank hiện tại</span>
+              <span className="font-semibold text-zinc-100">{details.current_rank}</span>
+            </div>
+          )}
+          {Number(details?.current_power) > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-zinc-400">Lực chiến hiện tại</span>
+              <span className="font-mono font-bold text-cyan-300">
+                {Number(details.current_power).toLocaleString('vi-VN')} điểm
+              </span>
+            </div>
+          )}
+        </div>
+      );
+    }
     
     if (serviceType === 'RANK_BOOST') {
         return (
@@ -656,10 +733,18 @@ export default function JobMarketPage() {
       {/* Footer */}
       <div className="pt-3.5 border-t border-white/5 flex flex-col gap-3 mt-auto">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xs text-zinc-400 font-medium">Thu nhập nhận được</span>
-          <span className="text-base sm:text-lg font-black text-emerald-400 font-mono tracking-tight">
-            {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(job.pricing))} đ
+          <span className="text-xs text-zinc-400 font-medium">
+            {job.status === 'AWAITING_QUOTE' ? 'Hình thức' : 'Thu nhập nhận được'}
           </span>
+          {job.status === 'AWAITING_QUOTE' ? (
+            <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-xs font-extrabold text-cyan-300">
+              Chờ báo giá
+            </span>
+          ) : (
+            <span className="text-base sm:text-lg font-black text-emerald-400 font-mono tracking-tight">
+              {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(job.pricing))} đ
+            </span>
+          )}
         </div>
         
         <div className="w-full">
@@ -1229,12 +1314,52 @@ export default function JobMarketPage() {
                       </span>
                     </div>
                   )}
-                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10">
-                    <span className="text-zinc-400 font-medium">Thu nhập nhận được</span>
-                    <span className="font-extrabold text-emerald-400 font-mono text-base tracking-tight">
-                      {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(job.pricing))} đ
-                    </span>
-                  </div>
+                  {job.status === 'AWAITING_QUOTE' ? (
+                    <div className="pt-2.5 border-t border-white/10 space-y-2.5">
+                      <div>
+                        <label className="text-[11px] font-bold uppercase text-amber-300 block mb-1.5">
+                          Báo giá tiền công bạn muốn nhận (VNĐ) <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          placeholder="VD: 250000"
+                          value={quoteAmountInput}
+                          onChange={(e) => setQuoteAmountInput(e.target.value.replace(/\D/g, ''))}
+                          className="w-full min-h-[44px] bg-zinc-950 border border-amber-500/40 rounded-xl px-3.5 py-2 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-amber-400"
+                        />
+                      </div>
+                      {Number(quoteAmountInput || 0) > 0 && (() => {
+                        const qAmt = Number(quoteAmountInput || 0);
+                        const feeAmt = Math.round((qAmt * platformFeePercent) / 100);
+                        const totalCustomer = qAmt + feeAmt;
+                        return (
+                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-white/10 space-y-1 text-[11px]">
+                            <div className="flex justify-between">
+                              <span className="text-zinc-400">Tiền công bạn nhận:</span>
+                              <span className="font-mono font-bold text-emerald-400">{qAmt.toLocaleString('vi-VN')} đ</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-zinc-400">Phí sàn ({platformFeePercent}%):</span>
+                              <span className="font-mono text-cyan-300">+{feeAmt.toLocaleString('vi-VN')} đ</span>
+                            </div>
+                            <div className="flex justify-between pt-1 border-t border-white/10">
+                              <span className="text-zinc-300 font-semibold">Tổng khách thanh toán:</span>
+                              <span className="font-mono font-bold text-white">{totalCustomer.toLocaleString('vi-VN')} đ</span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10">
+                      <span className="text-zinc-400 font-medium">Thu nhập nhận được</span>
+                      <span className="font-extrabold text-emerald-400 font-mono text-base tracking-tight">
+                        {new Intl.NumberFormat('vi-VN').format(getBoosterOrderValue(job.pricing))} đ
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* KHỐI 2: CHECKLIST TÙY CHỌN MỞ RỘNG (TÁCH RIÊNG RÕ RÀNG) */}
@@ -1302,12 +1427,21 @@ export default function JobMarketPage() {
             </button>
             <button
               type="button"
-              disabled={!!processingId}
+              disabled={
+                !!processingId ||
+                (acceptModal.job?.status === 'AWAITING_QUOTE' && Number(quoteAmountInput || 0) < 10000)
+              }
               onClick={confirmAccept}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {processingId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              <span>{acceptModal.mode === 'APPROVE' ? 'Nhận đơn ngay' : 'Nhận việc'}</span>
+              <span>
+                {acceptModal.job?.status === 'AWAITING_QUOTE'
+                  ? 'Gửi báo giá & Nhận đơn'
+                  : acceptModal.mode === 'APPROVE'
+                    ? 'Nhận đơn ngay'
+                    : 'Nhận việc'}
+              </span>
             </button>
           </DialogFooter>
         </DialogContent>

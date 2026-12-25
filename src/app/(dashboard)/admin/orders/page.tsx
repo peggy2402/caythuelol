@@ -35,6 +35,9 @@ import AdminTimeFilterBar, {
 
 const STATUS_OPTIONS = [
   { value: 'ALL', label: 'Tất cả trạng thái' },
+  { value: 'AWAITING_QUOTE', label: 'Chờ báo giá' },
+  { value: 'QUOTE_SUBMITTED', label: 'Chờ khách duyệt giá' },
+  { value: 'QUOTE_REJECTED', label: 'Từ chối báo giá' },
   { value: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
   { value: 'PAID', label: 'Đã thanh toán / Chờ Booster' },
   { value: 'APPROVED', label: 'Đã nhận đơn' },
@@ -112,6 +115,12 @@ function getOrderServiceName(order: any): string {
 
 // Helper lấy mô tả mục tiêu/bậc xếp hạng
 function getOrderObjective(order: any): string {
+  if (order.details?.selected_champion?.name || order.details?.target_badge_label) {
+    const champ = order.details?.selected_champion?.name || 'Tướng';
+    const badge = order.details?.target_badge_label || order.details?.target_badge || 'Top';
+    const power = order.details?.current_power ? ` (${Number(order.details.current_power).toLocaleString('vi-VN')} LC)` : '';
+    return `${champ} → ${badge}${power}`;
+  }
   const current = order.details?.current_rank || order.snapshot?.initialState?.rankLabel;
   const desired = order.details?.desired_rank || order.snapshot?.targetState?.rankLabel;
 

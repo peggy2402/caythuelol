@@ -126,12 +126,12 @@ export class BoosterWorkspaceService {
     if (countOnly) {
       const [directCount, rawPublicSlim] = await Promise.all([
         this.orderModel.countDocuments({
-          status: OrderStatus.PAID,
+          status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           boosterId: new Types.ObjectId(userId),
         }),
         this.orderModel
           .find({
-            status: OrderStatus.PAID,
+            status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
             $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
           })
           .select('serviceType snapshot.gameCode details.game details.gameCode')
@@ -153,7 +153,7 @@ export class BoosterWorkspaceService {
     const [rawDirectRequests, rawPublicJobs] = await Promise.all([
       this.orderModel
         .find({
-          status: OrderStatus.PAID,
+          status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           boosterId: new Types.ObjectId(userId),
         })
         .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
@@ -162,7 +162,7 @@ export class BoosterWorkspaceService {
         .lean(),
       this.orderModel
         .find({
-          status: OrderStatus.PAID,
+          status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
         })
         .select('-match_history -timeline -details.account_info -details.account_password -details.account_username')
@@ -257,7 +257,7 @@ export class BoosterWorkspaceService {
     };
   }
 
-  async claimJob(orderId: string, boosterId: string) {
+  async claimJob(orderId: string, boosterId: string, quoteAmount?: number) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {
       filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
@@ -268,7 +268,8 @@ export class BoosterWorkspaceService {
     const order = await this.orderModel.findOne(filter);
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
 
-    if (order.status !== OrderStatus.PAID) {
+    const isQuoteOrder = order.status === OrderStatus.AWAITING_QUOTE;
+    if (order.status !== OrderStatus.PAID && !isQuoteOrder) {
       throw new BadRequestException('Đơn hàng này không ở trạng thái chờ nhận');
     }
 
@@ -292,6 +293,74 @@ export class BoosterWorkspaceService {
           'Dịch vụ này đang bị tắt hoặc bạn chưa kích hoạt trong mục Quản lý Dịch vụ.',
         );
       }
+    }
+
+    if (isQuoteOrder) {
+      const parsedQuote = Math.round(Number(quoteAmount || 0));
+      if (!Number.isFinite(parsedQuote) || parsedQuote < 10000) {
+        throw new BadRequestException('Vui lòng nhập báo giá hợp lệ (tối thiểu 10.000 đ).');
+      }
+
+      const feeDoc = await this.orderModel.db
+        .collection('systemsettings')
+        .findOne({ key: 'PLATFORM_FEE' });
+      const platformFeePercent = Math.max(0, Number(feeDoc?.value ?? 10));
+      const serviceFee = Math.round((parsedQuote * platformFeePercent) / 100);
+      const totalAmount = parsedQuote + serviceFee;
+
+      order.boosterId = new Types.ObjectId(boosterId);
+      order.status = OrderStatus.QUOTE_SUBMITTED;
+      order.pricing = {
+        ...(order.pricing || {}),
+        option_fees: Number(order.pricing?.option_fees || 0),
+        pricing_mode: 'QUOTE',
+        base_price: parsedQuote,
+        booster_order_value: parsedQuote,
+        booster_earnings: parsedQuote,
+        quote_amount: parsedQuote,
+        quoted_at: new Date(),
+        platform_fee_percent: platformFeePercent,
+        service_fee: serviceFee,
+        platform_fee: serviceFee,
+        total_amount: totalAmount,
+        final_amount: totalAmount,
+        deposit_amount: totalAmount,
+        remaining_amount: 0,
+      };
+      if (!order.timeline) order.timeline = [];
+      order.timeline.push({
+        status: OrderStatus.QUOTE_SUBMITTED,
+        timestamp: new Date(),
+        actor: new Types.ObjectId(boosterId),
+        note: `Booster đã gửi báo giá ${parsedQuote.toLocaleString('vi-VN')} đ (+ ${platformFeePercent}% phí sàn = ${totalAmount.toLocaleString('vi-VN')} đ) — chờ Khách hàng xác nhận`,
+      });
+      order.markModified('pricing');
+      await order.save();
+
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.userModel
+        .findById(boosterId)
+        .select('username')
+        .lean()
+        .then(async (booster) => {
+          await this.notificationsService.notifyUser({
+            userId: order.customerId,
+            title: `Đã có báo giá cho đơn #${orderCodeDisplay}!`,
+            message: `Booster @${booster?.username || 'Booster'} báo giá ${totalAmount.toLocaleString('vi-VN')} đ (đã gồm ${platformFeePercent}% phí sàn). Vui lòng xác nhận & thanh toán hoặc từ chối.`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: `/orders/${order._id}`,
+          });
+        })
+        .catch(() => {});
+      this.chatGateway.broadcastBoosterJobsUpdated();
+
+      return {
+        success: true,
+        quoteSubmitted: true,
+        message: 'Đã gửi báo giá! Chờ Khách hàng xác nhận và thanh toán.',
+        order,
+      };
     }
 
     order.boosterId = new Types.ObjectId(boosterId);

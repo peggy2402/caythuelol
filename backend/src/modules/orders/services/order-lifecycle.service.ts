@@ -1155,4 +1155,54 @@ export class OrderLifecycleService implements OnModuleInit {
     return { success: true, message: 'Đánh giá Booster thành công!' };
   }
 
+  async rejectQuote(orderId: string, customerId: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (String(order.customerId) !== String(customerId)) {
+      throw new ForbiddenException('Bạn không phải là chủ sở hữu đơn hàng này');
+    }
+
+    if (order.status !== OrderStatus.QUOTE_SUBMITTED) {
+      throw new BadRequestException('Đơn hàng không ở trạng thái chờ duyệt báo giá');
+    }
+
+    const previousBoosterId = order.boosterId ? order.boosterId.toString() : null;
+    order.status = OrderStatus.QUOTE_REJECTED;
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.QUOTE_REJECTED,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(customerId),
+      note: 'Khách hàng đã từ chối báo giá của Booster',
+    });
+    await order.save();
+
+    if (previousBoosterId) {
+      const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      this.notificationsService
+        .notifyUser({
+          userId: previousBoosterId,
+          title: `Khách hàng đã từ chối báo giá đơn #${orderCodeDisplay}`,
+          message: `Khách hàng không đồng ý với mức báo giá cho đơn #${orderCodeDisplay}. Đơn đã được đóng.`,
+          type: 'ORDER_UPDATE',
+          variant: 'warning',
+        })
+        .catch(() => {});
+    }
+
+    this.chatGateway.broadcastBoosterJobsUpdated();
+    return {
+      success: true,
+      message: 'Đã từ chối báo giá. Bạn có thể đặt lại yêu cầu mới bất cứ lúc nào!',
+    };
+  }
+
 }

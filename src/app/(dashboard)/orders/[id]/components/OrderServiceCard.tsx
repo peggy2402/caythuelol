@@ -192,6 +192,54 @@ export default function OrderServiceCard({
               {formatServiceName(order.serviceType || order.snapshot?.serviceSlug, order.details)}
             </span>
           </div>
+          {(order.details?.selected_champion || order.details?.target_badge) && (
+            <div className="pt-2 border-t border-zinc-800/80 space-y-2.5">
+              {order.details?.selected_champion?.name && (
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Tướng cày Top:</span>
+                  <div className="flex items-center gap-2 font-bold text-white">
+                    {order.details.selected_champion.imageUrl && (
+                      <img
+                        src={order.details.selected_champion.imageUrl}
+                        alt={order.details.selected_champion.name}
+                        className="w-6 h-6 rounded-full object-cover border border-amber-400/50 shrink-0"
+                      />
+                    )}
+                    <span>{order.details.selected_champion.name}</span>
+                  </div>
+                </div>
+              )}
+              {(order.details?.target_badge_label || order.details?.target_badge) && (
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Cục Top mục tiêu:</span>
+                  <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                    {order.details?.target_badge_image && (
+                      <img
+                        src={order.details.target_badge_image}
+                        alt={order.details?.target_badge_label || ''}
+                        className="w-5 h-5 object-contain shrink-0"
+                      />
+                    )}
+                    <span>{order.details?.target_badge_label || order.details?.target_badge}</span>
+                  </div>
+                </div>
+              )}
+              {order.details?.current_rank && (
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Rank hiện tại:</span>
+                  <span className="font-semibold text-zinc-200">{order.details.current_rank}</span>
+                </div>
+              )}
+              {Number(order.details?.current_power) > 0 && (
+                <div className="flex justify-between items-center gap-3">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Lực chiến hiện tại:</span>
+                  <span className="font-mono font-bold text-cyan-300">
+                    {Number(order.details.current_power).toLocaleString('vi-VN')} điểm
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex justify-between items-start gap-3">
             <span className="text-zinc-500 whitespace-nowrap shrink-0">Mục tiêu:</span>
             <span className="text-blue-400 font-bold text-right leading-snug">

@@ -93,6 +93,14 @@ interface OrderSummarySidebarProps {
   isPointInvalid: boolean;
   checkedAccount: any;
   handlePlaceOrder: () => void;
+  isQuoteOrder?: boolean;
+  quoteSummary?: {
+    currentRank?: string;
+    currentPower?: string;
+    championName?: string;
+    targetBadgeLabel?: string;
+    targetBadgeImage?: string;
+  };
 }
 
 export function OrderSummarySidebar({
@@ -167,6 +175,8 @@ export function OrderSummarySidebar({
   isPointInvalid,
   checkedAccount,
   handlePlaceOrder,
+  isQuoteOrder = false,
+  quoteSummary,
 }: OrderSummarySidebarProps) {
   const [mounted, setMounted] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
@@ -219,15 +229,17 @@ export function OrderSummarySidebar({
     return () => observer.disconnect();
   }, []);
 
-  const isOrderDisabled =
-    isSubmitting ||
-    calculation.totalPrice <= 0 ||
-    isPointInvalid ||
-    (isMatches && (matchCount < 1 || matchCount > 10)) ||
-    (isPlacements && (placementMatches < 1 || placementMatches > 5));
+  const isOrderDisabled = isQuoteOrder
+    ? isSubmitting
+    : isSubmitting ||
+      calculation.totalPrice <= 0 ||
+      isPointInvalid ||
+      (isMatches && (matchCount < 1 || matchCount > 10)) ||
+      (isPlacements && (placementMatches < 1 || placementMatches > 5));
 
-  const submitButtonLabel =
-    isRiotGame && (isRankBoost || isPointBoost || isPromotion || isLeveling || serviceSlug === 'net-wins') && !checkedAccount
+  const submitButtonLabel = isQuoteOrder
+    ? 'Nhận báo giá'
+    : isRiotGame && (isRankBoost || isPointBoost || isPromotion || isLeveling || serviceSlug === 'net-wins') && !checkedAccount
       ? 'Cần Kiểm Tra Riot *'
       : isCoaching
         ? 'Đặt Coaching Ngay'
@@ -747,7 +759,8 @@ export function OrderSummarySidebar({
             )}
           </div>
 
-          {/* Voucher Input */}
+          {/* Voucher Input (ẩn cho đơn Báo giá liên hệ) */}
+          {!isQuoteOrder && (
           <div className="pt-1">
             <div className="flex gap-2">
               <input
@@ -800,8 +813,52 @@ export function OrderSummarySidebar({
               </div>
             )}
           </div>
+          )}
 
-          {/* TỔNG TIỀN VÀ TIỀN CỌC ESCROW */}
+          {/* TỔNG TIỀN VÀ TIỀN CỌC ESCROW (hoặc TÓM TẮT BÁO GIÁ LIÊN HỆ) */}
+          {isQuoteOrder ? (
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950 border border-cyan-500/25 space-y-2.5 text-xs">
+              <div className="font-bold text-cyan-300 uppercase tracking-wider text-[11px]">
+                Thông Tin Yêu Cầu Báo Giá
+              </div>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-zinc-400">Rank hiện tại:</span>
+                <span className="font-bold text-white text-right">
+                  {quoteSummary?.currentRank || 'Chưa chọn'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-zinc-400">Lực chiến hiện tại:</span>
+                <span className="font-mono font-bold text-amber-300">
+                  {quoteSummary?.currentPower
+                    ? `${Number(quoteSummary.currentPower).toLocaleString('vi-VN')} điểm`
+                    : 'Chưa nhập'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-zinc-400">Tướng chọn:</span>
+                <span className="font-bold text-white">
+                  {quoteSummary?.championName || 'Chưa chọn'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-zinc-400">Cục Top mục tiêu:</span>
+                <span className="font-bold text-amber-300 inline-flex items-center gap-1.5">
+                  {quoteSummary?.targetBadgeImage && (
+                    <img
+                      src={quoteSummary.targetBadgeImage}
+                      alt={quoteSummary.targetBadgeLabel || ''}
+                      className="w-4 h-4 object-contain"
+                    />
+                  )}
+                  <span>{quoteSummary?.targetBadgeLabel || 'Chưa chọn'}</span>
+                </span>
+              </div>
+              <div className="pt-2 border-t border-zinc-800 text-[11px] text-zinc-400 leading-relaxed">
+                Sau khi gửi yêu cầu, Booster sẽ xem thông số và gửi báo giá (+{platformFeePercent}% phí sàn). Bạn có quyền duyệt thanh toán VietQR hoặc từ chối đặt lại.
+              </div>
+            </div>
+          ) : (
           <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950 border border-blue-500/20 space-y-2.5">
             <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
               <span className="min-w-0 truncate">{isCoaching ? 'Tạm tính gói Coaching:' : 'Tạm tính gói cày:'}</span>
@@ -848,6 +905,7 @@ export function OrderSummarySidebar({
               </span>
             </div>
           </div>
+          )}
         </div>
 
         {/* 3. FOOTER CỐ ĐỊNH Ở ĐÁY CARD (PINNED CTA & THANH TOÁN ESCROW) */}
@@ -855,6 +913,19 @@ export function OrderSummarySidebar({
           ref={summaryFooterRef}
           className="p-3.5 sm:p-5 pt-3.5 bg-zinc-950/95 border-t border-white/10 shrink-0 space-y-3 rounded-b-2xl sm:rounded-b-3xl shadow-[0_-8px_20px_rgba(0,0,0,0.5)]"
         >
+          {isQuoteOrder ? (
+            <div className="flex justify-between items-center gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-cyan-300">Chi phí dịch vụ:</div>
+                <div className="text-[10px] text-zinc-400 mt-0.5">
+                  Thanh toán sau khi duyệt báo giá của Booster
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-xs font-extrabold text-cyan-300 whitespace-nowrap shrink-0">
+                Liên hệ báo giá
+              </span>
+            </div>
+          ) : (
           <div className="flex justify-between items-baseline gap-2">
             <div className="min-w-0">
               <div className="text-xs font-bold text-emerald-400">
@@ -880,6 +951,7 @@ export function OrderSummarySidebar({
               )}
             </div>
           </div>
+          )}
 
           {/* Nút Đặt đơn (Hiển thị cả trên Mobile lẫn Desktop để không phụ thuộc thanh cố định khi đang ở Card Tóm Tắt) */}
           <button
@@ -919,16 +991,27 @@ export function OrderSummarySidebar({
           <div className="xl:hidden fixed bottom-0 left-0 right-0 z-50 bg-zinc-950/96 backdrop-blur-xl border-t border-zinc-800/95 px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(0,0,0,0.85)] transform-gpu">
             <div className="flex items-center justify-between gap-2.5 max-w-lg mx-auto">
               <div className="min-w-0">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="text-[11px] text-zinc-400 shrink-0">Tổng:</span>
-                  <span className="text-sm sm:text-base font-extrabold text-white font-mono whitespace-nowrap tabular-nums">
-                    {finalPrice.toLocaleString('vi-VN')} đ
-                  </span>
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-400 whitespace-nowrap tabular-nums truncate">
-                  {finalDeposit < finalPrice ? `Tiền cọc (${effectiveDepositPercent}%): ` : 'Thanh toán: '}
-                  {finalDeposit.toLocaleString('vi-VN')} đ
-                </div>
+                {isQuoteOrder ? (
+                  <>
+                    <div className="text-xs font-bold text-cyan-300 truncate">Báo giá theo yêu cầu</div>
+                    <div className="text-[11px] text-zinc-400 truncate">
+                      {quoteSummary?.championName || 'Chưa chọn tướng'} · {quoteSummary?.targetBadgeLabel || ''}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-[11px] text-zinc-400 shrink-0">Tổng:</span>
+                      <span className="text-sm sm:text-base font-extrabold text-white font-mono whitespace-nowrap tabular-nums">
+                        {finalPrice.toLocaleString('vi-VN')} đ
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-semibold text-emerald-400 whitespace-nowrap tabular-nums truncate">
+                      {finalDeposit < finalPrice ? `Tiền cọc (${effectiveDepositPercent}%): ` : 'Thanh toán: '}
+                      {finalDeposit.toLocaleString('vi-VN')} đ
+                    </div>
+                  </>
+                )}
               </div>
 
               <button

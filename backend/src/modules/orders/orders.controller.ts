@@ -297,6 +297,15 @@ export class OrdersController {
     return this.ordersService.payRemaining(id, user.userId);
   }
 
+  @Post(':id/reject-quote')
+  @ApiOperation({ summary: 'Customer rejects a submitted quote for a quote-based order' })
+  async rejectQuote(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+  ) {
+    return this.ordersService.rejectQuote(id, user.userId);
+  }
+
   @Post(':id/settle')
   @ApiOperation({ summary: 'Settle order' })
   async settleOrder(

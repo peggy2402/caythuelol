@@ -11,6 +11,7 @@ import BackButton from '@/components/BackButton';
 import ServerFlag from '@/components/ServerFlag';
 import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
 import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
+import { getAovTopBadgeById } from '@/lib/aovTopBadges';
 import { sanitizeLookupErrorMessage } from '@/lib/api';
 import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -1104,6 +1105,10 @@ function ServiceBookingContent() {
 
   const isDuoIngameCustom = isCustomService && activeCustomConfig.playMode === 'DUO_INGAME';
   const isSlotCamAcc = (serviceSlug || '').toLowerCase().trim() === 'slot-cam-acc';
+  const isAovTopTuong = isAov && (serviceSlug || '').toLowerCase().trim() === 'top-tuong';
+  const [topCurrentRank, setTopCurrentRank] = useState('Vàng III (1 sao)');
+  const [topCurrentPower, setTopCurrentPower] = useState('');
+  const [topTargetBadge, setTopTargetBadge] = useState('top-100-thanh-pho');
   const isForcedPerUnitSlug = ['keo-rank', 'slot-cam-acc', 'slot-cung'].includes(
     (serviceSlug || '').toLowerCase().trim()
   );
@@ -2631,6 +2636,22 @@ function ServiceBookingContent() {
       }
     }
 
+    if (isAovTopTuong) {
+      if (!topCurrentPower || Number(topCurrentPower) <= 0) {
+        toast.error('Vui lòng nhập điểm lực chiến hiện tại của tướng!');
+        return;
+      }
+      if ((addons.selectedChampions || []).length === 0) {
+        toast.error('Vui lòng chọn tướng cần cày Top!');
+        setIsChampionModalOpen(true);
+        return;
+      }
+      if (!topTargetBadge) {
+        toast.error('Vui lòng chọn Cục Top mong muốn!');
+        return;
+      }
+    }
+
     if (isCustomService && activeCustomConfig.requireChampionSelect) {
       if ((addons.selectedChampions || []).length === 0) {
         toast.error('Vui lòng chọn ít nhất 1 tướng cần cày cho dịch vụ này!');
@@ -2736,28 +2757,44 @@ function ServiceBookingContent() {
           champions: resolvedChamps,
           selectedChampions: resolvedChamps,
         },
-        pricing: {
-          original_price: calculation.totalPrice,
-          listed_price: calculation.totalPrice,
-          base_price: calculation.basePrice,
-          addons_cost: calculation.addonsCost,
-          service_fee: serviceFee,
-          platform_fee_percent: platformFeePercent,
-          discount_amount: discountAmount,
-          funding_source: appliedCoupon?.code?.toUpperCase().startsWith('LRV-')
-            ? 'PLATFORM'
-            : appliedCoupon?.isBooster
-              ? 'BOOSTER'
-              : appliedCoupon
+        pricing: isAovTopTuong
+          ? {
+              pricing_mode: 'QUOTE',
+              original_price: 0,
+              listed_price: 0,
+              base_price: 0,
+              addons_cost: 0,
+              service_fee: 0,
+              platform_fee_percent: platformFeePercent,
+              discount_amount: 0,
+              final_price: 0,
+              total_amount: 0,
+              deposit_amount: 0,
+              deposit_percent: 100,
+              coupon_code: null,
+            }
+          : {
+              original_price: calculation.totalPrice,
+              listed_price: calculation.totalPrice,
+              base_price: calculation.basePrice,
+              addons_cost: calculation.addonsCost,
+              service_fee: serviceFee,
+              platform_fee_percent: platformFeePercent,
+              discount_amount: discountAmount,
+              funding_source: appliedCoupon?.code?.toUpperCase().startsWith('LRV-')
                 ? 'PLATFORM'
-                : null,
-          platform_subsidy: appliedCoupon?.code?.toUpperCase().startsWith('LRV-') ? discountAmount : 0,
-          booster_discount: !appliedCoupon?.code?.toUpperCase().startsWith('LRV-') && appliedCoupon?.isBooster ? discountAmount : 0,
-          final_price: finalPrice,
-          total_amount: finalPrice,
-          deposit_amount: finalDeposit,
-          deposit_percent: effectiveDepositPercent,
-          coupon_code: appliedCoupon ? appliedCoupon.code : null,
+                : appliedCoupon?.isBooster
+                  ? 'BOOSTER'
+                  : appliedCoupon
+                    ? 'PLATFORM'
+                    : null,
+              platform_subsidy: appliedCoupon?.code?.toUpperCase().startsWith('LRV-') ? discountAmount : 0,
+              booster_discount: !appliedCoupon?.code?.toUpperCase().startsWith('LRV-') && appliedCoupon?.isBooster ? discountAmount : 0,
+              final_price: finalPrice,
+              total_amount: finalPrice,
+              deposit_amount: finalDeposit,
+              deposit_percent: effectiveDepositPercent,
+              coupon_code: appliedCoupon ? appliedCoupon.code : null,
         },
         service_data: isCoaching
           ? {
@@ -2848,6 +2885,30 @@ function ServiceBookingContent() {
               ingame_name: (ingameAccount.trim() || checkedAccount?.riotId || '').trim() || null,
               selectedChampions: addons.selectedChampions || [],
               champions: addons.selectedChampions || [],
+              ...(isAovTopTuong
+                ? (() => {
+                    const champName = (addons.selectedChampions || [])[0] || '';
+                    const champObj = championsList.find(
+                      (c: any) =>
+                        c.name?.toLowerCase() === champName.toLowerCase() ||
+                        c.id?.toLowerCase() === champName.toLowerCase(),
+                    );
+                    const badgeObj = getAovTopBadgeById(topTargetBadge);
+                    return {
+                      pricing_mode: 'QUOTE',
+                      current_rank: topCurrentRank,
+                      current_power: Number(topCurrentPower || 0),
+                      selected_champion: {
+                        id: champObj?.id || champName,
+                        name: champObj?.name || champName,
+                        imageUrl: champObj?.imageUrl || champObj?.image || '',
+                      },
+                      target_badge: topTargetBadge,
+                      target_badge_label: badgeObj?.label || topTargetBadge,
+                      target_badge_image: badgeObj?.image || '',
+                    };
+                  })()
+                : {}),
               addons: resolvedAddons,
               roles: resolvedRoles,
               selectedRoles: resolvedRoles,
@@ -2990,7 +3051,10 @@ function ServiceBookingContent() {
 
       const data = await res.json();
 
-      if (res.ok && data.success && data.requiresDirectPayment && data.order?._id) {
+      if (res.ok && data.success && data.isQuoteRequest && data.order?._id) {
+        toast.success('Đã gửi yêu cầu nhận báo giá! Booster sẽ sớm xem xét và báo giá cho bạn.');
+        router.push(`/orders/${data.order._id}`);
+      } else if (res.ok && data.success && data.requiresDirectPayment && data.order?._id) {
         setDirectCheckoutOrder({
           orderId: data.order._id,
           orderCode: data.order.orderCode,
@@ -3281,6 +3345,12 @@ function ServiceBookingContent() {
                   selectedChampions={addons.selectedChampions || []}
                   onOpenChampionModal={() => setIsChampionModalOpen(true)}
                   championsList={championsList}
+                  topCurrentRank={topCurrentRank}
+                  setTopCurrentRank={setTopCurrentRank}
+                  topCurrentPower={topCurrentPower}
+                  setTopCurrentPower={setTopCurrentPower}
+                  topTargetBadge={topTargetBadge}
+                  setTopTargetBadge={setTopTargetBadge}
                 />
               ) : isPlacements ? (
                 <PlacementsBoostSection
@@ -3359,6 +3429,7 @@ function ServiceBookingContent() {
                     </>
                   )}
 
+                  {!isAovTopTuong && (
                   <AddonsAndRolesSection
                     addons={addons}
                     setAddons={setAddons}
@@ -3388,6 +3459,7 @@ function ServiceBookingContent() {
                     isValorant={isValorant}
                     isAov={isAov}
                   />
+                  )}
 
                   {isDuoIngameCustom ? (
                     <div className="pt-3 border-t border-zinc-800/80 space-y-3.5">
@@ -3545,6 +3617,18 @@ function ServiceBookingContent() {
             isPointInvalid={isPointInvalid}
             checkedAccount={checkedAccount}
             handlePlaceOrder={handlePlaceOrder}
+            isQuoteOrder={isAovTopTuong}
+            quoteSummary={
+              isAovTopTuong
+                ? {
+                    currentRank: topCurrentRank,
+                    currentPower: topCurrentPower,
+                    championName: (addons.selectedChampions || [])[0] || '',
+                    targetBadgeLabel: getAovTopBadgeById(topTargetBadge)?.label || '',
+                    targetBadgeImage: getAovTopBadgeById(topTargetBadge)?.image || '',
+                  }
+                : undefined
+            }
           />
         </div>
 
@@ -3605,7 +3689,7 @@ function ServiceBookingContent() {
           onClose={() => setIsChampionModalOpen(false)}
           champions={championsList}
           multiSelect={true}
-          maxSelect={3}
+          maxSelect={isAovTopTuong ? 1 : 3}
           selectedIds={addons.selectedChampions || []}
           boosterChampions={boosterChampions}
           isValorant={isValorant}

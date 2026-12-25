@@ -19,6 +19,30 @@ export function getOrderStatusInfo(
   const s = (status || '').toUpperCase().trim();
   const isCoaching = (serviceType || '').toUpperCase().trim() === 'COACHING';
   switch (s) {
+    case 'AWAITING_QUOTE':
+      return {
+        label: 'Chờ báo giá',
+        style: 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30',
+        badgeBg: 'bg-cyan-500/15',
+        textColor: 'text-cyan-300',
+        borderColor: 'border-cyan-500/35',
+      };
+    case 'QUOTE_SUBMITTED':
+      return {
+        label: 'Chờ khách duyệt giá',
+        style: 'bg-amber-500/15 text-amber-300 border border-amber-500/35',
+        badgeBg: 'bg-amber-500/15',
+        textColor: 'text-amber-300',
+        borderColor: 'border-amber-500/40',
+      };
+    case 'QUOTE_REJECTED':
+      return {
+        label: 'Từ chối báo giá',
+        style: 'bg-zinc-800 text-zinc-400 border border-zinc-700',
+        badgeBg: 'bg-zinc-800',
+        textColor: 'text-zinc-400',
+        borderColor: 'border-zinc-700',
+      };
     case 'IN_PROGRESS':
     case 'IN_PROCESS':
       return {

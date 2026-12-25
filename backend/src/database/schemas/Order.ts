@@ -2,6 +2,9 @@ import mongoose, { Schema, Model, models } from "mongoose";
 
 export enum OrderStatus {
   PENDING_PAYMENT = 'PENDING_PAYMENT',
+  AWAITING_QUOTE = 'AWAITING_QUOTE',
+  QUOTE_SUBMITTED = 'QUOTE_SUBMITTED',
+  QUOTE_REJECTED = 'QUOTE_REJECTED',
   PAID = 'PAID',
   APPROVED = 'APPROVED',
   IN_PROGRESS = 'IN_PROGRESS',
@@ -114,6 +117,9 @@ export interface IOrder {
     discount_amount?: number;
     listed_price?: number; // Giá niêm yết ban đầu
     settlement_status?: SettlementStatus | string;
+    pricing_mode?: string;
+    quote_amount?: number;
+    quoted_at?: Date;
   };
   payment: {
     is_locked: boolean; // Tiền đang bị khóa?
