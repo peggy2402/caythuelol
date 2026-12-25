@@ -325,37 +325,13 @@ export class WebhooksService {
                 rawPayload: data as unknown as Record<string, any>,
               });
               if (!result.duplicate && this.orderModel) {
-                const paidOrder = await this.orderModel.findOne({
-                  _id: pendingOrderPayment.orderId,
-                  status: OrderStatus.PENDING_PAYMENT,
-                });
-                if (paidOrder) {
-                  const totalAmt = Number(paidOrder.pricing?.total_amount || 0);
-                  const depositAmt = Number(paidOrder.pricing?.deposit_amount || totalAmt);
-                  const isFinalPaid = depositAmt >= totalAmt;
-                  paidOrder.status = OrderStatus.PAID;
-                  if (paidOrder.pricing) {
-                    paidOrder.pricing.settlement_status = isFinalPaid
-                      ? SettlementStatus.SETTLED
-                      : SettlementStatus.DEPOSIT_HELD;
-                  }
-                  paidOrder.payment = {
-                    ...(paidOrder.payment || {}),
-                    is_locked: true,
-                    deposit_paid: true,
-                    final_paid: isFinalPaid,
-                    booster_received_pending: Boolean(paidOrder.payment?.booster_received_pending),
-                  };
-                  paidOrder.timeline = paidOrder.timeline || [];
-                  paidOrder.timeline.push({
-                    status: OrderStatus.PAID,
-                    timestamp: new Date(),
-                    actor: paidOrder.customerId,
-                    note: `Khách hàng thanh toán trực tiếp thành công qua VietQR (${paymentRef})`,
-                  });
-                  await paidOrder.save();
+                const applied = await this.financeV2Service.applyPaidOrderPaymentToOrder(
+                  result.payment,
+                  'VietQR SePay',
+                );
+                if (applied?.order) {
                   this.chatGateway?.broadcastBoosterJobsUpdated(
-                    paidOrder.boosterId ? paidOrder.boosterId.toString() : undefined,
+                    applied.order.boosterId ? applied.order.boosterId.toString() : undefined,
                   );
                 }
               }

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-25 10:47 (GMT+7)
+Last updated: 2026-12-25 23:12 (GMT+7)
 
 Purpose:
 
@@ -4203,6 +4203,18 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
+
+- **Vấn đề phát hiện:** Trong Model B (Zero-Wallet), Khách hàng không được nạp tiền vào ví V1 nhưng luồng thanh toán phần còn lại (`OrderSettlementBanner` -> `payRemaining`) vẫn bắt buộc trừ `customer.wallet_balance`, khiến Khách hàng đặt đơn cọc 40% không thể thanh toán nốt 60% khi Booster hoàn thành đơn. Ngoài ra, `OrderPaymentCard.tsx` vẫn hiển thị text cũ ("cộng vào số dư ví của bạn").
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [webhooks.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/webhooks/webhooks.service.ts), [order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts)):**
+  - Nâng cấp `createOrderPaymentIntent()` tự động nhận diện phase `INITIAL` (40% cọc ban đầu) hoặc `REMAINING` (60% còn lại khi `deposit_paid && !final_paid`), tách biệt `metadata.phase` để không trả nhầm `OrderPayment` đã `PAID` của đợt cọc 40%.
+  - Thêm helper dùng chung `applyPaidOrderPaymentToOrder()` xử lý cả webhook SePay thật và `simulateTestOrderPayment()`: khi thanh toán `REMAINING` thành công sẽ chốt `COMPLETED`, `final_paid = true`, `remaining_amount = 0` và ghi nhận `ContractorEarning` (`HELD` 24h) cho Booster.
+  - Cập nhật `payRemaining()` trả cờ `requiresDirectPayment: true` nếu đang bật V2 và thiếu số dư ví cũ, đồng thời sửa câu thông báo Booster sang `"ghi nhận vào mục Thu nhập CTV"`.
+- **Frontend ([OrderSettlementBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderSettlementBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx)):**
+  - Khi bật Finance V2, bấm `"Thanh toán nốt"` trên `OrderSettlementBanner` sẽ mở `OrderDirectCheckoutModal` để Khách hàng quét VietQR (hoặc bấm giả lập nếu là tài khoản Test) thanh toán đúng số tiền 60% còn lại.
+  - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 
 ### 2026-12-23 22:15 (GMT+7) — Đổi màu nút Đăng nhập Mobile sang xanh nước biển neon `#92EEFF` đồng bộ thương hiệu
 
@@ -4278,6 +4290,18 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
+
+- **Vấn đề phát hiện:** Trong Model B (Zero-Wallet), Khách hàng không được nạp tiền vào ví V1 nhưng luồng thanh toán phần còn lại (`OrderSettlementBanner` -> `payRemaining`) vẫn bắt buộc trừ `customer.wallet_balance`, khiến Khách hàng đặt đơn cọc 40% không thể thanh toán nốt 60% khi Booster hoàn thành đơn. Ngoài ra, `OrderPaymentCard.tsx` vẫn hiển thị text cũ ("cộng vào số dư ví của bạn").
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [webhooks.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/webhooks/webhooks.service.ts), [order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts)):**
+  - Nâng cấp `createOrderPaymentIntent()` tự động nhận diện phase `INITIAL` (40% cọc ban đầu) hoặc `REMAINING` (60% còn lại khi `deposit_paid && !final_paid`), tách biệt `metadata.phase` để không trả nhầm `OrderPayment` đã `PAID` của đợt cọc 40%.
+  - Thêm helper dùng chung `applyPaidOrderPaymentToOrder()` xử lý cả webhook SePay thật và `simulateTestOrderPayment()`: khi thanh toán `REMAINING` thành công sẽ chốt `COMPLETED`, `final_paid = true`, `remaining_amount = 0` và ghi nhận `ContractorEarning` (`HELD` 24h) cho Booster.
+  - Cập nhật `payRemaining()` trả cờ `requiresDirectPayment: true` nếu đang bật V2 và thiếu số dư ví cũ, đồng thời sửa câu thông báo Booster sang `"ghi nhận vào mục Thu nhập CTV"`.
+- **Frontend ([OrderSettlementBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderSettlementBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx)):**
+  - Khi bật Finance V2, bấm `"Thanh toán nốt"` trên `OrderSettlementBanner` sẽ mở `OrderDirectCheckoutModal` để Khách hàng quét VietQR (hoặc bấm giả lập nếu là tài khoản Test) thanh toán đúng số tiền 60% còn lại.
+  - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-24 09:05 (GMT+7) — Ẩn số dư `0đ` trên Navbar khi bật Zero-Wallet & Thêm nút Giả lập thanh toán cho Tài khoản Test
 
 - **Backend (`backend/src/modules/finance-v2/`):**
@@ -4296,6 +4320,18 @@ caythuelol/
 - **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
   - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
+
+- **Vấn đề phát hiện:** Trong Model B (Zero-Wallet), Khách hàng không được nạp tiền vào ví V1 nhưng luồng thanh toán phần còn lại (`OrderSettlementBanner` -> `payRemaining`) vẫn bắt buộc trừ `customer.wallet_balance`, khiến Khách hàng đặt đơn cọc 40% không thể thanh toán nốt 60% khi Booster hoàn thành đơn. Ngoài ra, `OrderPaymentCard.tsx` vẫn hiển thị text cũ ("cộng vào số dư ví của bạn").
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [webhooks.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/webhooks/webhooks.service.ts), [order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts)):**
+  - Nâng cấp `createOrderPaymentIntent()` tự động nhận diện phase `INITIAL` (40% cọc ban đầu) hoặc `REMAINING` (60% còn lại khi `deposit_paid && !final_paid`), tách biệt `metadata.phase` để không trả nhầm `OrderPayment` đã `PAID` của đợt cọc 40%.
+  - Thêm helper dùng chung `applyPaidOrderPaymentToOrder()` xử lý cả webhook SePay thật và `simulateTestOrderPayment()`: khi thanh toán `REMAINING` thành công sẽ chốt `COMPLETED`, `final_paid = true`, `remaining_amount = 0` và ghi nhận `ContractorEarning` (`HELD` 24h) cho Booster.
+  - Cập nhật `payRemaining()` trả cờ `requiresDirectPayment: true` nếu đang bật V2 và thiếu số dư ví cũ, đồng thời sửa câu thông báo Booster sang `"ghi nhận vào mục Thu nhập CTV"`.
+- **Frontend ([OrderSettlementBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderSettlementBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx)):**
+  - Khi bật Finance V2, bấm `"Thanh toán nốt"` trên `OrderSettlementBanner` sẽ mở `OrderDirectCheckoutModal` để Khách hàng quét VietQR (hoặc bấm giả lập nếu là tài khoản Test) thanh toán đúng số tiền 60% còn lại.
+  - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
@@ -4351,6 +4387,18 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
+
+- **Vấn đề phát hiện:** Trong Model B (Zero-Wallet), Khách hàng không được nạp tiền vào ví V1 nhưng luồng thanh toán phần còn lại (`OrderSettlementBanner` -> `payRemaining`) vẫn bắt buộc trừ `customer.wallet_balance`, khiến Khách hàng đặt đơn cọc 40% không thể thanh toán nốt 60% khi Booster hoàn thành đơn. Ngoài ra, `OrderPaymentCard.tsx` vẫn hiển thị text cũ ("cộng vào số dư ví của bạn").
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [webhooks.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/webhooks/webhooks.service.ts), [order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts)):**
+  - Nâng cấp `createOrderPaymentIntent()` tự động nhận diện phase `INITIAL` (40% cọc ban đầu) hoặc `REMAINING` (60% còn lại khi `deposit_paid && !final_paid`), tách biệt `metadata.phase` để không trả nhầm `OrderPayment` đã `PAID` của đợt cọc 40%.
+  - Thêm helper dùng chung `applyPaidOrderPaymentToOrder()` xử lý cả webhook SePay thật và `simulateTestOrderPayment()`: khi thanh toán `REMAINING` thành công sẽ chốt `COMPLETED`, `final_paid = true`, `remaining_amount = 0` và ghi nhận `ContractorEarning` (`HELD` 24h) cho Booster.
+  - Cập nhật `payRemaining()` trả cờ `requiresDirectPayment: true` nếu đang bật V2 và thiếu số dư ví cũ, đồng thời sửa câu thông báo Booster sang `"ghi nhận vào mục Thu nhập CTV"`.
+- **Frontend ([OrderSettlementBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderSettlementBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx)):**
+  - Khi bật Finance V2, bấm `"Thanh toán nốt"` trên `OrderSettlementBanner` sẽ mở `OrderDirectCheckoutModal` để Khách hàng quét VietQR (hoặc bấm giả lập nếu là tài khoản Test) thanh toán đúng số tiền 60% còn lại.
+  - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
 
 - **[TftTopCompsSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/home/TftTopCompsSection.tsx):** Đưa nút Copy mã đội hình (`<Copy />`) lên góc trên bên phải cạnh mũi tên mở rộng trên Mobile (`lg:hidden`) để không bị đẩy lệch khỏi `grid-cols-4`, giữ nguyên vị trí bên phải trên Desktop (`hidden lg:flex`).
@@ -4378,4 +4426,16 @@ caythuelol/
 - **Frontend ([wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx) & [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx)):**
   - Đổi nút `"Thu nhập CTV (Model B)"` thành `"Thu nhập CTV"`; ẩn nút `Rút tiền` (V1) đối với Booster khi đang bật V2 và `availableBalance <= 0` (vẫn giữ cho Booster có số dư V1 cũ > 0 rút nốt).
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
+
+- **Vấn đề phát hiện:** Trong Model B (Zero-Wallet), Khách hàng không được nạp tiền vào ví V1 nhưng luồng thanh toán phần còn lại (`OrderSettlementBanner` -> `payRemaining`) vẫn bắt buộc trừ `customer.wallet_balance`, khiến Khách hàng đặt đơn cọc 40% không thể thanh toán nốt 60% khi Booster hoàn thành đơn. Ngoài ra, `OrderPaymentCard.tsx` vẫn hiển thị text cũ ("cộng vào số dư ví của bạn").
+- **Backend ([finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [webhooks.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/webhooks/webhooks.service.ts), [order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts)):**
+  - Nâng cấp `createOrderPaymentIntent()` tự động nhận diện phase `INITIAL` (40% cọc ban đầu) hoặc `REMAINING` (60% còn lại khi `deposit_paid && !final_paid`), tách biệt `metadata.phase` để không trả nhầm `OrderPayment` đã `PAID` của đợt cọc 40%.
+  - Thêm helper dùng chung `applyPaidOrderPaymentToOrder()` xử lý cả webhook SePay thật và `simulateTestOrderPayment()`: khi thanh toán `REMAINING` thành công sẽ chốt `COMPLETED`, `final_paid = true`, `remaining_amount = 0` và ghi nhận `ContractorEarning` (`HELD` 24h) cho Booster.
+  - Cập nhật `payRemaining()` trả cờ `requiresDirectPayment: true` nếu đang bật V2 và thiếu số dư ví cũ, đồng thời sửa câu thông báo Booster sang `"ghi nhận vào mục Thu nhập CTV"`.
+- **Frontend ([OrderSettlementBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderSettlementBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx)):**
+  - Khi bật Finance V2, bấm `"Thanh toán nốt"` trên `OrderSettlementBanner` sẽ mở `OrderDirectCheckoutModal` để Khách hàng quét VietQR (hoặc bấm giả lập nếu là tài khoản Test) thanh toán đúng số tiền 60% còn lại.
+  - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

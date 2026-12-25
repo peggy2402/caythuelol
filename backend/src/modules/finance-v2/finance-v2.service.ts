@@ -33,6 +33,7 @@ import {
   LedgerDirection,
 } from '../../database/schemas/FinancialLedger';
 import { calculatePitBreakdown } from './finance-v2.utils';
+import { getEscrowHoldMs } from '../orders/services/escrow-hold.util';
 
 @Injectable()
 export class FinanceV2Service {
@@ -116,10 +117,24 @@ export class FinanceV2Service {
       throw new ForbiddenException('Bạn không có quyền thanh toán đơn hàng này');
     }
 
+    const settledTotalAmount =
+      typeof order.pricing?.final_amount === 'number' && order.pricing.final_amount > 0
+        ? Number(order.pricing.final_amount)
+        : Number(order.pricing?.total_amount || 0);
+    const depositAmount = Number(order.pricing?.deposit_amount || 0);
+    const remainingAmount = Math.max(0, Math.round(settledTotalAmount - depositAmount));
+    const isRemainingPhase = Boolean(order.payment?.deposit_paid && !order.payment?.final_paid && remainingAmount > 0);
+    const paymentPhase: 'INITIAL' | 'REMAINING' = isRemainingPhase ? 'REMAINING' : 'INITIAL';
+
+    const phaseFilter = isRemainingPhase
+      ? { 'metadata.phase': 'REMAINING' }
+      : { 'metadata.phase': { $ne: 'REMAINING' } };
+
     const [existing, adminBankSetting] = await Promise.all([
       this.orderPaymentModel
         .findOne({
           orderId: order._id,
+          ...phaseFilter,
           status: { $in: [OrderPaymentStatus.PENDING, OrderPaymentStatus.PAID] },
         })
         .sort({ createdAt: -1 }),
@@ -137,13 +152,12 @@ export class FinanceV2Service {
       : null;
 
     if (existing && (existing.status === OrderPaymentStatus.PAID || existing.expiresAt > new Date())) {
-      return { success: true, payment: existing, bankInfo, reused: true };
+      return { success: true, payment: existing, bankInfo, reused: true, phase: paymentPhase };
     }
 
-    const expectedAmount = Math.max(
-      0,
-      Math.round(Number(order.pricing?.deposit_amount || order.pricing?.total_amount || 0)),
-    );
+    const expectedAmount = isRemainingPhase
+      ? remainingAmount
+      : Math.max(0, Math.round(Number(order.pricing?.deposit_amount || order.pricing?.total_amount || 0)));
     if (expectedAmount <= 0) {
       throw new BadRequestException('Số tiền thanh toán đơn hàng không hợp lệ');
     }
@@ -162,10 +176,10 @@ export class FinanceV2Service {
       status: OrderPaymentStatus.PENDING,
       expiresAt,
       isTest: Boolean(order.isTest),
-      metadata: { orderCode: order.orderCode },
+      metadata: { orderCode: order.orderCode, phase: paymentPhase },
     });
 
-    return { success: true, payment, bankInfo, reused: false };
+    return { success: true, payment, bankInfo, reused: false, phase: paymentPhase };
   }
 
   async markOrderPaymentPaid(params: {
@@ -729,6 +743,101 @@ export class FinanceV2Service {
     };
   }
 
+  async applyPaidOrderPaymentToOrder(payment: IOrderPayment, noteSource = 'VietQR') {
+    const order = await this.orderModel.findById(payment.orderId);
+    if (!order) return null;
+
+    const phase: 'INITIAL' | 'REMAINING' =
+      payment.metadata?.phase === 'REMAINING' ? 'REMAINING' : 'INITIAL';
+
+    if (phase === 'INITIAL' && order.status === OrderStatus.PENDING_PAYMENT) {
+      const totalAmt = Number(order.pricing?.total_amount || 0);
+      const depositAmt = Number(order.pricing?.deposit_amount || totalAmt);
+      const isFinalPaid = depositAmt >= totalAmt;
+      order.status = OrderStatus.PAID;
+      if (order.pricing) {
+        order.pricing.settlement_status = isFinalPaid
+          ? SettlementStatus.SETTLED
+          : SettlementStatus.DEPOSIT_HELD;
+      }
+      order.payment = {
+        ...(order.payment || {}),
+        is_locked: true,
+        deposit_paid: true,
+        final_paid: isFinalPaid,
+        booster_received_pending: Boolean(order.payment?.booster_received_pending),
+      };
+      order.timeline = order.timeline || [];
+      order.timeline.push({
+        status: OrderStatus.PAID,
+        timestamp: new Date(),
+        actor: order.customerId,
+        note: `Khách hàng thanh toán trực tiếp thành công qua ${noteSource} (${payment.paymentReference})`,
+      });
+      order.markModified('pricing');
+      order.markModified('payment');
+      await order.save();
+    } else if (phase === 'REMAINING' && !order.payment?.final_paid) {
+      const settledTotalAmount =
+        typeof order.pricing?.final_amount === 'number' && order.pricing.final_amount > 0
+          ? Number(order.pricing.final_amount)
+          : Number(order.pricing?.total_amount || 0);
+
+      if (!order.pricing) order.pricing = {} as any;
+      order.pricing.deposit_amount = settledTotalAmount;
+      order.pricing.remaining_amount = 0;
+      order.pricing.settlement_status = SettlementStatus.SETTLED;
+
+      order.payment = {
+        ...(order.payment || {}),
+        deposit_paid: true,
+        final_paid: true,
+        is_locked: false,
+      };
+
+      const boosterEarnings =
+        typeof order.pricing?.booster_earnings === 'number' && order.pricing.booster_earnings > 0
+          ? Number(order.pricing.booster_earnings)
+          : Number(order.pricing?.booster_order_value) ||
+            (order.pricing?.service_fee > 0
+              ? Math.max(0, settledTotalAmount - order.pricing.service_fee)
+              : settledTotalAmount);
+
+      if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
+        const holdMs = await getEscrowHoldMs(this.orderModel.db);
+        const holdUntil = new Date(Date.now() + holdMs);
+        order.payment.booster_received_pending = true;
+        order.payment.booster_released = false;
+        order.payment.booster_hold_until = holdUntil;
+
+        await this.accrueContractorEarning({
+          orderId: order._id.toString(),
+          boosterId: order.boosterId.toString(),
+          grossOrderAmount: Number(order.pricing?.total_amount || 0),
+          contractorShareAmount: boosterEarnings,
+          holdUntil,
+          orderCode: order.orderCode,
+          isTest: Boolean(order.isTest),
+        });
+      }
+
+      order.status = OrderStatus.COMPLETED;
+      (order as any).completedAt = new Date();
+      order.timeline = order.timeline || [];
+      order.timeline.push({
+        status: OrderStatus.COMPLETED,
+        timestamp: new Date(),
+        actor: order.customerId,
+        note: `Khách hàng thanh toán nốt phần còn lại (${payment.expectedAmount.toLocaleString('vi-VN')} đ) qua ${noteSource} (${payment.paymentReference}) và quyết toán đơn hàng thành công.`,
+      });
+      order.markModified('pricing');
+      order.markModified('payment');
+      await order.save();
+    }
+
+    return { order, phase };
+  }
+
   /**
    * Giả lập thanh toán thành công cho đơn hàng của Tài khoản Test (isTestAccount === true).
    * Tuyệt đối chặn tài khoản thường.
@@ -768,38 +877,17 @@ export class FinanceV2Service {
       });
     }
 
-    if (order.status === OrderStatus.PENDING_PAYMENT) {
-      const totalAmt = Number(order.pricing?.total_amount || 0);
-      const depositAmt = Number(order.pricing?.deposit_amount || totalAmt);
-      const isFinalPaid = depositAmt >= totalAmt;
-      order.status = OrderStatus.PAID;
-      if (order.pricing) {
-        order.pricing.settlement_status = isFinalPaid
-          ? SettlementStatus.SETTLED
-          : SettlementStatus.DEPOSIT_HELD;
-      }
-      order.payment = {
-        ...(order.payment || {}),
-        is_locked: true,
-        deposit_paid: true,
-        final_paid: isFinalPaid,
-        booster_received_pending: Boolean(order.payment?.booster_received_pending),
-      };
-      order.timeline = order.timeline || [];
-      order.timeline.push({
-        status: OrderStatus.PAID,
-        timestamp: new Date(),
-        actor: order.customerId,
-        note: `Giả lập thanh toán thành công cho tài khoản Test (${paymentDoc.paymentReference})`,
-      });
-      await order.save();
-    }
+    const applied = await this.applyPaidOrderPaymentToOrder(
+      paymentDoc,
+      'Giả lập thanh toán Test',
+    );
+    const updatedOrder = applied?.order || order;
 
     return {
       success: true,
       simulated: true,
       payment: { ...paymentDoc.toObject?.(), status: OrderPaymentStatus.PAID },
-      order,
+      order: updatedOrder,
     };
   }
 }

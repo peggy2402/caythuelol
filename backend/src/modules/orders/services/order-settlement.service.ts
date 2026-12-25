@@ -83,7 +83,17 @@ export class OrderSettlementService {
       const customer = await this.userModel.findById(customerId).session(session);
       if (!customer) throw new NotFoundException('Không tìm thấy tài khoản khách hàng');
 
+      const isV2 = await this.financeV2Service.isV2Enabled();
+
       if (customer.wallet_balance < remainingAmount) {
+        if (isV2) {
+          throw new BadRequestException({
+            statusCode: 400,
+            message: `Vui lòng thanh toán trực tiếp phần còn lại (${remainingAmount.toLocaleString('vi-VN')} đ) qua VietQR!`,
+            requiresDirectPayment: true,
+            requiredAmount: remainingAmount,
+          });
+        }
         throw new BadRequestException({
           statusCode: 400,
           message: `Số dư ví không đủ để thanh toán số tiền còn lại (${remainingAmount.toLocaleString('vi-VN')} đ). Vui lòng nạp thêm!`,
@@ -213,12 +223,15 @@ export class OrderSettlementService {
 
       // Bắn thông báo Realtime
       const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      const isV2ForNotify = await this.financeV2Service.isV2Enabled();
       if (order.boosterId) {
         this.notificationsService
           .notifyUser({
             userId: order.boosterId,
-            title: `💰 Đơn hàng #${orderCodeDisplay} đã được quyết toán!`,
-            message: `Khách hàng đã thanh toán nốt phần còn lại. Thu nhập ${boosterEarnings.toLocaleString('vi-VN')} đ đã được cộng vào ví của bạn.`,
+            title: `Đơn hàng #${orderCodeDisplay} đã được quyết toán!`,
+            message: isV2ForNotify
+              ? `Khách hàng đã thanh toán nốt phần còn lại. Thù lao ${boosterEarnings.toLocaleString('vi-VN')} đ đã được ghi nhận vào mục Thu nhập CTV (đối soát 24h).`
+              : `Khách hàng đã thanh toán nốt phần còn lại. Thu nhập ${boosterEarnings.toLocaleString('vi-VN')} đ đã được cộng vào ví của bạn.`,
             type: 'ORDER_UPDATE',
             variant: 'success',
             link: `/orders/${order._id}`,

@@ -50,6 +50,7 @@ import RankMismatchCard from '@/components/orders/RankMismatchCard';
 import ReportRankMismatchModal from '@/components/orders/ReportRankMismatchModal';
 import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
+import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
 import GameLogo from '@/components/GameLogo';
 
 function OrderStatusBadge({
@@ -109,6 +110,17 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [dDragonVersion, setDDragonVersion] = useState('16.5.1'); // Phiên bản dự phòng
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
   const [depositMissingAmount, setDepositMissingAmount] = useState<number>(0);
+  const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
+  const [isDirectPaymentModalOpen, setIsDirectPaymentModalOpen] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/finance-v2/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.enabled === 'boolean') setFinanceV2Enabled(d.enabled);
+      })
+      .catch(() => {});
+  }, []);
 
   // Countdown Timer cho thời hạn Khiếu nại 24h (chỉ chạy khi đơn đã COMPLETED và còn trong cửa sổ 24h)
   const [currentTime, setCurrentTime] = useState<number>(() => Date.now());
@@ -2463,11 +2475,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               isCustomer={isCustomer}
               isBooster={isBooster}
               walletBalance={user?.wallet_balance || 0}
+              financeV2Enabled={financeV2Enabled}
               onRefresh={fetchOrder}
               onOpenDepositModal={(missing) => {
                 setDepositMissingAmount(missing);
                 setIsDepositModalOpen(true);
               }}
+              onOpenDirectPaymentModal={() => setIsDirectPaymentModalOpen(true)}
             />
 
             <OrderDisputeBanner
@@ -2715,6 +2729,18 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         onSuccess={(newBalance) => {
           setUser((prev: any) => ({ ...prev, wallet_balance: newBalance }));
           setIsDepositModalOpen(false);
+          fetchOrder();
+        }}
+      />
+
+      {/* Modal quét QR thanh toán trực tiếp phần còn lại (Model B) */}
+      <OrderDirectCheckoutModal
+        open={isDirectPaymentModalOpen}
+        onOpenChange={setIsDirectPaymentModalOpen}
+        orderId={order._id}
+        orderCode={order.orderCode}
+        onPaid={() => {
+          setIsDirectPaymentModalOpen(false);
           fetchOrder();
         }}
       />

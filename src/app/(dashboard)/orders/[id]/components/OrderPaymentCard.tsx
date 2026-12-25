@@ -252,16 +252,16 @@ export default function OrderPaymentCard({
               <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 space-y-1 mt-2">
                 <div className="flex justify-between items-center gap-2">
                   <span className="min-w-0 whitespace-nowrap">
-                    <span className="sm:hidden">Ví thu nhập:</span>
-                    <span className="hidden sm:inline">Trạng thái ví thu nhập:</span>
+                    <span className="sm:hidden">Thu nhập:</span>
+                    <span className="hidden sm:inline">Trạng thái thù lao:</span>
                   </span>
                   <span className={`font-semibold whitespace-nowrap shrink-0 ${order.payment?.booster_received_pending ? 'text-emerald-400' : 'text-amber-300'}`}>
-                    {order.payment?.booster_received_pending ? 'Đã nhận vào ví khả dụng' : 'Đang tạm giữ trong Escrow'}
+                    {order.payment?.booster_received_pending ? 'Đã ghi nhận Thu nhập CTV' : 'Đang tạm giữ trong Escrow'}
                   </span>
                 </div>
                 {!order.payment?.booster_received_pending && (
                   <p className="text-[10px] text-zinc-500 leading-relaxed">
-                    * {isFullyPaid ? 'Tiền đơn hàng' : 'Tiền cọc'} được giữ an toàn trong Escrow. Sau khi bạn hoàn thành và đơn quyết toán thành công, toàn bộ thu nhập sẽ tự động cộng vào số dư ví của bạn.
+                    * {isFullyPaid ? 'Tiền đơn hàng' : 'Tiền cọc'} được giữ an toàn trong Escrow. Sau khi bạn hoàn thành và đơn quyết toán thành công, toàn bộ thù lao sẽ được ghi nhận vào mục Thu nhập CTV của bạn.
                   </p>
                 )}
               </div>
