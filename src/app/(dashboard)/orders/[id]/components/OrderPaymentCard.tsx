@@ -147,6 +147,11 @@ export default function OrderPaymentCard({
           )}
 
           {/* Cấu trúc chi tiết tài chính đối soát minh bạch */}
+          {order.status === 'AWAITING_QUOTE' ? (
+            <div className="p-3 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-xs text-cyan-200 leading-relaxed">
+              Đơn hàng đang ở trạng thái <strong>Chờ Booster báo giá</strong>. Chi phí dịch vụ, phí sàn và mã QR thanh toán sẽ hiển thị ngay khi Booster gửi báo giá.
+            </div>
+          ) : (
           <div className="space-y-2 text-xs">
             {/* 1. Tạm tính gói cày / Thu nhập dịch vụ */}
             <div className="flex justify-between items-center gap-2 text-zinc-400">
@@ -267,6 +272,7 @@ export default function OrderPaymentCard({
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
 

@@ -968,10 +968,18 @@ export default function JobMarketPage() {
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <DialogTitle className="text-lg font-bold text-center text-white">
-              {acceptModal.mode === 'APPROVE' ? 'Xác Nhận Nhận Đơn Chỉ Định' : 'Xác Nhận Nhận Đơn Hàng'}
+              {acceptModal.job?.status === 'AWAITING_QUOTE'
+                ? 'Báo Giá & Nhận Đơn Cày Top Tướng'
+                : acceptModal.mode === 'APPROVE'
+                  ? 'Xác Nhận Nhận Đơn Chỉ Định'
+                  : 'Xác Nhận Nhận Đơn Hàng'}
             </DialogTitle>
             <DialogDescription className="text-xs text-zinc-400 text-center leading-relaxed">
-              {acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching) ? (
+              {acceptModal.job?.status === 'AWAITING_QUOTE' ? (
+                <>
+                  Xem kỹ thông số Rank, Lực chiến, Tướng và Cục Top bên dưới rồi nhập <strong className="text-amber-300">Báo giá tiền công</strong> bạn muốn nhận. Đơn sẽ chuyển sang trạng thái chờ Khách hàng duyệt &amp; thanh toán.
+                </>
+              ) : acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching) ? (
                 <>
                   Sau khi nhận, đơn Coaching sẽ chuyển sang trạng thái <strong className="text-emerald-400">&quot;Đã nhận&quot;</strong>. Bạn cần xác nhận lịch học hoặc đề xuất khung giờ phù hợp để hệ thống mở phòng Voice Discord.
                 </>
@@ -1190,7 +1198,7 @@ export default function JobMarketPage() {
               });
             }
 
-            if (jobChamps.length > 0) {
+            if (jobChamps.length > 0 && !job.details?.selected_champion) {
               addonItems.push({
                 key: 'champs',
                 title: champLabel,
@@ -1312,6 +1320,62 @@ export default function JobMarketPage() {
                       <span className="font-semibold text-zinc-100 text-right">
                         {targetSummary}
                       </span>
+                    </div>
+                  )}
+                  {(job.details?.selected_champion || job.details?.target_badge) && (
+                    <div className="pt-2 border-t border-white/10 space-y-2">
+                      {job.details?.selected_champion?.name && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 shrink-0">Tướng cày Top</span>
+                          <div className="flex items-center gap-2 font-bold text-white">
+                            {job.details.selected_champion.imageUrl && (
+                              <img
+                                src={job.details.selected_champion.imageUrl}
+                                alt={job.details.selected_champion.name}
+                                className="w-6 h-6 rounded-full object-cover border border-amber-400/50 shrink-0"
+                              />
+                            )}
+                            <span>{job.details.selected_champion.name}</span>
+                          </div>
+                        </div>
+                      )}
+                      {(job.details?.target_badge_label || job.details?.target_badge) && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 shrink-0">Cục Top mục tiêu</span>
+                          <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                            {job.details?.target_badge_image && (
+                              <img
+                                src={job.details.target_badge_image}
+                                alt={job.details?.target_badge_label || ''}
+                                className="w-5 h-5 object-contain shrink-0"
+                              />
+                            )}
+                            <span>{job.details?.target_badge_label || job.details?.target_badge}</span>
+                          </div>
+                        </div>
+                      )}
+                      {job.details?.current_rank && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 shrink-0">Rank hiện tại</span>
+                          <span className="font-semibold text-zinc-100">{job.details.current_rank}</span>
+                        </div>
+                      )}
+                      {Number(job.details?.current_power) > 0 && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400 shrink-0">Lực chiến hiện tại</span>
+                          <span className="font-mono font-bold text-cyan-300">
+                            {Number(job.details.current_power).toLocaleString('vi-VN')} điểm
+                          </span>
+                        </div>
+                      )}
+                      {job.details?.note && (
+                        <div className="pt-1">
+                          <span className="text-zinc-400 block mb-1">Ghi chú của khách</span>
+                          <p className="text-[11px] text-zinc-300 italic bg-black/25 rounded-lg p-2 border border-white/5">
+                            &ldquo;{job.details.note}&rdquo;
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                   {job.status === 'AWAITING_QUOTE' ? (
