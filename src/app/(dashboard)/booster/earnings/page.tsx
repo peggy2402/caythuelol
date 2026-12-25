@@ -40,6 +40,30 @@ interface PayoutItem {
 
 const PIT_THRESHOLD = 2_000_000;
 
+const EARNING_STATUS_META: Record<string, { label: string; className: string }> = {
+  PENDING: { label: 'Chờ ghi nhận', className: 'text-zinc-300' },
+  HELD: { label: 'Tạm giữ đối soát (24h)', className: 'text-amber-300' },
+  AVAILABLE: { label: 'Có thể nhận ngay', className: 'text-emerald-300' },
+  PAYOUT_REQUESTED: { label: 'Đang chờ chuyển khoản', className: 'text-cyan-300' },
+  PAID: { label: 'Đã thanh toán', className: 'text-blue-300' },
+  CANCELLED: { label: 'Đã hủy / hoàn tiền', className: 'text-rose-400' },
+};
+
+const PAYOUT_STATUS_META: Record<string, { label: string; className: string }> = {
+  PENDING: { label: 'Chờ duyệt chi trả', className: 'text-amber-300' },
+  PROCESSING: { label: 'Đang chuyển khoản', className: 'text-cyan-300' },
+  PAID: { label: 'Đã chuyển khoản', className: 'text-emerald-300' },
+  REJECTED: { label: 'Từ chối', className: 'text-rose-400' },
+};
+
+function getEarningStatusMeta(status: string) {
+  return EARNING_STATUS_META[status] || { label: 'Đang xử lý', className: 'text-zinc-300' };
+}
+
+function getPayoutStatusMeta(status: string) {
+  return PAYOUT_STATUS_META[status] || { label: 'Đang xử lý', className: 'text-zinc-300' };
+}
+
 export default function BoosterEarningsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -166,7 +190,7 @@ export default function BoosterEarningsPage() {
         <div className="p-4 rounded-2xl bg-zinc-900/80 border border-amber-500/25 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs text-amber-300 font-semibold">
             <Clock size={14} />
-            <span>Tạm giữ đối soát (HELD)</span>
+            <span>Tạm giữ đối soát (24h)</span>
           </div>
           <div className="text-lg sm:text-2xl font-black font-mono text-white">
             {fmt(summary.heldAmount)}
@@ -176,7 +200,7 @@ export default function BoosterEarningsPage() {
         <div className="p-4 rounded-2xl bg-zinc-900/80 border border-emerald-500/30 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs text-emerald-300 font-semibold">
             <CheckCircle2 size={14} />
-            <span>Khả dụng (AVAILABLE)</span>
+            <span>Khả dụng (Có thể nhận)</span>
           </div>
           <div className="text-lg sm:text-2xl font-black font-mono text-emerald-400">
             {fmt(summary.availableAmount)}
@@ -196,7 +220,7 @@ export default function BoosterEarningsPage() {
         <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-semibold">
             <Banknote size={14} />
-            <span>Đã chi trả (PAID)</span>
+            <span>Đã chi trả</span>
           </div>
           <div className="text-lg sm:text-2xl font-black font-mono text-zinc-100">
             {fmt(summary.paidAmount)}
@@ -268,13 +292,14 @@ export default function BoosterEarningsPage() {
             </div>
           ) : earnings.length === 0 ? (
             <div className="py-8 text-center text-xs text-zinc-500">
-              Chưa có khoản thù lao CTV nào được ghi nhận trên Sổ cái Model B.
+              Chưa có khoản thù lao CTV nào được ghi nhận.
             </div>
           ) : (
             <div className="space-y-2 max-h-[380px] overflow-y-auto custom-dark-scrollbar pr-1">
               {earnings.map((item) => {
                 const canSelect = item.status === 'AVAILABLE';
                 const checked = selectedIds.includes(item._id);
+                const statusMeta = getEarningStatusMeta(item.status);
                 return (
                   <div
                     key={item._id}
@@ -292,8 +317,8 @@ export default function BoosterEarningsPage() {
                         Đơn #{String(item.orderId).slice(-6).toUpperCase()}
                       </div>
                       <div className="text-[11px] text-zinc-400 mt-0.5">
-                        {new Date(item.createdAt).toLocaleString('vi-VN')} · Trạng thái:{' '}
-                        <strong className="text-cyan-300">{item.status}</strong>
+                        {new Date(item.createdAt).toLocaleString('vi-VN')} ·{' '}
+                        <strong className={statusMeta.className}>{statusMeta.label}</strong>
                       </div>
                     </div>
                     <div className="font-black font-mono text-emerald-400 shrink-0">
@@ -318,27 +343,30 @@ export default function BoosterEarningsPage() {
             </div>
           ) : (
             <div className="space-y-2 max-h-[380px] overflow-y-auto custom-dark-scrollbar pr-1">
-              {payouts.map((p) => (
-                <div
-                  key={p._id}
-                  className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-xs flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-white flex items-center gap-1.5">
-                      <ShieldCheck size={13} className="text-cyan-400 shrink-0" />
-                      <span>Thực nhận: {fmt(p.netPayoutAmount)}</span>
+              {payouts.map((p) => {
+                const payoutMeta = getPayoutStatusMeta(p.status);
+                return (
+                  <div
+                    key={p._id}
+                    className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-xs flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-white flex items-center gap-1.5">
+                        <ShieldCheck size={13} className="text-cyan-400 shrink-0" />
+                        <span>Thực nhận: {fmt(p.netPayoutAmount)}</span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                        Tổng nhận: {fmt(p.grossAmount)} · Thuế TNCN: {fmt(p.pitTaxAmount)} ·{' '}
+                        <strong className={payoutMeta.className}>{payoutMeta.label}</strong>
+                        {p.bankTransferRef ? ` · Mã GD: ${p.bankTransferRef}` : ''}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-zinc-400 mt-0.5">
-                      Gross: {fmt(p.grossAmount)} · Thuế TNCN: {fmt(p.pitTaxAmount)} ·{' '}
-                      <strong className="text-amber-300">{p.status}</strong>
-                      {p.bankTransferRef ? ` · Ref: ${p.bankTransferRef}` : ''}
+                    <div className="text-[11px] text-zinc-500 shrink-0">
+                      {new Date(p.createdAt).toLocaleDateString('vi-VN')}
                     </div>
                   </div>
-                  <div className="text-[11px] text-zinc-500 shrink-0">
-                    {new Date(p.createdAt).toLocaleDateString('vi-VN')}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

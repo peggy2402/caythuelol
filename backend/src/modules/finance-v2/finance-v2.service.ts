@@ -653,6 +653,31 @@ export class FinanceV2Service {
   }
 
   /**
+   * Mở khóa sớm thù lao CTV từ HELD -> AVAILABLE khi khách hàng nghiệm thu & đánh giá sớm.
+   */
+  async releaseContractorEarning(orderId: string, boosterId: string) {
+    if (!Types.ObjectId.isValid(orderId) || !Types.ObjectId.isValid(boosterId)) {
+      return null;
+    }
+    const earning = await this.contractorEarningModel.findOne({
+      orderId: new Types.ObjectId(orderId),
+      boosterId: new Types.ObjectId(boosterId),
+    });
+    if (!earning) return null;
+
+    if (
+      earning.status === ContractorEarningStatus.HELD ||
+      earning.status === ContractorEarningStatus.PENDING
+    ) {
+      earning.status = ContractorEarningStatus.AVAILABLE;
+      earning.availableAt = new Date();
+      earning.note = 'Đã mở khóa do khách hàng nghiệm thu & đánh giá';
+      await earning.save();
+    }
+    return earning;
+  }
+
+  /**
    * Tạo yêu cầu hoàn tiền hệ thống (khi hủy đơn hoặc hoàn chênh lệch ở chế độ Zero-Wallet Model B).
    */
   async createSystemRefundRecord(params: {

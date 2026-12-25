@@ -1106,33 +1106,47 @@ export class OrderLifecycleService implements OnModuleInit {
           order.payment.booster_released = true;
           await order.save();
 
-          const booster = await this.userModel.findById(order.boosterId);
-          if (booster) {
-            booster.pending_balance = Math.max(0, (booster.pending_balance || 0) - baseBoosterValue);
-            booster.wallet_balance = (booster.wallet_balance || 0) + baseBoosterValue;
-            await booster.save();
+          const isV2 = await this.financeV2Service.isV2Enabled();
+          const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
 
-            await this.transactionModel.create({
-              userId: booster._id,
-              orderId: order._id,
-              type: TransactionType.PAYMENT_RELEASE,
-              amount: baseBoosterValue,
-              balanceAfter: booster.wallet_balance,
-              status: TransactionStatus.SUCCESS,
-              description: `Giải ngân tiền công đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Khách hàng đã nghiệm thu & đánh giá)`,
-              metadata: {
-                boosterEarnings: baseBoosterValue,
-                orderCode: order.orderCode,
-                releasedVia: 'CUSTOMER_RATING',
-              },
-            });
-
-            const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+          if (isV2) {
+            await this.financeV2Service.releaseContractorEarning(
+              order._id.toString(),
+              order.boosterId.toString(),
+            );
             this.notificationsService.notifyUser({
               userId: order.boosterId.toString(),
-              title: `🎉 Khách hàng đã đánh giá & nghiệm thu đơn #${orderCodeDisplay}`,
-              message: `Khách hàng đã đánh giá ${stars} sao cho bạn. Số tiền công (${baseBoosterValue.toLocaleString('vi-VN')} đ) đã được giải phóng vào số dư khả dụng!`,
+              title: `Khách hàng đã đánh giá & nghiệm thu đơn #${orderCodeDisplay}`,
+              message: `Khách hàng đã đánh giá ${stars} sao cho bạn. Thù lao (${baseBoosterValue.toLocaleString('vi-VN')} đ) đã chuyển sang trạng thái khả dụng để gửi yêu cầu chi trả.`,
             }).catch(() => {});
+          } else {
+            const booster = await this.userModel.findById(order.boosterId);
+            if (booster) {
+              booster.pending_balance = Math.max(0, (booster.pending_balance || 0) - baseBoosterValue);
+              booster.wallet_balance = (booster.wallet_balance || 0) + baseBoosterValue;
+              await booster.save();
+
+              await this.transactionModel.create({
+                userId: booster._id,
+                orderId: order._id,
+                type: TransactionType.PAYMENT_RELEASE,
+                amount: baseBoosterValue,
+                balanceAfter: booster.wallet_balance,
+                status: TransactionStatus.SUCCESS,
+                description: `Giải ngân tiền công đơn hàng #${order.orderCode || order._id.toString().slice(-6)} (Khách hàng đã nghiệm thu & đánh giá)`,
+                metadata: {
+                  boosterEarnings: baseBoosterValue,
+                  orderCode: order.orderCode,
+                  releasedVia: 'CUSTOMER_RATING',
+                },
+              });
+
+              this.notificationsService.notifyUser({
+                userId: order.boosterId.toString(),
+                title: `Khách hàng đã đánh giá & nghiệm thu đơn #${orderCodeDisplay}`,
+                message: `Khách hàng đã đánh giá ${stars} sao cho bạn. Số tiền công (${baseBoosterValue.toLocaleString('vi-VN')} đ) đã được giải phóng vào số dư khả dụng!`,
+              }).catch(() => {});
+            }
           }
         }
       }
