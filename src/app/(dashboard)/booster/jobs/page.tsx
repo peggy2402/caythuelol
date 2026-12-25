@@ -960,18 +960,28 @@ export default function JobMarketPage() {
         </DialogContent>
       </Dialog>
 
-      {/* MODAL XÁC NHẬN NHẬN ĐƠN / NHẬN VIỆC (CĂN GIỮA MÀN HÌNH) */}
+      {/* MODAL XÁC NHẬN NHẬN ĐƠN / NHẬN VIỆC (CĂN GIỮA MÀN HÌNH, PINNED HEADER/FOOTER) */}
       <Dialog open={acceptModal.isOpen} onOpenChange={(open) => !open && setAcceptModal((prev) => ({ ...prev, isOpen: false }))}>
-        <DialogContent className="max-w-md sm:max-w-lg bg-zinc-950 border border-white/10 text-white rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader className="space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-1 shadow-inner shadow-emerald-500/10">
-              <CheckCircle2 className="w-6 h-6" />
+        <DialogContent className="w-[calc(100vw-1.25rem)] max-w-lg sm:max-w-xl bg-zinc-950 border border-white/10 text-white rounded-2xl p-0 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden gap-0">
+          <DialogHeader className="px-4 sm:px-6 pt-4 pb-3 border-b border-white/10 shrink-0 space-y-1.5 text-left">
+            <div className="flex items-center gap-2.5 pr-6">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <DialogTitle className="text-base sm:text-lg font-bold text-white leading-snug">
+                {acceptModal.job?.status === 'AWAITING_QUOTE'
+                  ? 'Báo Giá & Nhận Đơn Cày Top Tướng'
+                  : acceptModal.mode === 'APPROVE'
+                    ? 'Xác Nhận Nhận Đơn Chỉ Định'
+                    : 'Xác Nhận Nhận Đơn Hàng'}
+              </DialogTitle>
             </div>
-            <DialogTitle className="text-lg font-bold text-center text-white">
-              {acceptModal.mode === 'APPROVE' ? 'Xác Nhận Nhận Đơn Chỉ Định' : 'Xác Nhận Nhận Đơn Hàng'}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-zinc-400 text-center leading-relaxed">
-              {acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching) ? (
+            <DialogDescription className="text-[11px] sm:text-xs text-zinc-400 leading-relaxed text-left">
+              {acceptModal.job?.status === 'AWAITING_QUOTE' ? (
+                <>
+                  Xem kỹ thông số Rank, Lực chiến, Tướng và Cục Top bên dưới rồi nhập <strong className="text-amber-300">Báo giá tiền công</strong> bạn muốn nhận. Đơn sẽ chuyển sang trạng thái chờ Khách hàng duyệt &amp; thanh toán.
+                </>
+              ) : acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching) ? (
                 <>
                   Sau khi nhận, đơn Coaching sẽ chuyển sang trạng thái <strong className="text-emerald-400">&quot;Đã nhận&quot;</strong>. Bạn cần xác nhận lịch học hoặc đề xuất khung giờ phù hợp để hệ thống mở phòng Voice Discord.
                 </>
@@ -983,6 +993,7 @@ export default function JobMarketPage() {
             </DialogDescription>
           </DialogHeader>
 
+          <div className="flex-1 min-h-0 overflow-y-auto custom-dark-scrollbar px-4 sm:px-6 py-3.5 space-y-3">
           {/* Chi tiết tóm tắt đơn hàng & Tùy chọn mở rộng */}
           {acceptModal.job && (() => {
             const job = acceptModal.job;
@@ -1190,7 +1201,7 @@ export default function JobMarketPage() {
               });
             }
 
-            if (jobChamps.length > 0) {
+            if (jobChamps.length > 0 && !job.details?.selected_champion) {
               addonItems.push({
                 key: 'champs',
                 title: champLabel,
@@ -1314,6 +1325,72 @@ export default function JobMarketPage() {
                       </span>
                     </div>
                   )}
+                  {(job.details?.selected_champion || job.details?.target_badge) && (
+                    <div className="pt-2 border-t border-white/10 space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {job.details?.selected_champion?.name && (
+                          <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-white/5 flex items-center justify-between sm:justify-start gap-2.5">
+                            <span className="text-zinc-400 sm:hidden">Tướng cày Top</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              {job.details.selected_champion.imageUrl && (
+                                <img
+                                  src={job.details.selected_champion.imageUrl}
+                                  alt={job.details.selected_champion.name}
+                                  className="w-7 h-7 rounded-full object-cover border border-amber-400/50 shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="hidden sm:block text-[10px] text-zinc-500">Tướng cày Top</div>
+                                <div className="font-bold text-white truncate">{job.details.selected_champion.name}</div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {(job.details?.target_badge_label || job.details?.target_badge) && (
+                          <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-white/5 flex items-center justify-between sm:justify-start gap-2.5">
+                            <span className="text-zinc-400 sm:hidden">Cục Top mục tiêu</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              {job.details?.target_badge_image && (
+                                <img
+                                  src={job.details.target_badge_image}
+                                  alt={job.details?.target_badge_label || ''}
+                                  className="w-7 h-7 object-contain shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="hidden sm:block text-[10px] text-zinc-500">Cục Top mục tiêu</div>
+                                <div className="font-bold text-amber-300 truncate">
+                                  {job.details?.target_badge_label || job.details?.target_badge}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {job.details?.current_rank && (
+                          <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-white/5 flex items-center justify-between gap-2">
+                            <span className="text-zinc-400">Rank hiện tại</span>
+                            <span className="font-semibold text-zinc-100 text-right">{job.details.current_rank}</span>
+                          </div>
+                        )}
+                        {Number(job.details?.current_power) > 0 && (
+                          <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-white/5 flex items-center justify-between gap-2">
+                            <span className="text-zinc-400">Lực chiến</span>
+                            <span className="font-mono font-bold text-cyan-300 text-right">
+                              {Number(job.details.current_power).toLocaleString('vi-VN')} điểm
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {job.details?.note && (
+                        <div>
+                          <span className="text-zinc-400 block mb-1">Ghi chú của khách</span>
+                          <p className="text-[11px] text-zinc-300 italic bg-black/25 rounded-lg p-2 border border-white/5">
+                            &ldquo;{job.details.note}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {job.status === 'AWAITING_QUOTE' ? (
                     <div className="pt-2.5 border-t border-white/10 space-y-2.5">
                       <div>
@@ -1408,7 +1485,7 @@ export default function JobMarketPage() {
             );
           })()}
 
-          <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2.5">
+          <div className="p-2.5 sm:p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <span>
               {acceptModal.job && (acceptModal.job.serviceType === 'COACHING' || acceptModal.job.details?.is_coaching)
@@ -1416,12 +1493,13 @@ export default function JobMarketPage() {
                 : 'Cam kết bảo mật tài khoản khách hàng và không giao dịch ngoài nền tảng LEORANK.'}
             </span>
           </div>
+          </div>
 
-          <DialogFooter className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10 sm:space-x-0">
+          <DialogFooter className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 px-4 sm:px-6 py-3.5 border-t border-white/10 bg-zinc-950/95 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:space-x-0">
             <button
               type="button"
               onClick={() => setAcceptModal((prev) => ({ ...prev, isOpen: false }))}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 transition-colors cursor-pointer"
+              className="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 transition-colors cursor-pointer"
             >
               Hủy
             </button>
@@ -1432,9 +1510,9 @@ export default function JobMarketPage() {
                 (acceptModal.job?.status === 'AWAITING_QUOTE' && Number(quoteAmountInput || 0) < 10000)
               }
               onClick={confirmAccept}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto min-h-[42px] px-4 sm:px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              {processingId ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+              {processingId ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
               <span>
                 {acceptModal.job?.status === 'AWAITING_QUOTE'
                   ? 'Gửi báo giá & Nhận đơn'

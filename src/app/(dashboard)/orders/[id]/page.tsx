@@ -2628,7 +2628,13 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   ? 'Thông tin & Lịch buổi Coaching'
                   : 'Thông tin đơn hàng'}
               </button>
-              {!(order.serviceType === 'COACHING' || order.details?.is_coaching) && (
+              {!(
+                order.serviceType === 'COACHING' ||
+                order.details?.is_coaching ||
+                order.status === 'AWAITING_QUOTE' ||
+                order.status === 'QUOTE_SUBMITTED' ||
+                order.status === 'QUOTE_REJECTED'
+              ) && (
                 <button
                   onClick={() => setActiveTab('PROGRESS')}
                   className={`flex-1 px-2 py-3.5 sm:py-4 text-xs sm:text-sm font-bold transition-all border-b-2 ${
@@ -2637,7 +2643,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       : 'text-zinc-500 border-transparent hover:text-zinc-300 hover:bg-zinc-800/30'
                   }`}
                 >
-                  Tiến độ & Trận đấu
+                  Tiến độ &amp; Trận đấu
                 </button>
               )}
             </div>

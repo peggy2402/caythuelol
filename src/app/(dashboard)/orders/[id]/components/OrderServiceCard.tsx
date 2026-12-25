@@ -245,6 +245,11 @@ export default function OrderServiceCard({
             <span className="text-blue-400 font-bold text-right leading-snug">
               {renderWithStarIcons(
                 (() => {
+                  if (order.details?.selected_champion || order.details?.target_badge) {
+                    const champName = order.details?.selected_champion?.name || 'Tướng';
+                    const badgeLabel = order.details?.target_badge_label || order.details?.target_badge || 'Cục Top';
+                    return `${champName} ➜ ${badgeLabel}`;
+                  }
                   if (order.serviceType === 'MATCHES' || order.details?.is_matches) {
                     const queue = order.details?.queue_type === 'FLEX' ? 'Linh hoạt' : 'Đơn / Đôi';
                     const count =
@@ -391,8 +396,8 @@ export default function OrderServiceCard({
             </div>
           )}
 
-          {/* Tướng / Đặc vụ chỉ định (kèm ảnh chân dung LOL / Valorant) */}
-          {hasSpecificChamps && (
+          {/* Tướng / Đặc vụ chỉ định (ẩn nếu đã hiển thị ở khối Top Tướng phía trên) */}
+          {hasSpecificChamps && !order.details?.selected_champion && (
             <div className="flex justify-between items-center pt-3 border-t border-zinc-800 gap-3">
               <span className="text-zinc-500 shrink-0">
                 {isValorant ? 'Đặc vụ chỉ định:' : 'Tướng chỉ định:'}

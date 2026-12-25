@@ -183,6 +183,8 @@ export function formatServiceNameVi(serviceType?: string, details?: any): string
     PROMOTION: 'Chuỗi Thăng Hạng',
     PLACEMENTS: 'Phân Hạng Đầu Mùa',
     CHAMPION_RANK: 'Cày Rank Theo Tướng',
+    TOP_TUONG: 'Cày Top Tướng',
+    AOV_TOP_TUONG: 'Cày Top Tướng',
     MASTERY: 'Thông Thạo Tướng',
     CHAMPION_MASTERY: 'Thông Thạo Tướng',
     POINT_BOOST: 'Cày Điểm LP Cao Thủ / Thách Đấu',
