@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 01:12 (GMT+7)
+Last updated: 2026-12-26 01:28 (GMT+7)
 
 Purpose:
 
@@ -4203,6 +4203,14 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4216,6 +4224,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4229,6 +4245,14 @@ caythuelol/
   - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4242,6 +4266,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 
 ### 2026-12-23 22:15 (GMT+7) — Đổi màu nút Đăng nhập Mobile sang xanh nước biển neon `#92EEFF` đồng bộ thương hiệu
@@ -4318,6 +4350,14 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4331,6 +4371,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4344,6 +4392,14 @@ caythuelol/
   - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4357,6 +4413,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 09:05 (GMT+7) — Ẩn số dư `0đ` trên Navbar khi bật Zero-Wallet & Thêm nút Giả lập thanh toán cho Tài khoản Test
 
@@ -4378,6 +4442,14 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4391,6 +4463,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4404,6 +4484,14 @@ caythuelol/
   - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4417,6 +4505,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
 
@@ -4471,6 +4567,14 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4484,6 +4588,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4497,6 +4609,14 @@ caythuelol/
   - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4510,6 +4630,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
 
@@ -4540,6 +4668,14 @@ caythuelol/
   - Loại bỏ toàn bộ mã kỹ thuật (`HELD`, `AVAILABLE`, `PAID`, `Model B`, `Gross`, `Ref`) trên `/booster/earnings`, thay bằng nhãn tiếng Việt tự nhiên qua `EARNING_STATUS_META` và `PAYOUT_STATUS_META`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4553,6 +4689,14 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4566,6 +4710,14 @@ caythuelol/
   - Cập nhật wording trên `OrderPaymentCard` & `OrderSettlementBanner` từ "cộng vào số dư ví" sang "ghi nhận vào mục Thu nhập CTV".
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
 - **Backend ([Order.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/Order.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts)):**
@@ -4579,3 +4731,11 @@ caythuelol/
   - Customer `/orders` & `/orders/[id]`: ẩn `QUOTE_REJECTED`, banner `QUOTE_SUBMITTED` có nút **"Đồng ý & Thanh toán (VietQR)"** và **"Từ chối báo giá"** (`ConfirmModal`).
   - Admin `/admin/orders`: lọc & hiển thị đầy đủ trạng thái báo giá và mục tiêu Tướng → Cục Top.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 01:28 (GMT+7) — Nâng cấp UI/UX chọn Rank bằng ảnh huy hiệu AOV & ẩn Máy chủ/Chế độ trên `/services/aov/top-tuong`
+
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx):**
+  - Xóa khối trùng lặp và ẩn hộp `"Giá Trọn Gói Dịch Vụ"` khi `isAovTopTuong === true`.
+  - Thay dropdown `<select>` bằng lưới chọn **9 bậc Rank Liên Quân** kèm ảnh huy hiệu thực tế từ `public/images/aov/*.png` (`Bronze.png`, `Silver.png`, `Gold.png`, `Platium.png`, `Diamond.png`, `Veteran.png`, `Master.png`, `Grandmaster_I.png`, `Conqueror.png`), kết hợp pill chọn Bậc (`V`/`IV`/`III`/`II`/`I`) và bộ đếm `-`/`+` Số sao hiện tại.
+  - Ẩn khối `Máy Chủ (Server)` và `Chế Độ / Xếp Hạng` đối với `top-tuong` AOV (mặc định máy chủ VN).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.

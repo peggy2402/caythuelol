@@ -20,15 +20,15 @@ import type { CustomServiceConfig } from '@/lib/service-slug';
 import { AOV_TOP_BADGES } from '@/lib/aovTopBadges';
 
 const AOV_TOP_TIERS = [
-  { id: 'Đồng', divisions: ['III', 'II', 'I'], maxStars: 3 },
-  { id: 'Bạc', divisions: ['III', 'II', 'I'], maxStars: 3 },
-  { id: 'Vàng', divisions: ['IV', 'III', 'II', 'I'], maxStars: 4 },
-  { id: 'Bạch Kim', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
-  { id: 'Kim Cương', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
-  { id: 'Tinh Anh', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
-  { id: 'Cao Thủ', divisions: [], maxStars: 999 },
-  { id: 'Chiến Tướng', divisions: [], maxStars: 999 },
-  { id: 'Thách Đấu', divisions: [], maxStars: 999 },
+  { id: 'Đồng', image: '/images/aov/Bronze.png', divisions: ['III', 'II', 'I'], maxStars: 3 },
+  { id: 'Bạc', image: '/images/aov/Silver.png', divisions: ['III', 'II', 'I'], maxStars: 3 },
+  { id: 'Vàng', image: '/images/aov/Gold.png', divisions: ['IV', 'III', 'II', 'I'], maxStars: 4 },
+  { id: 'Bạch Kim', image: '/images/aov/Platium.png', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
+  { id: 'Kim Cương', image: '/images/aov/Diamond.png', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
+  { id: 'Tinh Anh', image: '/images/aov/Veteran.png', divisions: ['V', 'IV', 'III', 'II', 'I'], maxStars: 5 },
+  { id: 'Cao Thủ', image: '/images/aov/Master.png', divisions: [], maxStars: 999 },
+  { id: 'Chiến Tướng', image: '/images/aov/Grandmaster_I.png', divisions: [], maxStars: 999 },
+  { id: 'Thách Đấu', image: '/images/aov/Conqueror.png', divisions: [], maxStars: 999 },
 ];
 
 interface CustomServiceSectionProps {
@@ -182,167 +182,7 @@ export function CustomServiceSection({
             )
           )}
 
-          {/* Thông số riêng cho AOV Top Tướng: Rank + Bậc + Số sao, Lực chiến & Cục Top mong muốn */}
-      {isAovTopTuong && (
-        <div className="space-y-4">
-          <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-                1. Rank Hiện Tại &amp; Điểm Lực Chiến <span className="text-red-500">*</span>
-              </div>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                Booster căn cứ vào Rank, số sao và lực chiến hiện tại của tướng để báo giá chính xác nhất.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                  Bậc Rank
-                </label>
-                <select
-                  value={aovTier}
-                  onChange={(e) => {
-                    const nextTier = e.target.value;
-                    setAovTier(nextTier);
-                    const found = AOV_TOP_TIERS.find((t) => t.id === nextTier);
-                    if (found && found.divisions.length > 0 && !found.divisions.includes(aovDivision)) {
-                      setAovDivision(found.divisions[0]);
-                    }
-                  }}
-                  className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
-                >
-                  {AOV_TOP_TIERS.map((tier) => (
-                    <option key={tier.id} value={tier.id}>
-                      {tier.id}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {activeTierObj.divisions.length > 0 ? (
-                <div>
-                  <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                    Bậc
-                  </label>
-                  <select
-                    value={aovDivision}
-                    onChange={(e) => setAovDivision(e.target.value)}
-                    className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
-                  >
-                    {activeTierObj.divisions.map((div) => (
-                      <option key={div} value={div}>
-                        Bậc {div}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div className="flex items-end">
-                  <div className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-zinc-900/50 border border-zinc-800 flex items-center text-xs text-zinc-400">
-                    Không phân bậc (tính theo số sao)
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                  Số sao hiện tại
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={aovStars}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/\D/g, '');
-                    const max = activeTierObj.maxStars;
-                    if (!clean) {
-                      setAovStars('0');
-                      return;
-                    }
-                    const num = Math.min(max, Number(clean));
-                    setAovStars(String(num));
-                  }}
-                  placeholder="VD: 1"
-                  className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-cyan-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                Điểm lực chiến hiện tại của Tướng <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Zap size={16} className="text-amber-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={topCurrentPower}
-                  onChange={(e) => setTopCurrentPower?.(e.target.value.replace(/\D/g, ''))}
-                  placeholder="VD: 4500 hoặc 11200"
-                  className="w-full min-h-[46px] bg-zinc-900 border border-zinc-700 rounded-xl pl-10 pr-24 py-2.5 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-amber-500"
-                />
-                <span className="text-[11px] font-bold text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                  Lực chiến
-                </span>
-              </div>
-              {topCurrentRank && (
-                <div className="text-[11px] text-zinc-400 mt-1.5">
-                  Rank đang chọn: <strong className="text-cyan-300">{topCurrentRank}</strong>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Chọn Cục Top Tướng Mong Muốn */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-                2. Chọn Cục Top Mong Muốn <span className="text-red-500">*</span>
-              </div>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                Rê chuột hoặc chạm vào từng huy hiệu để xem chi tiết danh hiệu Cục Top.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-              {AOV_TOP_BADGES.map((badge) => {
-                const selected = topTargetBadge === badge.id;
-                return (
-                  <button
-                    key={badge.id}
-                    type="button"
-                    title={badge.tooltip}
-                    onClick={() => setTopTargetBadge?.(badge.id)}
-                    className={`group relative p-3 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-2 min-h-[112px] touch-manipulation ${
-                      selected
-                        ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50 text-white shadow-lg shadow-amber-500/10'
-                        : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-900'
-                    }`}
-                  >
-                    <img
-                      src={badge.image}
-                      alt={badge.label}
-                      className="w-12 h-12 object-contain shrink-0 transition-transform duration-200 group-hover:scale-110"
-                    />
-                    <span className="text-[11px] font-bold leading-tight">{badge.label}</span>
-
-                    {/* Tooltip */}
-                    <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full z-30 w-44 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-[10px] font-medium text-zinc-200 shadow-xl text-center">
-                      {badge.tooltip}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {customConfig.requireChampionSelect && (
+          {customConfig.requireChampionSelect && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-500/15 border border-purple-500/30 text-purple-300">
               <Crown size={12} />
               <span>Yêu cầu chọn Tướng</span>
@@ -527,7 +367,7 @@ export function CustomServiceSection({
             </span>
           </div>
         </div>
-      ) : (
+      ) : !isAovTopTuong ? (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 flex items-center justify-between gap-3">
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
@@ -541,68 +381,95 @@ export function CustomServiceSection({
             {unitPrice.toLocaleString('vi-VN')} đ
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Chọn Tướng mục tiêu (Bắt buộc cho gói Top Tướng Liên Quân) */}
       {/* Thông số riêng cho AOV Top Tướng: Rank + Bậc + Số sao, Lực chiến & Cục Top mong muốn */}
       {isAovTopTuong && (
         <div className="space-y-4">
           <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-                1. Rank Hiện Tại &amp; Điểm Lực Chiến <span className="text-red-500">*</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                  1. Rank Hiện Tại &amp; Điểm Lực Chiến <span className="text-red-500">*</span>
+                </div>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Chọn bậc Rank hiện tại bằng huy hiệu bên dưới, sau đó nhập số sao và lực chiến tướng.
+                </p>
               </div>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                Booster căn cứ vào Rank, số sao và lực chiến hiện tại của tướng để báo giá chính xác nhất.
-              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-cyan-500/30 shrink-0 self-start sm:self-auto">
+                <img
+                  src={activeTierObj.image}
+                  alt={activeTierObj.id}
+                  className="w-6 h-6 object-contain shrink-0"
+                />
+                <span className="text-xs font-bold text-cyan-300 whitespace-nowrap">{topCurrentRank}</span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                  Bậc Rank
-                </label>
-                <select
-                  value={aovTier}
-                  onChange={(e) => {
-                    const nextTier = e.target.value;
-                    setAovTier(nextTier);
-                    const found = AOV_TOP_TIERS.find((t) => t.id === nextTier);
-                    if (found && found.divisions.length > 0 && !found.divisions.includes(aovDivision)) {
-                      setAovDivision(found.divisions[0]);
-                    }
-                  }}
-                  className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
-                >
-                  {AOV_TOP_TIERS.map((tier) => (
-                    <option key={tier.id} value={tier.id}>
-                      {tier.id}
-                    </option>
-                  ))}
-                </select>
+            {/* Lưới chọn Bậc Rank bằng Ảnh Huy Hiệu */}
+            <div>
+              <label className="text-[11px] font-bold text-zinc-400 block mb-2">
+                Chọn Bậc Rank Hiện Tại
+              </label>
+              <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-2">
+                {AOV_TOP_TIERS.map((tier) => {
+                  const selected = aovTier === tier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      onClick={() => {
+                        setAovTier(tier.id);
+                        if (tier.divisions.length > 0 && !tier.divisions.includes(aovDivision)) {
+                          setAovDivision(tier.divisions[0]);
+                        }
+                      }}
+                      className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation ${
+                        selected
+                          ? 'bg-cyan-500/15 border-cyan-400 ring-1 ring-cyan-400/50 text-white shadow-md shadow-cyan-500/10'
+                          : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+                      }`}
+                    >
+                      <img
+                        src={tier.image}
+                        alt={tier.id}
+                        className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0"
+                      />
+                      <span className="text-[10px] font-bold leading-tight text-center">
+                        {tier.id}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              {activeTierObj.divisions.length > 0 ? (
+            {/* Chọn Bậc (V/IV/III/II/I) & Số sao hiện tại */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {activeTierObj.divisions.length > 0 && (
                 <div>
                   <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
-                    Bậc
+                    Phân Bậc ({activeTierObj.id})
                   </label>
-                  <select
-                    value={aovDivision}
-                    onChange={(e) => setAovDivision(e.target.value)}
-                    className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-semibold outline-none focus:border-cyan-500"
-                  >
-                    {activeTierObj.divisions.map((div) => (
-                      <option key={div} value={div}>
-                        Bậc {div}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div className="flex items-end">
-                  <div className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-zinc-900/50 border border-zinc-800 flex items-center text-xs text-zinc-400">
-                    Không phân bậc (tính theo số sao)
+                  <div className="flex flex-wrap gap-2">
+                    {activeTierObj.divisions.map((div) => {
+                      const active = aovDivision === div;
+                      return (
+                        <button
+                          key={div}
+                          type="button"
+                          onClick={() => setAovDivision(div)}
+                          className={`min-w-[46px] min-h-[42px] px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-blue-600/25 border-blue-500 text-white shadow-sm'
+                              : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                          }`}
+                        >
+                          {div}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -611,24 +478,42 @@ export function CustomServiceSection({
                 <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
                   Số sao hiện tại
                 </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={aovStars}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/\D/g, '');
-                    const max = activeTierObj.maxStars;
-                    if (!clean) {
-                      setAovStars('0');
-                      return;
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAovStars(String(Math.max(0, Number(aovStars || 0) - 1)))}
+                    className="w-11 h-11 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <Minus size={15} />
+                  </button>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={aovStars}
+                    onChange={(e) => {
+                      const clean = e.target.value.replace(/\D/g, '');
+                      const max = activeTierObj.maxStars;
+                      if (!clean) {
+                        setAovStars('0');
+                        return;
+                      }
+                      const num = Math.min(max, Number(clean));
+                      setAovStars(String(num));
+                    }}
+                    placeholder="VD: 1"
+                    className="flex-1 min-w-0 min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-center text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAovStars(String(Math.min(activeTierObj.maxStars, Number(aovStars || 0) + 1)))
                     }
-                    const num = Math.min(max, Number(clean));
-                    setAovStars(String(num));
-                  }}
-                  placeholder="VD: 1"
-                  className="w-full min-h-[44px] bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-cyan-500"
-                />
+                    className="w-11 h-11 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -651,11 +536,6 @@ export function CustomServiceSection({
                   Lực chiến
                 </span>
               </div>
-              {topCurrentRank && (
-                <div className="text-[11px] text-zinc-400 mt-1.5">
-                  Rank đang chọn: <strong className="text-cyan-300">{topCurrentRank}</strong>
-                </div>
-              )}
             </div>
           </div>
 
@@ -763,7 +643,8 @@ export function CustomServiceSection({
         </div>
       )}
 
-      {/* Server & Loại Xếp Hạng (ẩn Loại Xếp Hạng đối với Slot Cầm Acc vì mặc định Đấu Hạng) */}
+      {/* Server & Loại Xếp Hạng (ẩn đối với Top Tướng Liên Quân vì mặc định VN & Booster tự chọn chế độ; ẩn Loại Xếp Hạng đối với Slot Cầm Acc) */}
+      {!isAovTopTuong && (
       <div className={`grid grid-cols-1 ${showQueueSelector ? 'sm:grid-cols-2' : ''} gap-3`}>
         <div>
           <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
@@ -808,6 +689,7 @@ export function CustomServiceSection({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
