@@ -451,7 +451,7 @@ export default function HireBoosterModal({
                   const serviceSlug = (svc.slug || svc.serviceType || 'rank-boost').toLowerCase();
                   const targetUrl = `/services/${gameSlug}/${serviceSlug}?booster=@${encodeURIComponent(
                     boosterUsername
-                  )}${boosterId ? `&boosterId=${boosterId}` : ''}`;
+                  )}`;
 
                   // Tách giá và đơn vị để typography rõ ràng, dễ nhìn
                   const rawPrice = Number(

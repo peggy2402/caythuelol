@@ -2516,7 +2516,7 @@ function ServiceBookingContent() {
       }
     }
 
-    if (calculation.totalPrice <= 0) {
+    if (!isAovTopTuong && calculation.totalPrice <= 0) {
       toast.error(
         isMatches
           ? 'Vui lòng chọn số lượng trận cần cày hợp lệ'
@@ -2553,41 +2553,6 @@ function ServiceBookingContent() {
         toast.error(`Vui lòng chọn lộ trình cấp độ hợp lệ (từ Level 1 đến Level ${levelingMaxCap})`);
         return;
       }
-    }
-
-    if (isCustomService) {
-      const isFixedCustom = effectiveCustomPricingType === 'FIXED';
-      const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
-      const baseCustomPrice = qty * unitPrice;
-
-      let addonPercentage = 0;
-      let addonFlatFee = 0;
-      if (!isDuoIngameCustom && !isSlotCamAcc && addons.duo && duoCfg.enabled) addonPercentage += (duoCfg.percent ?? 50) / 100;
-      if (!isDuoIngameCustom && addons.flash && flashCfg.enabled) addonPercentage += (flashCfg.percent ?? 35) / 100;
-      if (!activeCustomConfig.requireChampionSelect && addons.specificChamps && specificChampsCfg.enabled) {
-        addonPercentage += (specificChampsCfg.percent ?? 30) / 100;
-      }
-      if (addons.specificRole && specificRoleCfg.enabled) addonPercentage += (specificRoleCfg.percent ?? 25) / 100;
-      if (activeCustomConfig.allowSchedule !== false && addons.schedule && scheduleCfg.enabled) {
-        addonPercentage += (scheduleCfg.percent ?? 20) / 100;
-      }
-      if (!isDuoIngameCustom && addons.livestream && livestreamCfg.enabled) {
-        addonFlatFee += livestreamCfg.fee ?? 349000;
-      }
-
-      const percentageAddons = Math.round(baseCustomPrice * addonPercentage);
-      const totalAddons = percentageAddons + addonFlatFee;
-      const total = baseCustomPrice + totalAddons;
-      const ratio = effectiveDepositPercent / 100;
-
-      return {
-        basePrice: baseCustomPrice,
-        stepsCount: qty,
-        addonsCost: totalAddons,
-        totalPrice: total,
-        depositAmount: Math.round(total * ratio),
-        stepsBreakdown: [],
-      };
     }
 
     if (isMatches) {
