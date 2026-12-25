@@ -51,6 +51,7 @@ import ReportRankMismatchModal from '@/components/orders/ReportRankMismatchModal
 import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
 import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
+import ConfirmModal from '@/components/ui/confirm-modal';
 import GameLogo from '@/components/GameLogo';
 
 function OrderStatusBadge({
@@ -112,6 +113,36 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [depositMissingAmount, setDepositMissingAmount] = useState<number>(0);
   const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
   const [isDirectPaymentModalOpen, setIsDirectPaymentModalOpen] = useState(false);
+  const [isRejectQuoteModalOpen, setIsRejectQuoteModalOpen] = useState(false);
+  const [isRejectingQuote, setIsRejectingQuote] = useState(false);
+
+  const handleRejectQuote = async () => {
+    if (!order?._id || isRejectingQuote) return;
+    setIsRejectingQuote(true);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/orders/${order._id}/reject-quote`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.message || 'Không thể từ chối báo giá');
+        return;
+      }
+      toast.success('Đã từ chối báo giá. Bạn có thể đặt lại đơn mới!');
+      setIsRejectQuoteModalOpen(false);
+      window.location.href = '/services/aov/top-tuong';
+    } catch {
+      toast.error('Lỗi kết nối khi từ chối báo giá');
+    } finally {
+      setIsRejectingQuote(false);
+    }
+  };
 
   useEffect(() => {
     fetch('/api/finance-v2/status')
@@ -2469,6 +2500,74 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               />
             )}
 
+            {/* Banner Chờ Báo Giá / Duyệt Báo Giá (AOV Top Tướng) */}
+            {order.status === 'AWAITING_QUOTE' && (
+              <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="text-sm font-bold text-cyan-300 flex items-center gap-2">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span>Đang chờ Booster báo giá</span>
+                  </div>
+                  <p className="text-xs text-zinc-300">
+                    Yêu cầu cày Top tướng của bạn đã được đưa lên Sàn việc làm. Ngay khi Booster gửi báo giá, bạn sẽ thấy mức giá và mã QR thanh toán tại đây.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {order.status === 'QUOTE_SUBMITTED' && (
+              <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-zinc-900/90 to-zinc-950 p-4 sm:p-5 mb-4 space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="text-sm sm:text-base font-extrabold text-amber-300">
+                      {isCustomer
+                        ? 'Booster đã gửi báo giá — Vui lòng xác nhận'
+                        : 'Đã gửi báo giá — Chờ Khách hàng xác nhận & thanh toán'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
+                      <span>
+                        Giá Booster báo:{' '}
+                        <strong className="font-mono text-white">
+                          {Number(order.pricing?.booster_order_value || 0).toLocaleString('vi-VN')} đ
+                        </strong>
+                      </span>
+                      <span>
+                        Phí sàn ({Number(order.pricing?.platform_fee_percent || 0)}%):{' '}
+                        <strong className="font-mono text-cyan-300">
+                          +{Number(order.pricing?.service_fee || 0).toLocaleString('vi-VN')} đ
+                        </strong>
+                      </span>
+                      <span>
+                        Tổng thanh toán:{' '}
+                        <strong className="font-mono text-emerald-400 text-sm">
+                          {Number(order.pricing?.total_amount || 0).toLocaleString('vi-VN')} đ
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {isCustomer && (
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsRejectQuoteModalOpen(true)}
+                        className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold cursor-pointer"
+                      >
+                        Từ chối báo giá
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsDirectPaymentModalOpen(true)}
+                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 cursor-pointer"
+                      >
+                        Đồng ý &amp; Thanh toán (VietQR)
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Order Settlement & Escrow Banner (Quyết toán nốt tiền khi Booster báo hoàn thành) */}
             <OrderSettlementBanner
               order={order}
@@ -2743,6 +2842,18 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           setIsDirectPaymentModalOpen(false);
           fetchOrder();
         }}
+      />
+
+      <ConfirmModal
+        isOpen={isRejectQuoteModalOpen}
+        onClose={() => !isRejectingQuote && setIsRejectQuoteModalOpen(false)}
+        onConfirm={handleRejectQuote}
+        title="Từ chối báo giá này?"
+        description="Nếu từ chối, yêu cầu báo giá này sẽ bị đóng và ẩn khỏi danh sách của bạn lẫn Booster. Bạn có thể đặt lại yêu cầu mới ngay sau đó."
+        confirmText="Xác nhận từ chối"
+        cancelText="Quay lại"
+        isLoading={isRejectingQuote}
+        variant="warning"
       />
 
       {/* Status Confirm Modal */}

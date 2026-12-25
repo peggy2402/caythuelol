@@ -750,11 +750,15 @@ export class FinanceV2Service {
     const phase: 'INITIAL' | 'REMAINING' =
       payment.metadata?.phase === 'REMAINING' ? 'REMAINING' : 'INITIAL';
 
-    if (phase === 'INITIAL' && order.status === OrderStatus.PENDING_PAYMENT) {
+    if (
+      phase === 'INITIAL' &&
+      (order.status === OrderStatus.PENDING_PAYMENT || order.status === OrderStatus.QUOTE_SUBMITTED)
+    ) {
       const totalAmt = Number(order.pricing?.total_amount || 0);
       const depositAmt = Number(order.pricing?.deposit_amount || totalAmt);
       const isFinalPaid = depositAmt >= totalAmt;
-      order.status = OrderStatus.PAID;
+      const isQuoteAccepted = order.status === OrderStatus.QUOTE_SUBMITTED && Boolean(order.boosterId);
+      order.status = isQuoteAccepted ? OrderStatus.APPROVED : OrderStatus.PAID;
       if (order.pricing) {
         order.pricing.settlement_status = isFinalPaid
           ? SettlementStatus.SETTLED
@@ -769,10 +773,12 @@ export class FinanceV2Service {
       };
       order.timeline = order.timeline || [];
       order.timeline.push({
-        status: OrderStatus.PAID,
+        status: order.status,
         timestamp: new Date(),
         actor: order.customerId,
-        note: `Khách hàng thanh toán trực tiếp thành công qua ${noteSource} (${payment.paymentReference})`,
+        note: isQuoteAccepted
+          ? `Khách hàng đã đồng ý báo giá & thanh toán trực tiếp qua ${noteSource} (${payment.paymentReference}) — Booster có thể bắt đầu cày`
+          : `Khách hàng thanh toán trực tiếp thành công qua ${noteSource} (${payment.paymentReference})`,
       });
       order.markModified('pricing');
       order.markModified('payment');

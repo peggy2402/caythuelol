@@ -81,6 +81,24 @@ function getStatusBadge(status: string, hasBooster?: boolean, serviceType?: stri
         icon: Loader2,
         isSpinning: true,
       };
+    case 'AWAITING_QUOTE':
+      return {
+        label: 'Chờ báo giá',
+        className: 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30',
+        icon: Clock,
+      };
+    case 'QUOTE_SUBMITTED':
+      return {
+        label: 'Đã có báo giá · Chờ duyệt',
+        className: 'bg-amber-500/15 text-amber-300 border border-amber-500/35',
+        icon: AlertCircle,
+      };
+    case 'QUOTE_REJECTED':
+      return {
+        label: 'Đã từ chối báo giá',
+        className: 'bg-zinc-800 text-zinc-400 border border-zinc-700',
+        icon: XCircle,
+      };
     case 'PENDING_PAYMENT':
       return {
         label: 'Chờ thanh toán',
@@ -235,6 +253,11 @@ export default function OrdersPage() {
     }
 
     return orders.filter((order) => {
+      // Ẩn các đơn đã từ chối báo giá khỏi danh sách để khách đặt lại gọn gàng
+      if (order.status === 'QUOTE_REJECTED') {
+        return false;
+      }
+
       // 0. Lọc theo tựa game
       if (gameFilter !== 'ALL') {
         const orderGameCode = String(order.snapshot?.gameCode || order.details?.game || 'LOL').toUpperCase();
@@ -242,7 +265,10 @@ export default function OrdersPage() {
       }
 
       // 1. Lọc theo trạng thái
-      if (statusFilter === 'PROCESSING' && !['PENDING_PAYMENT', 'PAID', 'APPROVED', 'IN_PROGRESS'].includes(order.status)) {
+      if (
+        statusFilter === 'PROCESSING' &&
+        !['PENDING_PAYMENT', 'AWAITING_QUOTE', 'QUOTE_SUBMITTED', 'PAID', 'APPROVED', 'IN_PROGRESS'].includes(order.status)
+      ) {
         return false;
       }
       if (statusFilter === 'COMPLETED' && order.status !== 'COMPLETED') {

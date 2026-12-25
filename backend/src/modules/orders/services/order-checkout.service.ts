@@ -90,8 +90,22 @@ export class OrderCheckoutService {
       coupon_code: rawPricing.coupon_code || body.coupon_applied || undefined,
     };
 
-    if (!serviceType || !details || totalAmount <= 0) {
+    const isQuoteOrder = Boolean(
+      rawPricing.pricing_mode === 'QUOTE' ||
+        details?.pricing_mode === 'QUOTE' ||
+        (String(serviceType || '').toLowerCase().includes('top-tuong') && totalAmount <= 0),
+    );
+
+    if (!serviceType || !details || (!isQuoteOrder && totalAmount <= 0)) {
       throw new BadRequestException('Vui lòng cung cấp đầy đủ thông tin đơn hàng');
+    }
+
+    if (isQuoteOrder) {
+      if (!details?.selected_champion?.name || !details?.target_badge || !details?.current_rank) {
+        throw new BadRequestException(
+          'Vui lòng chọn đầy đủ Rank hiện tại, Lực chiến, Tướng và Cục Top mong muốn!',
+        );
+      }
     }
 
     if (boosterId && boosterId === userId) {
@@ -354,40 +368,65 @@ export class OrderCheckoutService {
         customerId: user._id,
         boosterId: validBoosterId,
         serviceType,
-        status: isV2 ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID,
+        status: isQuoteOrder
+          ? OrderStatus.AWAITING_QUOTE
+          : isV2
+            ? OrderStatus.PENDING_PAYMENT
+            : OrderStatus.PAID,
         isTest: isTestOrder,
-        pricing: {
-          ...pricing,
-          base_price: basePrice,
-          option_fees: optionFees,
-          addons_cost: optionFees,
-          service_amount: basePrice + optionFees,
-          service_fee: serviceFee,
-          platform_fee: serviceFee,
-          platform_fee_percent: resolvedPlatformFeePercent,
-          original_price: listedPrice,
-          listed_price: listedPrice,
-          total_amount: effectiveTotalAmount,
-          final_amount: effectiveTotalAmount,
-          deposit_amount: amountToDeduct,
-          remaining_amount: Math.max(0, effectiveTotalAmount - amountToDeduct),
-          discount_amount: discountAmount,
-          funding_source: fundingSource,
-          platform_subsidy: platformSubsidy,
-          event_subsidy_id: eventBenefit.eventId,
-          event_subsidy_amount: eventBenefit.eventDiscountAmount,
-          event_voucher_event_id: eventBenefit.voucherEventId,
-          event_voucher_amount: eventBenefit.voucherEventAmount,
-          booster_discount: boosterDiscount,
-          booster_order_value: boosterOrderValue,
-          booster_earnings: boosterEarnings,
-          settlement_status: isV2
-            ? SettlementStatus.NOT_SETTLED
-            : amountToDeduct >= effectiveTotalAmount
-              ? SettlementStatus.SETTLED
-              : SettlementStatus.DEPOSIT_HELD,
-        },
-        payment: isV2
+        pricing: isQuoteOrder
+          ? {
+              pricing_mode: 'QUOTE',
+              base_price: 0,
+              option_fees: 0,
+              addons_cost: 0,
+              service_amount: 0,
+              service_fee: 0,
+              platform_fee: 0,
+              platform_fee_percent: resolvedPlatformFeePercent,
+              original_price: 0,
+              listed_price: 0,
+              total_amount: 0,
+              final_amount: 0,
+              deposit_amount: 0,
+              remaining_amount: 0,
+              discount_amount: 0,
+              booster_order_value: 0,
+              booster_earnings: 0,
+              settlement_status: SettlementStatus.NOT_SETTLED,
+            }
+          : {
+              ...pricing,
+              base_price: basePrice,
+              option_fees: optionFees,
+              addons_cost: optionFees,
+              service_amount: basePrice + optionFees,
+              service_fee: serviceFee,
+              platform_fee: serviceFee,
+              platform_fee_percent: resolvedPlatformFeePercent,
+              original_price: listedPrice,
+              listed_price: listedPrice,
+              total_amount: effectiveTotalAmount,
+              final_amount: effectiveTotalAmount,
+              deposit_amount: amountToDeduct,
+              remaining_amount: Math.max(0, effectiveTotalAmount - amountToDeduct),
+              discount_amount: discountAmount,
+              funding_source: fundingSource,
+              platform_subsidy: platformSubsidy,
+              event_subsidy_id: eventBenefit.eventId,
+              event_subsidy_amount: eventBenefit.eventDiscountAmount,
+              event_voucher_event_id: eventBenefit.voucherEventId,
+              event_voucher_amount: eventBenefit.voucherEventAmount,
+              booster_discount: boosterDiscount,
+              booster_order_value: boosterOrderValue,
+              booster_earnings: boosterEarnings,
+              settlement_status: isV2
+                ? SettlementStatus.NOT_SETTLED
+                : amountToDeduct >= effectiveTotalAmount
+                  ? SettlementStatus.SETTLED
+                  : SettlementStatus.DEPOSIT_HELD,
+            },
+        payment: isQuoteOrder || isV2
           ? {
               is_locked: false,
               deposit_paid: false,
@@ -405,21 +444,27 @@ export class OrderCheckoutService {
         options,
         timeline: [
           {
-            status: isV2 ? OrderStatus.PENDING_PAYMENT : OrderStatus.PAID,
+            status: isQuoteOrder
+              ? OrderStatus.AWAITING_QUOTE
+              : isV2
+                ? OrderStatus.PENDING_PAYMENT
+                : OrderStatus.PAID,
             timestamp: new Date(),
             actor: user._id,
-            note: isV2
-              ? 'Đơn hàng được khởi tạo — chờ khách hàng thanh toán trực tiếp theo mã đơn (Model B)'
-              : eventBenefit.eventDiscountAmount > 0
-                ? `Khách hàng thanh toán qua Escrow Hold (Trợ giá sự kiện "${eventBenefit.eventTitle}": -${eventBenefit.eventDiscountAmount.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`
-                : 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
+            note: isQuoteOrder
+              ? 'Khách hàng đã gửi yêu cầu báo giá dịch vụ Cày Top Tướng — đang chờ Booster báo giá'
+              : isV2
+                ? 'Đơn hàng được khởi tạo — chờ khách hàng thanh toán trực tiếp theo mã đơn (Model B)'
+                : eventBenefit.eventDiscountAmount > 0
+                  ? `Khách hàng thanh toán qua Escrow Hold (Trợ giá sự kiện "${eventBenefit.eventTitle}": -${eventBenefit.eventDiscountAmount.toLocaleString('vi-VN')} đ trích từ ngân sách hệ thống)`
+                  : 'Khách hàng thanh toán đặt cọc đơn hàng thành công qua Escrow Hold',
           },
         ],
       });
 
       await newOrder.save({ session });
 
-      if (pricing.coupon_code && String(pricing.coupon_code).toUpperCase().startsWith('LRV-')) {
+      if (!isQuoteOrder && pricing.coupon_code && String(pricing.coupon_code).toUpperCase().startsWith('LRV-')) {
         await this.loyaltyService.markVoucherUsed(
           userId,
           pricing.coupon_code,
@@ -428,7 +473,7 @@ export class OrderCheckoutService {
         );
       }
 
-      if (!isV2) {
+      if (!isQuoteOrder && !isV2) {
         user.wallet_balance -= amountToDeduct;
         await user.save({ session });
 
@@ -458,6 +503,16 @@ export class OrderCheckoutService {
       }
 
       await session.commitTransaction();
+
+      if (isQuoteOrder) {
+        this.chatGateway.broadcastBoosterJobsUpdated();
+        return {
+          success: true,
+          isQuoteRequest: true,
+          message: 'Đã gửi yêu cầu nhận báo giá! Booster sẽ sớm xem xét và báo giá cho bạn.',
+          order: newOrder,
+        };
+      }
 
       if (isV2) {
         const paymentIntent = await this.financeV2Service.createOrderPaymentIntent(

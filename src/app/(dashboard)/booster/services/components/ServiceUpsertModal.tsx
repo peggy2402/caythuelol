@@ -1646,32 +1646,13 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                     </div>
 
                     {isTopTuong ? (
-                      <div>
-                        <label className="text-zinc-400 font-bold uppercase block mb-1.5 text-[11px]">
-                          Giá Trọn Gói Cày Cục Top (VNĐ)
-                        </label>
-                        <div className="relative">
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9.,]*"
-                            placeholder="VD: 250000"
-                            value={formData.price || ''}
-                            onChange={(e) => {
-                              const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
-                              setFormData({
-                                ...formData,
-                                pricingType: 'FIXED',
-                                unitName: 'Gói',
-                                price: clean ? parseInt(clean, 10) : 0,
-                              });
-                            }}
-                            className="w-full min-h-[44px] sm:min-h-[40px] bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-8 py-2.5 text-base sm:text-sm text-white font-mono font-bold text-right tabular-nums outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                          />
-                          <span className="text-xs font-bold text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                            đ
-                          </span>
+                      <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-xs text-cyan-200 space-y-1">
+                        <div className="font-bold text-cyan-300">
+                          Cơ chế Báo giá theo yêu cầu (Liên hệ)
                         </div>
+                        <p className="text-[11px] text-zinc-300 leading-relaxed">
+                          Dịch vụ Cày Top Tướng không áp dụng giá cố định. Khi Khách hàng gửi yêu cầu (Rank, Lực chiến, Tướng &amp; Cục Top), bạn sẽ xem chi tiết và nhập mức <strong>Báo giá</strong> trực tiếp trên Sàn việc làm.
+                        </p>
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

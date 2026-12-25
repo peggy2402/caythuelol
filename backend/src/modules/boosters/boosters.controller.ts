@@ -98,9 +98,13 @@ export class BoostersController {
   @Roles(UserRole.BOOSTER)
   @ApiBearerAuth()
   @Post('jobs/:id/claim')
-  @ApiOperation({ summary: 'Claim a public job from market' })
-  async claimJob(@Param('id') id: string, @ReqUser() user: any) {
-    return this.boostersService.claimJob(id, user.userId);
+  @ApiOperation({ summary: 'Claim a public job from market (or submit quote for quote-based order)' })
+  async claimJob(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+    @Body('quoteAmount') quoteAmount?: number,
+  ) {
+    return this.boostersService.claimJob(id, user.userId, quoteAmount);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
