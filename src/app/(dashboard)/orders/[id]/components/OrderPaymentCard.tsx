@@ -76,10 +76,17 @@ export default function OrderPaymentCard({
   const platformFeePercentLabel = Number.isInteger(platformFeePercent)
     ? `${platformFeePercent}%`
     : `${platformFeePercent.toFixed(1)}%`;
-  const remainingAmount = Number(
-    order.pricing?.remaining_amount ?? Math.max(0, totalAmount - depositAmount)
-  );
-  const isFullyPaid = Boolean(order.payment?.final_paid || depositAmount >= totalAmount);
+  const isUnpaidPendingOrder =
+    ['AWAITING_QUOTE', 'QUOTE_SUBMITTED', 'PENDING_PAYMENT'].includes(order.status) &&
+    !order.payment?.deposit_paid &&
+    !order.payment?.final_paid;
+  const remainingAmount = isUnpaidPendingOrder
+    ? totalAmount
+    : Number(order.pricing?.remaining_amount ?? Math.max(0, totalAmount - depositAmount));
+  const effectiveDepositAmount = isUnpaidPendingOrder ? 0 : depositAmount;
+  const isFullyPaid =
+    !isUnpaidPendingOrder &&
+    Boolean(order.payment?.final_paid || (order.payment?.deposit_paid && depositAmount >= totalAmount));
   const boosterEarning = getBoosterOrderValue(order.pricing);
   const depositPercent =
     order.pricing?.deposit_percent ||
@@ -226,7 +233,7 @@ export default function OrderPaymentCard({
                     </span>
                   </span>
                   <span className={`font-mono font-bold whitespace-nowrap shrink-0 ${isFullyPaid ? 'text-emerald-300' : 'text-amber-300'}`}>
-                    {depositAmount.toLocaleString('vi-VN')} đ
+                    {effectiveDepositAmount.toLocaleString('vi-VN')} đ
                   </span>
                 </div>
 
