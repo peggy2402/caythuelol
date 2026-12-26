@@ -314,6 +314,16 @@ export class OrdersController {
     return this.ordersService.payRemaining(id, user.userId);
   }
 
+  @Patch(':id/quote-details')
+  @ApiOperation({ summary: 'Customer updates quote-order specs while awaiting quote' })
+  async updateQuoteDetails(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+    @Body() body: any,
+  ) {
+    return this.ordersService.updateQuoteDetails(id, user.userId, body);
+  }
+
   @Post(':id/reject-quote')
   @ApiOperation({ summary: 'Customer rejects a submitted quote for a quote-based order' })
   async rejectQuote(

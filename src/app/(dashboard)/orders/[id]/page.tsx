@@ -13,6 +13,9 @@ import {
   Home,
   PackageX,
   LogIn,
+  AlertTriangle,
+  Pencil,
+  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import ChatWindow from '@/components/chat/ChatWindow';
@@ -43,6 +46,7 @@ import OrderDisputeBanner from './components/OrderDisputeBanner';
 import OrderBoosterCard from './components/OrderBoosterCard';
 import OrderAccountCard from './components/OrderAccountCard';
 import OrderServiceCard from './components/OrderServiceCard';
+import EditQuoteDetailsModal from './components/EditQuoteDetailsModal';
 import OrderPaymentCard from './components/OrderPaymentCard';
 import OrderMatchHistoryList from './components/OrderMatchHistoryList';
 import { OrderGameProgressCard } from './components/OrderGameProgressCard';
@@ -423,6 +427,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isServerModalOpen, setIsServerModalOpen] = useState(false);
   const [isRankMismatchModalOpen, setIsRankMismatchModalOpen] = useState(false);
+  const [isEditQuoteModalOpen, setIsEditQuoteModalOpen] = useState(false);
 
   // Status Change Confirmation Modal State
   const [statusModal, setStatusModal] = useState<{
@@ -2504,17 +2509,52 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
 
             {/* Banner Chờ Báo Giá / Duyệt Báo Giá (AOV Top Tướng) */}
             {order.status === 'AWAITING_QUOTE' && (
-              <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-sm font-bold text-cyan-300 flex items-center gap-2">
-                    <Clock className="w-4 h-4 shrink-0" />
-                    <span>Đang chờ Booster báo giá</span>
+              order.details?.quote_revision_requested ? (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-sm font-extrabold text-amber-300 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+                      <span>Booster yêu cầu kiểm tra &amp; chỉnh sửa thông số</span>
+                    </div>
+                    <p className="text-xs text-zinc-200">
+                      Booster <strong>@{order.details.quote_revision_by || 'Booster'}</strong> phản hồi:{' '}
+                      <span className="italic text-amber-200">&ldquo;{order.details.quote_revision_reason}&rdquo;</span>
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-300">
-                    Yêu cầu cày Top tướng của bạn đã được đưa lên Sàn việc làm. Ngay khi Booster gửi báo giá, bạn sẽ thấy mức giá và mã QR thanh toán tại đây.
-                  </p>
+                  {isCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditQuoteModalOpen(true)}
+                      className="px-4 py-2.5 min-h-[42px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      <Pencil size={13} />
+                      <span>Chỉnh sửa thông số</span>
+                    </button>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold text-cyan-300 flex items-center gap-2">
+                      <Clock className="w-4 h-4 shrink-0" />
+                      <span>Đang chờ Booster báo giá</span>
+                    </div>
+                    <p className="text-xs text-zinc-300">
+                      Yêu cầu cày Top tướng của bạn đã được đưa lên Sàn việc làm. Ngay khi Booster gửi báo giá, bạn sẽ thấy mức giá và mã QR thanh toán tại đây.
+                    </p>
+                  </div>
+                  {isCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditQuoteModalOpen(true)}
+                      className="px-3.5 py-2 min-h-[40px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-cyan-500/30 text-cyan-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      <Pencil size={13} />
+                      <span>Sửa thông số</span>
+                    </button>
+                  )}
+                </div>
+              )
             )}
 
             {order.status === 'QUOTE_SUBMITTED' && (
@@ -2567,6 +2607,36 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                     </div>
                   )}
                 </div>
+
+                {(order.details?.proposed_target_badge || order.details?.quote_note) && (
+                  <div className="p-3 rounded-xl bg-zinc-950/80 border border-amber-500/30 space-y-2 text-xs">
+                    {order.details?.proposed_target_badge && (
+                      <div className="flex flex-wrap items-center gap-2 text-amber-200">
+                        <span className="font-bold text-amber-400">Booster đề xuất đổi Cục Top:</span>
+                        <span className="px-2 py-0.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 line-through">
+                          {order.details?.target_badge_label || order.details?.target_badge}
+                        </span>
+                        <ArrowRight size={13} className="text-amber-400 shrink-0" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/40 font-extrabold text-amber-300">
+                          {order.details?.proposed_target_badge_image && (
+                            <img
+                              src={order.details.proposed_target_badge_image}
+                              alt={order.details.proposed_target_badge_label || ''}
+                              className="w-4 h-4 object-contain"
+                            />
+                          )}
+                          {order.details?.proposed_target_badge_label || order.details?.proposed_target_badge}
+                        </span>
+                      </div>
+                    )}
+                    {order.details?.quote_note && (
+                      <div className="text-zinc-300">
+                        <span className="font-semibold text-zinc-400">Ghi chú từ Booster: </span>
+                        <span className="italic">&ldquo;{order.details.quote_note}&rdquo;</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -2980,6 +3050,14 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
           depositAmount={order.pricing?.deposit_amount}
           isOpen={isRankMismatchModalOpen}
           onClose={() => setIsRankMismatchModalOpen(false)}
+          onSuccess={fetchOrder}
+        />
+      )}
+      {order && isCustomer && order.status === 'AWAITING_QUOTE' && (
+        <EditQuoteDetailsModal
+          isOpen={isEditQuoteModalOpen}
+          onClose={() => setIsEditQuoteModalOpen(false)}
+          order={order}
           onSuccess={fetchOrder}
         />
       )}

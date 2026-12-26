@@ -106,6 +106,11 @@ export class OrderCheckoutService {
           'Vui lòng chọn đầy đủ Rank hiện tại, Lực chiến, Tướng và Cục Top mong muốn!',
         );
       }
+      if (!details?.proof_image || typeof details.proof_image !== 'string' || !details.proof_image.trim()) {
+        throw new BadRequestException(
+          'Vui lòng tải ảnh chụp màn hình Tướng trong game (hiển thị Rank & Chiến lực) để Booster xác minh báo giá!',
+        );
+      }
     }
 
     if (boosterId && boosterId === userId) {

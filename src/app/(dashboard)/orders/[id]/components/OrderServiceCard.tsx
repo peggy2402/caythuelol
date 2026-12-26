@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Trophy, Clock, Pencil, Sparkles, Shuffle } from 'lucide-react';
+import { Trophy, Clock, Pencil, Sparkles, Shuffle, Eye } from 'lucide-react';
+import ImageLightbox from '@/components/ui/ImageLightbox';
 import { getLaneMeta } from '@/lib/lanes';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatCoachingTypeVi } from '@/lib/orderStatus';
@@ -63,6 +64,7 @@ export default function OrderServiceCard({
   const isValorant = gameCode.includes('VAL');
   const router = useRouter();
   const [isEditOptionsOpen, setIsEditOptionsOpen] = useState(false);
+  const [proofLightboxUrl, setProofLightboxUrl] = useState<string | null>(null);
 
   // Trích xuất các tùy chọn addons
   const activeOptions = Object.entries(
@@ -236,6 +238,25 @@ export default function OrderServiceCard({
                   <span className="font-mono font-bold text-cyan-300">
                     {Number(order.details.current_power).toLocaleString('vi-VN')} điểm
                   </span>
+                </div>
+              )}
+              {order.details?.proof_image && (
+                <div className="flex justify-between items-center gap-3 pt-1">
+                  <span className="text-zinc-500 whitespace-nowrap shrink-0">Ảnh xác minh:</span>
+                  <button
+                    type="button"
+                    onClick={() => setProofLightboxUrl(order.details.proof_image)}
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-emerald-400 cursor-pointer"
+                  >
+                    <img
+                      src={order.details.proof_image}
+                      alt="Ảnh xác minh"
+                      className="w-6 h-6 rounded object-cover border border-zinc-700"
+                    />
+                    <span className="inline-flex items-center gap-1">
+                      <Eye size={12} /> Xem ảnh
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -567,6 +588,13 @@ export default function OrderServiceCard({
         onClose={() => setIsEditOptionsOpen(false)}
         order={order}
         onSuccess={() => router.refresh()}
+      />
+      <ImageLightbox
+        isOpen={Boolean(proofLightboxUrl)}
+        src={proofLightboxUrl || ''}
+        alt="Ảnh chụp màn hình Tướng trong game"
+        title="Ảnh xác minh thông số Tướng & Rank"
+        onClose={() => setProofLightboxUrl(null)}
       />
     </>
   );

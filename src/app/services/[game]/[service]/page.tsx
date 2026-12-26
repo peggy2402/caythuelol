@@ -12,7 +12,7 @@ import ServerFlag from '@/components/ServerFlag';
 import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
 import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
 import { getAovTopBadgeById } from '@/lib/aovTopBadges';
-import { sanitizeLookupErrorMessage } from '@/lib/api';
+import { API_BASE_URL, sanitizeLookupErrorMessage } from '@/lib/api';
 import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
 import UserBadge from '@/components/UserBadge';
@@ -1109,6 +1109,42 @@ function ServiceBookingContent() {
   const [topCurrentRank, setTopCurrentRank] = useState('Vàng III (1 sao)');
   const [topCurrentPower, setTopCurrentPower] = useState('');
   const [topTargetBadge, setTopTargetBadge] = useState('top-100-thanh-pho');
+  const [topProofImage, setTopProofImage] = useState('');
+  const [isUploadingTopProof, setIsUploadingTopProof] = useState(false);
+
+  const handleUploadTopProof = async (file: File) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ảnh vượt quá 5MB, vui lòng chọn ảnh nhẹ hơn.');
+      return;
+    }
+    setIsUploadingTopProof(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'order-proofs');
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`${API_BASE_URL}/api/upload`, {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data?.url) {
+        setTopProofImage(data.url);
+        toast.success('Đã tải ảnh xác minh thông số thành công!');
+      } else {
+        toast.error(data?.message || 'Không thể tải ảnh lên lúc này.');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi tải ảnh lên.');
+    } finally {
+      setIsUploadingTopProof(false);
+    }
+  };
   const isForcedPerUnitSlug = ['keo-rank', 'slot-cam-acc', 'slot-cung'].includes(
     (serviceSlug || '').toLowerCase().trim()
   );
@@ -2615,6 +2651,10 @@ function ServiceBookingContent() {
         toast.error('Vui lòng chọn Cục Top mong muốn!');
         return;
       }
+      if (!topProofImage) {
+        toast.error('Vui lòng tải ảnh chụp màn hình Tướng trong game (hiển thị Rank & Chiến lực) để Booster xác minh!');
+        return;
+      }
     }
 
     if (isCustomService && activeCustomConfig.requireChampionSelect) {
@@ -2871,6 +2911,7 @@ function ServiceBookingContent() {
                       target_badge: topTargetBadge,
                       target_badge_label: badgeObj?.label || topTargetBadge,
                       target_badge_image: badgeObj?.image || '',
+                      proof_image: topProofImage,
                     };
                   })()
                 : {}),
@@ -3316,6 +3357,10 @@ function ServiceBookingContent() {
                   setTopCurrentPower={setTopCurrentPower}
                   topTargetBadge={topTargetBadge}
                   setTopTargetBadge={setTopTargetBadge}
+                  topProofImage={topProofImage}
+                  setTopProofImage={setTopProofImage}
+                  isUploadingTopProof={isUploadingTopProof}
+                  onUploadTopProof={handleUploadTopProof}
                 />
               ) : isPlacements ? (
                 <PlacementsBoostSection

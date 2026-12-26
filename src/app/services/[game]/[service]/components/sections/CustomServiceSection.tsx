@@ -14,8 +14,14 @@ import {
   CheckCircle2,
   Zap,
   Award,
+  Camera,
+  Upload,
+  Trash2,
+  Loader2,
+  Eye,
 } from 'lucide-react';
 import ServerFlag from '@/components/ServerFlag';
+import ImageLightbox from '@/components/ui/ImageLightbox';
 import type { CustomServiceConfig } from '@/lib/service-slug';
 import { AOV_TOP_BADGES } from '@/lib/aovTopBadges';
 
@@ -60,6 +66,10 @@ interface CustomServiceSectionProps {
   setTopCurrentPower?: (val: string) => void;
   topTargetBadge?: string;
   setTopTargetBadge?: (val: string) => void;
+  topProofImage?: string;
+  setTopProofImage?: (val: string) => void;
+  isUploadingTopProof?: boolean;
+  onUploadTopProof?: (file: File) => void;
 }
 
 export function CustomServiceSection({
@@ -91,7 +101,12 @@ export function CustomServiceSection({
   setTopCurrentPower,
   topTargetBadge = 'top-100-thanh-pho',
   setTopTargetBadge,
+  topProofImage = '',
+  setTopProofImage,
+  isUploadingTopProof = false,
+  onUploadTopProof,
 }: CustomServiceSectionProps) {
+  const [previewProofOpen, setPreviewProofOpen] = React.useState(false);
   const normalizedSlug = (serviceSlug || '').toLowerCase().trim();
   const isDuoIngame = customConfig.playMode === 'DUO_INGAME';
   const isPerUnit = pricingType === 'PER_UNIT';
@@ -536,6 +551,109 @@ export function CustomServiceSection({
                   Lực chiến
                 </span>
               </div>
+            </div>
+
+            {/* Tải ảnh chụp màn hình Tướng trong game để xác minh Rank & Lực chiến */}
+            <div className="pt-1">
+              <label className="text-[11px] font-bold text-zinc-400 block mb-1.5">
+                Ảnh chụp màn hình Tướng trong game (Rank &amp; Chiến lực) <span className="text-red-500">*</span>
+              </label>
+              <p className="text-[11px] text-zinc-500 mb-2.5">
+                Tải ảnh hồ sơ Tướng hoặc giao diện Xếp hạng hiển thị rõ Rank, số sao và điểm Chiến lực để Booster báo giá chính xác và tránh lệch thông số.
+              </p>
+
+              {topProofImage ? (
+                <div className="relative rounded-xl border border-emerald-500/30 bg-zinc-900/90 p-2.5 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewProofOpen(true)}
+                    className="relative w-full sm:w-36 h-24 rounded-lg overflow-hidden border border-zinc-700 bg-black shrink-0 group cursor-pointer"
+                  >
+                    <img
+                      src={topProofImage}
+                      alt="Ảnh xác minh Tướng & Rank"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                    <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-bold gap-1">
+                      <Eye size={13} /> Phóng to
+                    </span>
+                  </button>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                      <CheckCircle2 size={14} className="shrink-0" />
+                      <span>Đã tải ảnh xác minh thông số</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer transition-colors">
+                        {isUploadingTopProof ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <Upload size={13} />
+                        )}
+                        <span>Đổi ảnh</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={isUploadingTopProof}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f && onUploadTopProof) onUploadTopProof(f);
+                            e.currentTarget.value = '';
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setTopProofImage?.('')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-400 cursor-pointer transition-colors"
+                      >
+                        <Trash2 size={13} />
+                        <span>Xóa ảnh</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <label className="flex flex-col sm:flex-row items-center justify-center gap-3 p-4 rounded-xl border-2 border-dashed border-zinc-700 hover:border-cyan-500/60 bg-zinc-900/50 hover:bg-zinc-900/80 transition-all cursor-pointer min-h-[88px]">
+                  {isUploadingTopProof ? (
+                    <Loader2 size={22} className="text-cyan-400 animate-spin shrink-0" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                      <Camera size={18} />
+                    </div>
+                  )}
+                  <div className="text-center sm:text-left">
+                    <div className="text-xs font-bold text-zinc-200">
+                      {isUploadingTopProof
+                        ? 'Đang tải ảnh lên hệ thống...'
+                        : 'Nhấn để chọn hoặc chụp ảnh màn hình Tướng'}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5">
+                      Hỗ trợ PNG, JPG, WEBP (tối đa 5MB)
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={isUploadingTopProof}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f && onUploadTopProof) onUploadTopProof(f);
+                      e.currentTarget.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              )}
+
+              <ImageLightbox
+                isOpen={previewProofOpen && Boolean(topProofImage)}
+                src={topProofImage}
+                alt="Ảnh chụp màn hình Tướng trong game"
+                title="Ảnh xác minh thông số Tướng & Rank"
+                onClose={() => setPreviewProofOpen(false)}
+              />
             </div>
           </div>
 

@@ -103,8 +103,23 @@ export class BoostersController {
     @Param('id') id: string,
     @ReqUser() user: any,
     @Body('quoteAmount') quoteAmount?: number,
+    @Body('proposedTargetBadge') proposedTargetBadge?: string,
+    @Body('quoteNote') quoteNote?: string,
   ) {
-    return this.boostersService.claimJob(id, user.userId, quoteAmount);
+    return this.boostersService.claimJob(id, user.userId, quoteAmount, proposedTargetBadge, quoteNote);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @ApiBearerAuth()
+  @Post('jobs/:id/request-quote-revision')
+  @ApiOperation({ summary: 'Request customer to revise inaccurate specs for a quote-based order' })
+  async requestQuoteRevision(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+    @Body('reason') reason?: string,
+  ) {
+    return this.boostersService.requestQuoteRevision(id, user.userId, reason);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

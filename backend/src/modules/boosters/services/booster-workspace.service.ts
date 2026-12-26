@@ -9,6 +9,7 @@ import { IBoosterApplication } from '../../../database/schemas/BoosterApplicatio
 import { IOrder, OrderStatus } from '../../../database/schemas/Order';
 import { ITransaction, TransactionType, TransactionStatus } from '../../../database/schemas/Transaction';
 import { DEFAULT_AOV_STAR_RATES } from '../../../common/aov.config';
+import { AOV_TOP_BADGES_MAP } from '../../../common/aov-top-badges';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
 import { DEFAULT_SERVICE_SETTINGS } from './booster-constants';
@@ -257,7 +258,13 @@ export class BoosterWorkspaceService {
     };
   }
 
-  async claimJob(orderId: string, boosterId: string, quoteAmount?: number) {
+  async claimJob(
+    orderId: string,
+    boosterId: string,
+    quoteAmount?: number,
+    proposedTargetBadge?: string,
+    quoteNote?: string,
+  ) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {
       filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
@@ -308,8 +315,30 @@ export class BoosterWorkspaceService {
       const serviceFee = Math.round((parsedQuote * platformFeePercent) / 100);
       const totalAmount = parsedQuote + serviceFee;
 
+      const cleanProposedBadge =
+        typeof proposedTargetBadge === 'string' ? proposedTargetBadge.trim() : '';
+      const cleanQuoteNote = typeof quoteNote === 'string' ? quoteNote.trim() : '';
+      const proposedBadgeInfo =
+        cleanProposedBadge && cleanProposedBadge !== order.details?.target_badge
+          ? AOV_TOP_BADGES_MAP[cleanProposedBadge]
+          : undefined;
+
       order.boosterId = new Types.ObjectId(boosterId);
       order.status = OrderStatus.QUOTE_SUBMITTED;
+      order.details = {
+        ...(order.details || {}),
+        quote_revision_requested: false,
+        quote_revision_reason: undefined,
+        quote_revision_by: undefined,
+        ...(proposedBadgeInfo
+          ? {
+              proposed_target_badge: proposedBadgeInfo.id,
+              proposed_target_badge_label: proposedBadgeInfo.label,
+              proposed_target_badge_image: proposedBadgeInfo.image,
+            }
+          : {}),
+        ...(cleanQuoteNote ? { quote_note: cleanQuoteNote } : {}),
+      };
       order.pricing = {
         ...(order.pricing || {}),
         option_fees: Number(order.pricing?.option_fees || 0),
@@ -328,12 +357,16 @@ export class BoosterWorkspaceService {
         remaining_amount: totalAmount,
       };
       if (!order.timeline) order.timeline = [];
+      const proposalText = proposedBadgeInfo
+        ? ` (Đề xuất đổi Cục Top: ${order.details?.target_badge_label || order.details?.target_badge} ➔ ${proposedBadgeInfo.label})`
+        : '';
       order.timeline.push({
         status: OrderStatus.QUOTE_SUBMITTED,
         timestamp: new Date(),
         actor: new Types.ObjectId(boosterId),
-        note: `Booster đã gửi báo giá ${parsedQuote.toLocaleString('vi-VN')} đ (+ ${platformFeePercent}% phí sàn = ${totalAmount.toLocaleString('vi-VN')} đ) — chờ Khách hàng xác nhận`,
+        note: `Booster đã gửi báo giá ${parsedQuote.toLocaleString('vi-VN')} đ (+ ${platformFeePercent}% phí sàn = ${totalAmount.toLocaleString('vi-VN')} đ)${proposalText}${cleanQuoteNote ? ` — Ghi chú: ${cleanQuoteNote}` : ''} — chờ Khách hàng xác nhận`,
       });
+      order.markModified('details');
       order.markModified('pricing');
       await order.save();
 
@@ -346,7 +379,7 @@ export class BoosterWorkspaceService {
           await this.notificationsService.notifyUser({
             userId: order.customerId,
             title: `Đã có báo giá cho đơn #${orderCodeDisplay}!`,
-            message: `Booster @${booster?.username || 'Booster'} báo giá ${totalAmount.toLocaleString('vi-VN')} đ (đã gồm ${platformFeePercent}% phí sàn). Vui lòng xác nhận & thanh toán hoặc từ chối.`,
+            message: `Booster @${booster?.username || 'Booster'} báo giá ${totalAmount.toLocaleString('vi-VN')} đ (đã gồm ${platformFeePercent}% phí sàn)${proposedBadgeInfo ? ` và đề xuất đổi mục tiêu sang ${proposedBadgeInfo.label}` : ''}. Vui lòng xác nhận & thanh toán hoặc từ chối.`,
             type: 'ORDER_UPDATE',
             variant: 'info',
             link: `/orders/${order._id}`,
@@ -395,6 +428,74 @@ export class BoosterWorkspaceService {
     this.chatGateway.broadcastBoosterJobsUpdated();
 
     return { success: true, message: 'Nhận đơn thành công!', order };
+  }
+
+  async requestQuoteRevision(orderId: string, boosterId: string, reason?: string) {
+    const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+    if (cleanReason.length < 5) {
+      throw new BadRequestException(
+        'Vui lòng nhập lý do rõ ràng (tối thiểu 5 ký tự) để Khách hàng biết cần sửa thông số nào.',
+      );
+    }
+
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (order.status !== OrderStatus.AWAITING_QUOTE) {
+      throw new BadRequestException('Chỉ có thể yêu cầu sửa thông tin khi đơn đang ở trạng thái Chờ báo giá');
+    }
+
+    if (order.boosterId && order.boosterId.toString() !== boosterId) {
+      throw new BadRequestException('Đơn hàng này đã được chỉ định cho Booster khác');
+    }
+
+    const boosterUser = await this.userModel.findById(boosterId).select('username').lean();
+    const boosterName = boosterUser?.username || 'Booster';
+
+    order.details = {
+      ...(order.details || {}),
+      quote_revision_requested: true,
+      quote_revision_reason: cleanReason,
+      quote_revision_by: boosterName,
+      quote_revision_at: new Date().toISOString(),
+    };
+
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.AWAITING_QUOTE,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(boosterId),
+      note: `Booster @${boosterName} yêu cầu Khách hàng kiểm tra & sửa lại thông số: ${cleanReason}`,
+    });
+    order.markModified('details');
+    await order.save();
+
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    this.notificationsService
+      .notifyUser({
+        userId: order.customerId,
+        title: `Đơn #${orderCodeDisplay} cần chỉnh sửa thông tin`,
+        message: `Booster @${boosterName} đề nghị bạn kiểm tra lại thông số trước khi báo giá: "${cleanReason}"`,
+        type: 'ORDER_UPDATE',
+        variant: 'warning',
+        link: `/orders/${order._id}`,
+      })
+      .catch(() => {});
+
+    this.chatGateway.broadcastBoosterJobsUpdated();
+
+    return {
+      success: true,
+      message: 'Đã gửi yêu cầu chỉnh sửa thông số tới Khách hàng!',
+      order,
+    };
   }
 
   async getMyOrders(userId: string, status?: string) {
