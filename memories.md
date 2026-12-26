@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 12:02 (GMT+7)
+Last updated: 2026-12-26 12:50 (GMT+7)
 
 Purpose:
 
@@ -7378,4 +7378,19 @@ caythuelol/
 - **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
   - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
   - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2026-12-26 12:50 (GMT+7) — Xác minh ảnh chụp, Đề xuất đổi Cục Top & Yêu cầu chỉnh sửa trước khi báo giá (`top-tuong`)
+
+- **Backend:**
+  - Tạo [aov-top-badges.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/common/aov-top-badges.ts) chứa map 5 Cục Top AOV dùng chung.
+  - [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts): Bắt buộc `details.proof_image` cho đơn `isQuoteOrder` (`top-tuong`) để Booster có ảnh đối chiếu Rank & Lực chiến thật.
+  - [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts), [boosters.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.service.ts), [booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts): Mở rộng `POST /api/boosters/jobs/:id/claim` nhận `proposedTargetBadge` & `quoteNote`; thêm `POST /api/boosters/jobs/:id/request-quote-revision` để Booster gửi lý do yêu cầu khách sửa thông số khi ảnh không khớp.
+  - [orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts): Thêm `PATCH /api/orders/:id/quote-details` cho phép Customer sửa lại `current_rank`, `current_power`, `target_badge`, `proof_image` khi đơn ở `AWAITING_QUOTE` và đồng bộ realtime lên Sàn việc làm.
+  - [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts): Khi Customer thanh toán đơn `QUOTE_SUBMITTED` có `proposed_target_badge`, tự động chốt `target_badge` sang Cục Top đã đề xuất.
+- **Frontend:**
+  - [CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx) & [page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/page.tsx): Bổ sung ô tải ảnh chụp màn hình Tướng trong game (upload `/api/upload`, preview + `ImageLightbox` phóng to) bắt buộc khi đặt đơn `top-tuong`.
+  - [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx): Hiển thị ảnh chụp game của khách (phóng to `ImageLightbox`) trong modal báo giá, bổ sung tùy chọn **"Đề xuất đổi Cục Top phù hợp hơn"** + ghi chú báo giá, và luồng **"Thông số sai ảnh? Yêu cầu khách sửa lại"**.
+  - [EditQuoteDetailsModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/EditQuoteDetailsModal.tsx), [OrderServiceCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderServiceCard.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx): Hiển thị ảnh xác minh, banner cảnh báo lý do Booster yêu cầu sửa + modal tự chỉnh sửa thông số cho Customer ở `AWAITING_QUOTE`, và banner hiển thị nổi bật Cục Top Booster đề xuất đổi ở `QUOTE_SUBMITTED`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

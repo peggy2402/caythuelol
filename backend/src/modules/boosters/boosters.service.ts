@@ -48,6 +48,10 @@ export class BoostersService {
     return this.workspaceService.claimJob(...args);
   }
 
+  requestQuoteRevision(...args: Parameters<BoosterWorkspaceService['requestQuoteRevision']>) {
+    return this.workspaceService.requestQuoteRevision(...args);
+  }
+
   getMyOrders(...args: Parameters<BoosterWorkspaceService['getMyOrders']>) {
     return this.workspaceService.getMyOrders(...args);
   }

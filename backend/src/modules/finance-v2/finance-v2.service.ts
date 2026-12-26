@@ -759,6 +759,18 @@ export class FinanceV2Service {
       const isFinalPaid = depositAmt >= totalAmt;
       const isQuoteAccepted = order.status === OrderStatus.QUOTE_SUBMITTED && Boolean(order.boosterId);
       order.status = isQuoteAccepted ? OrderStatus.APPROVED : OrderStatus.PAID;
+      if (isQuoteAccepted && order.details?.proposed_target_badge) {
+        order.details = {
+          ...(order.details || {}),
+          target_badge: order.details.proposed_target_badge,
+          target_badge_label:
+            order.details.proposed_target_badge_label || order.details.proposed_target_badge,
+          target_badge_image:
+            order.details.proposed_target_badge_image || order.details.target_badge_image,
+          accepted_proposed_badge: true,
+        };
+        order.markModified('details');
+      }
       if (order.pricing) {
         order.pricing.settlement_status = isFinalPaid
           ? SettlementStatus.SETTLED

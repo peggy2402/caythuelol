@@ -25,6 +25,8 @@ import {
   CalendarClock,
   Target,
   MessageSquare,
+  Eye,
+  AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -33,6 +35,8 @@ import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
+import { AOV_TOP_BADGES } from '@/lib/aovTopBadges';
+import ImageLightbox from '@/components/ui/ImageLightbox';
 import TransferOrderModal from '@/components/orders/TransferOrderModal';
 import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 import AutoDispatchPanel from '@/components/booster/AutoDispatchPanel';
@@ -146,6 +150,13 @@ export default function JobMarketPage() {
     mode: 'CLAIM',
   });
   const [quoteAmountInput, setQuoteAmountInput] = useState('');
+  const [proposeBadgeSwitch, setProposeBadgeSwitch] = useState(false);
+  const [proposedBadgeId, setProposedBadgeId] = useState('');
+  const [quoteNoteInput, setQuoteNoteInput] = useState('');
+  const [lightboxProofUrl, setLightboxProofUrl] = useState<string | null>(null);
+  const [isRequestingRevision, setIsRequestingRevision] = useState(false);
+  const [revisionReasonInput, setRevisionReasonInput] = useState('');
+  const [submittingRevision, setSubmittingRevision] = useState(false);
   const [platformFeePercent, setPlatformFeePercent] = useState(10);
   const [transferModalJob, setTransferModalJob] = useState<Job | null>(null);
 
@@ -248,13 +259,26 @@ export default function JobMarketPage() {
   };
 
   // Helper: Xử lý logic API Claim
-  const processClaim = async (jobId: string, quoteAmount?: number) => {
+  const processClaim = async (
+    jobId: string,
+    quoteAmount?: number,
+    proposedTargetBadge?: string,
+    quoteNote?: string,
+  ) => {
     setProcessingId(jobId);
     try {
       let res = await fetch(`/api/boosters/jobs/${jobId}/claim`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(quoteAmount ? { quoteAmount } : {}),
+        body: JSON.stringify(
+          quoteAmount
+            ? {
+                quoteAmount,
+                ...(proposedTargetBadge ? { proposedTargetBadge } : {}),
+                ...(quoteNote ? { quoteNote } : {}),
+              }
+            : {},
+        ),
       });
       if (res.status === 404 && !quoteAmount) {
         res = await fetch(`/api/orders/${jobId}/confirm`, {
@@ -294,11 +318,42 @@ export default function JobMarketPage() {
   // Xử lý Claim cho Đơn công khai (Mở Modal Căn Giữa Màn Hình)
   const handleClaim = (job: Job) => {
     setQuoteAmountInput('');
+    setProposeBadgeSwitch(false);
+    setProposedBadgeId('');
+    setQuoteNoteInput('');
+    setIsRequestingRevision(false);
+    setRevisionReasonInput('');
     setAcceptModal({
       isOpen: true,
       job,
       mode: 'CLAIM',
     });
+  };
+
+  const handleRequestQuoteRevision = async () => {
+    if (!acceptModal.job) return;
+    const cleanReason = revisionReasonInput.trim();
+    if (cleanReason.length < 5) {
+      toast.error('Vui lòng nhập lý do rõ ràng (tối thiểu 5 ký tự) để Khách hàng biết cần sửa thông số nào.');
+      return;
+    }
+    setSubmittingRevision(true);
+    try {
+      const res = await fetch(`/api/boosters/jobs/${acceptModal.job._id}/request-quote-revision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cleanReason }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Không thể gửi yêu cầu chỉnh sửa.');
+      toast.success(data.message || 'Đã gửi yêu cầu chỉnh sửa thông số tới Khách hàng!');
+      setAcceptModal((prev) => ({ ...prev, isOpen: false }));
+      fetchJobs();
+    } catch (err: any) {
+      toast.error(err.message || 'Có lỗi xảy ra khi gửi yêu cầu sửa.');
+    } finally {
+      setSubmittingRevision(false);
+    }
   };
 
   const confirmAccept = () => {
@@ -312,9 +367,18 @@ export default function JobMarketPage() {
       toast.error('Vui lòng nhập Báo giá hợp lệ (tối thiểu 10.000 đ)!');
       return;
     }
+    if (isQuoteJob && proposeBadgeSwitch && !proposedBadgeId) {
+      toast.error('Vui lòng chọn Cục Top muốn đề xuất đổi!');
+      return;
+    }
     setAcceptModal((prev) => ({ ...prev, isOpen: false }));
     if (mode === 'CLAIM' || isQuoteJob) {
-      processClaim(jobId, isQuoteJob ? parsedQuote : undefined);
+      processClaim(
+        jobId,
+        isQuoteJob ? parsedQuote : undefined,
+        isQuoteJob && proposeBadgeSwitch ? proposedBadgeId : undefined,
+        isQuoteJob ? quoteNoteInput.trim() : undefined,
+      );
     } else {
       processRespond(jobId, 'approve');
     }
@@ -1394,6 +1458,42 @@ export default function JobMarketPage() {
                           </div>
                         )}
                       </div>
+                      {job.details?.proof_image && (
+                        <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-emerald-500/20 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxProofUrl(job.details.proof_image)}
+                              className="w-12 h-12 rounded-lg overflow-hidden border border-zinc-700 bg-black shrink-0 cursor-pointer relative group"
+                            >
+                              <img
+                                src={job.details.proof_image}
+                                alt="Ảnh xác minh trong game"
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            </button>
+                            <div className="min-w-0">
+                              <div className="text-[11px] font-bold text-emerald-400">Ảnh chụp trong game</div>
+                              <div className="text-[10px] text-zinc-400 truncate">Đối chiếu Rank &amp; Chiến lực thật</div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setLightboxProofUrl(job.details.proof_image)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-[11px] font-bold text-white cursor-pointer shrink-0"
+                          >
+                            <Eye size={12} /> Phóng to
+                          </button>
+                        </div>
+                      )}
+                      {job.details?.quote_revision_requested && (
+                        <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-start gap-2">
+                          <AlertTriangle size={14} className="shrink-0 mt-0.5 text-amber-400" />
+                          <span>
+                            Đã gửi yêu cầu khách sửa thông số: <strong>{job.details.quote_revision_reason}</strong>
+                          </span>
+                        </div>
+                      )}
                       {job.details?.note && (
                         <div>
                           <span className="text-zinc-400 block mb-1">Ghi chú của khách</span>
@@ -1405,42 +1505,129 @@ export default function JobMarketPage() {
                     </div>
                   )}
                   {job.status === 'AWAITING_QUOTE' ? (
-                    <div className="pt-2.5 border-t border-white/10 space-y-2.5">
-                      <div>
-                        <label className="text-[11px] font-bold uppercase text-amber-300 block mb-1.5">
-                          Báo giá tiền công bạn muốn nhận (VNĐ) <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          placeholder="VD: 250000"
-                          value={quoteAmountInput}
-                          onChange={(e) => setQuoteAmountInput(e.target.value.replace(/\D/g, ''))}
-                          className="w-full min-h-[44px] bg-zinc-950 border border-amber-500/40 rounded-xl px-3.5 py-2 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-amber-400"
-                        />
-                      </div>
-                      {Number(quoteAmountInput || 0) > 0 && (() => {
-                        const qAmt = Number(quoteAmountInput || 0);
-                        const feeAmt = Math.round((qAmt * platformFeePercent) / 100);
-                        const totalCustomer = qAmt + feeAmt;
-                        return (
-                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-white/10 space-y-1 text-[11px]">
-                            <div className="flex justify-between">
-                              <span className="text-zinc-400">Tiền công bạn nhận:</span>
-                              <span className="font-mono font-bold text-emerald-400">{qAmt.toLocaleString('vi-VN')} đ</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-zinc-400">Phí sàn ({platformFeePercent}%):</span>
-                              <span className="font-mono text-cyan-300">+{feeAmt.toLocaleString('vi-VN')} đ</span>
-                            </div>
-                            <div className="flex justify-between pt-1 border-t border-white/10">
-                              <span className="text-zinc-300 font-semibold">Tổng khách thanh toán:</span>
-                              <span className="font-mono font-bold text-white">{totalCustomer.toLocaleString('vi-VN')} đ</span>
+                    <div className="pt-2.5 border-t border-white/10 space-y-3">
+                      {!isRequestingRevision ? (
+                        <>
+                          <div>
+                            <label className="text-[11px] font-bold uppercase text-amber-300 block mb-1.5">
+                              Báo giá tiền công bạn muốn nhận (VNĐ) <span className="text-red-500">*</span>
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              placeholder="VD: 250000"
+                              value={quoteAmountInput}
+                              onChange={(e) => setQuoteAmountInput(e.target.value.replace(/\D/g, ''))}
+                              className="w-full min-h-[44px] bg-zinc-950 border border-amber-500/40 rounded-xl px-3.5 py-2 text-base sm:text-sm text-white font-mono font-bold outline-none focus:border-amber-400"
+                            />
+                          </div>
+                          {Number(quoteAmountInput || 0) > 0 && (() => {
+                            const qAmt = Number(quoteAmountInput || 0);
+                            const feeAmt = Math.round((qAmt * platformFeePercent) / 100);
+                            const totalCustomer = qAmt + feeAmt;
+                            return (
+                              <div className="p-2.5 rounded-lg bg-zinc-950 border border-white/10 space-y-1 text-[11px]">
+                                <div className="flex justify-between">
+                                  <span className="text-zinc-400">Tiền công bạn nhận:</span>
+                                  <span className="font-mono font-bold text-emerald-400">{qAmt.toLocaleString('vi-VN')} đ</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-zinc-400">Phí sàn ({platformFeePercent}%):</span>
+                                  <span className="font-mono text-cyan-300">+{feeAmt.toLocaleString('vi-VN')} đ</span>
+                                </div>
+                                <div className="flex justify-between pt-1 border-t border-white/10">
+                                  <span className="text-zinc-300 font-semibold">Tổng khách thanh toán:</span>
+                                  <span className="font-mono font-bold text-white">{totalCustomer.toLocaleString('vi-VN')} đ</span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
+                          {/* Đề xuất đổi Cục Top nếu mục tiêu ban đầu quá khó */}
+                          <div className="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 space-y-2.5">
+                            <label className="flex items-center gap-2 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={proposeBadgeSwitch}
+                                onChange={(e) => {
+                                  setProposeBadgeSwitch(e.target.checked);
+                                  if (!e.target.checked) setProposedBadgeId('');
+                                }}
+                                className="w-4 h-4 rounded border-zinc-600 bg-zinc-900 text-amber-500 focus:ring-0"
+                              />
+                              <span className="text-xs font-bold text-zinc-200">
+                                Đề xuất đổi Cục Top phù hợp hơn (nếu mục tiêu quá cao)
+                              </span>
+                            </label>
+                            {proposeBadgeSwitch && (
+                              <select
+                                value={proposedBadgeId}
+                                onChange={(e) => setProposedBadgeId(e.target.value)}
+                                className="w-full min-h-[42px] bg-zinc-900 border border-amber-500/40 rounded-xl px-3 py-2 text-base sm:text-xs text-white font-semibold outline-none focus:border-amber-400"
+                              >
+                                <option value="">-- Chọn Cục Top đề xuất --</option>
+                                {AOV_TOP_BADGES.filter((b) => b.id !== job.details?.target_badge).map((b) => (
+                                  <option key={b.id} value={b.id}>
+                                    {b.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <div>
+                              <input
+                                type="text"
+                                value={quoteNoteInput}
+                                onChange={(e) => setQuoteNoteInput(e.target.value)}
+                                placeholder="Ghi chú báo giá / lý do đề xuất cho khách (tùy chọn)..."
+                                className="w-full min-h-[40px] bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-base sm:text-xs text-zinc-200 outline-none focus:border-cyan-500"
+                              />
                             </div>
                           </div>
-                        );
-                      })()}
+
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setIsRequestingRevision(true)}
+                              className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer py-1"
+                            >
+                              <AlertTriangle size={13} />
+                              <span>Thông số sai ảnh? Yêu cầu khách sửa lại</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                              <AlertTriangle size={14} /> Yêu cầu khách sửa thông số
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setIsRequestingRevision(false)}
+                              className="text-[11px] font-semibold text-zinc-400 hover:text-white cursor-pointer"
+                            >
+                              Quay lại báo giá
+                            </button>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={revisionReasonInput}
+                            onChange={(e) => setRevisionReasonInput(e.target.value)}
+                            placeholder="VD: Trong ảnh bạn đang Kim Cương II và lực chiến 3.200, không phải Tinh Anh..."
+                            className="w-full bg-zinc-950 border border-amber-500/40 rounded-xl px-3 py-2 text-base sm:text-xs text-white outline-none focus:border-amber-400"
+                          />
+                          <button
+                            type="button"
+                            disabled={submittingRevision || revisionReasonInput.trim().length < 5}
+                            onClick={handleRequestQuoteRevision}
+                            className="w-full min-h-[40px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            {submittingRevision ? <Loader2 size={14} className="animate-spin" /> : <AlertTriangle size={14} />}
+                            <span>Gửi yêu cầu chỉnh sửa cho khách</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10">
@@ -1520,7 +1707,8 @@ export default function JobMarketPage() {
               type="button"
               disabled={
                 !!processingId ||
-                (acceptModal.job?.status === 'AWAITING_QUOTE' && Number(quoteAmountInput || 0) < 10000)
+                (acceptModal.job?.status === 'AWAITING_QUOTE' &&
+                  (isRequestingRevision || Number(quoteAmountInput || 0) < 10000))
               }
               onClick={confirmAccept}
               className="w-full sm:w-auto min-h-[42px] px-4 sm:px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap"
@@ -1548,6 +1736,14 @@ export default function JobMarketPage() {
           setTransferModalJob(null);
           fetchJobs();
         }}
+      />
+
+      <ImageLightbox
+        isOpen={Boolean(lightboxProofUrl)}
+        src={lightboxProofUrl || ''}
+        alt="Ảnh chụp màn hình Tướng trong game"
+        title="Ảnh xác minh thông số Tướng & Rank"
+        onClose={() => setLightboxProofUrl(null)}
       />
     </div>
   );

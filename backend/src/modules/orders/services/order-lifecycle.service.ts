@@ -33,6 +33,7 @@ import {
   calculateAovStarDifferencePricing,
   isAovRankExceeded,
 } from '../../../common/aov.config';
+import { AOV_TOP_BADGES_MAP } from '../../../common/aov-top-badges';
 
 @Injectable()
 export class OrderLifecycleService implements OnModuleInit {
@@ -1319,6 +1320,74 @@ export class OrderLifecycleService implements OnModuleInit {
     }
 
     return { success: true, message: 'Đánh giá Booster thành công!' };
+  }
+
+  async updateQuoteDetails(orderId: string, customerId: string, body: any) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (String(order.customerId) !== String(customerId)) {
+      throw new ForbiddenException('Bạn không phải là chủ sở hữu đơn hàng này');
+    }
+
+    if (order.status !== OrderStatus.AWAITING_QUOTE) {
+      throw new BadRequestException('Chỉ có thể chỉnh sửa thông số khi đơn đang ở trạng thái Chờ báo giá');
+    }
+
+    const nextDetails = { ...(order.details || {}) };
+
+    if (typeof body?.current_rank === 'string' && body.current_rank.trim()) {
+      nextDetails.current_rank = body.current_rank.trim();
+    }
+    if (body?.current_power !== undefined && body?.current_power !== null) {
+      const powerNum = Number(body.current_power);
+      if (Number.isFinite(powerNum) && powerNum >= 0) {
+        nextDetails.current_power = Math.round(powerNum);
+      }
+    }
+    if (typeof body?.target_badge === 'string' && body.target_badge.trim()) {
+      const badgeInfo = AOV_TOP_BADGES_MAP[body.target_badge.trim()];
+      if (!badgeInfo) {
+        throw new BadRequestException('Cục Top mục tiêu không hợp lệ');
+      }
+      nextDetails.target_badge = badgeInfo.id;
+      nextDetails.target_badge_label = badgeInfo.label;
+      nextDetails.target_badge_image = badgeInfo.image;
+    }
+    if (typeof body?.proof_image === 'string' && body.proof_image.trim()) {
+      nextDetails.proof_image = body.proof_image.trim();
+    }
+
+    nextDetails.quote_revision_requested = false;
+    nextDetails.quote_revision_reason = undefined;
+    nextDetails.quote_revision_by = undefined;
+    nextDetails.quote_revision_resolved_at = new Date().toISOString();
+
+    order.details = nextDetails;
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.AWAITING_QUOTE,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(customerId),
+      note: `Khách hàng đã cập nhật lại thông số yêu cầu (${nextDetails.current_rank || ''}${nextDetails.current_power ? ` • ${Number(nextDetails.current_power).toLocaleString('vi-VN')} lực chiến` : ''} • ${nextDetails.target_badge_label || nextDetails.target_badge || ''})`,
+    });
+    order.markModified('details');
+    await order.save();
+
+    this.chatGateway.broadcastBoosterJobsUpdated();
+
+    return {
+      success: true,
+      message: 'Đã cập nhật lại thông số đơn hàng! Booster có thể kiểm tra và báo giá lại.',
+      order,
+    };
   }
 
   async rejectQuote(orderId: string, customerId: string) {
