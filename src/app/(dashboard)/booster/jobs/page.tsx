@@ -1561,18 +1561,39 @@ export default function JobMarketPage() {
                               </span>
                             </label>
                             {proposeBadgeSwitch && (
-                              <select
-                                value={proposedBadgeId}
-                                onChange={(e) => setProposedBadgeId(e.target.value)}
-                                className="w-full min-h-[42px] bg-zinc-900 border border-amber-500/40 rounded-xl px-3 py-2 text-base sm:text-xs text-white font-semibold outline-none focus:border-amber-400"
-                              >
-                                <option value="">-- Chọn Cục Top đề xuất --</option>
-                                {AOV_TOP_BADGES.filter((b) => b.id !== job.details?.target_badge).map((b) => (
-                                  <option key={b.id} value={b.id}>
-                                    {b.label}
-                                  </option>
-                                ))}
-                              </select>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {AOV_TOP_BADGES.filter((b) => b.id !== job.details?.target_badge).map((b) => {
+                                  const selected = proposedBadgeId === b.id;
+                                  return (
+                                    <button
+                                      key={b.id}
+                                      type="button"
+                                      title={b.tooltip}
+                                      onClick={() => setProposedBadgeId(b.id)}
+                                      className={`relative p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1.5 min-h-[82px] touch-manipulation ${
+                                        selected
+                                          ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50 text-white shadow-md shadow-amber-500/10'
+                                          : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-900'
+                                      }`}
+                                    >
+                                      {selected && (
+                                        <CheckCircle2
+                                          size={12}
+                                          className="text-amber-400 absolute top-1.5 right-1.5 shrink-0"
+                                        />
+                                      )}
+                                      <img
+                                        src={b.image}
+                                        alt={b.label}
+                                        className="w-8 h-8 object-contain shrink-0"
+                                      />
+                                      <span className="text-[11px] font-bold leading-tight line-clamp-2">
+                                        {b.label}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             )}
                             <div>
                               <input
