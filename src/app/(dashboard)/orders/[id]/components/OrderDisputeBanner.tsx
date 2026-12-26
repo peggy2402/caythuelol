@@ -23,6 +23,7 @@ import {
   Scale,
   ArrowDown,
   CalendarClock,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { isApiVerifiedGame } from './orderHelpers';
 import {
@@ -51,6 +52,7 @@ interface OrderDisputeBannerProps {
   onWithdrawDispute?: () => Promise<void> | void;
   isWithdrawingDispute?: boolean;
   onJumpToAccountCard?: () => void;
+  onOpenTransferModal?: () => void;
 }
 
 export default function OrderDisputeBanner({
@@ -73,6 +75,7 @@ export default function OrderDisputeBanner({
   onWithdrawDispute,
   isWithdrawingDispute = false,
   onJumpToAccountCard,
+  onOpenTransferModal,
 }: OrderDisputeBannerProps) {
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
@@ -547,6 +550,21 @@ export default function OrderDisputeBanner({
             <CheckSquare className="w-4 h-4" /> Báo cáo hoàn thành
           </button>
         )}
+
+        {/* Nút Chuyển đơn cho Booster khác / Đưa lên Sàn việc làm */}
+        {isBooster &&
+          ['PAID', 'AWAITING_QUOTE', 'APPROVED', 'IN_PROGRESS'].includes(order.status) &&
+          !isAwaitingRemainingPayment &&
+          onOpenTransferModal && (
+            <button
+              type="button"
+              onClick={onOpenTransferModal}
+              className="w-full py-2.5 px-4 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold rounded-xl flex items-center justify-center gap-2 transition-colors border border-amber-500/30 text-xs sm:text-sm cursor-pointer"
+            >
+              <ArrowRightLeft className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>Chuyển đơn cho Booster khác</span>
+            </button>
+          )}
 
         {/* Nút báo cáo sai lệch Rank cho Booster (CHỈ áp dụng cho dịch vụ phụ thuộc bậc Rank ở game chưa có API check rank tự động như Liên Quân Mobile; ẩn với Cày theo số trận thắng / Leveling / Mastery / Coaching và khi đã báo cáo hoàn thành) */}
         {isBooster &&

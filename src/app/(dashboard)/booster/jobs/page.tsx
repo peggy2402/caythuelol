@@ -33,6 +33,7 @@ import GameLogo from '@/components/GameLogo';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { formatServiceNameVi, formatCoachingTypeVi } from '@/lib/orderStatus';
 import { getLaneMeta } from '@/lib/lanes';
+import TransferOrderModal from '@/components/orders/TransferOrderModal';
 import ChampionOrAgentBadge from '@/components/orders/ChampionOrAgentBadge';
 import AutoDispatchPanel from '@/components/booster/AutoDispatchPanel';
 import BoosterInactivityBanner from '@/components/booster/BoosterInactivityBanner';
@@ -146,6 +147,7 @@ export default function JobMarketPage() {
   });
   const [quoteAmountInput, setQuoteAmountInput] = useState('');
   const [platformFeePercent, setPlatformFeePercent] = useState(10);
+  const [transferModalJob, setTransferModalJob] = useState<Job | null>(null);
 
   useEffect(() => {
     fetch('/api/public/platform-fee')
@@ -749,25 +751,36 @@ export default function JobMarketPage() {
         
         <div className="w-full">
             {type === 'DIRECT' ? (
-                <div className="grid grid-cols-2 gap-2 w-full">
-                    <button 
+                <div className="space-y-2 w-full">
+                    <div className="grid grid-cols-2 gap-2 w-full">
+                        <button 
+                            type="button"
+                            onClick={() => handleRespond(job, 'reject')}
+                            disabled={!!processingId}
+                            className="h-10 px-3 bg-red-500/10 hover:bg-red-500/20 active:bg-red-500/30 border border-red-500/25 text-red-400 hover:text-red-300 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-95 cursor-pointer whitespace-nowrap"
+                            title="Từ chối đơn chỉ định này"
+                        >
+                            <X className="w-4 h-4 shrink-0" />
+                            <span>Từ chối</span>
+                        </button>
+                        <button 
+                            type="button"
+                            onClick={() => handleRespond(job, 'approve')}
+                            disabled={!!processingId}
+                            className="h-10 px-3 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 active:from-blue-700 active:to-cyan-600 text-white rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 shadow-md shadow-blue-500/25 hover:shadow-cyan-500/30 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-95 cursor-pointer whitespace-nowrap"
+                        >
+                            {processingId === job._id ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+                            <span>Nhận đơn</span>
+                        </button>
+                    </div>
+                    <button
                         type="button"
-                        onClick={() => handleRespond(job, 'reject')}
+                        onClick={() => setTransferModalJob(job)}
                         disabled={!!processingId}
-                        className="h-10 px-3 bg-red-500/10 hover:bg-red-500/20 active:bg-red-500/30 border border-red-500/25 text-red-400 hover:text-red-300 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-95 cursor-pointer whitespace-nowrap"
-                        title="Từ chối đơn chỉ định này"
+                        className="w-full h-9 px-3 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-amber-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                        <X className="w-4 h-4 shrink-0" />
-                        <span>Từ chối</span>
-                    </button>
-                    <button 
-                        type="button"
-                        onClick={() => handleRespond(job, 'approve')}
-                        disabled={!!processingId}
-                        className="h-10 px-3 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 active:from-blue-700 active:to-cyan-600 text-white rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 shadow-md shadow-blue-500/25 hover:shadow-cyan-500/30 flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-95 cursor-pointer whitespace-nowrap"
-                    >
-                        {processingId === job._id ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
-                        <span>Nhận đơn</span>
+                        <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+                        <span>Chuyển đơn cho Booster khác</span>
                     </button>
                 </div>
             ) : (
@@ -1524,6 +1537,18 @@ export default function JobMarketPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <TransferOrderModal
+        isOpen={Boolean(transferModalJob)}
+        onClose={() => setTransferModalJob(null)}
+        orderId={transferModalJob?._id || ''}
+        orderCode={transferModalJob?.orderCode}
+        orderStatus={transferModalJob?.status}
+        onSuccess={() => {
+          setTransferModalJob(null);
+          fetchJobs();
+        }}
+      />
     </div>
   );
 }

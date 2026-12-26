@@ -57,13 +57,26 @@ export class OrdersService {
     return this.lifecycleService.respondOrder(orderId, boosterId, action, reason);
   }
 
+  getTransferCandidates(orderId: string, userId: string, userRole?: string) {
+    return this.lifecycleService.getTransferCandidates(orderId, userId, userRole);
+  }
+
   handoverOrder(
     orderId: string,
     boosterId: string,
     reason: string,
     currentProgress?: string,
+    targetBoosterId?: string,
+    userRole?: string,
   ) {
-    return this.lifecycleService.handoverOrder(orderId, boosterId, reason, currentProgress);
+    return this.lifecycleService.handoverOrder(
+      orderId,
+      boosterId,
+      reason,
+      currentProgress,
+      targetBoosterId,
+      userRole,
+    );
   }
 
   updateOrderStatus(

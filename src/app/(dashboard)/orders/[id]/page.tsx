@@ -52,6 +52,7 @@ import OrderSettlementBanner from './components/OrderSettlementBanner';
 import DepositModal from '@/components/dashboard/DepositModal';
 import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
 import ConfirmModal from '@/components/ui/confirm-modal';
+import TransferOrderModal from '@/components/orders/TransferOrderModal';
 import GameLogo from '@/components/GameLogo';
 
 function OrderStatusBadge({
@@ -115,6 +116,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isDirectPaymentModalOpen, setIsDirectPaymentModalOpen] = useState(false);
   const [isRejectQuoteModalOpen, setIsRejectQuoteModalOpen] = useState(false);
   const [isRejectingQuote, setIsRejectingQuote] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
 
   const handleRejectQuote = async () => {
     if (!order?._id || isRejectingQuote) return;
@@ -2607,6 +2609,7 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               onWithdrawDispute={handleWithdrawDispute}
               isWithdrawingDispute={isWithdrawingDispute}
               onJumpToAccountCard={handleJumpToAccountCard}
+              onOpenTransferModal={() => setIsTransferModalOpen(true)}
             />
           </div>
 
@@ -2860,6 +2863,17 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         cancelText="Quay lại"
         isLoading={isRejectingQuote}
         variant="warning"
+      />
+
+      <TransferOrderModal
+        isOpen={isTransferModalOpen}
+        onClose={() => setIsTransferModalOpen(false)}
+        orderId={order._id}
+        orderCode={order.orderCode}
+        orderStatus={order.status}
+        onSuccess={() => {
+          window.location.href = '/booster/jobs';
+        }}
       />
 
       {/* Status Confirm Modal */}
