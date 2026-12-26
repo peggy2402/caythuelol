@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 12:50 (GMT+7)
+Last updated: 2026-12-26 13:36 (GMT+7)
 
 Purpose:
 
@@ -7394,3 +7394,9 @@ caythuelol/
   - [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx): Hiển thị ảnh chụp game của khách (phóng to `ImageLightbox`) trong modal báo giá, bổ sung tùy chọn **"Đề xuất đổi Cục Top phù hợp hơn"** + ghi chú báo giá, và luồng **"Thông số sai ảnh? Yêu cầu khách sửa lại"**.
   - [EditQuoteDetailsModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/EditQuoteDetailsModal.tsx), [OrderServiceCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderServiceCard.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx): Hiển thị ảnh xác minh, banner cảnh báo lý do Booster yêu cầu sửa + modal tự chỉnh sửa thông số cho Customer ở `AWAITING_QUOTE`, và banner hiển thị nổi bật Cục Top Booster đề xuất đổi ở `QUOTE_SUBMITTED`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2026-12-26 13:36 (GMT+7) — Nâng cấp bộ chọn Cục Top dạng lưới ảnh trực quan trong modal báo giá & sửa thông số
+
+- **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx) & [EditQuoteDetailsModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/EditQuoteDetailsModal.tsx):** Thay thế `<select>` thuần bằng lưới thẻ ảnh Cục Top (`AOV_TOP_BADGES`) hiển thị trực tiếp ảnh huy hiệu + tên + tooltip + viền sáng active (`CheckCircle2`) trên cả Mobile và Desktop.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
