@@ -235,6 +235,51 @@ export class FinanceV2Service {
     return { success: true, duplicate: false, payment };
   }
 
+  /**
+   * Ghi nhận doanh thu V2 khi khách hàng thanh toán phần còn lại (REMAINING) bằng số dư ví cũ còn tồn.
+   */
+  async recordLegacyWalletRemainingPayment(params: {
+    orderId: string;
+    customerId: string;
+    amount: number;
+    orderCode?: string;
+    isTest?: boolean;
+  }) {
+    const amount = Math.max(0, Math.round(Number(params.amount || 0)));
+    if (amount <= 0) return null;
+
+    const paymentReference = `LRREM${(params.orderCode || params.orderId.slice(-6)).replace(/[^A-Z0-9]/gi, '').toUpperCase()}${Date.now().toString().slice(-4)}`;
+    const payment = await this.orderPaymentModel.create({
+      orderId: new Types.ObjectId(params.orderId),
+      customerId: new Types.ObjectId(params.customerId),
+      paymentReference,
+      expectedAmount: amount,
+      paidAmount: amount,
+      status: OrderPaymentStatus.PAID,
+      paidAt: new Date(),
+      expiresAt: new Date(),
+      isTest: Boolean(params.isTest),
+      metadata: {
+        phase: 'REMAINING',
+        source: 'LEGACY_WALLET_SETTLEMENT',
+      },
+    });
+
+    await this.recordLedgerEntry({
+      entryType: LedgerEntryType.ORDER_REVENUE,
+      direction: LedgerDirection.CREDIT,
+      amount,
+      orderId: new Types.ObjectId(params.orderId),
+      userId: new Types.ObjectId(params.customerId),
+      referenceId: paymentReference,
+      description: `Doanh thu phần còn lại đơn #${params.orderCode || params.orderId.slice(-6)} (từ số dư ví)`,
+      createdBy: 'SYSTEM_SETTLEMENT',
+      isTest: Boolean(params.isTest),
+    });
+
+    return payment;
+  }
+
   async getContractorEarnings(boosterId: string) {
     const boosterObjectId = new Types.ObjectId(boosterId);
     const now = new Date();

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 14:52 (GMT+7)
+Last updated: 2026-12-26 14:56 (GMT+7)
 
 Purpose:
 
@@ -7422,3 +7422,10 @@ caythuelol/
 - **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx), [GameCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/services/GameCard.tsx), [terms/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/terms/page.tsx), [admin/disputes/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/disputes/page.tsx):** Thay thế các cụm `"Escrow 100%"` / `"Giữ tiền bảo chứng"` / `"ký quỹ an toàn"` sang `"Thanh Toán Trực Tiếp"`, `"VietQR & Đối soát minh bạch"`, `"Bảo vệ đơn hàng 100%"`.
 - **[services/[game]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/layout.tsx), [services/[game]/[service]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/layout.tsx), [ServiceSeoGuideAndFaq.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx), [MatchesBoostSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/MatchesBoostSection.tsx), [api/og/pricing/route.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/api/og/pricing/route.tsx), [admin/marketing/types.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/marketing/types.ts), [glossary.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/i18n/glossary.ts):** Đồng bộ SEO metadata, hướng dẫn FAQ, ảnh OG, mẫu Marketing & từ điển i18n sang ngôn ngữ Mô hình B.
 - **Kiểm thử:** `npx tsc --noEmit` PASS; `rg -ni "Escrow 100%|Ký quỹ an toàn|Giữ tiền bảo chứng" src/` trả về 0 kết quả.
+
+
+### 2026-12-26 14:56 (GMT+7) — Đồng bộ doanh thu Finance V2 khi khách thanh toán phần còn lại bằng số dư ví cũ
+
+- **[finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):** Thêm `recordLegacyWalletRemainingPayment()` tạo bản ghi `OrderPayment (PAID)` và `LedgerEntry (ORDER_REVENUE)` cho phần còn lại (`REMAINING`) khi thanh toán từ số dư ví cũ.
+- **[order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts):** Gọi `recordLegacyWalletRemainingPayment()` trong `payRemaining()` khi `isV2` đang bật, đảm bảo `/admin/finance-v2` cộng đủ cả cọc 40% + 60% còn lại.
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` & `npm --prefix backend run build` PASS.
