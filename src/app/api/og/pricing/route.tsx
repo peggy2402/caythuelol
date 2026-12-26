@@ -245,7 +245,7 @@ export async function GET(req: NextRequest) {
             https://www.leorankgg.vn
           </span>
           <span style={{ fontSize: '15px', color: '#94a3b8', fontWeight: 600 }}>
-            Đặt đơn tự động 24/7 • Bảo vệ Escrow 100%
+            Đặt đơn tự động 24/7 • Bảo vệ đơn hàng 100%
           </span>
         </div>
       </div>

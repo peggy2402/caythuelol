@@ -418,7 +418,7 @@ export default function AdminDisputesPage() {
             Quản lý Tranh chấp &amp; Khiếu nại
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Trung tâm đối soát bằng chứng theo từng Game &amp; Dịch vụ · Phân xử tài chính ký quỹ an toàn
+            Trung tâm đối soát bằng chứng theo từng Game &amp; Dịch vụ · Phân xử tài chính minh bạch
           </p>
         </div>
 

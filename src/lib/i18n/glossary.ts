@@ -310,7 +310,7 @@ export const EXACT_GLOSSARY: Record<string, Record<TargetLanguage, string>> = {
   'Xem thể lệ chi tiết': { en: 'View Detailed Rules', kr: '자세한 규정 보기', jp: '詳細ルールを見る' },
   'Thể Lệ Tham Gia Chính Thức': { en: 'Official Event Rules', kr: '공식 이벤트 규정', jp: '公式イベント規約' },
   'Thể lệ & Cách áp dụng thực tế:': { en: 'Rules & How to Apply:', kr: '규정 및 적용 방법:', jp: '規約・適用方法:' },
-  'Bảo chứng Escrow 100%': { en: '100% Escrow Protected', kr: '100% 에스크로 보호', jp: '100%エスクロー保証' },
+  'Bảo vệ đơn hàng 100%': { en: '100% Order Protection', kr: '100% 주문 보호', jp: '100%注文保護' },
   'ĐTCL': { en: 'TFT', kr: 'TFT', jp: 'TFT' },
   'ĐỀ XUẤT': { en: 'FEATURED', kr: '추천', jp: 'おすすめ' },
   'PHỔ BIẾN': { en: 'POPULAR', kr: '인기', jp: '人気' },

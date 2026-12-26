@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 14:25 (GMT+7)
+Last updated: 2026-12-26 14:52 (GMT+7)
 
 Purpose:
 
@@ -7414,3 +7414,11 @@ caythuelol/
 - **[BoosterProfileHeaderActions.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterProfileHeaderActions.tsx):** Chuyển KPI `Peak Rank` khi dài (`> 16` ký tự) sang `text-xs sm:text-[13px] line-clamp-2` thay vì `truncate` cắt cụt 1 dòng.
 - **[BoosterRankShowcase.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterRankShowcase.tsx):** Bỏ `line-clamp-2` cắt `...` ở thẻ `RANK CAO NHẤT (PEAK)` và tự động tách dòng gọn gàng nếu chuỗi chứa nhiều mốc cách nhau bởi dấu `,` hoặc `;`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:52 (GMT+7) — Chuẩn hóa toàn bộ câu chữ `"Escrow 100% / Ký quỹ an toàn"` sang Mô hình B
+
+- **[b/[username]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/b/[username]/page.tsx):** Cập nhật ô thứ 4 mục **Tiêu chuẩn vận hành** thành **`Bảo vệ đơn 100% — Đối soát minh bạch`**.
+- **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx), [GameCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/services/GameCard.tsx), [terms/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/terms/page.tsx), [admin/disputes/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/disputes/page.tsx):** Thay thế các cụm `"Escrow 100%"` / `"Giữ tiền bảo chứng"` / `"ký quỹ an toàn"` sang `"Thanh Toán Trực Tiếp"`, `"VietQR & Đối soát minh bạch"`, `"Bảo vệ đơn hàng 100%"`.
+- **[services/[game]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/layout.tsx), [services/[game]/[service]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/layout.tsx), [ServiceSeoGuideAndFaq.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx), [MatchesBoostSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/MatchesBoostSection.tsx), [api/og/pricing/route.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/api/og/pricing/route.tsx), [admin/marketing/types.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/marketing/types.ts), [glossary.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/i18n/glossary.ts):** Đồng bộ SEO metadata, hướng dẫn FAQ, ảnh OG, mẫu Marketing & từ điển i18n sang ngôn ngữ Mô hình B.
+- **Kiểm thử:** `npx tsc --noEmit` PASS; `rg -ni "Escrow 100%|Ký quỹ an toàn|Giữ tiền bảo chứng" src/` trả về 0 kết quả.

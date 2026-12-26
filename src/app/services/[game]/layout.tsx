@@ -6,7 +6,7 @@ const GAME_HUB_SEO: Record<string, { title: string; description: string }> = {
   aov: {
     title: 'Cày Thuê Liên Quân Uy Tín, Bảng Giá Từng Bậc Rank',
     description:
-      'Dịch vụ cày thuê Liên Quân Mobile từ Đồng đến Huyền Thoại. Xem bảng giá từng bậc, cày sao, chọn Booster Chiến Tướng và bảo vệ Escrow 100% tại LeoRank.',
+      'Dịch vụ cày thuê Liên Quân Mobile từ Đồng đến Huyền Thoại. Xem bảng giá từng bậc, cày sao, chọn Booster Chiến Tướng và thanh toán minh bạch & hoàn tiền nếu không đạt tại LeoRank.',
   },
   lol: {
     title: 'Cày Thuê Liên Minh (LMHT) Uy Tín, Bảng Giá Dịch Vụ',
@@ -52,7 +52,7 @@ export async function generateMetadata({
     custom?.title || `Cày Thuê ${displayName} Uy Tín, Bảng Giá`;
   const rawDesc =
     custom?.description ||
-    `Đặt dịch vụ cày thuê ${displayName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và bảo vệ thanh toán Escrow 100%.`;
+    `Đặt dịch vụ cày thuê ${displayName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và thanh toán minh bạch & hoàn tiền nếu không đạt.`;
   const description =
     rawDesc.length > 155 ? `${rawDesc.slice(0, 152).replace(/\s+\S*$/, '')}...` : rawDesc;
 

@@ -569,7 +569,7 @@ export default function HireBoosterModal({
           <div className="flex items-center gap-2 text-xs text-zinc-400 w-full sm:w-auto">
             <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
             <span className="leading-snug">
-              Giao dịch được bảo chứng <strong className="text-zinc-200 font-semibold">Escrow 100%</strong> bởi LeoRank.
+              Đơn hàng được bảo vệ &amp; <strong className="text-zinc-200 font-semibold">đối soát minh bạch 100%</strong> bởi LeoRank.
             </span>
           </div>
 

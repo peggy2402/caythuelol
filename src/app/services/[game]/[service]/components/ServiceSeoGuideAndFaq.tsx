@@ -314,7 +314,7 @@ export default function ServiceSeoGuideAndFaq({
     questionTitle: (g: string) =>
       `Dịch vụ ${displayServiceTitle} ${g} hoạt động và tính giá như thế nào?`,
     directAnswer: (g: string) =>
-      `Dịch vụ ${displayServiceTitle} ${g} trên LEORANK giúp bạn đặt cày theo số trận, theo giờ hoặc trọn gói trực tiếp với Booster uy tín. Tiền thanh toán được bảo vệ qua ký quỹ Escrow 100% đến khi hoàn thành đúng cam kết.`,
+      `Dịch vụ ${displayServiceTitle} ${g} trên LEORANK giúp bạn đặt cày theo số trận, theo giờ hoặc trọn gói trực tiếp với Booster uy tín. Đơn hàng được đối soát minh bạch và cam kết hoàn tiền 100% nếu không đạt thỏa thuận.`,
     steps: [
       {
         title: '1. Chọn Gói & Số Lượng Mong Muốn',
@@ -327,7 +327,7 @@ export default function ServiceSeoGuideAndFaq({
           'Với các gói chơi cùng (Kéo rank / Slot cứng), bạn chỉ cần nhập Ingame và Discord (tùy chọn) mà không cần chia sẻ mật khẩu.',
       },
       {
-        title: '3. Bảo Vệ Thanh Toán Escrow 100%',
+        title: '3. Bảo Vệ Đơn Hàng & Đối Soát Minh Bạch',
         desc: () =>
           'Hệ thống tạm giữ tiền cọc an toàn và chỉ giải ngân cho Booster sau khi bạn xác nhận hoàn tất đơn hàng.',
       },

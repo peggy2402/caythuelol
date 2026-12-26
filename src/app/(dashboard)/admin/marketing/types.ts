@@ -115,7 +115,7 @@ export const SYSTEM_PROMPT_PRESETS: { id: string; label: string; prompt: string 
     prompt: [
       'Bạn là Copywriter chuyên viết nội dung chuyển đổi cho cộng đồng game thủ Esports tại LEORANK GG (https://www.leorankgg.vn).',
       'Tập trung viết câu chuyện ngắn gần gũi (Problem → Agitate → Solution → CTA), dùng gạch đầu dòng sắc nét để người đọc lướt 3 giây hiểu ngay lợi ích.',
-      '- Nêu bật lợi thế thật: đa tựa game, tự chọn Booster/Coach minh bạch, theo dõi Dashboard trực tiếp, bảo vệ tiền bằng Ký quỹ Escrow 100%.',
+      '- Nêu bật lợi thế thật: đa tựa game, tự chọn Booster/Coach minh bạch, theo dõi Dashboard trực tiếp, Bảo vệ đơn hàng & Đối soát minh bạch 100%.',
       '- Kết hợp nhịp điệu kịch bản 5 cảnh gọn gàng để dùng chung cho cả Video Reels lẫn bài đăng chữ.',
       '- KHÔNG dùng emoji, KHÔNG văn mẫu sáo rỗng, KHÔNG bịa số liệu giả.',
     ].join('\n'),
@@ -269,7 +269,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
     gameTag: 'ĐA TỰA GAME',
     defaultTitle: 'LEORANK GG — Nâng Tầm Đẳng Cấp Xếp Hạng (35s)',
     defaultCaption:
-      'Mắc kẹt trên hành trình leo rank? Khám phá ngay LEORANK GG — nền tảng kết nối Booster & Coach chuyên nghiệp, theo dõi tiến độ minh bạch và bảo vệ giao dịch bằng cơ chế Ký Quỹ Escrow 100%.\n\nTruy cập ngay: https://www.leorankgg.vn\n\n#leorankgg #caythue #lmht #valorant #lienquan #esports #coaching',
+      'Mắc kẹt trên hành trình leo rank? Khám phá ngay LEORANK GG — nền tảng kết nối Booster & Coach chuyên nghiệp, theo dõi tiến độ minh bạch và Bảo vệ đơn hàng & Đối soát minh bạch 100%.\n\nTruy cập ngay: https://www.leorankgg.vn\n\n#leorankgg #caythue #lmht #valorant #lienquan #esports #coaching',
     scenes: [
       {
         id: 1,
@@ -359,7 +359,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
         start: 21,
         end: 29,
         headline: 'PHÒNG VOICE TỰ ĐỘNG',
-        subline: 'DISCORD RIÊNG TƯ & ESCROW 100%',
+        subline: 'DISCORD RIÊNG TƯ & ĐỐI SOÁT 100%',
         vo: 'Đặt lịch siêu nhanh, tự động mở phòng Voice Discord riêng tư và bảo vệ tiền bằng cơ chế Ký quỹ.',
       },
       {
@@ -434,7 +434,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
     gameTag: 'VALORANT',
     defaultTitle: 'Dịch Vụ Leo Rank & Coaching VALORANT Chuyên Nghiệp — LEORANK GG',
     defaultCaption:
-      'Muốn chạm mốc Ascendant, Immortal hay Radiant trong VALORANT?\n- Booster & Coach kỹ năng cao, hồ sơ minh bạch\n- Hỗ trợ cả Cày Rank RR, Duo Lobby & Coaching 1-1 Discord\n- Giao dịch an toàn tuyệt đối với Ký quỹ Escrow 100%\n\nKhám phá ngay: https://www.leorankgg.vn/services/valorant\n\n#leorankgg #valorant #valorantvn #radiant #immortal #esports',
+      'Muốn chạm mốc Ascendant, Immortal hay Radiant trong VALORANT?\n- Booster & Coach kỹ năng cao, hồ sơ minh bạch\n- Hỗ trợ cả Cày Rank RR, Duo Lobby & Coaching 1-1 Discord\n- Bảo vệ đơn hàng & Đối soát minh bạch 100%\n\nKhám phá ngay: https://www.leorankgg.vn/services/valorant\n\n#leorankgg #valorant #valorantvn #radiant #immortal #esports',
     scenes: [
       {
         id: 1,
@@ -468,7 +468,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
         name: 'Scene 4 — Escrow minh bạch',
         start: 21,
         end: 29,
-        headline: 'KÝ QUỸ ESCROW 100%',
+        headline: 'BẢO VỆ ĐƠN HÀNG 100%',
         subline: 'THEO DÕI TIẾN ĐỘ TRỰC TIẾP',
         vo: 'Đặt đơn nhanh chóng, chat riêng tư với Booster và bảo vệ giao dịch trọn vẹn bằng cơ chế Ký quỹ.',
       },
@@ -489,7 +489,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
     gameTag: 'LIÊN QUÂN',
     defaultTitle: 'Leo Sao Liên Quân Mobile Nhanh Gọn, Bảo Mật — LEORANK GG',
     defaultCaption:
-      'Chốt mốc Cao Thủ, Chiến Tướng Liên Quân Mobile trước khi hết mùa!\n- Booster chuyên leo rank Liên Quân, cập nhật sao minh bạch\n- Hỗ trợ đánh cặp Duo hoặc cày sao theo mục tiêu\n- Ký quỹ Escrow 100% bảo vệ khách hàng\n\nĐặt lịch ngay: https://www.leorankgg.vn/services/aov\n\n#leorankgg #lienquan #lienquanmobile #aov #caothu #chientuong',
+      'Chốt mốc Cao Thủ, Chiến Tướng Liên Quân Mobile trước khi hết mùa!\n- Booster chuyên leo rank Liên Quân, cập nhật sao minh bạch\n- Hỗ trợ đánh cặp Duo hoặc cày sao theo mục tiêu\n- Bảo vệ đơn hàng & Đối soát minh bạch 100%\n\nĐặt lịch ngay: https://www.leorankgg.vn/services/aov\n\n#leorankgg #lienquan #lienquanmobile #aov #caothu #chientuong',
     scenes: [
       {
         id: 1,
@@ -544,7 +544,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
     gameTag: 'ĐTCL / TFT',
     defaultTitle: 'Leo Rank Đấu Trường Chân Lý (TFT) Chuẩn Meta — LEORANK GG',
     defaultCaption:
-      'Meta ĐTCL thay đổi liên tục khiến bạn tụt điểm LP?\n- Đội ngũ Booster & Coach TFT am hiểu đội hình meta mới nhất\n- Hỗ trợ Leo Rank ĐTCL và Coaching tư duy xoay bài 1-1\n- Giao dịch an toàn tuyệt đối bằng Ký quỹ Escrow 100%\n\nXem dịch vụ TFT: https://www.leorankgg.vn/services/tft\n\n#leorankgg #tft #dtcl #dautruongchanly #teamfighttactics',
+      'Meta ĐTCL thay đổi liên tục khiến bạn tụt điểm LP?\n- Đội ngũ Booster & Coach TFT am hiểu đội hình meta mới nhất\n- Hỗ trợ Leo Rank ĐTCL và Coaching tư duy xoay bài 1-1\n- Bảo vệ đơn hàng & Đối soát minh bạch 100%\n\nXem dịch vụ TFT: https://www.leorankgg.vn/services/tft\n\n#leorankgg #tft #dtcl #dautruongchanly #teamfighttactics',
     scenes: [
       {
         id: 1,
@@ -599,7 +599,7 @@ export const VIDEO_TEMPLATE_PRESETS: VideoTemplatePreset[] = [
     gameTag: 'HỘI VIÊN VIP',
     defaultTitle: 'Nâng Cấp Hội Viên VIP LEORANK GG — Ưu Đãi Mọi Tựa Game',
     defaultCaption:
-      'Đặt dịch vụ Esports tiết kiệm hơn với gói Hội Viên VIP LEORANK GG!\n- Chiết khấu trực tiếp cho mọi đơn hàng trên toàn hệ thống 18+ tựa game\n- Ưu tiên tiếp nhận bởi Booster & Coach chất lượng cao\n- Theo dõi Dashboard chuyên nghiệp & Ký quỹ Escrow 100%\n\nKhám phá đặc quyền VIP: https://www.leorankgg.vn/vip\n\n#leorankgg #leorankvip #esports #uudai #gamingvietnam',
+      'Đặt dịch vụ Esports tiết kiệm hơn với gói Hội Viên VIP LEORANK GG!\n- Chiết khấu trực tiếp cho mọi đơn hàng trên toàn hệ thống 18+ tựa game\n- Ưu tiên tiếp nhận bởi Booster & Coach chất lượng cao\n- Theo dõi Dashboard chuyên nghiệp & Bảo vệ đơn hàng & Đối soát minh bạch 100%\n\nKhám phá đặc quyền VIP: https://www.leorankgg.vn/vip\n\n#leorankgg #leorankvip #esports #uudai #gamingvietnam',
     scenes: [
       {
         id: 1,

@@ -139,7 +139,7 @@ export function MatchesBoostSection({
         </p>
         <p className="text-zinc-400 text-[11px] pt-1 border-t border-emerald-500/15 flex items-center gap-1.5">
           <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
-          <span>Lịch sử từng trận đấu được cập nhật minh bạch theo thời gian thực và bảo chứng thanh toán Escrow 100% bởi LeoRank.</span>
+          <span>Lịch sử từng trận đấu được cập nhật minh bạch theo thời gian thực và đối soát tiến độ minh bạch 100% bởi LeoRank.</span>
         </p>
       </div>
 
