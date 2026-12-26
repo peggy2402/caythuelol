@@ -159,8 +159,8 @@ export default function TermsPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs font-bold text-white">Escrow 100%</div>
-              <div className="text-[11px] text-zinc-500">Giữ tiền bảo chứng</div>
+              <div className="text-xs font-bold text-white">Thanh Toán Trực Tiếp</div>
+              <div className="text-[11px] text-zinc-500">VietQR &amp; Đối soát minh bạch</div>
             </div>
           </div>
 

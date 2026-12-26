@@ -22,12 +22,12 @@ const RANK_BOOST_SEO: Record<string, { title: string; description: string }> = {
   aov: {
     title: 'Cày Rank Liên Quân Giá Rẻ Từ Đồng Đến Chiến Tướng',
     description:
-      'Đặt cày rank Liên Quân từ Đồng III đến Huyền Thoại, tính giá theo từng bậc hoặc từng sao. Chọn Booster xác thực và bảo vệ giao dịch Escrow 100%.',
+      'Đặt cày rank Liên Quân từ Đồng III đến Huyền Thoại, tính giá theo từng bậc hoặc từng sao. Chọn Booster xác thực và thanh toán trực tiếp & bảo vệ đơn hàng 100%.',
   },
   lol: {
     title: 'Cày Rank LMHT (LOL) Siêu Tốc Từ Sắt Đến Thách Đấu',
     description:
-      'Đặt cày rank Liên Minh Huyền Thoại từ Sắt IV đến Thách Đấu. Tính giá minh bạch theo LP, chọn Booster Thách Đấu và được bảo vệ Escrow 100%.',
+      'Đặt cày rank Liên Minh Huyền Thoại từ Sắt IV đến Thách Đấu. Tính giá minh bạch theo LP, chọn Booster Thách Đấu và được thanh toán trực tiếp & bảo vệ đơn hàng 100%.',
   },
   valorant: {
     title: 'Kéo Rank Valorant Giá Rẻ Từ Iron Đến Radiant',
@@ -42,7 +42,7 @@ const RANK_BOOST_SEO: Record<string, { title: string; description: string }> = {
   wildrift: {
     title: 'Cày Rank Tốc Chiến Uy Tín Từ Sắt Đến Thách Đấu',
     description:
-      'Đặt cày rank Liên Minh Tốc Chiến giá tốt, theo dõi tiến độ từng trận và bảo vệ thanh toán Escrow 100% tại LeoRank.',
+      'Đặt cày rank Liên Minh Tốc Chiến giá tốt, theo dõi tiến độ từng trận và thanh toán trực tiếp & bảo vệ đơn hàng 100% tại LeoRank.',
   },
   fconline: {
     title: 'Cày Rank FC Online (FO4) 1vs1 & Giả Lập Uy Tín',
@@ -70,7 +70,7 @@ export async function generateMetadata({
   const title = customRankSeo?.title || `${serviceName} ${shortName} Uy Tín`;
   const rawDesc =
     customRankSeo?.description ||
-    `Đặt dịch vụ ${serviceName} ${shortName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và bảo vệ giao dịch Escrow 100%.`;
+    `Đặt dịch vụ ${serviceName} ${shortName} tại LEORANK GG. Xem bảng giá minh bạch, chọn Booster xác thực và thanh toán trực tiếp & bảo vệ đơn hàng 100%.`;
   const description =
     rawDesc.length > 155 ? `${rawDesc.slice(0, 152).replace(/\s+\S*$/, '')}...` : rawDesc;
 

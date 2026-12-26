@@ -626,8 +626,8 @@ export default async function ShortProfilePage({ params }: Props) {
                     <TrendingUp size={14} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-zinc-200 truncate">Escrow 100%</div>
-                    <div className="text-[10px] text-zinc-500 truncate">Ký quỹ an toàn</div>
+                    <div className="text-[11px] font-bold text-zinc-200 truncate">Bảo vệ đơn 100%</div>
+                    <div className="text-[10px] text-zinc-500 truncate">Đối soát minh bạch</div>
                   </div>
                 </div>
               </div>

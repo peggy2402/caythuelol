@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 13:36 (GMT+7)
+Last updated: 2026-12-26 14:56 (GMT+7)
 
 Purpose:
 
@@ -7400,3 +7400,32 @@ caythuelol/
 
 - **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx) & [EditQuoteDetailsModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/EditQuoteDetailsModal.tsx):** Thay thế `<select>` thuần bằng lưới thẻ ảnh Cục Top (`AOV_TOP_BADGES`) hiển thị trực tiếp ảnh huy hiệu + tên + tooltip + viền sáng active (`CheckCircle2`) trên cả Mobile và Desktop.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:20 (GMT+7) — Sửa link `/b/[username]` khi bấm avatar trong Chat & hiển thị `"Liên hệ báo giá"` trong modal Thuê Booster
+
+- **[MessageItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/chat/MessageItem.tsx):** Cập nhật `handleViewProfile()` điều hướng sang `/b/${encodeURIComponent(message.sender_id.username)}` thay vì `/boosters/${message.sender_id._id}` (chỉ fallback theo `_id` nếu thiếu `username`).
+- **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx):** Nhận diện dịch vụ báo giá (`top-tuong` / `pricingType === 'QUOTE'`), hiển thị badge `"Báo giá"`, `"Liên hệ báo giá"` và nút `"Nhận báo giá"` thay cho `"Trọn gói"` / `250.000đ`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:25 (GMT+7) — Cải thiện hiển thị Peak Rank dài trên trang `/b/[username]`
+
+- **[BoosterProfileHeaderActions.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterProfileHeaderActions.tsx):** Chuyển KPI `Peak Rank` khi dài (`> 16` ký tự) sang `text-xs sm:text-[13px] line-clamp-2` thay vì `truncate` cắt cụt 1 dòng.
+- **[BoosterRankShowcase.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterRankShowcase.tsx):** Bỏ `line-clamp-2` cắt `...` ở thẻ `RANK CAO NHẤT (PEAK)` và tự động tách dòng gọn gàng nếu chuỗi chứa nhiều mốc cách nhau bởi dấu `,` hoặc `;`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:52 (GMT+7) — Chuẩn hóa toàn bộ câu chữ `"Escrow 100% / Ký quỹ an toàn"` sang Mô hình B
+
+- **[b/[username]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/b/[username]/page.tsx):** Cập nhật ô thứ 4 mục **Tiêu chuẩn vận hành** thành **`Bảo vệ đơn 100% — Đối soát minh bạch`**.
+- **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx), [GameCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/services/GameCard.tsx), [terms/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/terms/page.tsx), [admin/disputes/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/disputes/page.tsx):** Thay thế các cụm `"Escrow 100%"` / `"Giữ tiền bảo chứng"` / `"ký quỹ an toàn"` sang `"Thanh Toán Trực Tiếp"`, `"VietQR & Đối soát minh bạch"`, `"Bảo vệ đơn hàng 100%"`.
+- **[services/[game]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/layout.tsx), [services/[game]/[service]/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/layout.tsx), [ServiceSeoGuideAndFaq.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/ServiceSeoGuideAndFaq.tsx), [MatchesBoostSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/MatchesBoostSection.tsx), [api/og/pricing/route.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/api/og/pricing/route.tsx), [admin/marketing/types.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/marketing/types.ts), [glossary.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/i18n/glossary.ts):** Đồng bộ SEO metadata, hướng dẫn FAQ, ảnh OG, mẫu Marketing & từ điển i18n sang ngôn ngữ Mô hình B.
+- **Kiểm thử:** `npx tsc --noEmit` PASS; `rg -ni "Escrow 100%|Ký quỹ an toàn|Giữ tiền bảo chứng" src/` trả về 0 kết quả.
+
+
+### 2026-12-26 14:56 (GMT+7) — Đồng bộ doanh thu Finance V2 khi khách thanh toán phần còn lại bằng số dư ví cũ
+
+- **[finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):** Thêm `recordLegacyWalletRemainingPayment()` tạo bản ghi `OrderPayment (PAID)` và `LedgerEntry (ORDER_REVENUE)` cho phần còn lại (`REMAINING`) khi thanh toán từ số dư ví cũ.
+- **[order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts):** Gọi `recordLegacyWalletRemainingPayment()` trong `payRemaining()` khi `isV2` đang bật, đảm bảo `/admin/finance-v2` cộng đủ cả cọc 40% + 60% còn lại.
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit` & `npm --prefix backend run build` PASS.

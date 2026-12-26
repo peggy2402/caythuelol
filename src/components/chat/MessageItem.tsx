@@ -145,8 +145,12 @@ export default function MessageItem({
       : null);
 
   const handleViewProfile = () => {
-    if (message.sender_id?._id && message.sender_id.role === 'BOOSTER') {
-      router.push(`/boosters/${message.sender_id._id}`);
+    if (message.sender_id?.role === 'BOOSTER') {
+      if (message.sender_id.username) {
+        router.push(`/b/${encodeURIComponent(message.sender_id.username)}`);
+      } else if (message.sender_id._id) {
+        router.push(`/boosters/${message.sender_id._id}`);
+      }
     }
   };
 

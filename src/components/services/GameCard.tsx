@@ -159,7 +159,7 @@ export default function GameCard({ game, priority = false, maxOrders = 0 }: Game
 
         {/* Thông tin phụ mờ nhẹ giúp card cân đối trên màn hình lớn */}
         <span className="hidden sm:inline text-[10px] font-semibold text-zinc-500 group-hover:text-zinc-400 transition-colors tracking-wide whitespace-nowrap">
-          Bảo chứng Escrow 100%
+          Bảo vệ đơn hàng 100%
         </span>
       </div>
     </Link>

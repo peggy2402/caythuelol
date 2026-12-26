@@ -217,12 +217,24 @@ export default function BoosterRankShowcase({
             <div
               className={`${
                 highestRankDisplay.length > 26
-                  ? 'text-xs sm:text-[13px] font-bold line-clamp-2'
+                  ? 'text-xs sm:text-[13px] font-bold space-y-0.5'
                   : 'text-sm sm:text-base font-black'
               } text-purple-300 leading-snug break-words`}
               title={highestRankDisplay}
             >
-              {highestRankDisplay}
+              {highestRankDisplay.includes(',') || highestRankDisplay.includes(';') ? (
+                highestRankDisplay
+                  .split(/[,;]+/)
+                  .map((part) => part.trim())
+                  .filter(Boolean)
+                  .map((part, idx) => (
+                    <div key={idx} className="leading-snug">
+                      {part}
+                    </div>
+                  ))
+              ) : (
+                highestRankDisplay
+              )}
             </div>
             <div className="text-[10px] text-zinc-500 mt-0.5 truncate" title={gameDisplayName}>
               {isDefaultUnconfigured ? 'Đa tựa game' : (matchedCatalogGame?.shortName || gameDisplayName)}

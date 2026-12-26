@@ -149,12 +149,22 @@ export class OrderSettlementService {
       const holdMs = await getEscrowHoldMs(this.orderModel.db);
       const holdUntil = new Date(Date.now() + holdMs);
 
+      if (isV2) {
+        await this.financeV2Service.recordLegacyWalletRemainingPayment({
+          orderId: order._id.toString(),
+          customerId: customer._id.toString(),
+          amount: remainingAmount,
+          orderCode: order.orderCode,
+          isTest: Boolean(order.isTest),
+        });
+      }
+
       if (order.boosterId && !order.payment.booster_received_pending && boosterEarnings > 0) {
         order.payment.booster_received_pending = true;
         order.payment.booster_released = false;
         order.payment.booster_hold_until = holdUntil;
 
-        if (await this.financeV2Service.isV2Enabled()) {
+        if (isV2) {
           await this.financeV2Service.accrueContractorEarning({
             orderId: order._id.toString(),
             boosterId: order.boosterId.toString(),
