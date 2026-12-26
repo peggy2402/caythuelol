@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 08:15 (GMT+7)
+Last updated: 2026-12-26 11:57 (GMT+7)
 
 Purpose:
 
@@ -4223,6 +4223,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4242,6 +4247,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4263,6 +4273,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4282,6 +4297,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -4317,6 +4337,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4336,6 +4361,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4357,6 +4387,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4376,6 +4411,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4409,6 +4449,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4428,6 +4473,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4449,6 +4499,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4468,6 +4523,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -4503,6 +4563,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4522,6 +4587,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4543,6 +4613,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4562,6 +4637,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 
 ### 2026-12-23 22:15 (GMT+7) — Đổi màu nút Đăng nhập Mobile sang xanh nước biển neon `#92EEFF` đồng bộ thương hiệu
@@ -4658,6 +4738,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4677,6 +4762,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4698,6 +4788,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4717,6 +4812,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -4752,6 +4852,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4771,6 +4876,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4792,6 +4902,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4811,6 +4926,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -4844,6 +4964,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4863,6 +4988,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4884,6 +5014,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4903,6 +5038,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -4938,6 +5078,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4957,6 +5102,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -4978,6 +5128,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4997,6 +5152,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 09:05 (GMT+7) — Ẩn số dư `0đ` trên Navbar khi bật Zero-Wallet & Thêm nút Giả lập thanh toán cho Tài khoản Test
 
@@ -5038,6 +5198,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5057,6 +5222,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5078,6 +5248,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5097,6 +5272,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -5132,6 +5312,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5151,6 +5336,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5172,6 +5362,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5191,6 +5386,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -5224,6 +5424,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5243,6 +5448,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5264,6 +5474,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5283,6 +5498,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -5318,6 +5538,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5337,6 +5562,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5358,6 +5588,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5377,6 +5612,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
 
@@ -5451,6 +5691,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5470,6 +5715,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5491,6 +5741,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5510,6 +5765,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -5545,6 +5805,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5564,6 +5829,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5585,6 +5855,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5604,6 +5879,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -5637,6 +5917,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5656,6 +5941,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5677,6 +5967,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5696,6 +5991,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -5731,6 +6031,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5750,6 +6055,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5771,6 +6081,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5790,6 +6105,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
 
@@ -5840,6 +6160,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5859,6 +6184,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5880,6 +6210,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5899,6 +6234,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -5934,6 +6274,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5953,6 +6298,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -5974,6 +6324,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5993,6 +6348,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
 
@@ -6026,6 +6386,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6045,6 +6410,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -6066,6 +6436,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6085,6 +6460,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
 
@@ -6120,6 +6500,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6139,6 +6524,11 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
 
@@ -6160,6 +6550,11 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6179,3 +6574,8 @@ caythuelol/
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
