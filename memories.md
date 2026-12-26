@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 14:20 (GMT+7)
+Last updated: 2026-12-26 14:25 (GMT+7)
 
 Purpose:
 
@@ -7406,4 +7406,11 @@ caythuelol/
 
 - **[MessageItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/chat/MessageItem.tsx):** Cập nhật `handleViewProfile()` điều hướng sang `/b/${encodeURIComponent(message.sender_id.username)}` thay vì `/boosters/${message.sender_id._id}` (chỉ fallback theo `_id` nếu thiếu `username`).
 - **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx):** Nhận diện dịch vụ báo giá (`top-tuong` / `pricingType === 'QUOTE'`), hiển thị badge `"Báo giá"`, `"Liên hệ báo giá"` và nút `"Nhận báo giá"` thay cho `"Trọn gói"` / `250.000đ`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:25 (GMT+7) — Cải thiện hiển thị Peak Rank dài trên trang `/b/[username]`
+
+- **[BoosterProfileHeaderActions.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterProfileHeaderActions.tsx):** Chuyển KPI `Peak Rank` khi dài (`> 16` ký tự) sang `text-xs sm:text-[13px] line-clamp-2` thay vì `truncate` cắt cụt 1 dòng.
+- **[BoosterRankShowcase.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/BoosterRankShowcase.tsx):** Bỏ `line-clamp-2` cắt `...` ở thẻ `RANK CAO NHẤT (PEAK)` và tự động tách dòng gọn gàng nếu chuỗi chứa nhiều mốc cách nhau bởi dấu `,` hoặc `;`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.

@@ -186,7 +186,13 @@ export default function BoosterProfileHeaderActions({
           <span className="truncate">Peak Rank</span>
           <Trophy size={13} className="text-violet-400 shrink-0" />
         </div>
-        <div className="text-sm sm:text-[15px] font-extrabold text-violet-300 truncate leading-tight">
+        <div
+          className={`font-extrabold text-violet-300 leading-snug break-words ${
+            displayPeak.length > 16
+              ? 'text-xs sm:text-[13px] line-clamp-2'
+              : 'text-sm sm:text-[15px] truncate'
+          }`}
+        >
           {displayPeak}
         </div>
       </div>
