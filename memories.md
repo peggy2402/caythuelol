@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 08:15 (GMT+7)
+Last updated: 2026-12-26 12:02 (GMT+7)
 
 Purpose:
 
@@ -4223,6 +4223,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4241,6 +4256,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4263,6 +4293,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4281,6 +4326,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -4317,6 +4377,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4335,6 +4410,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4357,6 +4447,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4375,6 +4480,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
@@ -4409,6 +4529,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4427,6 +4562,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4449,6 +4599,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4467,6 +4632,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -4503,6 +4683,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4521,6 +4716,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4543,6 +4753,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4561,6 +4786,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 
@@ -4658,6 +4898,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4676,6 +4931,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4698,6 +4968,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4716,6 +5001,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -4752,6 +5052,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4770,6 +5085,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4792,6 +5122,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4810,6 +5155,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
@@ -4844,6 +5204,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4862,6 +5237,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4884,6 +5274,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4902,6 +5307,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -4938,6 +5358,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4956,6 +5391,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -4978,6 +5428,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -4996,6 +5461,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-24 09:05 (GMT+7) — Ẩn số dư `0đ` trên Navbar khi bật Zero-Wallet & Thêm nút Giả lập thanh toán cho Tài khoản Test
@@ -5038,6 +5518,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5056,6 +5551,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5078,6 +5588,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5096,6 +5621,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -5132,6 +5672,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5150,6 +5705,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5172,6 +5742,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5190,6 +5775,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
@@ -5224,6 +5824,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5242,6 +5857,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5264,6 +5894,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5282,6 +5927,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -5318,6 +5978,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5336,6 +6011,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5358,6 +6048,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5376,6 +6081,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-24 09:15 (GMT+7) — Chuẩn hóa toàn bộ câu chữ Trang chủ & SEO Metadata theo mô hình trực tiếp (bỏ "Sàn giao dịch" & "Ký quỹ Escrow")
@@ -5451,6 +6171,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5469,6 +6204,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5491,6 +6241,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5509,6 +6274,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -5545,6 +6325,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5563,6 +6358,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5585,6 +6395,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5603,6 +6428,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
@@ -5637,6 +6477,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5655,6 +6510,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5677,6 +6547,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5695,6 +6580,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -5731,6 +6631,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5749,6 +6664,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5771,6 +6701,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5789,6 +6734,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-24 14:37 (GMT+7) — Fix nút Copy trên Mobile & Responsive Bàn cờ 4×7 không bị cắt ngang (`/tft/comps`)
@@ -5840,6 +6800,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5858,6 +6833,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5880,6 +6870,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5898,6 +6903,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -5934,6 +6954,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5952,6 +6987,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -5974,6 +7024,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -5992,6 +7057,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-25 23:12 (GMT+7) — Hỗ trợ thanh toán nốt 60% qua VietQR (Model B) cho đơn cọc 40% & cập nhật UI Chi tiết đơn hàng
@@ -6026,6 +7106,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6044,6 +7139,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -6066,6 +7176,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6084,6 +7209,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:12 (GMT+7) — Triển khai luồng Báo giá (Liên hệ) cho dịch vụ AOV Top Tướng (`/services/aov/top-tuong`)
@@ -6120,6 +7260,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6138,6 +7293,21 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
 ### 2026-12-26 01:46 (GMT+7) — Fix lỗi bấm "Nhận báo giá" không phản hồi & rút gọn URL bỏ `boosterId`
@@ -6160,6 +7330,21 @@ caythuelol/
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
 
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
 ### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
 
 - **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
@@ -6178,4 +7363,19 @@ caythuelol/
 - **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
 - **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
 - **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+### 2026-12-26 11:57 (GMT+7) — Cập nhật card dịch vụ `top-tuong` phía Booster sang Báo giá (`/booster/services`)
+
+- **[ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx):** Nhận diện `isQuoteTopTuong` (`slug/serviceType === 'top-tuong'`), đổi badge `"Trọn Gói"` thành `"Báo Giá"`, bỏ hiển thị giá cũ `250.000 VNĐ`, thay bằng `"Báo giá theo yêu cầu — Nhập khi nhận đơn trên Sàn việc"` và `"Khách duyệt giá & VietQR"`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

@@ -214,33 +214,199 @@ export class OrderLifecycleService implements OnModuleInit {
     throw new BadRequestException('Hành động không hợp lệ');
   }
 
-  async handoverOrder(orderId: string, boosterId: string, reason: string, currentProgress?: string) {
-    const order = await this.orderModel.findOne({
-      _id: orderId,
-      boosterId: new Types.ObjectId(boosterId),
-    });
-    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng đang thực hiện');
-
-    if (!['APPROVED', 'IN_PROGRESS'].includes(order.status)) {
-      throw new BadRequestException('Chỉ có thể chuyển giao đơn hàng khi đang trong tiến trình nhận cày');
+  async getTransferCandidates(orderId: string, userId: string, userRole?: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
     }
 
-    // Chuyển giao đơn: gỡ boosterId hiện tại, đưa đơn trở lại Sàn việc làm với ghi chú tiến độ
+    const order = await this.orderModel.findOne(filter).lean();
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+    const assignedBoosterId = order.boosterId ? String(order.boosterId) : null;
+    if (!isAdmin && assignedBoosterId !== String(userId)) {
+      throw new ForbiddenException('Bạn không có quyền xem danh sách chuyển đơn này');
+    }
+
+    const orderGame = String(
+      order.snapshot?.gameCode || (order.details as any)?.game || (order.details as any)?.gameCode || 'LOL',
+    )
+      .toUpperCase()
+      .trim();
+
+    const excludeIds = [new Types.ObjectId(String(userId))];
+    if (order.customerId) excludeIds.push(new Types.ObjectId(String(order.customerId)));
+
+    const activeBoosters = await this.userModel
+      .find({
+        role: UserRole.BOOSTER,
+        isBanned: { $ne: true },
+        _id: { $nin: excludeIds },
+        'debt_info.is_in_debt': { $ne: true },
+      })
+      .select('username profile.avatar booster_info')
+      .lean();
+
+    const boosterIds = activeBoosters.map((b) => b._id);
+    const profiles = await this.boosterProfileModel
+      .find({ userId: { $in: boosterIds } })
+      .select('userId displayName avatar rating completedOrders games isReady')
+      .lean();
+    const profileMap = new Map(profiles.map((p: any) => [String(p.userId), p]));
+
+    const candidates = activeBoosters
+      .map((u: any) => {
+        const prof: any = profileMap.get(String(u._id));
+        const settings = u.booster_info?.service_settings || {};
+        const gameCfg = settings[orderGame];
+        const supportsGame = Boolean(
+          gameCfg?.isActive ||
+            (Array.isArray(prof?.games) && prof.games.map((g: string) => g.toUpperCase()).includes(orderGame)),
+        );
+        return {
+          _id: String(u._id),
+          username: u.username,
+          displayName: prof?.displayName || u.username,
+          avatar: prof?.avatar || u.profile?.avatar || '',
+          rating: Number(prof?.rating || u.booster_info?.rating || 5),
+          completedOrders: Number(prof?.completedOrders || u.booster_info?.completed_orders || 0),
+          isReady: Boolean(u.booster_info?.isReady ?? prof?.isReady ?? true),
+          supportsGame,
+        };
+      })
+      .sort((a, b) => {
+        if (a.supportsGame !== b.supportsGame) return a.supportsGame ? -1 : 1;
+        if (a.isReady !== b.isReady) return a.isReady ? -1 : 1;
+        return b.completedOrders - a.completedOrders;
+      });
+
+    return { success: true, candidates };
+  }
+
+  async handoverOrder(
+    orderId: string,
+    boosterId: string,
+    reason: string,
+    currentProgress?: string,
+    targetBoosterId?: string,
+    userRole?: string,
+  ) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    const isAdmin = userRole === UserRole.ADMIN || userRole === UserRole.STAFF;
+    const assignedBoosterId = order.boosterId ? String(order.boosterId) : null;
+    if (!isAdmin && assignedBoosterId !== String(boosterId)) {
+      throw new ForbiddenException('Bạn không phải là Booster phụ trách đơn hàng này');
+    }
+
+    if (!['PAID', 'AWAITING_QUOTE', 'APPROVED', 'IN_PROGRESS'].includes(order.status)) {
+      throw new BadRequestException('Chỉ có thể chuyển đơn khi đơn đang chờ nhận hoặc đang cày');
+    }
+
+    const cleanReason = String(reason || '').trim();
+    if (!cleanReason) {
+      throw new BadRequestException('Vui lòng nhập lý do chuyển đơn!');
+    }
+
+    const fromBooster = await this.userModel.findById(boosterId).select('username').lean();
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    const nextStatus =
+      order.status === OrderStatus.AWAITING_QUOTE ? OrderStatus.AWAITING_QUOTE : OrderStatus.PAID;
+
+    if (targetBoosterId && targetBoosterId.trim()) {
+      if (!Types.ObjectId.isValid(targetBoosterId)) {
+        throw new BadRequestException('ID Booster nhận chuyển giao không hợp lệ');
+      }
+      if (String(targetBoosterId) === String(boosterId)) {
+        throw new BadRequestException('Không thể tự chuyển đơn cho chính mình');
+      }
+      const targetBooster = await this.userModel
+        .findById(targetBoosterId)
+        .select('username role isBanned debt_info')
+        .lean();
+      if (!targetBooster || targetBooster.role !== UserRole.BOOSTER || targetBooster.isBanned) {
+        throw new BadRequestException('Booster được chọn không hợp lệ hoặc đang bị khóa');
+      }
+      if (targetBooster.debt_info?.is_in_debt) {
+        throw new BadRequestException('Booster được chọn đang có công nợ chưa tất toán');
+      }
+
+      order.boosterId = new Types.ObjectId(targetBoosterId);
+      order.status = nextStatus;
+      order.details = {
+        ...(order.details || {}),
+        direct_assigned_at: new Date(),
+      };
+      order.markModified('details');
+      if (!order.timeline) order.timeline = [];
+      order.timeline.push({
+        status: nextStatus,
+        timestamp: new Date(),
+        actor: new Types.ObjectId(boosterId),
+        note: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn cho Booster @${targetBooster.username} (Lý do: ${cleanReason})${currentProgress ? `. Tiến độ: ${currentProgress}` : ''}.`,
+      });
+      await order.save();
+
+      this.notificationsService
+        .notifyUser({
+          userId: targetBoosterId,
+          title: `Bạn được chuyển giao đơn #${orderCodeDisplay}`,
+          message: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn #${orderCodeDisplay} cho bạn (Lý do: ${cleanReason}). Vui lòng kiểm tra Sàn việc làm để nhận đơn!`,
+          type: 'ORDER_UPDATE',
+          variant: 'info',
+          link: '/booster/jobs',
+        })
+        .catch(() => {});
+
+      this.notificationsService
+        .notifyUser({
+          userId: order.customerId,
+          title: `Đơn #${orderCodeDisplay} đã được chuyển sang Booster mới`,
+          message: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn hàng sang cho Booster @${targetBooster.username} tiếp nhận và xử lý.`,
+          type: 'ORDER_UPDATE',
+          variant: 'info',
+          link: `/orders/${order._id}`,
+        })
+        .catch(() => {});
+
+      this.chatGateway.broadcastBoosterJobsUpdated(targetBoosterId);
+
+      return {
+        success: true,
+        transferredTo: targetBooster.username,
+        message: `Đã chuyển đơn #${orderCodeDisplay} sang Booster @${targetBooster.username} thành công!`,
+        order,
+      };
+    }
+
+    // Chuyển giao ra Sàn việc làm công khai
     order.boosterId = undefined;
-    order.status = OrderStatus.PAID; // Chuyển về trạng thái chờ Booster mới
+    order.status = nextStatus;
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
-      status: OrderStatus.PAID,
+      status: nextStatus,
       timestamp: new Date(),
       actor: new Types.ObjectId(boosterId),
-      note: `Booster yêu cầu bàn giao lại đơn (Lý do: ${reason}). Tiến độ hiện tại: ${currentProgress || 'Giữ nguyên'}. Đơn đã được chuyển giao lên Sàn để Booster khác cày tiếp.`,
+      note: `Booster @${fromBooster?.username || 'Booster'} đã chuyển đơn lên Sàn việc làm công khai (Lý do: ${cleanReason}). Tiến độ hiện tại: ${currentProgress || 'Giữ nguyên'}.`,
     });
 
     await order.save();
+    this.chatGateway.broadcastBoosterJobsUpdated();
 
     return {
       success: true,
-      message: 'Đã bàn giao đơn hàng thành công! Đơn đã được đưa trở lại Sàn việc làm cho Booster khác nhận tiếp.',
+      message: 'Đã chuyển đơn lên Sàn việc làm công khai thành công!',
       order,
     };
   }

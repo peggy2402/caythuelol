@@ -58,6 +58,11 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
     (svc.pricingType === 'PER_UNIT' ||
       svc.serviceType === 'placements' ||
       svc.serviceType === 'matches');
+  const isQuoteTopTuong =
+    isAov &&
+    (svc.slug === 'top-tuong' ||
+      svc.serviceType === 'top-tuong' ||
+      String(svc.id || '').toUpperCase().includes('TOP_TUONG'));
   const isFixedPrice = !isRankBoost && !isPointBoost && !isPerUnit;
   const isEnabled = svc.isActive;
 
@@ -85,13 +90,15 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
 
   // Đơn vị điểm (RR đối với Valorant, Sao đối với Liên Quân, LP đối với LOL)
   const pointUnit = isVal ? 'Điểm RR' : isAov ? 'Sao' : 'Điểm LP';
-  const badgeText = isRankBoost
-    ? 'Bậc Rank'
-    : isPointBoost
-      ? `Theo ${isAov ? 'Số Sao' : pointUnit}`
-      : isPerUnit
-        ? `Theo ${svc.unitName || 'Trận'}`
-        : 'Trọn Gói';
+  const badgeText = isQuoteTopTuong
+    ? 'Báo Giá'
+    : isRankBoost
+      ? 'Bậc Rank'
+      : isPointBoost
+        ? `Theo ${isAov ? 'Số Sao' : pointUnit}`
+        : isPerUnit
+          ? `Theo ${svc.unitName || 'Trận'}`
+          : 'Trọn Gói';
 
   // Mô tả hiển thị phù hợp game
   let displayDesc = svc.desc || 'Dịch vụ do bạn tự cấu hình.';
@@ -127,13 +134,15 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
             />
             <span
               className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border shadow-sm inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
-                isRankBoost
-                  ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
-                  : isPointBoost
-                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                    : isPerUnit
-                      ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
-                      : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                isQuoteTopTuong
+                  ? 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300'
+                  : isRankBoost
+                    ? 'bg-blue-500/15 border-blue-500/30 text-blue-300'
+                    : isPointBoost
+                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : isPerUnit
+                        ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
+                        : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -358,8 +367,21 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
           </div>
         )}
 
-        {/* TRƯỜNG HỢP 4: TRỌN GÓI CỐ ĐỊNH */}
-        {isFixedPrice && (
+        {/* TRƯỜNG HỢP 4: TRỌN GÓI CỐ ĐỊNH HOẶC BÁO GIÁ (TOP TƯỚNG) */}
+        {isQuoteTopTuong ? (
+          <div className="p-3 rounded-xl bg-zinc-900/80 border border-cyan-500/20 space-y-1.5 mb-3">
+            <div className="flex items-center justify-between text-xs gap-2">
+              <span className="text-zinc-400 font-medium">Hình thức cày:</span>
+              <span className="text-cyan-300 font-bold whitespace-nowrap">Báo giá theo yêu cầu</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+              <span className="text-zinc-400">Định giá:</span>
+              <span className="font-bold text-emerald-300 whitespace-nowrap">
+                Nhập khi nhận đơn trên Sàn việc
+              </span>
+            </div>
+          </div>
+        ) : isFixedPrice && (
           <div className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/80 space-y-1.5 mb-3">
             <div className="flex items-center justify-between text-xs gap-2">
               <span className="text-zinc-400 font-medium">Hình thức cày:</span>
@@ -379,22 +401,26 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
       <div className="pt-3.5 border-t border-zinc-800/80 space-y-2.5 mt-auto">
         <div className="flex items-center justify-between text-xs">
           <span className="text-zinc-400">
-            {isRankBoost || isFixedPrice ? 'Hình thức thanh toán:' : 'Tỷ lệ cọc giữ chỗ:'}
+            {isQuoteTopTuong || isRankBoost || isFixedPrice ? 'Hình thức thanh toán:' : 'Tỷ lệ cọc giữ chỗ:'}
           </span>
           <span
             className={`font-bold font-mono ${
-              isRankBoost || isFixedPrice
-                ? 'text-emerald-400'
-                : isPointBoost
-                  ? 'text-cyan-400'
-                  : 'text-amber-400'
+              isQuoteTopTuong
+                ? 'text-cyan-300'
+                : isRankBoost || isFixedPrice
+                  ? 'text-emerald-400'
+                  : isPointBoost
+                    ? 'text-cyan-400'
+                    : 'text-amber-400'
             }`}
           >
-            {isRankBoost || isFixedPrice
-              ? 'Trọn gói 100% Escrow'
-              : svc.depositPercent === 100
-                ? 'Trọn gói 100%'
-                : `Cọc ${svc.depositPercent || 40}%`}
+            {isQuoteTopTuong
+              ? 'Khách duyệt giá & VietQR'
+              : isRankBoost || isFixedPrice
+                ? 'Trọn gói 100% Escrow'
+                : svc.depositPercent === 100
+                  ? 'Trọn gói 100%'
+                  : `Cọc ${svc.depositPercent || 40}%`}
           </span>
         </div>
 
@@ -433,10 +459,14 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
           <button
             type="button"
             onClick={() => onOpenEditModal(svc)}
-            className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 hover:border-emerald-500/50 text-emerald-300 text-xs font-bold transition-all shadow-sm group cursor-pointer"
+            className={`w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all shadow-sm group cursor-pointer ${
+              isQuoteTopTuong
+                ? 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/30 hover:border-cyan-500/50 text-cyan-300'
+                : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 hover:border-emerald-500/50 text-emerald-300'
+            }`}
           >
-            <Edit2 size={13} className="text-emerald-400 group-hover:scale-110 transition-transform" />
-            <span>Chỉnh sửa gói cày trọn gói</span>
+            <Edit2 size={13} className={`${isQuoteTopTuong ? 'text-cyan-400' : 'text-emerald-400'} group-hover:scale-110 transition-transform`} />
+            <span>{isQuoteTopTuong ? 'Chỉnh sửa dịch vụ báo giá' : 'Chỉnh sửa gói cày trọn gói'}</span>
             <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
           </button>
         )}

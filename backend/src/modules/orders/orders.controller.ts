@@ -91,15 +91,32 @@ export class OrdersController {
     return this.ordersService.respondOrder(id, user.userId, action, reason);
   }
 
+  @Get(':id/transfer-candidates')
+  @ApiOperation({ summary: 'Get eligible boosters to transfer/reassign an order to' })
+  async getTransferCandidates(
+    @Param('id') id: string,
+    @ReqUser() user: any,
+  ) {
+    return this.ordersService.getTransferCandidates(id, user.userId, user.role);
+  }
+
   @Post(':id/handover')
-  @ApiOperation({ summary: 'Booster requests to handover/transfer an IN_PROGRESS order to another booster' })
+  @ApiOperation({ summary: 'Booster transfers an order to another booster or back to public job market' })
   async handoverOrder(
     @Param('id') id: string,
     @ReqUser() user: any,
     @Body('reason') reason: string,
     @Body('currentProgress') currentProgress?: string,
+    @Body('targetBoosterId') targetBoosterId?: string,
   ) {
-    return this.ordersService.handoverOrder(id, user.userId, reason, currentProgress);
+    return this.ordersService.handoverOrder(
+      id,
+      user.userId,
+      reason,
+      currentProgress,
+      targetBoosterId,
+      user.role,
+    );
   }
 
   @UseGuards(RolesGuard)
