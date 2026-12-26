@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 13:36 (GMT+7)
+Last updated: 2026-12-26 14:20 (GMT+7)
 
 Purpose:
 
@@ -7399,4 +7399,11 @@ caythuelol/
 ### 2026-12-26 13:36 (GMT+7) — Nâng cấp bộ chọn Cục Top dạng lưới ảnh trực quan trong modal báo giá & sửa thông số
 
 - **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx) & [EditQuoteDetailsModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/EditQuoteDetailsModal.tsx):** Thay thế `<select>` thuần bằng lưới thẻ ảnh Cục Top (`AOV_TOP_BADGES`) hiển thị trực tiếp ảnh huy hiệu + tên + tooltip + viền sáng active (`CheckCircle2`) trên cả Mobile và Desktop.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-26 14:20 (GMT+7) — Sửa link `/b/[username]` khi bấm avatar trong Chat & hiển thị `"Liên hệ báo giá"` trong modal Thuê Booster
+
+- **[MessageItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/chat/MessageItem.tsx):** Cập nhật `handleViewProfile()` điều hướng sang `/b/${encodeURIComponent(message.sender_id.username)}` thay vì `/boosters/${message.sender_id._id}` (chỉ fallback theo `_id` nếu thiếu `username`).
+- **[HireBoosterModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/HireBoosterModal.tsx):** Nhận diện dịch vụ báo giá (`top-tuong` / `pricingType === 'QUOTE'`), hiển thị badge `"Báo giá"`, `"Liên hệ báo giá"` và nút `"Nhận báo giá"` thay cho `"Trọn gói"` / `250.000đ`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.

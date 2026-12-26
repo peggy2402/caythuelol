@@ -449,6 +449,10 @@ export default function HireBoosterModal({
                   // Chuẩn hóa link điều hướng dịch vụ
                   const gameSlug = (currentGame?.id || 'lol').toLowerCase();
                   const serviceSlug = (svc.slug || svc.serviceType || 'rank-boost').toLowerCase();
+                  const isQuoteService =
+                    serviceSlug === 'top-tuong' ||
+                    svc.pricingType === 'QUOTE' ||
+                    svc.pricing_mode === 'QUOTE';
                   const targetUrl = `/services/${gameSlug}/${serviceSlug}?booster=@${encodeURIComponent(
                     boosterUsername
                   )}`;
@@ -486,17 +490,23 @@ export default function HireBoosterModal({
 
                           <span
                             className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${
-                              isDeposit
+                              isQuoteService
+                                ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
+                                : isDeposit
                                 ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
                                 : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isDeposit ? 'bg-amber-400' : 'bg-emerald-400'
+                                isQuoteService
+                                  ? 'bg-cyan-400'
+                                  : isDeposit
+                                  ? 'bg-amber-400'
+                                  : 'bg-emerald-400'
                               }`}
                             />
-                            {isDeposit ? `Cọc ${depositPercent}%` : 'Trọn gói'}
+                            {isQuoteService ? 'Báo giá' : isDeposit ? `Cọc ${depositPercent}%` : 'Trọn gói'}
                           </span>
                         </div>
 
@@ -514,26 +524,32 @@ export default function HireBoosterModal({
 
                       {/* Row 3: Price & CTA Pill */}
                       <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
-                        <div className="min-w-0 truncate whitespace-nowrap">
-                          {pricePrefix && (
-                            <span className="text-[11px] text-zinc-400 font-medium mr-0.5">
-                              {pricePrefix}
-                            </span>
-                          )}
-                          <span className="text-[13px] sm:text-sm font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">
-                            {formattedNumber}
+                        {isQuoteService ? (
+                          <span className="text-[13px] sm:text-sm font-extrabold text-cyan-300 truncate whitespace-nowrap">
+                            Liên hệ báo giá
                           </span>
-                          {priceUnit && (
-                            <span className="text-[11px] text-zinc-400 font-medium">
-                              {priceUnit}
+                        ) : (
+                          <div className="min-w-0 truncate whitespace-nowrap">
+                            {pricePrefix && (
+                              <span className="text-[11px] text-zinc-400 font-medium mr-0.5">
+                                {pricePrefix}
+                              </span>
+                            )}
+                            <span className="text-[13px] sm:text-sm font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">
+                              {formattedNumber}
                             </span>
-                          )}
-                        </div>
+                            {priceUnit && (
+                              <span className="text-[11px] text-zinc-400 font-medium">
+                                {priceUnit}
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-semibold text-zinc-200 transition-all duration-150 whitespace-nowrap shrink-0 ${visual.ctaHoverClass}`}
                         >
-                          <span>Đặt cày</span>
+                          <span>{isQuoteService ? 'Nhận báo giá' : 'Đặt cày'}</span>
                           <ArrowRight
                             size={13}
                             className="transition-transform duration-150 group-hover:translate-x-0.5 shrink-0"
