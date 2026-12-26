@@ -324,8 +324,8 @@ export class BoosterWorkspaceService {
         platform_fee: serviceFee,
         total_amount: totalAmount,
         final_amount: totalAmount,
-        deposit_amount: totalAmount,
-        remaining_amount: 0,
+        deposit_amount: 0,
+        remaining_amount: totalAmount,
       };
       if (!order.timeline) order.timeline = [];
       order.timeline.push({

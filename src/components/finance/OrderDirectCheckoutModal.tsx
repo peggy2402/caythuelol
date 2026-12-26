@@ -193,32 +193,33 @@ export default function OrderDirectCheckoutModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-zinc-950 border border-zinc-800 text-zinc-100 rounded-2xl max-w-md w-[calc(100vw-24px)] p-5 sm:p-6 max-h-[92dvh] overflow-y-auto custom-dark-scrollbar">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
+      <DialogContent className="bg-zinc-950 border border-zinc-800 text-zinc-100 rounded-2xl max-w-md w-[calc(100vw-1.25rem)] p-0 max-h-[92dvh] flex flex-col overflow-hidden gap-0">
+        <DialogHeader className="px-4 sm:px-5 pt-4 pb-3 border-b border-zinc-800/80 shrink-0 text-left">
+          <div className="flex items-center gap-2.5 pr-6">
             <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
               <QrCode size={18} />
             </div>
-            <div>
-              <DialogTitle className="text-base sm:text-lg font-extrabold text-white">
+            <div className="min-w-0">
+              <DialogTitle className="text-sm sm:text-base font-extrabold text-white leading-snug">
                 Thanh Toán Đơn Hàng {orderCode ? `#${orderCode}` : ''}
               </DialogTitle>
-              <DialogDescription className="text-xs text-zinc-400">
+              <DialogDescription className="text-[11px] sm:text-xs text-zinc-400">
                 Quét mã VietQR hoặc chuyển khoản đúng số tiền &amp; nội dung
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
+        <div className="flex-1 min-h-0 overflow-y-auto custom-dark-scrollbar px-4 sm:px-5 py-3.5">
         {loading && !payment ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs">
             <Loader2 size={24} className="animate-spin text-cyan-400" />
             <span>Đang tạo mã thanh toán đơn hàng...</span>
           </div>
         ) : payment ? (
-          <div className="space-y-4 mt-2">
+          <div className="space-y-3">
             {sepayQrUrl ? (
-              <div className="bg-white rounded-2xl p-3 w-52 h-52 mx-auto flex items-center justify-center shadow-lg">
+              <div className="bg-white rounded-2xl p-2.5 w-40 h-40 sm:w-44 sm:h-44 mx-auto flex items-center justify-center shadow-lg">
                 <img
                   src={sepayQrUrl}
                   alt="VietQR thanh toán đơn hàng"
@@ -240,13 +241,13 @@ export default function OrderDirectCheckoutModal({
             <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 divide-y divide-zinc-800/80 text-xs">
               {activeBank && (
                 <>
-                  <div className="p-3 flex items-center justify-between gap-2">
+                  <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                     <span className="text-zinc-400">Ngân hàng</span>
                     <span className="font-bold text-white text-right">
                       {activeBank.bankName || activeBank.bankId}
                     </span>
                   </div>
-                  <div className="p-3 flex items-center justify-between gap-2">
+                  <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                     <span className="text-zinc-400">Số tài khoản</span>
                     <button
                       type="button"
@@ -262,7 +263,7 @@ export default function OrderDirectCheckoutModal({
                     </button>
                   </div>
                   {activeBank.accountName && (
-                    <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                       <span className="text-zinc-400">Chủ tài khoản</span>
                       <span className="font-bold text-zinc-200 text-right uppercase">
                         {activeBank.accountName}
@@ -271,7 +272,7 @@ export default function OrderDirectCheckoutModal({
                   )}
                 </>
               )}
-              <div className="p-3 flex items-center justify-between gap-2">
+              <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Số tiền thanh toán</span>
                 <button
                   type="button"
@@ -286,7 +287,7 @@ export default function OrderDirectCheckoutModal({
                   )}
                 </button>
               </div>
-              <div className="p-3 flex items-center justify-between gap-2">
+              <div className="px-3 py-2.5 flex items-center justify-between gap-2">
                 <span className="text-zinc-400">Nội dung chuyển khoản</span>
                 <button
                   type="button"
@@ -343,6 +344,7 @@ export default function OrderDirectCheckoutModal({
             )}
           </div>
         ) : null}
+        </div>
       </DialogContent>
     </Dialog>
   );
