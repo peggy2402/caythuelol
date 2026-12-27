@@ -120,6 +120,9 @@ export interface IOrder {
     pricing_mode?: string;
     quote_amount?: number;
     quoted_at?: Date;
+    quote_expires_at?: Date;
+    quote_expiry_hours?: number;
+    quote_expired?: boolean;
   };
   payment: {
     is_locked: boolean; // Tiền đang bị khóa?

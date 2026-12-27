@@ -763,4 +763,96 @@ export class CronService {
       this.logger.error('[Cron] Lỗi khi nhắc lịch Coaching:', err.message);
     }
   }
+
+  // 10. Nhắc nhở sắp hết hạn duyệt báo giá & tự động đóng báo giá quá hạn (QUOTE_SUBMITTED)
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async handleQuoteLifecycle() {
+    try {
+      const now = new Date();
+      const expirySetting = await this.settingModel
+        .findOne({ key: 'QUOTE_EXPIRY_HOURS' })
+        .lean();
+      const defaultExpiryHours = Math.max(1, Math.min(168, Number(expirySetting?.value ?? 24)));
+
+      const pendingQuoteOrders = await this.orderModel.find({
+        status: OrderStatus.QUOTE_SUBMITTED,
+      });
+
+      for (const order of pendingQuoteOrders) {
+        const quotedAt = order.pricing?.quoted_at
+          ? new Date(order.pricing.quoted_at)
+          : new Date((order as any).updatedAt || (order as any).createdAt || now);
+        const expiresAt = order.pricing?.quote_expires_at
+          ? new Date(order.pricing.quote_expires_at)
+          : new Date(quotedAt.getTime() + defaultExpiryHours * 3600 * 1000);
+
+        const remainingMs = expiresAt.getTime() - now.getTime();
+        const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+
+        if (remainingMs <= 0) {
+          const previousBoosterId = order.boosterId ? order.boosterId.toString() : null;
+          order.status = OrderStatus.QUOTE_REJECTED;
+          if (!order.pricing) order.pricing = {} as any;
+          order.pricing.quote_expired = true;
+          if (!order.timeline) order.timeline = [];
+          order.timeline.push({
+            status: OrderStatus.QUOTE_REJECTED,
+            timestamp: now,
+            note: `Hệ thống tự động đóng báo giá do quá thời hạn duyệt (${order.pricing?.quote_expiry_hours || defaultExpiryHours} giờ)`,
+          });
+          order.markModified('pricing');
+          await order.save();
+
+          await this.notificationsService
+            .notifyUser({
+              userId: order.customerId,
+              title: `Báo giá đơn #${orderCodeDisplay} đã hết hạn`,
+              message: `Báo giá cho đơn #${orderCodeDisplay} đã tự động đóng do quá thời hạn xác nhận & thanh toán. Bạn có thể đặt lại yêu cầu mới bất cứ lúc nào.`,
+              type: 'ORDER_UPDATE',
+              variant: 'warning',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+
+          if (previousBoosterId) {
+            await this.notificationsService
+              .notifyUser({
+                userId: previousBoosterId,
+                title: `Báo giá đơn #${orderCodeDisplay} đã hết hạn`,
+                message: `Khách hàng chưa xác nhận thanh toán trong thời hạn quy định nên báo giá đơn #${orderCodeDisplay} đã tự động đóng.`,
+                type: 'ORDER_UPDATE',
+                variant: 'info',
+              })
+              .catch(() => {});
+          }
+          continue;
+        }
+
+        // Nhắc nhở 1 lần khi còn <= 2 tiếng trước khi hết hạn
+        if (remainingMs <= 2 * 3600 * 1000 && !order.details?.quote_reminder_sent) {
+          order.details = {
+            ...(order.details || {}),
+            quote_reminder_sent: true,
+          };
+          order.markModified('details');
+          await order.save();
+
+          const minsLeft = Math.max(1, Math.round(remainingMs / 60000));
+          const hoursText = minsLeft >= 60 ? `${Math.floor(minsLeft / 60)} giờ ${minsLeft % 60} phút` : `${minsLeft} phút`;
+          await this.notificationsService
+            .notifyUser({
+              userId: order.customerId,
+              title: `Báo giá đơn #${orderCodeDisplay} sắp hết hạn!`,
+              message: `Còn khoảng ${hoursText} để xác nhận & thanh toán báo giá ${Number(order.pricing?.total_amount || 0).toLocaleString('vi-VN')} đ cho đơn #${orderCodeDisplay}.`,
+              type: 'ORDER_UPDATE',
+              variant: 'warning',
+              link: `/orders/${order._id}`,
+            })
+            .catch(() => {});
+        }
+      }
+    } catch (err: any) {
+      this.logger.error('[Cron] Lỗi khi xử lý thời hạn báo giá:', err.message);
+    }
+  }
 }
