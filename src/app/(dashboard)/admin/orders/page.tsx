@@ -539,9 +539,9 @@ export default function AdminOrdersPage() {
                     <div className="font-mono text-emerald-400 font-extrabold text-sm whitespace-nowrap">
                       {totalAmount.toLocaleString('vi-VN')} đ
                     </div>
-                    {depositAmount && depositAmount < totalAmount && (
+                    {Number(depositAmount || 0) > 0 && Number(depositAmount) < totalAmount && (
                       <div className="text-[11px] text-zinc-500 font-mono whitespace-nowrap">
-                        Cọc: {depositAmount.toLocaleString('vi-VN')} đ
+                        Cọc: {Number(depositAmount).toLocaleString('vi-VN')} đ
                       </div>
                     )}
                   </div>
@@ -692,9 +692,9 @@ export default function AdminOrdersPage() {
                         <div className="font-mono text-emerald-400 font-extrabold text-sm tracking-tight">
                           {totalAmount.toLocaleString('vi-VN')} đ
                         </div>
-                        {depositAmount && depositAmount < totalAmount && (
+                        {Number(depositAmount || 0) > 0 && Number(depositAmount) < totalAmount && (
                           <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                            Cọc: {depositAmount.toLocaleString('vi-VN')} đ
+                            Cọc: {Number(depositAmount).toLocaleString('vi-VN')} đ
                           </div>
                         )}
                       </td>

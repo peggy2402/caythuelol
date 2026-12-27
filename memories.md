@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-27 13:00 (GMT+7)
+Last updated: 2026-12-27 17:25 (GMT+7)
 
 Purpose:
 
@@ -7448,3 +7448,9 @@ caythuelol/
 - **[cron.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.service.ts):** Thêm `@Cron(CronExpression.EVERY_5_MINUTES)` `handleQuoteLifecycle()`: nhắc khách 1 lần khi còn `<= 2 giờ` trước khi hết hạn, và tự động chuyển đơn `QUOTE_SUBMITTED` quá hạn sang `QUOTE_REJECTED` (`quote_expired: true`) kèm thông báo cho 2 bên.
 - **[orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx):** Hiển thị badge đếm ngược thời hạn duyệt giá trên banner `QUOTE_SUBMITTED`, và nút **"Thu hồi báo giá"** kèm `ConfirmModal` cho Booster.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2026-12-27 17:25 (GMT+7) — Sửa lỗi render thừa số `0` ở cột `Giá trị (VNĐ)` trên `/admin/orders`
+
+- **[admin/orders/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/orders/page.tsx):** Đổi điều kiện `{depositAmount && depositAmount < totalAmount && ...}` thành `{Number(depositAmount || 0) > 0 && Number(depositAmount) < totalAmount && ...}` trên cả thẻ Mobile và bảng Desktop để không render số `0` khi `deposit_amount === 0` (đơn báo giá).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
