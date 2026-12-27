@@ -482,8 +482,19 @@ export class AdminAnalyticsService {
       { $sort: { '_id.year': 1, '_id.month': 1 } },
     ]);
 
-    // 6. Thống kê theo loại dịch vụ & Tựa game (Chuẩn Multi-Game All-to-All)
-    const ordersByServiceMatch: any = { ...orderNotTest };
+    // 6. Thống kê theo loại dịch vụ & Tựa game (Chuẩn Multi-Game All-to-All, loại đơn hủy/chưa trả/từ chối báo giá)
+    const ordersByServiceMatch: any = {
+      ...orderNotTest,
+      status: {
+        $nin: [
+          OrderStatus.CANCELLED,
+          OrderStatus.REFUNDED,
+          OrderStatus.PENDING_PAYMENT,
+          OrderStatus.AWAITING_QUOTE,
+          OrderStatus.QUOTE_REJECTED,
+        ],
+      },
+    };
     if (hasDateFilter) {
       ordersByServiceMatch.createdAt = dateFilter;
     }
@@ -526,7 +537,9 @@ export class AdminAnalyticsService {
       }
 
       let serviceLabel = 'Cày Rank';
-      if (rawService.includes('STAR') || rawService.includes('SAO')) {
+      if (rawService.includes('TOP_TUONG') || rawService.includes('TOP-TUONG')) {
+        serviceLabel = 'Cày Top Tướng';
+      } else if (rawService.includes('STAR') || rawService.includes('SAO')) {
         serviceLabel = 'Cày Sao';
       } else if (rawService.includes('NET') || rawService.includes('WIN')) {
         serviceLabel = 'Cày Điểm / Net Wins';
