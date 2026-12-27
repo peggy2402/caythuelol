@@ -120,18 +120,23 @@ export class BoosterWorkspaceService {
   async getJobMarket(userId: string, countOnly = false) {
     const user = await this.userModel
       .findById(userId)
-      .select('booster_info.service_settings')
+      .select('booster_info.service_settings isTestAccount')
       .lean();
     const serviceSettings = user?.booster_info?.service_settings || {};
+    const testScopeFilter = user?.isTestAccount
+      ? { isTest: true }
+      : { isTest: { $ne: true } };
 
     if (countOnly) {
       const [directCount, rawPublicSlim] = await Promise.all([
         this.orderModel.countDocuments({
+          ...testScopeFilter,
           status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           boosterId: new Types.ObjectId(userId),
         }),
         this.orderModel
           .find({
+            ...testScopeFilter,
             status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
             $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
           })
@@ -154,6 +159,7 @@ export class BoosterWorkspaceService {
     const [rawDirectRequests, rawPublicJobs] = await Promise.all([
       this.orderModel
         .find({
+          ...testScopeFilter,
           status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           boosterId: new Types.ObjectId(userId),
         })
@@ -163,6 +169,7 @@ export class BoosterWorkspaceService {
         .lean(),
       this.orderModel
         .find({
+          ...testScopeFilter,
           status: { $in: [OrderStatus.PAID, OrderStatus.AWAITING_QUOTE] },
           $or: [{ boosterId: null }, { boosterId: { $exists: false } }],
         })
@@ -285,6 +292,11 @@ export class BoosterWorkspaceService {
     }
 
     const boosterUser = await this.userModel.findById(boosterId).lean();
+    if (Boolean(boosterUser?.isTestAccount) !== Boolean(order.isTest)) {
+      throw new BadRequestException(
+        'Đơn hàng Sandbox (Test) và Production được tách biệt hoàn toàn — không thể nhận chéo!',
+      );
+    }
     if (boosterUser?.debt_info?.is_in_debt || (boosterUser?.wallet_balance ?? 0) < 0) {
       const debtDisplay = Math.abs(Math.min(0, boosterUser?.wallet_balance ?? 0)).toLocaleString('vi-VN');
       throw new BadRequestException(
@@ -464,7 +476,12 @@ export class BoosterWorkspaceService {
       throw new BadRequestException('Đơn hàng này đã được chỉ định cho Booster khác');
     }
 
-    const boosterUser = await this.userModel.findById(boosterId).select('username').lean();
+    const boosterUser = await this.userModel.findById(boosterId).select('username isTestAccount').lean();
+    if (Boolean(boosterUser?.isTestAccount) !== Boolean(order.isTest)) {
+      throw new BadRequestException(
+        'Đơn hàng Sandbox (Test) và Production được tách biệt hoàn toàn!',
+      );
+    }
     const boosterName = boosterUser?.username || 'Booster';
 
     order.details = {
@@ -525,7 +542,12 @@ export class BoosterWorkspaceService {
       throw new BadRequestException('Bạn không phải Booster đã gửi báo giá cho đơn hàng này');
     }
 
-    const boosterUser = await this.userModel.findById(boosterId).select('username').lean();
+    const boosterUser = await this.userModel.findById(boosterId).select('username isTestAccount').lean();
+    if (Boolean(boosterUser?.isTestAccount) !== Boolean(order.isTest)) {
+      throw new BadRequestException(
+        'Đơn hàng Sandbox (Test) và Production được tách biệt hoàn toàn!',
+      );
+    }
     const boosterName = boosterUser?.username || 'Booster';
 
     order.boosterId = undefined as any;
