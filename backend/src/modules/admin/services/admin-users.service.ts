@@ -16,6 +16,10 @@ import { IWithdrawal } from '../../../database/schemas/Withdrawal';
 import { IAuditLog } from '../../../database/schemas/AuditLog';
 import { IBoosterProfile } from '../../../database/schemas/BoosterProfile';
 import {
+  IContractorEarning,
+  ContractorEarningStatus,
+} from '../../../database/schemas/ContractorEarning';
+import {
   IOperatingExpense,
   ExpenseCategory,
   ExpenseCycle,
@@ -42,6 +46,7 @@ export class AdminUsersService {
     @InjectModel('Withdrawal') private withdrawalModel: Model<IWithdrawal>,
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
     @InjectModel('OperatingExpense') private expenseModel: Model<IOperatingExpense>,
+    @InjectModel('ContractorEarning') private contractorEarningModel: Model<IContractorEarning>,
     @InjectConnection() private readonly connection: Connection,
     private loyaltyService: LoyaltyService,
     private notificationsService: NotificationsService,
@@ -101,6 +106,39 @@ export class AdminUsersService {
       this.userModel.countDocuments({ ...filter, isBanned: true }),
     ]);
 
+    const userIds = users.map((u: any) => u._id);
+    const v2EarningsAgg =
+      userIds.length > 0
+        ? await this.contractorEarningModel.aggregate([
+            { $match: { boosterId: { $in: userIds } } },
+            {
+              $group: {
+                _id: { boosterId: '$boosterId', status: '$status' },
+                total: { $sum: '$contractorShareAmount' },
+              },
+            },
+          ])
+        : [];
+
+    const v2EarningsMap = new Map<
+      string,
+      { available: number; held: number; processing: number }
+    >();
+    for (const row of v2EarningsAgg) {
+      const uid = String(row._id?.boosterId || '');
+      if (!uid) continue;
+      const entry = v2EarningsMap.get(uid) || { available: 0, held: 0, processing: 0 };
+      if (row._id.status === ContractorEarningStatus.AVAILABLE) entry.available += row.total || 0;
+      else if (row._id.status === ContractorEarningStatus.HELD) entry.held += row.total || 0;
+      else if (
+        row._id.status === ContractorEarningStatus.PAYOUT_REQUESTED ||
+        row._id.status === ContractorEarningStatus.PAYOUT_PROCESSING
+      ) {
+        entry.processing += row.total || 0;
+      }
+      v2EarningsMap.set(uid, entry);
+    }
+
     const usersWithStats = await Promise.all(
       users.map(async (user: any) => {
         const [totalOrders, completedOrders, totalSpentAgg] = await Promise.all([
@@ -133,6 +171,11 @@ export class AdminUsersService {
         return {
           ...user,
           isBanned,
+          v2Earnings: v2EarningsMap.get(String(user._id)) || {
+            available: 0,
+            held: 0,
+            processing: 0,
+          },
           stats: {
             totalOrders: totalOrders || 0,
             completedOrders: completedOrders || 0,

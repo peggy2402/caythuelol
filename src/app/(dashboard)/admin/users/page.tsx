@@ -45,6 +45,11 @@ interface User {
   banned_until?: string | null;
   ban_reason?: string | null;
   banned_at?: string | null;
+  v2Earnings?: {
+    available: number;
+    held: number;
+    processing: number;
+  };
   stats: {
     totalOrders: number;
     completedOrders: number;
@@ -479,6 +484,27 @@ export default function AdminUsersPage() {
                     <Wallet size={12} className="shrink-0" />
                     <span>{(user.wallet_balance || 0).toLocaleString()} đ</span>
                   </div>
+                  {(Number(user.v2Earnings?.available || 0) > 0 ||
+                    Number(user.v2Earnings?.held || 0) > 0 ||
+                    Number(user.v2Earnings?.processing || 0) > 0) && (
+                    <div className="mt-1 space-y-0.5 text-[10px] font-mono">
+                      {Number(user.v2Earnings?.available || 0) > 0 && (
+                        <div className="text-cyan-400 font-bold">
+                          CTV khả dụng: {Number(user.v2Earnings?.available).toLocaleString('vi-VN')} đ
+                        </div>
+                      )}
+                      {Number(user.v2Earnings?.held || 0) > 0 && (
+                        <div className="text-amber-400">
+                          Tạm giữ: {Number(user.v2Earnings?.held).toLocaleString('vi-VN')} đ
+                        </div>
+                      )}
+                      {Number(user.v2Earnings?.processing || 0) > 0 && (
+                        <div className="text-blue-400">
+                          Chờ chi: {Number(user.v2Earnings?.processing).toLocaleString('vi-VN')} đ
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-zinc-950/70 border border-zinc-800/70 rounded-xl p-2.5 min-w-0">
@@ -635,6 +661,27 @@ export default function AdminUsersPage() {
                         <Wallet size={13} className="shrink-0" />
                         <span>{(user.wallet_balance || 0).toLocaleString()} đ</span>
                       </div>
+                      {(Number(user.v2Earnings?.available || 0) > 0 ||
+                        Number(user.v2Earnings?.held || 0) > 0 ||
+                        Number(user.v2Earnings?.processing || 0) > 0) && (
+                        <div className="mt-1 space-y-0.5 text-[10px] font-mono">
+                          {Number(user.v2Earnings?.available || 0) > 0 && (
+                            <div className="text-cyan-400 font-bold">
+                              CTV khả dụng: {Number(user.v2Earnings?.available).toLocaleString('vi-VN')} đ
+                            </div>
+                          )}
+                          {Number(user.v2Earnings?.held || 0) > 0 && (
+                            <div className="text-amber-400">
+                              Tạm giữ: {Number(user.v2Earnings?.held).toLocaleString('vi-VN')} đ
+                            </div>
+                          )}
+                          {Number(user.v2Earnings?.processing || 0) > 0 && (
+                            <div className="text-blue-400">
+                              Chờ chi: {Number(user.v2Earnings?.processing).toLocaleString('vi-VN')} đ
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3.5 py-3.5 whitespace-nowrap">
                       <div className="text-xs text-zinc-300">

@@ -76,6 +76,7 @@ export default function BoosterEarningsPage() {
   const [earnings, setEarnings] = useState<EarningItem[]>([]);
   const [payouts, setPayouts] = useState<PayoutItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [withdrawFee, setWithdrawFee] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -87,6 +88,7 @@ export default function BoosterEarningsPage() {
         throw new Error(json?.message || 'Không thể tải dữ liệu thu nhập CTV');
       }
       setSummary(json.summary);
+      setWithdrawFee(Math.max(0, Number(json.withdrawFee || 0)));
       setEarnings(Array.isArray(json.earnings) ? json.earnings : []);
       setPayouts(Array.isArray(json.payouts) ? json.payouts : []);
       const avail = (json.earnings || [])
@@ -115,13 +117,15 @@ export default function BoosterEarningsPage() {
       .reduce((sum, e) => sum + e.contractorShareAmount, 0);
     const pitRate = gross >= PIT_THRESHOLD ? 0.1 : 0;
     const pitAmount = Math.round(gross * pitRate);
+    const transferFee = gross > 0 ? withdrawFee : 0;
     return {
       gross,
       pitRate,
       pitAmount,
-      net: Math.max(0, gross - pitAmount),
+      transferFee,
+      net: Math.max(0, gross - pitAmount - transferFee),
     };
-  }, [availableEarnings, selectedIds]);
+  }, [availableEarnings, selectedIds, withdrawFee]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
@@ -249,7 +253,7 @@ export default function BoosterEarningsPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-xs">
+        <div className={`grid grid-cols-1 ${taxPreview.transferFee > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-xs`}>
           <div>
             <span className="text-zinc-400">Tổng thù lao chọn rút:</span>
             <div className="text-sm sm:text-base font-black font-mono text-white mt-0.5">
@@ -264,6 +268,14 @@ export default function BoosterEarningsPage() {
               -{fmt(taxPreview.pitAmount)}
             </div>
           </div>
+          {taxPreview.transferFee > 0 && (
+            <div>
+              <span className="text-zinc-400">Phí rút / chuyển khoản:</span>
+              <div className="text-sm sm:text-base font-black font-mono text-zinc-200 mt-0.5">
+                -{fmt(taxPreview.transferFee)}
+              </div>
+            </div>
+          )}
           <div>
             <span className="text-zinc-400">Thực nhận về ngân hàng:</span>
             <div className="text-sm sm:text-base font-black font-mono text-emerald-400 mt-0.5">
@@ -377,7 +389,7 @@ export default function BoosterEarningsPage() {
         onClose={() => !submitting && setConfirmOpen(false)}
         onConfirm={handleRequestPayout}
         title="Xác nhận gửi yêu cầu chi trả thù lao CTV"
-        description={`Tổng thù lao: ${fmt(taxPreview.gross)}. Thuế TNCN khấu trừ (${taxPreview.pitRate * 100}%): ${fmt(taxPreview.pitAmount)}. Số tiền thực nhận dự kiến: ${fmt(taxPreview.net)}.`}
+        description={`Tổng thù lao: ${fmt(taxPreview.gross)}. Thuế TNCN khấu trừ (${taxPreview.pitRate * 100}%): ${fmt(taxPreview.pitAmount)}.${taxPreview.transferFee > 0 ? ` Phí rút: ${fmt(taxPreview.transferFee)}.` : ''} Số tiền thực nhận dự kiến: ${fmt(taxPreview.net)}.`}
         confirmText="Xác nhận gửi"
         cancelText="Hủy"
         isLoading={submitting}

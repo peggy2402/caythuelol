@@ -17,6 +17,10 @@ import { IWebhookLog } from '../../database/schemas/WebhookLog';
 import { IAuditLog } from '../../database/schemas/AuditLog';
 import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
 import {
+  IContractorEarning,
+  ContractorEarningStatus,
+} from '../../database/schemas/ContractorEarning';
+import {
   ITransaction,
   TransactionType,
   TransactionStatus,
@@ -36,6 +40,7 @@ export class CronService {
     @InjectModel('WebhookLog') private webhookLogModel: Model<IWebhookLog>,
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
+    @InjectModel('ContractorEarning') private contractorEarningModel: Model<IContractorEarning>,
     private readonly webhooksService: WebhooksService,
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
@@ -367,11 +372,34 @@ export class CronService {
     }
   }
 
-  // 8. Tự động giải ngân tiền công Booster từ pending_balance sang wallet_balance sau 24h đối soát Escrow
+  // 8. Tự động giải ngân tiền công Booster sau thời gian đối soát (hỗ trợ cả V1 Wallet & V2 ContractorEarning)
   @Cron(CronExpression.EVERY_5_MINUTES)
   async handleAutoReleaseEscrowFunds() {
     try {
       const now = new Date();
+      const v2Setting = await this.settingModel
+        .findOne({ key: 'FINANCE_MODEL_V2_ENABLED' })
+        .lean();
+      const isV2 =
+        process.env.FINANCE_MODEL_V2_ENABLED === 'true' ||
+        v2Setting?.value === true ||
+        v2Setting?.value === 'true';
+
+      if (isV2) {
+        await this.contractorEarningModel.updateMany(
+          {
+            status: ContractorEarningStatus.HELD,
+            holdUntil: { $lte: now },
+          },
+          {
+            $set: {
+              status: ContractorEarningStatus.AVAILABLE,
+              availableAt: now,
+              note: 'Tự động mở khóa sau thời hạn đối soát',
+            },
+          },
+        );
+      }
 
       // Chỉ quét các đơn hàng COMPLETED có gắn hạn chót booster_hold_until rõ ràng và booster_released === false
       const eligibleOrders = await this.orderModel.find({
@@ -393,6 +421,25 @@ export class CronService {
           || Number(order.pricing?.booster_earnings)
           || (order.pricing?.service_fee > 0 ? Math.max(0, (order.pricing?.total_amount || 0) - order.pricing.service_fee) : 0)
           || (order.pricing?.total_amount || 0);
+
+        if (isV2) {
+          await this.contractorEarningModel.updateMany(
+            {
+              orderId: order._id,
+              status: ContractorEarningStatus.HELD,
+            },
+            {
+              $set: {
+                status: ContractorEarningStatus.AVAILABLE,
+                availableAt: now,
+                note: 'Tự động mở khóa sau thời hạn đối soát',
+              },
+            },
+          );
+          order.payment.booster_released = true;
+          await order.save();
+          continue;
+        }
 
         if (baseBoosterValue > 0 && order.boosterId) {
           const booster = await this.userModel.findById(order.boosterId);
