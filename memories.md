@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-26 14:56 (GMT+7)
+Last updated: 2026-12-26 23:36 (GMT+7)
 
 Purpose:
 
@@ -7429,3 +7429,11 @@ caythuelol/
 - **[finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):** Thêm `recordLegacyWalletRemainingPayment()` tạo bản ghi `OrderPayment (PAID)` và `LedgerEntry (ORDER_REVENUE)` cho phần còn lại (`REMAINING`) khi thanh toán từ số dư ví cũ.
 - **[order-settlement.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-settlement.service.ts):** Gọi `recordLegacyWalletRemainingPayment()` trong `payRemaining()` khi `isV2` đang bật, đảm bảo `/admin/finance-v2` cộng đủ cả cọc 40% + 60% còn lại.
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` & `npm --prefix backend run build` PASS.
+
+
+### 2026-12-26 23:36 (GMT+7) — Đồng bộ Cron giải ngân V2, hiển thị Thù lao CTV V2 trên `/admin/users` & Phí rút trên `/admin/finance-v2` + `/booster/earnings`
+
+- **[cron.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.service.ts):** Cập nhật `handleAutoReleaseEscrowFunds()`: khi `FINANCE_MODEL_V2_ENABLED` bật, tự động mở khóa `ContractorEarning (HELD ➔ AVAILABLE)` khi đến `holdUntil` và đánh dấu `order.payment.booster_released = true` mà không cộng nhầm vào `wallet_balance` V1.
+- **[admin-users.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/admin/services/admin-users.service.ts) & [admin/users/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/users/page.tsx):** Tổng hợp `v2Earnings` (`available`, `held`, `processing`) từ `ContractorEarning` và hiển thị trực tiếp ngay dưới cột Ví tiền của từng Booster trên cả Mobile & Desktop.
+- **[finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts), [booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx) & [admin/finance-v2/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/finance-v2/page.tsx):** Trả về `withdrawFee` trong `GET /api/finance-v2/contractor/earnings`, hiển thị rõ mục **Phí rút** (nếu `> 0`) trong cả bảng xem trước của Booster và thẻ duyệt rút tiền của Admin.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

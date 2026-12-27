@@ -329,11 +329,14 @@ export class FinanceV2Service {
       { heldAmount: 0, availableAmount: 0, processingAmount: 0, paidAmount: 0 },
     );
 
-    const taxPreview = calculatePitBreakdown(summary.availableAmount, 0);
+    const feeSetting = await this.settingModel.findOne({ key: 'withdraw_fee' }).lean();
+    const withdrawFee = Math.max(0, Math.round(Number(feeSetting?.value || 0)));
+    const taxPreview = calculatePitBreakdown(summary.availableAmount, withdrawFee);
 
     return {
       success: true,
       summary,
+      withdrawFee,
       taxPreview,
       earnings,
       payouts,

@@ -46,6 +46,7 @@ interface PayoutItem {
   earningIds: string[];
   grossAmount: number;
   pitTaxAmount: number;
+  transferFee?: number;
   netPayoutAmount: number;
   bankInfo?: {
     bankName?: string;
@@ -471,6 +472,11 @@ export default function AdminFinanceV2Page() {
                       <span>
                         Thuế TNCN 10%: <strong className="text-amber-400">-{formatVnd(p.pitTaxAmount)}</strong>
                       </span>
+                      {Number(p.transferFee || 0) > 0 && (
+                        <span>
+                          Phí rút: <strong className="text-zinc-200">-{formatVnd(Number(p.transferFee))}</strong>
+                        </span>
+                      )}
                       <span>
                         Thực nhận: <strong className="text-emerald-400">{formatVnd(p.netPayoutAmount)}</strong>
                       </span>
