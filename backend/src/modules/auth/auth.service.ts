@@ -364,7 +364,10 @@ export class AuthService {
     const maskedIp = maskIpAddress(meta?.ip);
 
     // Cơ chế Login 1 thiết bị: Nếu tài khoản đang có phiên hoạt động trên thiết bị KHÁC -> yêu cầu OTP
+    // Ngoại lệ: Role ADMIN bỏ qua bước OTP thiết bị mới (nhưng vẫn đá phiên cũ) để tránh kẹt khi email admin nội bộ không nhận thư.
+    const isAdminAccount = user.role === UserRole.ADMIN;
     if (
+      !isAdminAccount &&
       shouldRequireDeviceOtp({
         activeSessionId: user.active_session_id,
         activeDeviceId: user.active_device_id,
@@ -462,7 +465,7 @@ export class AuthService {
     const { token, sessionId } = await this.activateSingleSession(user, {
       deviceId: incomingDeviceId,
       deviceLabel,
-      forceKickPrevious: false,
+      forceKickPrevious: isAdminAccount,
     });
 
     return {
