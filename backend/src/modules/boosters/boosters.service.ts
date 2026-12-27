@@ -52,6 +52,10 @@ export class BoostersService {
     return this.workspaceService.requestQuoteRevision(...args);
   }
 
+  withdrawQuote(...args: Parameters<BoosterWorkspaceService['withdrawQuote']>) {
+    return this.workspaceService.withdrawQuote(...args);
+  }
+
   getMyOrders(...args: Parameters<BoosterWorkspaceService['getMyOrders']>) {
     return this.workspaceService.getMyOrders(...args);
   }

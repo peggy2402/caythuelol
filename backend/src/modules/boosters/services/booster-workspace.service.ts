@@ -308,10 +308,14 @@ export class BoosterWorkspaceService {
         throw new BadRequestException('Vui lòng nhập báo giá hợp lệ (tối thiểu 10.000 đ).');
       }
 
-      const feeDoc = await this.orderModel.db
-        .collection('systemsettings')
-        .findOne({ key: 'PLATFORM_FEE' });
+      const [feeDoc, expiryDoc] = await Promise.all([
+        this.orderModel.db.collection('systemsettings').findOne({ key: 'PLATFORM_FEE' }),
+        this.orderModel.db.collection('systemsettings').findOne({ key: 'QUOTE_EXPIRY_HOURS' }),
+      ]);
       const platformFeePercent = Math.max(0, Number(feeDoc?.value ?? 10));
+      const quoteExpiryHours = Math.max(1, Math.min(168, Number(expiryDoc?.value ?? 24)));
+      const now = new Date();
+      const quoteExpiresAt = new Date(now.getTime() + quoteExpiryHours * 3600 * 1000);
       const serviceFee = Math.round((parsedQuote * platformFeePercent) / 100);
       const totalAmount = parsedQuote + serviceFee;
 
@@ -330,6 +334,7 @@ export class BoosterWorkspaceService {
         quote_revision_requested: false,
         quote_revision_reason: undefined,
         quote_revision_by: undefined,
+        quote_reminder_sent: false,
         ...(proposedBadgeInfo
           ? {
               proposed_target_badge: proposedBadgeInfo.id,
@@ -347,7 +352,10 @@ export class BoosterWorkspaceService {
         booster_order_value: parsedQuote,
         booster_earnings: parsedQuote,
         quote_amount: parsedQuote,
-        quoted_at: new Date(),
+        quoted_at: now,
+        quote_expires_at: quoteExpiresAt,
+        quote_expiry_hours: quoteExpiryHours,
+        quote_expired: false,
         platform_fee_percent: platformFeePercent,
         service_fee: serviceFee,
         platform_fee: serviceFee,
@@ -494,6 +502,90 @@ export class BoosterWorkspaceService {
     return {
       success: true,
       message: 'Đã gửi yêu cầu chỉnh sửa thông số tới Khách hàng!',
+      order,
+    };
+  }
+
+  async withdrawQuote(orderId: string, boosterId: string) {
+    let filter: any;
+    if (Types.ObjectId.isValid(orderId)) {
+      filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
+    } else {
+      filter = { orderCode: orderId.trim().toUpperCase() };
+    }
+
+    const order = await this.orderModel.findOne(filter);
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng');
+
+    if (order.status !== OrderStatus.QUOTE_SUBMITTED) {
+      throw new BadRequestException('Chỉ có thể thu hồi báo giá khi đơn đang ở trạng thái Chờ khách duyệt giá');
+    }
+
+    if (!order.boosterId || order.boosterId.toString() !== boosterId) {
+      throw new BadRequestException('Bạn không phải Booster đã gửi báo giá cho đơn hàng này');
+    }
+
+    const boosterUser = await this.userModel.findById(boosterId).select('username').lean();
+    const boosterName = boosterUser?.username || 'Booster';
+
+    order.boosterId = undefined as any;
+    order.status = OrderStatus.AWAITING_QUOTE;
+    const nextDetails = { ...(order.details || {}) };
+    delete nextDetails.proposed_target_badge;
+    delete nextDetails.proposed_target_badge_label;
+    delete nextDetails.proposed_target_badge_image;
+    delete nextDetails.quote_note;
+    delete nextDetails.quote_reminder_sent;
+    order.details = nextDetails;
+
+    order.pricing = {
+      ...(order.pricing || {}),
+      option_fees: Number(order.pricing?.option_fees || 0),
+      pricing_mode: 'QUOTE',
+      base_price: 0,
+      booster_order_value: 0,
+      booster_earnings: 0,
+      quote_amount: 0,
+      service_fee: 0,
+      platform_fee: 0,
+      total_amount: 0,
+      final_amount: 0,
+      deposit_amount: 0,
+      remaining_amount: 0,
+      quoted_at: undefined,
+      quote_expires_at: undefined,
+      quote_expired: false,
+    };
+
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      status: OrderStatus.AWAITING_QUOTE,
+      timestamp: new Date(),
+      actor: new Types.ObjectId(boosterId),
+      note: `Booster @${boosterName} đã thu hồi báo giá — đơn quay lại Sàn việc làm để nhận báo giá mới`,
+    });
+
+    order.markModified('details');
+    order.markModified('pricing');
+    await order.save();
+
+    const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
+    this.notificationsService
+      .notifyUser({
+        userId: order.customerId,
+        title: `Báo giá đơn #${orderCodeDisplay} đã được thu hồi`,
+        message: `Booster @${boosterName} đã thu hồi báo giá cũ. Đơn hàng đã quay lại Sàn việc làm để Booster khác báo giá mới cho bạn.`,
+        type: 'ORDER_UPDATE',
+        variant: 'info',
+        link: `/orders/${order._id}`,
+      })
+      .catch(() => {});
+
+    this.chatGateway.broadcastBoosterJobsUpdated();
+
+    return {
+      success: true,
+      message: 'Đã thu hồi báo giá thành công! Đơn hàng đã quay lại Sàn việc làm.',
       order,
     };
   }

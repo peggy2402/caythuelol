@@ -120,7 +120,37 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
   const [isDirectPaymentModalOpen, setIsDirectPaymentModalOpen] = useState(false);
   const [isRejectQuoteModalOpen, setIsRejectQuoteModalOpen] = useState(false);
   const [isRejectingQuote, setIsRejectingQuote] = useState(false);
+  const [isWithdrawQuoteModalOpen, setIsWithdrawQuoteModalOpen] = useState(false);
+  const [isWithdrawingQuote, setIsWithdrawingQuote] = useState(false);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+
+  const handleWithdrawQuote = async () => {
+    if (!order?._id || isWithdrawingQuote) return;
+    setIsWithdrawingQuote(true);
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const res = await fetch(`/api/boosters/jobs/${order._id}/withdraw-quote`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.message || 'Không thể thu hồi báo giá');
+        return;
+      }
+      toast.success(data.message || 'Đã thu hồi báo giá thành công!');
+      setIsWithdrawQuoteModalOpen(false);
+      window.location.href = '/booster/jobs';
+    } catch {
+      toast.error('Lỗi kết nối khi thu hồi báo giá');
+    } finally {
+      setIsWithdrawingQuote(false);
+    }
+  };
 
   const handleRejectQuote = async () => {
     if (!order?._id || isRejectingQuote) return;
@@ -2557,14 +2587,39 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
               )
             )}
 
-            {order.status === 'QUOTE_SUBMITTED' && (
+            {order.status === 'QUOTE_SUBMITTED' && (() => {
+              const quotedAtMs = order.pricing?.quoted_at
+                ? new Date(order.pricing.quoted_at).getTime()
+                : new Date(order.updatedAt || order.createdAt || Date.now()).getTime();
+              const expiresAtMs = order.pricing?.quote_expires_at
+                ? new Date(order.pricing.quote_expires_at).getTime()
+                : quotedAtMs + 24 * 3600 * 1000;
+              const remainingMs = Math.max(0, expiresAtMs - Date.now());
+              const remHours = Math.floor(remainingMs / 3600000);
+              const remMins = Math.floor((remainingMs % 3600000) / 60000);
+              const expiryDisplay = new Date(expiresAtMs).toLocaleString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                day: '2-digit',
+                month: '2-digit',
+              });
+
+              return (
               <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-zinc-900/90 to-zinc-950 p-4 sm:p-5 mb-4 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <div className="text-sm sm:text-base font-extrabold text-amber-300">
-                      {isCustomer
-                        ? 'Booster đã gửi báo giá — Vui lòng xác nhận'
-                        : 'Đã gửi báo giá — Chờ Khách hàng xác nhận & thanh toán'}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="text-sm sm:text-base font-extrabold text-amber-300">
+                        {isCustomer
+                          ? 'Booster đã gửi báo giá — Vui lòng xác nhận'
+                          : 'Đã gửi báo giá — Chờ Khách hàng xác nhận & thanh toán'}
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-bold text-amber-200 whitespace-nowrap">
+                        <Clock size={12} className="shrink-0" />
+                        {remainingMs > 0
+                          ? `Hết hạn sau ${remHours}g ${remMins}p (${expiryDisplay})`
+                          : 'Sắp tự động đóng do quá hạn'}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-300">
                       <span>
@@ -2593,16 +2648,28 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                       <button
                         type="button"
                         onClick={() => setIsRejectQuoteModalOpen(true)}
-                        className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold cursor-pointer"
+                        className="px-4 py-2.5 min-h-[42px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold cursor-pointer"
                       >
                         Từ chối báo giá
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsDirectPaymentModalOpen(true)}
-                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 cursor-pointer"
+                        className="px-4 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 cursor-pointer"
                       >
                         Đồng ý &amp; Thanh toán (VietQR)
+                      </button>
+                    </div>
+                  )}
+
+                  {isBooster && !isCustomer && (
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsWithdrawQuoteModalOpen(true)}
+                        className="px-4 py-2.5 min-h-[42px] rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-bold cursor-pointer"
+                      >
+                        Thu hồi báo giá
                       </button>
                     </div>
                   )}
@@ -2638,7 +2705,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
                   </div>
                 )}
               </div>
-            )}
+              );
+            })()}
 
             {/* Order Settlement & Escrow Banner (Quyết toán nốt tiền khi Booster báo hoàn thành) */}
             <OrderSettlementBanner
@@ -2932,6 +3000,18 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         confirmText="Xác nhận từ chối"
         cancelText="Quay lại"
         isLoading={isRejectingQuote}
+        variant="warning"
+      />
+
+      <ConfirmModal
+        isOpen={isWithdrawQuoteModalOpen}
+        onClose={() => !isWithdrawingQuote && setIsWithdrawQuoteModalOpen(false)}
+        onConfirm={handleWithdrawQuote}
+        title="Thu hồi báo giá này?"
+        description="Báo giá bạn đã gửi sẽ được hủy và đơn hàng sẽ quay lại Sàn việc làm để nhận báo giá mới. Khách hàng sẽ nhận được thông báo."
+        confirmText="Xác nhận thu hồi"
+        cancelText="Quay lại"
+        isLoading={isWithdrawingQuote}
         variant="warning"
       />
 

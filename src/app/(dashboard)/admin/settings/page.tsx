@@ -88,6 +88,8 @@ export default function AdminSettingsPage() {
   const [boosterRegConfig, setBoosterRegConfig] = useState({ depositRequired: false, depositAmount: 200000 });
   // State thời gian chuyển giao đơn chỉ định (Mặc định 15 phút)
   const [handoverTimeoutMinutes, setHandoverTimeoutMinutes] = useState<number>(15);
+  // State thời hạn duyệt báo giá (Mặc định 24 giờ)
+  const [quoteExpiryHours, setQuoteExpiryHours] = useState<number>(24);
 
   useEffect(() => {
     fetchSettings();
@@ -130,6 +132,10 @@ export default function AdminSettingsPage() {
           // Tìm setting thời gian khóa tiền
           const wlh = data.find((s: SystemSetting) => s.key === 'WITHDRAWAL_LOCK_HOURS');
           if (wlh) setWithdrawalLockHours(Number(wlh.value));
+
+          // Tìm setting thời hạn duyệt báo giá
+          const qeh = data.find((s: SystemSetting) => s.key === 'QUOTE_EXPIRY_HOURS');
+          if (qeh) setQuoteExpiryHours(Number(qeh.value));
 
           // Tìm setting bảo trì
           const mm = data.find((s: SystemSetting) => s.key === 'maintenance_mode');
@@ -238,6 +244,7 @@ export default function AdminSettingsPage() {
         ),
         saveSetting('booster_registration_config', boosterRegConfig, 'Cấu hình đăng ký Booster (Cọc/Free)'),
         saveSetting('HANDOVER_TIMEOUT_MINUTES', handoverTimeoutMinutes, 'Thời gian (phút) chờ Booster chỉ định nhận đơn trước khi tự động chuyển giao về Sàn công khai'),
+        saveSetting('QUOTE_EXPIRY_HOURS', Math.max(1, Math.min(168, Number(quoteExpiryHours) || 24)), 'Thời hạn (giờ) cho phép Khách hàng duyệt & thanh toán báo giá trước khi tự động hết hạn'),
         fetch('/api/admin/settings/riot', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -402,6 +409,25 @@ export default function AdminSettingsPage() {
                     <p className="text-xs text-zinc-400 mt-2 bg-zinc-950/60 p-2.5 rounded-lg border border-zinc-800/60 flex items-start gap-2">
                         <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
                         <span>Tiền Booster nhận được sẽ bị tạm giữ trong khoảng thời gian này để chờ khiếu nại từ khách hàng.</span>
+                    </p>
+                </div>
+
+                <div className="pt-4 border-t border-zinc-800">
+                    <label className="block text-xs sm:text-sm font-medium text-zinc-300 mb-2">Thời hạn khách duyệt báo giá (giờ)</label>
+                    <div className="relative">
+                        <input
+                            type="number"
+                            value={quoteExpiryHours}
+                            onChange={(e) => setQuoteExpiryHours(Math.max(1, Math.min(168, Number(e.target.value) || 1)))}
+                            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white focus:border-green-500 focus:ring-1 focus:ring-green-500/20 outline-none transition-all font-bold text-base sm:text-lg"
+                            min="1"
+                            max="168"
+                        />
+                        <span className="absolute right-4 top-3.5 text-zinc-500 font-bold">Giờ</span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-2 bg-zinc-950/60 p-2.5 rounded-lg border border-zinc-800/60 flex items-start gap-2">
+                        <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                        <span>Sau thời gian này (tính từ lúc Booster báo giá), nếu khách chưa thanh toán thì hệ thống sẽ tự động đóng báo giá (mặc định 24 giờ).</span>
                     </p>
                 </div>
             </div>

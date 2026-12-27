@@ -125,6 +125,15 @@ export class BoostersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.BOOSTER)
   @ApiBearerAuth()
+  @Post('jobs/:id/withdraw-quote')
+  @ApiOperation({ summary: 'Booster withdraws a submitted quote before customer pays' })
+  async withdrawQuote(@Param('id') id: string, @ReqUser() user: any) {
+    return this.boostersService.withdrawQuote(id, user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BOOSTER)
+  @ApiBearerAuth()
   @Get('my-orders')
   @ApiOperation({ summary: 'Get current booster orders' })
   async getMyOrders(@ReqUser() user: any, @Query('status') status?: string) {
