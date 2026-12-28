@@ -95,7 +95,7 @@ export function NotificationsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>
           <Pressable

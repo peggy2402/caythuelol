@@ -485,7 +485,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Mở menu điều hướng"
             aria-expanded={isSidebarOpen}
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white lg:hidden transition-colors cursor-pointer"
+            className="rounded-xl p-2 text-zinc-300 hover:bg-white/8 hover:text-white active:scale-90 lg:hidden transition-all duration-150 cursor-pointer"
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -777,15 +777,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </span>
               <span>Dịch vụ</span>
             </Link>
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold text-zinc-400 hover:text-white transition-all active:scale-95"
-            >
-              <span className="w-11 h-7 rounded-full flex items-center justify-center">
-                <Menu className="w-5 h-5" />
-              </span>
-              <span>Menu</span>
-            </button>
           </>
         ) : (
           <>
@@ -861,15 +852,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </span>
               <span>Ví tiền</span>
             </Link>
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold text-zinc-400 hover:text-white transition-all active:scale-95"
-            >
-              <span className="w-11 h-7 rounded-full flex items-center justify-center">
-                <Menu className="w-5 h-5" />
-              </span>
-              <span>Menu</span>
-            </button>
           </>
         )}
       </nav>

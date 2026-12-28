@@ -176,7 +176,7 @@ export function OrdersScreen({ defaultBoosterMode = 'my-orders' }: OrdersScreenP
   const totalMarketCount = directRequests.length + marketJobs.length;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       {/* Screen Header */}
       <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>

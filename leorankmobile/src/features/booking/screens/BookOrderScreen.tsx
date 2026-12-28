@@ -409,7 +409,7 @@ export function BookOrderScreen({ embeddedInTab = false }: BookOrderScreenProps 
   ]);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={embeddedInTab ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView style={styles.safeArea} edges={embeddedInTab ? [] : ['top', 'bottom']}>
       {/* Header */}
       <View style={styles.topBar}>
         {embeddedInTab ? (
