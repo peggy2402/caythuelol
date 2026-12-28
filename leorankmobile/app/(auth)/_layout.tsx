@@ -17,6 +17,10 @@ export default function AuthLayout() {
         name="login"
         options={{ gestureEnabled: false, animation: 'slide_from_right' }}
       />
+      <Stack.Screen
+        name="register"
+        options={{ animation: 'slide_from_right' }}
+      />
     </Stack>
   );
 }
