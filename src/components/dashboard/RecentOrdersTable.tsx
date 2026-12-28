@@ -47,6 +47,7 @@ export interface Order {
 
 interface RecentOrdersTableProps {
   orders: Order[];
+  ordersHref?: string;
 }
 
 // Helper lấy metadata tựa game, đảm bảo huy hiệu đẹp mắt, không bao giờ bị nhảy dòng
@@ -148,7 +149,10 @@ function formatOrderDateTime(dateStr?: string | Date) {
   return { time, date, full: `${time} ${date}` };
 }
 
-export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
+export default function RecentOrdersTable({
+  orders,
+  ordersHref = '/orders',
+}: RecentOrdersTableProps) {
   const router = useRouter();
   const [timeFilter, setTimeFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -257,8 +261,8 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
 
           {/* Link Xem tất cả */}
           <Link 
-            href="/orders" 
-            className="flex items-center gap-1 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-xs font-bold transition-all shadow-sm shrink-0"
+            href={ordersHref} 
+            className="flex items-center gap-1 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-xs font-bold transition-all shadow-sm shrink-0 active:scale-[0.95]"
           >
             <span>Xem tất cả</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -318,7 +322,14 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                         #{order.orderCode || order._id.slice(-6).toUpperCase()}
                       </span>
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${statusInfo.style}`}>
-                        <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                        {['IN_PROGRESS', 'PAID', 'APPROVED', 'DISPUTED'].includes(order.status) ? (
+                          <span className="relative inline-flex h-1.5 w-1.5 shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
+                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-current" />
+                          </span>
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
+                        )}
                         <span>{statusInfo.label}</span>
                       </span>
                     </div>
