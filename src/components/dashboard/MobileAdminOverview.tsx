@@ -27,6 +27,7 @@ export default function MobileAdminOverview({ financeContent }: MobileAdminOverv
   const [user, setUser] = useState<any>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [bankConfig, setBankConfig] = useState<any>(null);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
 
   useEffect(() => {
@@ -44,10 +45,11 @@ export default function MobileAdminOverview({ financeContent }: MobileAdminOverv
 
     const fetchMobileOverviewData = async () => {
       try {
-        const [ordersRes, profileRes, walletRes] = await Promise.all([
+        const [ordersRes, profileRes, walletRes, notiRes] = await Promise.all([
           fetch('/api/admin/orders?page=1&limit=30', { headers }),
           fetch('/api/user/profile', { headers }),
           fetch('/api/wallet', { headers }),
+          fetch('/api/notifications?limit=20', { headers }),
         ]);
 
         if (ordersRes.ok) {
@@ -66,6 +68,15 @@ export default function MobileAdminOverview({ financeContent }: MobileAdminOverv
           if (walletData?.bankInfo) {
             setBankConfig(walletData.bankInfo);
           }
+        }
+        if (notiRes.ok) {
+          const notiData = await notiRes.json();
+          const list = Array.isArray(notiData?.notifications) ? notiData.notifications : [];
+          setUnreadNotificationsCount(
+            typeof notiData?.unreadCount === 'number'
+              ? notiData.unreadCount
+              : list.filter((n: any) => !n.isRead).length
+          );
         }
       } catch {
         // Non-blocking: financial stats still work normally
@@ -118,7 +129,7 @@ export default function MobileAdminOverview({ financeContent }: MobileAdminOverv
             };
 
   return (
-    <div className="lg:hidden pb-8">
+    <div className="lg:hidden pb-8 max-w-[560px] mx-auto">
       <AnimatePresence mode="wait">
         {mobileView === 'OVERVIEW' ? (
           <motion.div
@@ -127,13 +138,14 @@ export default function MobileAdminOverview({ financeContent }: MobileAdminOverv
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-4"
+            className="space-y-3.5"
           >
             {/* 1. Command Center Header Card */}
             <DashboardFadeSlideIn delay={0}>
               <DashboardHeader
                 user={user || { username: 'admin', role: 'ADMIN' }}
                 activeOrdersCount={activeOrders.length}
+                unreadNotificationsCount={unreadNotificationsCount}
                 vip={vip}
                 onOpenDeposit={() => setIsDepositModalOpen(true)}
                 onOpenAdminPanel={() => setMobileView('FINANCE')}
