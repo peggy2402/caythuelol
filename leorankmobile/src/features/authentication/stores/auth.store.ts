@@ -16,6 +16,7 @@ import type {
   DeviceOtpChallenge,
   EmailVerificationChallenge,
   MobileUser,
+  RegisterAccountInput,
 } from '../types/auth.types';
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -42,6 +43,7 @@ interface AuthStoreState {
   authenticated: boolean;
   user: MobileUser | null;
   signingIn: boolean;
+  registering: boolean;
   googleSigningIn: boolean;
   verifyingOtp: boolean;
   resendingOtp: boolean;
@@ -52,6 +54,7 @@ interface AuthStoreState {
 
   hydrate: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  registerAccount: (input: RegisterAccountInput) => Promise<boolean>;
   loginWithPassword: (
     identifier: string,
     password: string,
@@ -70,6 +73,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   authenticated: false,
   user: null,
   signingIn: false,
+  registering: false,
   googleSigningIn: false,
   verifyingOtp: false,
   resendingOtp: false,
@@ -137,6 +141,37 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       if (err instanceof AppError && err.isAuthError) {
         await get().logout();
       }
+    }
+  },
+
+  registerAccount: async (input) => {
+    set({
+      registering: true,
+      error: null,
+      otpInfoMessage: null,
+      pendingDeviceOtp: null,
+      pendingEmailOtp: null,
+    });
+    try {
+      await secureStorage.clearSession();
+      const result = await authService.registerAccount(input);
+      set({
+        registering: false,
+        pendingDeviceOtp: null,
+        pendingEmailOtp: {
+          email: result.email,
+          message: result.message,
+        },
+        otpInfoMessage: result.message,
+        error: null,
+      });
+      return true;
+    } catch (err) {
+      set({
+        registering: false,
+        error: toErrorMessage(err, 'Đăng ký tài khoản thất bại. Vui lòng thử lại.'),
+      });
+      return false;
     }
   },
 

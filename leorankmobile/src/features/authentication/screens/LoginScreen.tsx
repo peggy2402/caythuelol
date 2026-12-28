@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
@@ -85,6 +86,7 @@ function formatCountdown(seconds: number): string {
 }
 
 export function LoginScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
 
@@ -743,6 +745,23 @@ export function LoginScreen() {
                       </>
                     )}
                   </AnimatedPressable>
+
+                  {/* Liên kết sang trang Đăng ký tài khoản */}
+                  <View style={styles.switchAuthRow}>
+                    <Text style={styles.switchAuthMuted}>Chưa có tài khoản?</Text>
+                    <AnimatedPressable
+                      disabled={busy}
+                      onPress={() => {
+                        clearError();
+                        router.push('/(auth)/register');
+                      }}
+                      scaleTo={0.94}
+                      haptic
+                      hitSlop={8}
+                    >
+                      <Text style={styles.switchAuthLink}>Đăng ký ngay</Text>
+                    </AnimatedPressable>
+                  </View>
                 </FadeSlideIn>
               </View>
             )}
@@ -1042,6 +1061,25 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  switchAuthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 16,
+  },
+  switchAuthMuted: {
+    fontFamily: FONT_BODY,
+    fontSize: 13.5,
+    color: TEXT_MUTED_NAVY,
+  },
+  switchAuthLink: {
+    fontFamily: FONT_GAMING,
+    fontSize: 14,
+    fontWeight: '700',
+    color: NEON_CYAN,
+    letterSpacing: 0.3,
   },
 
   /* OTP Step Panel */
