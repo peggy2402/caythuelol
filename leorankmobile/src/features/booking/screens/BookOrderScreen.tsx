@@ -26,6 +26,7 @@ import {
   Users,
   Wallet,
   X,
+  Zap,
 } from 'lucide-react-native';
 
 import { toErrorMessage } from '@/core/errors';
@@ -52,7 +53,12 @@ import {
 import { bookingService } from '../services/booking.service';
 import type { BookingServiceType } from '../types/booking.types';
 
-export function BookOrderScreen() {
+export interface BookOrderScreenProps {
+  /** Khi hiển thị trực tiếp trong tab "Thuê ngay", ẩn nút Back và bỏ bottom SafeArea trùng lặp */
+  embeddedInTab?: boolean;
+}
+
+export function BookOrderScreen({ embeddedInTab = false }: BookOrderScreenProps = {}) {
   const router = useRouter();
   const params = useLocalSearchParams<{
     game?: string;
@@ -403,12 +409,18 @@ export function BookOrderScreen() {
   ]);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safeArea} edges={embeddedInTab ? ['top'] : ['top', 'bottom']}>
       {/* Header */}
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
-          <ArrowLeft size={20} color={Colors.textPrimary} />
-        </Pressable>
+        {embeddedInTab ? (
+          <View style={styles.tabHeaderBadge}>
+            <Zap size={18} color={Colors.cyan} strokeWidth={2.2} />
+          </View>
+        ) : (
+          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+            <ArrowLeft size={20} color={Colors.textPrimary} />
+          </Pressable>
+        )}
         <View style={styles.topTitleWrap}>
           <Text style={styles.topTitle}>Đặt dịch vụ cày thuê</Text>
           <Text style={styles.topSubtitle}>
@@ -1345,5 +1357,15 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+  tabHeaderBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.cyanBg,
+    borderWidth: 1,
+    borderColor: Colors.cyanBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
