@@ -38,6 +38,18 @@ export interface EmailVerificationChallenge {
   message: string;
 }
 
+export interface RegisterAccountInput {
+  username: string;
+  email: string;
+  phoneNumber: string;
+  password: string;
+}
+
+export interface RegisterAccountResult {
+  email: string;
+  message: string;
+}
+
 export type PasswordLoginOutcome =
   | { kind: 'AUTHENTICATED'; session: LoginResult }
   | { kind: 'DEVICE_OTP'; challenge: DeviceOtpChallenge }

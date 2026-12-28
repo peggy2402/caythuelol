@@ -7,11 +7,38 @@ import type {
   LoginResult,
   MobileUser,
   PasswordLoginOutcome,
+  RegisterAccountInput,
+  RegisterAccountResult,
   ResendDeviceOtpResult,
 } from '../types/auth.types';
 import { mapMobileUser } from './auth.mapper';
 
 export const authService = {
+  async registerAccount(input: RegisterAccountInput): Promise<RegisterAccountResult> {
+    const cleanEmail = input.email.trim().toLowerCase();
+    const res = asRecord(
+      await apiClient.post(
+        '/auth/register',
+        {
+          username: input.username.trim(),
+          email: cleanEmail,
+          phoneNumber: input.phoneNumber.replace(/\s+/g, ''),
+          password: input.password,
+          role: 'CUSTOMER',
+        },
+        { auth: false }
+      )
+    );
+
+    return {
+      email: asString(res.email, cleanEmail).trim().toLowerCase(),
+      message: asString(
+        res.message,
+        'Đăng ký thành công! Vui lòng nhập mã OTP 6 chữ số đã gửi tới email của bạn.'
+      ),
+    };
+  },
+
   async loginWithPassword(
     identifier: string,
     password: string,

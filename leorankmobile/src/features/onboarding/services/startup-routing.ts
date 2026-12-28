@@ -32,7 +32,8 @@ export interface RouteGuardInput extends StartupRoutingInput {
 export function resolveRouteGuardRedirect(input: RouteGuardInput): StartupRouteTarget | null {
   const inAuthGroup = input.firstSegment === '(auth)';
   const onOnboardingScreen = inAuthGroup && input.secondSegment === 'onboarding';
-  const onLoginScreen = inAuthGroup && input.secondSegment === 'login';
+  const onPublicAuthForm =
+    inAuthGroup && (input.secondSegment === 'login' || input.secondSegment === 'register');
 
   if (input.authenticated) {
     return inAuthGroup ? '/(tabs)' : null;
@@ -42,5 +43,5 @@ export function resolveRouteGuardRedirect(input: RouteGuardInput): StartupRouteT
     return onOnboardingScreen ? null : '/(auth)/onboarding';
   }
 
-  return onLoginScreen ? null : '/(auth)/login';
+  return onPublicAuthForm ? null : '/(auth)/login';
 }
