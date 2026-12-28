@@ -64,7 +64,7 @@ export function AccountWalletScreen() {
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'STAFF';
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       <ScrollView
         contentContainerStyle={styles.container}
         refreshControl={

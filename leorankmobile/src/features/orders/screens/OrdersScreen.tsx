@@ -27,7 +27,12 @@ import type { MobileOrder } from '../types/order.types';
 type GameFilter = 'ALL' | GameCode;
 type BoosterTabMode = 'my-orders' | 'market';
 
-export function OrdersScreen() {
+export interface OrdersScreenProps {
+  /** Chế độ mặc định cho Booster khi mở trực tiếp từ tab "Sàn việc" hoặc "Đơn cày" */
+  defaultBoosterMode?: BoosterTabMode;
+}
+
+export function OrdersScreen({ defaultBoosterMode = 'my-orders' }: OrdersScreenProps = {}) {
   const router = useRouter();
   const params = useLocalSearchParams<{ game?: string; mode?: string }>();
   const user = useAuthStore((s) => s.user);
@@ -68,7 +73,7 @@ export function OrdersScreen() {
   const boosterMode: BoosterTabMode =
     modeSelection && modeSelection.source === params.mode
       ? modeSelection.value
-      : (paramMode ?? 'my-orders');
+      : (paramMode ?? defaultBoosterMode);
 
   const setSelectedGame = useCallback(
     (value: GameFilter) => setGameSelection({ source: params.game, value }),
@@ -171,7 +176,7 @@ export function OrdersScreen() {
   const totalMarketCount = directRequests.length + marketJobs.length;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       {/* Screen Header */}
       <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckCheck, Inbox } from 'lucide-react-native';
+import { ArrowLeft, CheckCheck, Inbox } from 'lucide-react-native';
 
 import { Colors, Radius, Spacing } from '@/design-system';
 import { useAuthStore } from '@/features/authentication';
@@ -95,9 +95,23 @@ export function NotificationsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={[]}>
       <FadeSlideIn delay={0} offsetY={12} scaleFrom={0.99} duration={400} style={styles.header}>
         <View style={styles.headerTopRow}>
+          <Pressable
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/(tabs)');
+              }
+            }}
+            hitSlop={10}
+            accessibilityLabel="Quay lại"
+            style={({ pressed }) => [styles.backBtn, pressed ? styles.pressed : null]}
+          >
+            <ArrowLeft size={18} color={Colors.textPrimary} />
+          </Pressable>
           <View style={styles.headerLeft}>
             <Text style={styles.title}>Thông báo</Text>
             <Text style={styles.subtitle}>
@@ -184,6 +198,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerLeft: {
     flex: 1,

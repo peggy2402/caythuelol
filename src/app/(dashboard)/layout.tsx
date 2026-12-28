@@ -485,7 +485,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Mở menu điều hướng"
             aria-expanded={isSidebarOpen}
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/5 hover:text-white lg:hidden transition-colors cursor-pointer"
+            className="rounded-xl p-2 text-zinc-300 hover:bg-white/8 hover:text-white active:scale-90 lg:hidden transition-all duration-150 cursor-pointer"
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -712,100 +712,146 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <>
             <Link
               href="/booster/dashboard"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/booster/dashboard' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/booster/dashboard' ? 'text-cyan-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <LayoutDashboard className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/booster/dashboard' ? 'bg-cyan-400/12' : ''
+                }`}
+              >
+                <LayoutDashboard className="w-5 h-5" />
+              </span>
               <span>Tổng quan</span>
             </Link>
             <Link
               href="/booster/jobs"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all relative ${
-                pathname === '/booster/jobs' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 relative ${
+                pathname === '/booster/jobs' ? 'text-cyan-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <div className="relative">
-                <Briefcase className="w-5 h-5" />
-                {boosterJobsCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-4 bg-cyan-400 text-black text-[9px] font-black rounded-full flex items-center justify-center shadow-sm">
-                    {boosterJobsCount > 9 ? '9+' : boosterJobsCount}
-                  </span>
-                )}
-              </div>
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/booster/jobs' ? 'bg-cyan-400/12' : ''
+                }`}
+              >
+                <div className="relative">
+                  <Briefcase className="w-5 h-5" />
+                  {boosterJobsCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 px-1 min-w-[16px] h-4 bg-cyan-400 text-black text-[9px] font-black rounded-full flex items-center justify-center shadow-sm">
+                      {boosterJobsCount > 9 ? '9+' : boosterJobsCount}
+                    </span>
+                  )}
+                </div>
+              </span>
               <span>Sàn việc</span>
             </Link>
             <Link
               href="/booster/my-orders"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/booster/my-orders' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/booster/my-orders' ? 'text-cyan-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <Gamepad2 className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/booster/my-orders' ? 'bg-cyan-400/12' : ''
+                }`}
+              >
+                <Gamepad2 className="w-5 h-5" />
+              </span>
               <span>Đơn cày</span>
             </Link>
             <Link
               href="/booster/services"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/booster/services' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/booster/services' ? 'text-cyan-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <Zap className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/booster/services' ? 'bg-cyan-400/12' : ''
+                }`}
+              >
+                <Zap className="w-5 h-5" />
+              </span>
               <span>Dịch vụ</span>
             </Link>
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              <Menu className="w-5 h-5" />
-              <span>Menu</span>
-            </button>
           </>
         ) : (
           <>
             <Link
-              href="/dashboard"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/dashboard' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              href={user?.role === 'ADMIN' || user?.role === 'STAFF' ? '/admin/dashboard' : '/dashboard'}
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/dashboard' || pathname === '/admin/dashboard'
+                  ? 'text-cyan-400'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <LayoutDashboard className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/dashboard' || pathname === '/admin/dashboard'
+                    ? 'bg-cyan-400/12'
+                    : ''
+                }`}
+              >
+                <LayoutDashboard className="w-5 h-5" />
+              </span>
               <span>Tổng quan</span>
             </Link>
             <Link
               href="/services"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/services' || pathname.startsWith('/services/') ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/services' || pathname.startsWith('/services/')
+                  ? 'text-cyan-400'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <Zap className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/services' || pathname.startsWith('/services/')
+                    ? 'bg-cyan-400/12'
+                    : ''
+                }`}
+              >
+                <Zap className="w-5 h-5" />
+              </span>
               <span>Thuê ngay</span>
             </Link>
             <Link
-              href="/orders"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname.startsWith('/orders') ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              href={user?.role === 'ADMIN' || user?.role === 'STAFF' ? '/admin/orders' : '/orders'}
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname.startsWith('/orders') || pathname.startsWith('/admin/orders')
+                  ? 'text-cyan-400'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <Gamepad2 className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname.startsWith('/orders') || pathname.startsWith('/admin/orders')
+                    ? 'bg-cyan-400/12'
+                    : ''
+                }`}
+              >
+                <Gamepad2 className="w-5 h-5" />
+              </span>
               <span>Đơn hàng</span>
             </Link>
             <Link
               href="/wallet"
-              className={`flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold transition-all ${
-                pathname === '/wallet' ? 'text-cyan-400 scale-105' : 'text-zinc-400 hover:text-white'
+              className={`flex flex-col items-center gap-0.5 py-0.5 px-2 rounded-xl text-[10.5px] font-bold transition-all active:scale-95 ${
+                pathname === '/wallet' ? 'text-cyan-400' : 'text-zinc-400 hover:text-white'
               }`}
             >
-              <Wallet className="w-5 h-5" />
+              <span
+                className={`w-11 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  pathname === '/wallet' ? 'bg-cyan-400/12' : ''
+                }`}
+              >
+                <Wallet className="w-5 h-5" />
+              </span>
               <span>Ví tiền</span>
             </Link>
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="flex flex-col items-center gap-1 py-1 px-2 rounded-xl text-[10px] font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              <Menu className="w-5 h-5" />
-              <span>Menu</span>
-            </button>
           </>
         )}
       </nav>

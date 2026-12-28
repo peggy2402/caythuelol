@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-28 08:05 (GMT+7)
+Last updated: 2026-12-28 11:07 (GMT+7)
 
 Purpose:
 
@@ -7482,3 +7482,51 @@ caythuelol/
     - Mở quyền đi qua route guard cho `/(auth)/register` trong `resolveRouteGuardRedirect()` khi người dùng đã qua Onboarding nhưng chưa đăng nhập.
   - **Unit Test (`tests/unit/auth-register.test.ts`):** Bổ sung 4 test case kiểm tra validation form đăng ký, thang đo độ mạnh mật khẩu và route guard cho `/(auth)/register`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 11 file (**0 lỗi, 0 cảnh báo**), **45/45** unit & integration tests PASS (12/12 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
+
+
+### 2026-12-28 09:11 (GMT+7) — Đồng bộ 1:1 giao diện & biên đạo Animation 60–120fps của Trang Tổng Quan Web Mobile (`/dashboard` & `/admin/dashboard`) với App Mobile
+
+- **Thay đổi (`src/`):**
+  - **`src/components/dashboard/DashboardMotion.tsx`:** Tạo bộ component chuyển động Framer Motion (`DashboardFadeSlideIn` với đường cong `ease: [0.16, 1, 0.3, 1]` + `translateY` + `scale: 0.985 ➔ 1`, và `DashboardPulseDot` hiệu ứng chấm tỏa sóng radar `animate-ping`) đồng bộ 1:1 với `FadeSlideIn` & `PulseDot` trên LeoRank Mobile.
+  - **`src/components/dashboard/MobileAdminOverview.tsx` & `src/app/(dashboard)/admin/dashboard/page.tsx`:**
+    - Trên viewport Mobile (`< lg`), trang `/admin/dashboard` hiển thị mặc định **Command Center Mobile** giống hệt 1:1 App Mobile (Thẻ Admin + nút tím **`Trung Tâm Quản Trị Admin`** + 3 nút nhanh `Khiếu nại` / `Rút tiền` / `Users`, Spotlight Đơn Đang Cày tải từ `GET /api/admin/orders?page=1&limit=30`, 4 thẻ chỉ số 2×2, Đặt Dịch Vụ Cày Nhanh kèm logo game, Lịch Sử Đơn Hàng Gần Đây).
+    - Chạm **`Trung Tâm Quản Trị Admin`** chuyển mượt (`AnimatePresence`) sang toàn bộ bảng **Trung tâm Tài chính & Kế toán** kèm thanh quay lại Tổng quan; Desktop (`>= lg`) giữ nguyên 100% Trung tâm Tài chính & Kế toán.
+  - **Nâng cấp đồng bộ 5 component Dashboard (`DashboardHeader`, `ActiveOrderSpotlight`, `MetricsCards`, `QuickServicesHub`, `RecentOrdersTable`) & `src/app/(dashboard)/dashboard/page.tsx`:**
+    - Áp dụng biên đạo `DashboardFadeSlideIn` phân tầng (`0 / 60 / 110 / 160 / 210ms`), chấm tỏa sóng radar `DashboardPulseDot` trên KYC / Live Tracking / thẻ đơn `ĐANG CÀY...`, bổ sung `<GameLogo />` trên Spotlight & 4 thẻ Dịch Vụ Nhanh, chuẩn hóa đơn vị điểm động theo tựa game (`LP`/`RR`/`Sao`/`Điểm`) và phản hồi nhấn đàn hồi (`active:scale-[0.97]`).
+- **Kiểm thử:** `npx tsc --noEmit` (**0 lỗi**), audit **0 native dialog / 0 Unicode emoji icon**. *(Lưu ý: `eslint-config-next@15.2.3` trên root pnpm workspace gặp lỗi `@rushstack/eslint-patch` có sẵn với ESLint 9.39.5; đã kiểm tra typecheck & review thủ công toàn bộ 9 file.)*
+
+
+### 2026-12-28 10:35 (GMT+7) — Tinh chỉnh đạt độ khớp 100% pixel-for-pixel giữa Trang Tổng Quan Web Mobile và App Mobile
+
+- **Thay đổi (`src/`):**
+  - `src/components/dashboard/DashboardHeader.tsx` & `MobileAdminOverview.tsx`: Bổ sung nút chuông thông báo tròn (`36×36`, badge đỏ số chưa đọc) góc trên phải ngay trong thẻ Command Center trên Mobile, khớp chính xác bo góc (`22px`), căn dòng `items-start`, chiều cao nút (`46px` / `40px`) và bảng màu gradient như App Mobile.
+  - `src/components/dashboard/RecentOrdersTable.tsx`: Thay thế `<select>` mặc định trình duyệt bằng dropdown lọc thời gian Dark Gaming có animation Framer Motion (`Toàn thời gian` / `Hôm nay` / `7 ngày qua` / `30 ngày qua` / `Tháng này`), đồng bộ màu nền thẻ (`#0C1018` / `#0A0D14`) và ẩn cụm phân trang thừa trên mobile.
+  - `src/app/(dashboard)/layout.tsx`: Nâng cấp thanh Bottom Navigation Mobile với viên thuốc sáng cyan (`bg-cyan-400/12 rounded-full`) sau icon đang chọn giống App Mobile, đồng thời kích hoạt sáng đúng tab **`Tổng quan`** & **`Đơn hàng`** cho vai trò `ADMIN`/`STAFF` (`/admin/dashboard`, `/admin/orders`).
+  - `src/app/(dashboard)/dashboard/page.tsx`: Đồng bộ khung `max-w-[560px]` & nhịp `space-y-3.5` trên mobile khớp App Mobile.
+- **Kiểm thử:** `npx tsc --noEmit` (**0 lỗi**), kiểm tra phát hiện `localhost:3000` đang tắt nên cần merge lên `main` (hoặc chạy `npm run dev`) để thấy bản mới trên Web.
+
+
+### 2026-12-28 10:59 (GMT+7) — Đồng bộ 1:1 Thanh chức năng Bottom Navigation Bar (5 tab) & Menu Drawer trượt mượt giữa App Mobile và Web Mobile
+
+- **Thay đổi (`leorankmobile/` & `src/`):**
+  - **Bottom Tab Bar 5 tab chuẩn Web Mobile (`leorankmobile/app/(tabs)/_layout.tsx`, `app/(tabs)/hire.tsx`, `app/(tabs)/menu.tsx`):**
+    - **Customer / Admin / Staff:** Đổi từ 4 tab cũ sang đúng **5 tab** giống hệt Web Mobile: **`Tổng quan`** (`LayoutDashboard`) | **`Thuê ngay`** (`Zap` ➔ mở thẳng `BookOrderScreen` nhúng tab) | **`Đơn hàng`** (`Gamepad2`) | **`Ví tiền`** (`Wallet`) | **`Menu`** (`Menu` kèm chấm đỏ thông báo chưa đọc, mở Drawer trượt từ dưới lên).
+    - **Booster:** Khớp đúng **5 tab** Web Mobile: **`Tổng quan`** (`LayoutDashboard`) | **`Sàn việc`** (`Briefcase` + badge số việc chờ nhận ➔ mở thẳng Chợ nhận đơn `OrdersScreen defaultBoosterMode="market"`) | **`Đơn cày`** (`Gamepad2`) | **`Dịch vụ`** (`Zap` ➔ mở `/booster/studio`) | **`Menu`** (`Menu`).
+    - Ẩn tab `notifications` khỏi Bottom Bar (`href: null`) nhưng giữ nguyên route `/(tabs)/notifications` truy cập trực tiếp từ nút Chuông trên trang Tổng quan và mục **Thông báo** trong Menu Drawer; bổ sung nút quay lại (`<ArrowLeft />`) trên `NotificationsScreen.tsx`.
+  - **Menu Drawer trượt mượt (`leorankmobile/src/shared/components/ui/MobileMenuSheet.tsx`):**
+    - Xây dựng bằng `<AnimatedPanel variant="sheet">` (trượt spring mượt, hỗ trợ đóng `ESC` trên Web & safe-area đáy cho iOS/Android), hiển thị avatar + huy hiệu VIP/Role + số dư khả dụng, danh sách điều hướng đầy đủ theo vai trò (Khách hàng / Booster / Admin), phím tắt nhanh Admin (`Khiếu nại`, `Rút tiền`, `Users`), và nút **Đăng xuất** xác nhận qua `<ConfirmModal tone="danger" />` (0 native dialog, 0 emoji).
+  - **Cải thiện màn nhúng tab (`BookOrderScreen.tsx`, `OrdersScreen.tsx`) & đồng bộ Booster Web Mobile (`src/app/(dashboard)/layout.tsx`):**
+    - Thêm `embeddedInTab` cho `BookOrderScreen` (ẩn nút Back thừa và bỏ bottom SafeArea trùng lặp khi mở từ tab `Thuê ngay`), thêm `defaultBoosterMode` cho `OrdersScreen`, và đồng bộ viên thuốc sáng cyan (`bg-cyan-400/12`) cho thanh 5 tab của vai trò `BOOSTER` trên Web Mobile.
+- **Kiểm thử:** `leorankmobile` `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 7 file mobile (**0 lỗi, 0 cảnh báo**), **45/45** unit & integration tests PASS (12/12 suites), Web `tsc --noEmit` (**0 lỗi**), Expo Metro Web live bundle (`http://localhost:8081`) **`200 OK`**.
+
+
+### 2026-12-28 11:07 (GMT+7) — Chuyển nút Menu lên góc trên bên trái kèm Left-Sliding Sidebar Drawer trượt mượt 1:1 Web & bỏ nút Menu ở thanh Bottom Bar
+
+- **Thay đổi (`leorankmobile/` & `src/`):**
+  - **Left-Sliding Sidebar Drawer (`leorankmobile/src/shared/components/ui/MobileSidebarDrawer.tsx`):**
+    - Thay thế bottom sheet cũ (`MobileMenuSheet.tsx`) bằng **Sidebar trượt từ cạnh trái** giống hệt 1:1 bản Web (`src/components/Sidebar.tsx`): đường cong trượt `cubic-bezier(0.22, 1, 0.36, 1)` (`300ms` mở / `240ms` đóng) kèm nền tối làm mờ (`backdrop-blur`), hỗ trợ phím `ESC` trên Web.
+    - Đồng bộ giao diện gồm cụm thương hiệu **Logo rồng + `LEORANK`** + nút đóng `×`, liên kết `Trang chủ`, tiêu đề vai trò (`QUẢN TRỊ VIÊN (ADMIN)` / `NHÂN VIÊN (STAFF)` / `BOOSTER STUDIO` / `KHÁCH HÀNG LEORANK`), nút pill xanh dương nổi bật **`Tổng quan`**, các nhóm thư mục thu gọn/mở rộng có xoay mũi tên `ChevronDown`, và thanh **`Đăng xuất`** cố định ở đáy (xác nhận qua `ConfirmModal`, 0 native dialog / 0 emoji).
+  - **Top Header Bar cố định & Bottom Bar 4 tab gọn gàng (`leorankmobile/app/(tabs)/_layout.tsx`, `src/app/(dashboard)/layout.tsx`):**
+    - **App Mobile:** Bổ sung thanh Header cố định trên cùng (`☰` Menu góc trên bên trái có phản hồi nhấn đàn hồi + Chuông thông báo có badge đỏ + Avatar người dùng góc trên phải giống hệt Web Mobile), gỡ bỏ nút `Menu` ở Bottom Tab Bar (và xóa `app/(tabs)/menu.tsx`), chuyển các màn tab con (`DashboardScreen`, `OrdersScreen`, `BookOrderScreen` nhúng tab, `AccountWalletScreen`, `NotificationsScreen`) sang `edges={[]}` để loại bỏ khoảng trống safe-area trùng lặp trên iOS/Android.
+    - **Web Mobile (`src/app/(dashboard)/layout.tsx`):** Gỡ bỏ nút `Menu` trùng lặp ở thanh Bottom Nav (cả nhánh Booster & Customer/Admin) để đồng bộ đúng **4 tab** dưới đáy (`Tổng quan` | `Thuê ngay`/`Sàn việc` | `Đơn hàng`/`Đơn cày` | `Ví tiền`/`Dịch vụ`) và giữ nút `☰` duy nhất ở góc trên bên trái kèm hiệu ứng bấm `active:scale-90`.
+- **Kiểm thử:** `leorankmobile` `tsc --noEmit` (**0 lỗi**), `eslint` trên 8 file mobile (**0 lỗi, 0 cảnh báo**), **45/45** unit & integration tests PASS (12/12 suites), Web `tsc --noEmit` (**0 lỗi**), Expo Metro Web live bundle (`http://localhost:8081`) **`200 OK`**.

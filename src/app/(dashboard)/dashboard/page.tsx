@@ -12,6 +12,7 @@ import MetricsCards from '@/components/dashboard/MetricsCards';
 import QuickServicesHub from '@/components/dashboard/QuickServicesHub';
 import RecentOrdersTable, { Order } from '@/components/dashboard/RecentOrdersTable';
 import DepositModal from '@/components/dashboard/DepositModal';
+import { DashboardFadeSlideIn } from '@/components/dashboard/DashboardMotion';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -141,35 +142,47 @@ export default function DashboardPage() {
   const vip = getVipTier(totalSpent);
 
   return (
-    <div className="space-y-8 animate-fade-in pb-12">
+    <div className="space-y-3.5 sm:space-y-8 pb-12 max-w-[560px] lg:max-w-none mx-auto">
       {/* 1. Header Command Center */}
-      <DashboardHeader
-        user={user}
-        activeOrdersCount={activeOrders.length}
-        vip={vip}
-        language={language}
-        setLanguage={setLanguage}
-        onOpenDeposit={() => setIsDepositModalOpen(true)}
-      />
+      <DashboardFadeSlideIn delay={0}>
+        <DashboardHeader
+          user={user}
+          activeOrdersCount={activeOrders.length}
+          vip={vip}
+          language={language}
+          setLanguage={setLanguage}
+          onOpenDeposit={() => setIsDepositModalOpen(true)}
+        />
+      </DashboardFadeSlideIn>
 
       {/* 2. Spotlight Active Order */}
-      <ActiveOrderSpotlight spotlightOrder={spotlightOrder} />
+      {spotlightOrder ? (
+        <DashboardFadeSlideIn delay={0.06}>
+          <ActiveOrderSpotlight spotlightOrder={spotlightOrder} />
+        </DashboardFadeSlideIn>
+      ) : null}
 
       {/* 3. Core Metrics */}
-      <MetricsCards
-        walletBalance={user?.wallet_balance || 0}
-        activeOrdersCount={activeOrders.length}
-        completedOrdersCount={completedOrders.length}
-        totalSpent={totalSpent}
-        vipDiscount={vip.discount}
-        onOpenDeposit={() => setIsDepositModalOpen(true)}
-      />
+      <DashboardFadeSlideIn delay={0.11}>
+        <MetricsCards
+          walletBalance={user?.wallet_balance || 0}
+          activeOrdersCount={activeOrders.length}
+          completedOrdersCount={completedOrders.length}
+          totalSpent={totalSpent}
+          vipDiscount={vip.discount}
+          onOpenDeposit={() => setIsDepositModalOpen(true)}
+        />
+      </DashboardFadeSlideIn>
 
       {/* 4. Quick Services Launchpad */}
-      <QuickServicesHub />
+      <DashboardFadeSlideIn delay={0.16}>
+        <QuickServicesHub />
+      </DashboardFadeSlideIn>
 
       {/* 5. Recent Orders Table */}
-      <RecentOrdersTable orders={orders} />
+      <DashboardFadeSlideIn delay={0.21}>
+        <RecentOrdersTable orders={orders} />
+      </DashboardFadeSlideIn>
 
       {/* 6. Deposit Modal */}
       <DepositModal

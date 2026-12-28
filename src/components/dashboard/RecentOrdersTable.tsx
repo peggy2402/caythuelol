@@ -1,17 +1,18 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  Gamepad2, 
-  ArrowUpRight, 
-  ChevronRight, 
-  ChevronLeft, 
-  Clock, 
-  Filter,
-  ChevronDown
+import {
+  Gamepad2,
+  ArrowUpRight,
+  ChevronRight,
+  ChevronLeft,
+  Clock,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getOrderStatusInfo, formatServiceNameVi } from '@/lib/orderStatus';
 import { GAMES_CATALOG, GameDefinition } from '@/lib/games';
 import GameLogo from '@/components/GameLogo';
@@ -47,6 +48,7 @@ export interface Order {
 
 interface RecentOrdersTableProps {
   orders: Order[];
+  ordersHref?: string;
 }
 
 // Helper lấy metadata tựa game, đảm bảo huy hiệu đẹp mắt, không bao giờ bị nhảy dòng
@@ -148,11 +150,45 @@ function formatOrderDateTime(dateStr?: string | Date) {
   return { time, date, full: `${time} ${date}` };
 }
 
-export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
+const TIME_FILTER_OPTIONS = [
+  { key: 'ALL', label: 'Toàn thời gian' },
+  { key: 'TODAY', label: 'Hôm nay' },
+  { key: '7DAYS', label: '7 ngày qua' },
+  { key: '30DAYS', label: '30 ngày qua' },
+  { key: 'THIS_MONTH', label: 'Tháng này' },
+] as const;
+
+export default function RecentOrdersTable({
+  orders,
+  ordersHref = '/orders',
+}: RecentOrdersTableProps) {
   const router = useRouter();
   const [timeFilter, setTimeFilter] = useState<string>('ALL');
+  const [timeMenuOpen, setTimeMenuOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const timeMenuRef = useRef<HTMLDivElement>(null);
   const pageSize = 6;
+
+  useEffect(() => {
+    if (!timeMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (timeMenuRef.current && !timeMenuRef.current.contains(e.target as Node)) {
+        setTimeMenuOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTimeMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [timeMenuOpen]);
+
+  const selectedTimeLabel =
+    TIME_FILTER_OPTIONS.find((opt) => opt.key === timeFilter)?.label || 'Toàn thời gian';
 
   // Lọc theo mốc thời gian
   const filteredOrders = useMemo(() => {
@@ -194,43 +230,75 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
 
   return (
-    <div className="rounded-2xl sm:rounded-3xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-xl overflow-hidden shadow-[0_15px_40px_rgba(0,0,0,0.5)]">
-      {/* 1. Header Bar: Tiêu đề + Bộ lọc thời gian + Phân trang nhanh + Xem tất cả */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-zinc-800 p-4 sm:p-5 gap-3 sm:gap-4 bg-zinc-950/40">
+    <div className="rounded-[20px] sm:rounded-3xl border border-white/[0.08] bg-[#0C1018] backdrop-blur-xl shadow-[0_15px_40px_rgba(0,0,0,0.5)]">
+      {/* 1. Header Bar: Tiêu đề + Bộ lọc thời gian Animated + Phân trang nhanh + Xem tất cả */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/[0.06] p-4 sm:p-5 gap-3 sm:gap-4">
         <div>
-          <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2.5 tracking-tight">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shadow-sm">
-              <Gamepad2 className="w-4 h-4" />
+          <h3 className="text-[17px] sm:text-lg font-black text-white flex items-center gap-2.5 tracking-tight">
+            <div className="w-[34px] h-[34px] rounded-[10px] bg-cyan-500/[0.14] border border-cyan-500/[0.25] flex items-center justify-center text-cyan-400 shadow-sm shrink-0">
+              <Gamepad2 className="w-[17px] h-[17px]" />
             </div>
             <span>Lịch Sử Đơn Hàng Gần Đây</span>
           </h3>
-          <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">Tiền cọc bảo đảm an toàn qua hệ thống Escrow.</p>
+          <p className="text-[12px] text-zinc-400 mt-1">Tiền cọc bảo đảm an toàn qua hệ thống Escrow.</p>
         </div>
 
-        {/* Cụm điều khiển: Bộ lọc thời gian + Phân trang + Nút xem tất cả */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap justify-between sm:justify-end">
-          {/* Bộ lọc thời gian */}
-          <div className="relative">
-            <select
-              value={timeFilter}
-              onChange={(e) => {
-                setTimeFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-xl pl-3 pr-7 py-2 text-xs text-zinc-200 font-semibold focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer appearance-none shadow-sm"
+        {/* Cụm điều khiển: Bộ lọc thời gian custom animated + Phân trang (Desktop) + Nút xem tất cả */}
+        <div className="flex items-center gap-2.5 justify-between sm:justify-end">
+          {/* Custom Animated Time Filter Dropdown (không dùng native select thô) */}
+          <div className="relative" ref={timeMenuRef}>
+            <button
+              type="button"
+              onClick={() => setTimeMenuOpen((prev) => !prev)}
+              className="h-[38px] inline-flex items-center gap-2 px-3.5 rounded-[12px] bg-[#111520] hover:bg-[#171c2b] border border-white/[0.10] text-[12.5px] font-bold text-zinc-100 transition-all active:scale-[0.96] cursor-pointer"
             >
-              <option value="ALL">Toàn thời gian</option>
-              <option value="TODAY">Hôm nay</option>
-              <option value="7DAYS">7 ngày qua</option>
-              <option value="30DAYS">30 ngày qua</option>
-              <option value="THIS_MONTH">Tháng này</option>
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-zinc-500 absolute right-2.5 top-3 pointer-events-none" />
+              <span>{selectedTimeLabel}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 ${
+                  timeMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <AnimatePresence>
+              {timeMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-48 rounded-2xl bg-[#141824] border border-white/[0.12] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.75)]"
+                >
+                  {TIME_FILTER_OPTIONS.map((opt) => {
+                    const active = opt.key === timeFilter;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setTimeFilter(opt.key);
+                          setCurrentPage(1);
+                          setTimeMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-cyan-500/15 text-cyan-300'
+                            : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {active ? <Check className="w-3.5 h-3.5 text-cyan-400" /> : null}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Phân trang nhanh trên Header */}
+          {/* Phân trang nhanh trên Desktop */}
           {totalPages > 1 && (
-            <div className="flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-xl p-1 text-xs font-mono shadow-sm">
+            <div className="hidden sm:flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-xl p-1 text-xs font-mono shadow-sm">
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -256,9 +324,9 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
           )}
 
           {/* Link Xem tất cả */}
-          <Link 
-            href="/orders" 
-            className="flex items-center gap-1 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 text-xs font-bold transition-all shadow-sm shrink-0"
+          <Link
+            href={ordersHref}
+            className="h-[38px] inline-flex items-center gap-1.5 px-3.5 rounded-[12px] bg-cyan-500/[0.12] hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-[12.5px] font-bold transition-all shadow-sm shrink-0 active:scale-[0.95]"
           >
             <span>Xem tất cả</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -297,8 +365,8 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
           </div>
         ) : (
           <>
-            {/* Mobile & Tablet View: High-tech Card List */}
-            <div className="grid gap-3 p-3.5 sm:p-4 lg:hidden">
+            {/* Mobile & Tablet View: High-tech Card List (1:1 Mobile App) */}
+            <div className="grid gap-2.5 p-3.5 sm:p-4 lg:hidden">
               {paginatedOrders.map((order) => {
                 const statusInfo = getOrderStatusInfo(order.status, undefined, order.serviceType);
                 const gameCode = order.snapshot?.gameCode || order.details?.game || 'LOL';
@@ -310,7 +378,7 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                 return (
                   <div
                     key={order._id}
-                    className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/80 p-4 active:scale-[0.98] transition-transform cursor-pointer"
+                    className="flex flex-col gap-3 rounded-[16px] border border-white/[0.08] bg-[#0A0D14] p-[14px] active:scale-[0.98] transition-transform cursor-pointer"
                     onClick={() => router.push(`/orders/${order._id}`)}
                   >
                     <div className="flex items-center justify-between">
@@ -318,7 +386,14 @@ export default function RecentOrdersTable({ orders }: RecentOrdersTableProps) {
                         #{order.orderCode || order._id.slice(-6).toUpperCase()}
                       </span>
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${statusInfo.style}`}>
-                        <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                        {['IN_PROGRESS', 'PAID', 'APPROVED', 'DISPUTED'].includes(order.status) ? (
+                          <span className="relative inline-flex h-1.5 w-1.5 shrink-0">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
+                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-current" />
+                          </span>
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
+                        )}
                         <span>{statusInfo.label}</span>
                       </span>
                     </div>

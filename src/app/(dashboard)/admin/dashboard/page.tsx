@@ -51,6 +51,7 @@ import DatePresetBar, {
 import ExpensesTaxTab from './components/ExpensesTaxTab';
 import DebtManagementTab from './components/DebtManagementTab';
 import Top100RankingsTab from './components/Top100RankingsTab';
+import MobileAdminOverview from '@/components/dashboard/MobileAdminOverview';
 
 type DashboardTab = 'OVERVIEW' | 'OPEX_TAX' | 'DEBT' | 'TOP_100';
 
@@ -295,7 +296,7 @@ export default function AdminDashboard() {
     { key: 'TOP_100', label: 'Bảng xếp hạng Top 100', icon: Trophy },
   ];
 
-  return (
+  const financeDashboardNode = (
     <div className="space-y-6 animate-fade-in">
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -1189,5 +1190,15 @@ export default function AdminDashboard() {
         onResetSuccess={() => fetchStats(true)}
       />
     </div>
+  );
+
+  return (
+    <>
+      {/* Mobile (< lg): Đồng bộ 1:1 với giao diện Tổng quan App Mobile + chuyển mượt sang Tài chính & Kế toán */}
+      <MobileAdminOverview financeContent={financeDashboardNode} />
+
+      {/* Desktop (>= lg): Giữ nguyên Trung tâm Tài chính & Kế toán đầy đủ */}
+      <div className="hidden lg:block">{financeDashboardNode}</div>
+    </>
   );
 }
