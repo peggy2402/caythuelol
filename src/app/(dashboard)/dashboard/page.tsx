@@ -142,7 +142,7 @@ export default function DashboardPage() {
   const vip = getVipTier(totalSpent);
 
   return (
-    <div className="space-y-4 sm:space-y-8 pb-12">
+    <div className="space-y-3.5 sm:space-y-8 pb-12 max-w-[560px] lg:max-w-none mx-auto">
       {/* 1. Header Command Center */}
       <DashboardFadeSlideIn delay={0}>
         <DashboardHeader
