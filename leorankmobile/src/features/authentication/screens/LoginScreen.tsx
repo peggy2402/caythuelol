@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Check,
+  ChevronRight,
   Clock,
   Eye,
   EyeOff,
@@ -36,6 +37,7 @@ import { platformCapabilities } from '@/core/platform';
 import { Colors, Radius } from '@/design-system';
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
+import { PulseDot } from '@/shared/components/ui/PulseDot';
 import { GoogleGIcon } from '../components/GoogleGIcon';
 import { OtpCodeInput } from '../components/OtpCodeInput';
 import { useAuthStore } from '../stores/auth.store';
@@ -374,196 +376,293 @@ export function LoginScreen() {
               ) : null}
             </FadeSlideIn>
 
-            {/* BƯỚC 2: XÁC THỰC OTP (THIẾT BỊ MỚI HOẶC EMAIL) */}
+            {/* BƯỚC 2: XÁC THỰC OTP (THIẾT BỊ MỚI HOẶC EMAIL) — MIDNIGHT NEON CUSTOM */}
             {isOtpStep ? (
-              <FadeSlideIn
-                key="otp-step"
-                delay={80}
-                offsetY={20}
-                scaleFrom={0.97}
-                duration={460}
-                style={styles.otpPanel}
-              >
-                <View style={styles.otpIconBadgeCenter}>
-                  <View style={styles.otpIconCircle}>
-                    {pendingDeviceOtp ? (
-                      <ShieldCheck size={24} color={Colors.cyan} />
-                    ) : (
-                      <Mail size={24} color={Colors.amber} />
-                    )}
-                  </View>
-                </View>
-
-                {pendingDeviceOtp ? (
-                  <View
-                    style={[
-                      styles.channelBanner,
-                      pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                        ? styles.channelBannerAmber
-                        : styles.channelBannerCyan,
-                    ]}
-                  >
+              <View key="otp-step" style={styles.otpFormStack}>
+                {/* Banner trạng thái nguồn nhận mã OTP */}
+                <FadeSlideIn delay={60} offsetY={14} scaleFrom={0.985} duration={420}>
+                  {pendingDeviceOtp ? (
                     <View
                       style={[
-                        styles.channelIconWrap,
+                        styles.channelBanner,
                         pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                          ? styles.channelIconAmber
-                          : styles.channelIconCyan,
+                          ? styles.channelBannerAmber
+                          : styles.channelBannerCyan,
                       ]}
                     >
-                      {pendingDeviceOtp.deliveryChannel === 'EMAIL' ? (
-                        <Mail size={18} color={Colors.amber} />
-                      ) : (
-                        <Smartphone size={18} color={Colors.cyan} />
-                      )}
-                    </View>
-                    <View style={styles.channelTextWrap}>
-                      <Text style={styles.channelHeading}>
-                        {pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                          ? `Đã gửi mã OTP tới email: ${pendingDeviceOtp.maskedEmail}`
-                          : `Mã OTP đang hiện trên ${pendingDeviceOtp.oldDeviceLabel}`}
-                      </Text>
-                      <Text style={styles.channelDesc}>
-                        {pendingDeviceOtp.deliveryChannel === 'EMAIL'
-                          ? 'Thiết bị cũ đang ngoại tuyến. Hãy kiểm tra hộp thư đến (hoặc Spam) để lấy mã 6 số.'
-                          : 'Mở thiết bị cũ đang đăng nhập để xem mã OTP 6 số, hoặc gửi qua Email dự phòng bên dưới.'}
-                      </Text>
-                    </View>
-                  </View>
-                ) : pendingEmailOtp ? (
-                  <View style={[styles.channelBanner, styles.channelBannerAmber]}>
-                    <View style={[styles.channelIconWrap, styles.channelIconAmber]}>
-                      <Mail size={18} color={Colors.amber} />
-                    </View>
-                    <View style={styles.channelTextWrap}>
-                      <Text style={styles.channelHeading}>
-                        Đã gửi mã OTP tới: {pendingEmailOtp.email}
-                      </Text>
-                      <Text style={styles.channelDesc}>
-                        Kiểm tra hộp thư đến (hoặc Spam) để nhập mã kích hoạt 6 chữ số.
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-
-                <View style={styles.otpLabelRow}>
-                  <Text style={styles.fieldLabel}>Nhập mã OTP 6 chữ số</Text>
-                  {pendingDeviceOtp ? (
-                    <View style={styles.timerPill}>
-                      <Clock size={12} color={remainingSeconds > 0 ? Colors.cyan : Colors.rose} />
-                      <Text
+                      <View
                         style={[
-                          styles.timerText,
-                          remainingSeconds === 0 ? styles.timerExpired : null,
+                          styles.channelIconWrap,
+                          pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                            ? styles.channelIconAmber
+                            : styles.channelIconCyan,
                         ]}
                       >
-                        {remainingSeconds > 0 ? formatCountdown(remainingSeconds) : 'Hết hạn'}
-                      </Text>
+                        {pendingDeviceOtp.deliveryChannel === 'EMAIL' ? (
+                          <Mail size={18} color={Colors.amber} />
+                        ) : (
+                          <Smartphone size={18} color={NEON_CYAN} />
+                        )}
+                        <View style={styles.channelPulsePos}>
+                          <PulseDot
+                            color={
+                              pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                                ? Colors.amber
+                                : NEON_CYAN
+                            }
+                            size={6}
+                          />
+                        </View>
+                      </View>
+                      <View style={styles.channelTextWrap}>
+                        <Text style={styles.channelHeading} numberOfLines={2}>
+                          {pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                            ? `Đã gửi OTP tới ${pendingDeviceOtp.maskedEmail}`
+                            : `Mã đang hiện trên ${pendingDeviceOtp.oldDeviceLabel}`}
+                        </Text>
+                        <Text style={styles.channelDesc}>
+                          {pendingDeviceOtp.deliveryChannel === 'EMAIL'
+                            ? 'Thiết bị cũ đang ngoại tuyến. Kiểm tra hộp thư đến hoặc mục Spam để lấy mã 6 số.'
+                            : 'Mở thiết bị cũ để xem mã 6 chữ số, hoặc chuyển sang nhận qua Email bên dưới.'}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : pendingEmailOtp ? (
+                    <View style={[styles.channelBanner, styles.channelBannerCyan]}>
+                      <View style={[styles.channelIconWrap, styles.channelIconCyan]}>
+                        <Mail size={18} color={NEON_CYAN} />
+                        <View style={styles.channelPulsePos}>
+                          <PulseDot color={NEON_CYAN} size={6} />
+                        </View>
+                      </View>
+                      <View style={styles.channelTextWrap}>
+                        <Text style={styles.channelHeading} numberOfLines={2}>
+                          Đã gửi OTP tới {pendingEmailOtp.email}
+                        </Text>
+                        <Text style={styles.channelDesc}>
+                          Kiểm tra hộp thư đến hoặc mục Spam để nhập mã kích hoạt 6 chữ số.
+                        </Text>
+                      </View>
                     </View>
                   ) : null}
-                </View>
+                </FadeSlideIn>
 
-                <OtpCodeInput
-                  value={otpCode}
-                  onChange={(next) => {
-                    setOtpCode(next);
-                    if (error) clearError();
-                  }}
-                  disabled={verifyingOtp}
-                />
+                {/* Nhãn + Đồng hồ đếm ngược + 6 ô nhập OTP */}
+                <FadeSlideIn delay={120} offsetY={16} scaleFrom={0.985} duration={440}>
+                  <View style={styles.otpInputBlock}>
+                    <View style={styles.otpLabelRow}>
+                      <Text style={styles.fieldLabel}>Nhập mã OTP 6 chữ số</Text>
+                      {pendingDeviceOtp ? (
+                        <View
+                          style={[
+                            styles.timerPill,
+                            remainingSeconds <= 30 ? styles.timerPillUrgent : null,
+                          ]}
+                        >
+                          <Clock
+                            size={12}
+                            color={remainingSeconds > 30 ? NEON_CYAN : Colors.rose}
+                          />
+                          <Text
+                            style={[
+                              styles.timerText,
+                              remainingSeconds <= 30 ? styles.timerExpired : null,
+                            ]}
+                          >
+                            {remainingSeconds > 0
+                              ? formatCountdown(remainingSeconds)
+                              : 'Hết hạn'}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <OtpCodeInput
+                      value={otpCode}
+                      onChange={(next) => {
+                        setOtpCode(next);
+                        if (error) clearError();
+                      }}
+                      disabled={verifyingOtp}
+                    />
+                  </View>
+                </FadeSlideIn>
 
                 {otpInfoMessage ? (
-                  <View style={styles.infoBox}>
-                    <Text style={styles.infoText}>{otpInfoMessage}</Text>
-                  </View>
+                  <FadeSlideIn delay={0} offsetY={8} duration={260}>
+                    <View style={styles.infoBox}>
+                      <Text style={styles.infoText}>{otpInfoMessage}</Text>
+                    </View>
+                  </FadeSlideIn>
                 ) : null}
 
                 {error ? (
-                  <View style={styles.errorBox}>
-                    <Text style={styles.errorText}>{error}</Text>
-                  </View>
+                  <FadeSlideIn delay={0} offsetY={8} duration={260}>
+                    <View style={styles.errorBox}>
+                      <Text style={styles.errorText}>{error}</Text>
+                    </View>
+                  </FadeSlideIn>
                 ) : null}
 
-                <AnimatedPressable
-                  disabled={verifyingOtp || otpCode.length !== 6}
-                  onPress={() => void handleOtpSubmit()}
-                  scaleTo={0.97}
-                  haptic
-                  style={[
-                    styles.primaryBtnWrap,
-                    styles.otpSubmitGap,
-                    verifyingOtp || otpCode.length !== 6 ? styles.disabled : null,
-                  ]}
-                >
-                  <LinearGradient
-                    colors={[NEON_CYAN, '#74E8FF', '#52DFFF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.primaryBtn}
+                {/* Nút CTA chính: Xác nhận & Đăng nhập (Neon Cyan + Shimmer khi đủ 6 số) */}
+                <FadeSlideIn delay={180} offsetY={16} scaleFrom={0.98} duration={440}>
+                  <AnimatedPressable
+                    disabled={verifyingOtp || otpCode.length !== 6}
+                    onPress={() => void handleOtpSubmit()}
+                    scaleTo={0.97}
+                    haptic
+                    style={[
+                      styles.otpPrimaryBtnWrap,
+                      otpCode.length === 6 && !verifyingOtp
+                        ? styles.otpPrimaryBtnGlow
+                        : styles.otpPrimaryBtnMutedWrap,
+                    ]}
                   >
-                    {verifyingOtp ? (
-                      <ActivityIndicator size="small" color="#070B1E" />
+                    {otpCode.length === 6 ? (
+                      <LinearGradient
+                        colors={['#AEF4FF', NEON_CYAN, '#58E0FF']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={styles.primaryBtn}
+                      >
+                        {!verifyingOtp ? (
+                          <Animated.View
+                            pointerEvents="none"
+                            style={[
+                              styles.ctaShimmerBeam,
+                              {
+                                transform: [
+                                  { translateX: shimmerX },
+                                  { skewX: '-22deg' },
+                                ],
+                              },
+                            ]}
+                          />
+                        ) : null}
+                        {verifyingOtp ? (
+                          <ActivityIndicator size="small" color="#050922" />
+                        ) : (
+                          <View style={styles.primaryBtnInner}>
+                            <ShieldCheck size={18} color="#050922" strokeWidth={2.4} />
+                            <Text style={styles.primaryBtnText}>
+                              Xác nhận &amp; Đăng nhập
+                            </Text>
+                          </View>
+                        )}
+                      </LinearGradient>
                     ) : (
-                      <Text style={styles.primaryBtnText}>Xác nhận &amp; Đăng nhập</Text>
+                      <View style={styles.otpPrimaryBtnMuted}>
+                        <ShieldCheck
+                          size={18}
+                          color="rgba(146, 238, 255, 0.55)"
+                          strokeWidth={2.2}
+                        />
+                        <Text style={styles.otpPrimaryBtnMutedText}>
+                          Xác nhận &amp; Đăng nhập
+                        </Text>
+                      </View>
                     )}
-                  </LinearGradient>
-                </AnimatedPressable>
+                  </AnimatedPressable>
+                </FadeSlideIn>
 
+                {/* Thẻ chuyển nhận OTP qua Email dự phòng (thay thế nút vàng rối mắt cũ) */}
                 {pendingDeviceOtp &&
                 pendingDeviceOtp.deliveryChannel === 'DEVICE' &&
                 pendingDeviceOtp.maskedEmail ? (
-                  <AnimatedPressable
-                    disabled={resendingOtp}
-                    onPress={() => void handleResendOtp(true)}
-                    scaleTo={0.97}
-                    haptic
-                    style={[styles.emailFallbackBtn, resendingOtp ? styles.disabled : null]}
-                  >
-                    <Mail size={14} color={Colors.amber} />
-                    <Text style={styles.emailFallbackText}>
-                      Không thấy mã? Gửi qua Email ({pendingDeviceOtp.maskedEmail})
-                    </Text>
-                  </AnimatedPressable>
+                  <FadeSlideIn delay={230} offsetY={14} scaleFrom={0.985} duration={420}>
+                    <View style={styles.otpDividerRow}>
+                      <View style={styles.dividerLine} />
+                      <Text style={styles.dividerText}>HOẶC NHẬN QUA EMAIL</Text>
+                      <View style={styles.dividerLine} />
+                    </View>
+
+                    <AnimatedPressable
+                      disabled={resendingOtp}
+                      onPress={() => void handleResendOtp(true)}
+                      scaleTo={0.98}
+                      haptic
+                      style={[
+                        styles.emailFallbackCard,
+                        resendingOtp ? styles.disabled : null,
+                      ]}
+                    >
+                      <View style={styles.emailFallbackIconWrap}>
+                        <Mail size={17} color={NEON_CYAN} />
+                      </View>
+                      <View style={styles.emailFallbackTextCol}>
+                        <Text style={styles.emailFallbackTitle} numberOfLines={1}>
+                          Gửi mã qua Email dự phòng
+                        </Text>
+                        <Text style={styles.emailFallbackEmail} numberOfLines={1}>
+                          {pendingDeviceOtp.maskedEmail}
+                        </Text>
+                      </View>
+                      <View style={styles.emailFallbackActionPill}>
+                        {resendingOtp ? (
+                          <ActivityIndicator size="small" color={NEON_CYAN} />
+                        ) : (
+                          <>
+                            <Text style={styles.emailFallbackActionText}>Gửi ngay</Text>
+                            <ChevronRight size={13} color={NEON_CYAN} />
+                          </>
+                        )}
+                      </View>
+                    </AnimatedPressable>
+                  </FadeSlideIn>
                 ) : null}
 
-                <View style={styles.resendRow}>
-                  <Text style={styles.resendMuted}>Chưa nhận được mã?</Text>
-                  <Pressable
-                    disabled={resendingOtp || resendCooldown > 0}
-                    onPress={() => void handleResendOtp(false)}
-                    style={styles.resendAction}
-                  >
-                    {resendingOtp ? (
-                      <ActivityIndicator size="small" color={Colors.cyan} />
-                    ) : (
-                      <>
-                        <RefreshCw
-                          size={13}
-                          color={resendCooldown > 0 ? TEXT_MUTED_NAVY : Colors.cyan}
-                        />
-                        <Text
-                          style={[
-                            styles.resendActionText,
-                            resendCooldown > 0 ? styles.resendActionDisabled : null,
-                          ]}
-                        >
-                          {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : 'Gửi lại mã'}
-                        </Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
+                {/* Hàng thao tác phụ gọn gàng: Gửi lại mã + Quay lại đăng nhập */}
+                <FadeSlideIn delay={270} offsetY={12} duration={400}>
+                  <View style={styles.otpFooterActions}>
+                    <AnimatedPressable
+                      disabled={resendingOtp || resendCooldown > 0}
+                      onPress={() => void handleResendOtp(false)}
+                      scaleTo={0.96}
+                      haptic
+                      style={[
+                        styles.otpGhostBtn,
+                        resendingOtp || resendCooldown > 0
+                          ? styles.otpGhostBtnDisabled
+                          : null,
+                      ]}
+                    >
+                      {resendingOtp ? (
+                        <ActivityIndicator size="small" color={NEON_CYAN} />
+                      ) : (
+                        <>
+                          <RefreshCw
+                            size={13}
+                            color={resendCooldown > 0 ? TEXT_MUTED_NAVY : NEON_CYAN}
+                          />
+                          <Text
+                            style={[
+                              styles.resendActionText,
+                              resendCooldown > 0 ? styles.resendActionDisabled : null,
+                            ]}
+                          >
+                            {resendCooldown > 0
+                              ? `Gửi lại sau ${resendCooldown}s`
+                              : 'Gửi lại mã'}
+                          </Text>
+                        </>
+                      )}
+                    </AnimatedPressable>
 
-                <AnimatedPressable
-                  disabled={verifyingOtp}
-                  onPress={handleCancelOtp}
-                  scaleTo={0.97}
-                  style={styles.backLoginBtn}
-                >
-                  <ArrowLeft size={14} color={TEXT_MUTED_NAVY} />
-                  <Text style={styles.backLoginText}>Quay lại trang đăng nhập</Text>
-                </AnimatedPressable>
-              </FadeSlideIn>
+                    <View style={styles.otpActionDot} />
+
+                    <AnimatedPressable
+                      disabled={verifyingOtp}
+                      onPress={handleCancelOtp}
+                      scaleTo={0.96}
+                      haptic
+                      style={styles.otpGhostBtn}
+                    >
+                      <ArrowLeft size={14} color={TEXT_MUTED_NAVY} />
+                      <Text style={styles.backLoginText}>Quay lại</Text>
+                    </AnimatedPressable>
+                  </View>
+                </FadeSlideIn>
+              </View>
             ) : (
               /* BƯỚC 1: FORM ĐĂNG NHẬP PHONG CÁCH MIDNIGHT GAMING (KHỚP ẢNH MẪU) */
               <View style={styles.loginFormStack}>
@@ -1082,57 +1181,53 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
 
-  /* OTP Step Panel */
-  otpPanel: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.10)',
-    padding: 16,
-    gap: 12,
+  /* OTP Step — Seamless Midnight Neon Layout */
+  otpFormStack: {
+    gap: 16,
   },
-  otpIconBadgeCenter: {
-    alignItems: 'center',
-  },
-  otpIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.30)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  otpInputBlock: {
+    gap: 10,
   },
   channelBanner: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderRadius: 15,
     borderWidth: 1,
   },
   channelBannerCyan: {
-    backgroundColor: 'rgba(6, 182, 212, 0.10)',
-    borderColor: 'rgba(6, 182, 212, 0.28)',
+    backgroundColor: 'rgba(146, 238, 255, 0.065)',
+    borderColor: 'rgba(146, 238, 255, 0.22)',
   },
   channelBannerAmber: {
-    backgroundColor: 'rgba(245, 158, 11, 0.10)',
-    borderColor: 'rgba(245, 158, 11, 0.28)',
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+    borderColor: 'rgba(245, 158, 11, 0.26)',
   },
   channelIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+    position: 'relative',
+  },
+  channelPulsePos: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
   },
   channelIconCyan: {
-    backgroundColor: 'rgba(6, 182, 212, 0.16)',
+    backgroundColor: 'rgba(146, 238, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(146, 238, 255, 0.28)',
   },
   channelIconAmber: {
-    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.28)',
   },
   channelTextWrap: {
     flex: 1,
@@ -1140,9 +1235,10 @@ const styles = StyleSheet.create({
   },
   channelHeading: {
     fontFamily: FONT_BODY,
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#FFFFFF',
+    lineHeight: 18,
   },
   channelDesc: {
     fontFamily: FONT_BODY,
@@ -1159,80 +1255,166 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: Radius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(146, 238, 255, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(146, 238, 255, 0.22)',
+  },
+  timerPillUrgent: {
+    backgroundColor: 'rgba(244, 63, 94, 0.12)',
+    borderColor: 'rgba(244, 63, 94, 0.30)',
   },
   timerText: {
-    fontFamily: FONT_BODY,
-    fontSize: 12,
+    fontFamily: FONT_GAMING,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: Colors.cyan,
+    color: NEON_CYAN,
     fontVariant: ['tabular-nums'],
+    letterSpacing: 0.4,
   },
   timerExpired: {
     color: Colors.rose,
   },
-  otpSubmitGap: {
-    marginTop: 4,
+  otpPrimaryBtnWrap: {
+    borderRadius: 14,
+    overflow: 'hidden',
   },
-  emailFallbackBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: 'rgba(245, 158, 11, 0.10)',
+  otpPrimaryBtnGlow: {
+    shadowColor: NEON_CYAN,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.48,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  otpPrimaryBtnMutedWrap: {
     borderWidth: 1,
-    borderColor: 'rgba(245, 158, 11, 0.26)',
+    borderColor: 'rgba(146, 238, 255, 0.22)',
   },
-  emailFallbackText: {
-    fontFamily: FONT_BODY,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#FBBF24',
-    flexShrink: 1,
-  },
-  resendRow: {
+  otpPrimaryBtnMuted: {
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: 'rgba(146, 238, 255, 0.11)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingTop: 2,
   },
-  resendMuted: {
-    fontFamily: FONT_BODY,
-    fontSize: 12.5,
-    color: TEXT_MUTED_NAVY,
+  otpPrimaryBtnMutedText: {
+    fontFamily: FONT_GAMING,
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'rgba(146, 238, 255, 0.62)',
+    letterSpacing: 0.5,
   },
-  resendAction: {
+  primaryBtnInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    gap: 8,
+  },
+  otpDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  emailFallbackCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 13,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.055)',
+    borderWidth: 1,
+    borderColor: 'rgba(146, 238, 255, 0.20)',
+  },
+  emailFallbackIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: 'rgba(146, 238, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(146, 238, 255, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  emailFallbackTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  emailFallbackTitle: {
+    fontFamily: FONT_BODY,
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  emailFallbackEmail: {
+    fontFamily: FONT_BODY,
+    fontSize: 12,
+    color: TEXT_MUTED_NAVY,
+  },
+  emailFallbackActionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(146, 238, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(146, 238, 255, 0.26)',
+    flexShrink: 0,
+  },
+  emailFallbackActionText: {
+    fontFamily: FONT_BODY,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: NEON_CYAN,
+  },
+  otpFooterActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingTop: 4,
+  },
+  otpGhostBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.045)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  otpGhostBtnDisabled: {
+    opacity: 0.65,
+  },
+  otpActionDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(148, 163, 200, 0.35)',
   },
   resendActionText: {
     fontFamily: FONT_BODY,
     fontSize: 12.5,
     fontWeight: '700',
-    color: Colors.cyan,
+    color: NEON_CYAN,
   },
   resendActionDisabled: {
     color: TEXT_MUTED_NAVY,
   },
-  backLoginBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-  },
   backLoginText: {
     fontFamily: FONT_BODY,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
     color: TEXT_MUTED_NAVY,
   },
