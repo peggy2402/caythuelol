@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-28 08:05 (GMT+7)
+Last updated: 2026-12-28 09:11 (GMT+7)
 
 Purpose:
 
@@ -7482,3 +7482,15 @@ caythuelol/
     - Mở quyền đi qua route guard cho `/(auth)/register` trong `resolveRouteGuardRedirect()` khi người dùng đã qua Onboarding nhưng chưa đăng nhập.
   - **Unit Test (`tests/unit/auth-register.test.ts`):** Bổ sung 4 test case kiểm tra validation form đăng ký, thang đo độ mạnh mật khẩu và route guard cho `/(auth)/register`.
 - **Kiểm thử:** `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 11 file (**0 lỗi, 0 cảnh báo**), **45/45** unit & integration tests PASS (12/12 suites), Metro Bundler Web (`http://localhost:8081`) biên dịch **`200 OK`**, **0 native dialog / 0 Unicode emoji icon**.
+
+
+### 2026-12-28 09:11 (GMT+7) — Đồng bộ 1:1 giao diện & biên đạo Animation 60–120fps của Trang Tổng Quan Web Mobile (`/dashboard` & `/admin/dashboard`) với App Mobile
+
+- **Thay đổi (`src/`):**
+  - **`src/components/dashboard/DashboardMotion.tsx`:** Tạo bộ component chuyển động Framer Motion (`DashboardFadeSlideIn` với đường cong `ease: [0.16, 1, 0.3, 1]` + `translateY` + `scale: 0.985 ➔ 1`, và `DashboardPulseDot` hiệu ứng chấm tỏa sóng radar `animate-ping`) đồng bộ 1:1 với `FadeSlideIn` & `PulseDot` trên LeoRank Mobile.
+  - **`src/components/dashboard/MobileAdminOverview.tsx` & `src/app/(dashboard)/admin/dashboard/page.tsx`:**
+    - Trên viewport Mobile (`< lg`), trang `/admin/dashboard` hiển thị mặc định **Command Center Mobile** giống hệt 1:1 App Mobile (Thẻ Admin + nút tím **`Trung Tâm Quản Trị Admin`** + 3 nút nhanh `Khiếu nại` / `Rút tiền` / `Users`, Spotlight Đơn Đang Cày tải từ `GET /api/admin/orders?page=1&limit=30`, 4 thẻ chỉ số 2×2, Đặt Dịch Vụ Cày Nhanh kèm logo game, Lịch Sử Đơn Hàng Gần Đây).
+    - Chạm **`Trung Tâm Quản Trị Admin`** chuyển mượt (`AnimatePresence`) sang toàn bộ bảng **Trung tâm Tài chính & Kế toán** kèm thanh quay lại Tổng quan; Desktop (`>= lg`) giữ nguyên 100% Trung tâm Tài chính & Kế toán.
+  - **Nâng cấp đồng bộ 5 component Dashboard (`DashboardHeader`, `ActiveOrderSpotlight`, `MetricsCards`, `QuickServicesHub`, `RecentOrdersTable`) & `src/app/(dashboard)/dashboard/page.tsx`:**
+    - Áp dụng biên đạo `DashboardFadeSlideIn` phân tầng (`0 / 60 / 110 / 160 / 210ms`), chấm tỏa sóng radar `DashboardPulseDot` trên KYC / Live Tracking / thẻ đơn `ĐANG CÀY...`, bổ sung `<GameLogo />` trên Spotlight & 4 thẻ Dịch Vụ Nhanh, chuẩn hóa đơn vị điểm động theo tựa game (`LP`/`RR`/`Sao`/`Điểm`) và phản hồi nhấn đàn hồi (`active:scale-[0.97]`).
+- **Kiểm thử:** `npx tsc --noEmit` (**0 lỗi**), audit **0 native dialog / 0 Unicode emoji icon**. *(Lưu ý: `eslint-config-next@15.2.3` trên root pnpm workspace gặp lỗi `@rushstack/eslint-patch` có sẵn với ESLint 9.39.5; đã kiểm tra typecheck & review thủ công toàn bộ 9 file.)*
