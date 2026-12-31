@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export const revalidate = 1800; // 30 phút
+export const dynamic = 'force-dynamic'; // Đọc query động từ request.url; CDN cache qua Cache-Control (s-maxage=1800)
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 

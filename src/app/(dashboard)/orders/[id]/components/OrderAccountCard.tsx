@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { Shield, Pencil, Eye, EyeOff, Lock, Globe, Sparkles } from 'lucide-react';
+import { Shield, Pencil, Eye, EyeOff, Lock, Globe, Sparkles, Copy, Check } from 'lucide-react';
+import { toast } from 'sonner';
 import { ProviderLogo } from '@/app/services/[game]/[service]/components/ProviderLogo';
 import ServerFlag from '@/components/ServerFlag';
 import { getServerByCode } from '@/lib/servers';
@@ -10,6 +11,7 @@ import { getServerByCode } from '@/lib/servers';
 const PLATFORM_LABEL_MAP: Record<string, string> = {
   riot: 'Riot Games',
   'riot games': 'Riot Games',
+  ingame_only: 'Chơi cùng (Không cần mật khẩu)',
   facebook: 'Facebook',
   google: 'Google',
   apple: 'Apple ID',
@@ -19,6 +21,10 @@ const PLATFORM_LABEL_MAP: Record<string, string> = {
   psn: 'PlayStation',
   garena: 'Garena',
   steam: 'Steam',
+  vng: 'VNG Games',
+  epic: 'Epic Games',
+  ea: 'EA Account',
+  hoyoverse: 'HoYoverse',
 };
 
 interface OrderAccountCardProps {
@@ -55,8 +61,23 @@ export default function OrderAccountCard({
     order.details?.account_type ||
     order.account_credentials?.platform ||
     'RIOT';
+  const isIngameOnly = platform.trim().toLowerCase() === 'ingame_only';
   const platformLabel =
     PLATFORM_LABEL_MAP[platform.trim().toLowerCase()] || platform.toUpperCase();
+
+  const [copiedUsername, setCopiedUsername] = useState(false);
+
+  const handleCopyUsername = async () => {
+    if (!username || username === 'Chưa cập nhật') return;
+    try {
+      await navigator.clipboard.writeText(username);
+      setCopiedUsername(true);
+      toast.success('Đã sao chép tên tài khoản / Ingame');
+      setTimeout(() => setCopiedUsername(false), 1800);
+    } catch {
+      toast.error('Không thể sao chép, vui lòng thử lại');
+    }
+  };
 
   const orderGame = order.details?.game || order.snapshot?.gameCode || order.service_id?.game;
   const rawServer = order.details?.server || '';
@@ -174,30 +195,52 @@ export default function OrderAccountCard({
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Tên tài khoản / Đăng nhập
           </span>
-          <span className={`font-mono font-bold text-sm break-all block ${showGoldenGlow ? 'text-amber-200' : 'text-cyan-300'}`}>
-            {username}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className={`font-mono font-bold text-sm break-all ${showGoldenGlow ? 'text-amber-200' : 'text-cyan-300'}`}>
+              {username}
+            </span>
+            {username && username !== 'Chưa cập nhật' && (
+              <button
+                type="button"
+                onClick={handleCopyUsername}
+                className="text-zinc-400 hover:text-cyan-300 p-1 rounded hover:bg-zinc-800/80 transition-colors cursor-pointer shrink-0"
+                title="Sao chép tên tài khoản / Ingame"
+              >
+                {copiedUsername ? (
+                  <Check size={14} className="text-emerald-400" />
+                ) : (
+                  <Copy size={14} />
+                )}
+              </button>
+            )}
+          </div>
         </div>
         <div className={`col-span-2 sm:col-span-1 min-w-0 ${showGoldenGlow ? 'bg-amber-500/10 border border-amber-400/30 rounded-lg px-2.5 py-1.5 -mx-1' : ''}`}>
           <span className={`text-xs block mb-1 ${showGoldenGlow ? 'text-amber-300 font-semibold' : 'text-zinc-500'}`}>
             Mật khẩu
           </span>
-          <div className="font-mono text-white flex items-center gap-2 min-w-0">
-            <span className={`min-w-0 break-all ${showGoldenGlow ? 'text-amber-100 font-bold' : ''}`}>
-              {showPassword ? rawPassword || '••••••••' : '••••••••'}
+          {isIngameOnly && !rawPassword ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-md">
+              Không cần mật khẩu
             </span>
-            {rawPassword ? (
-              <button
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            ) : (
-              <Lock className="w-3 h-3 text-zinc-600 shrink-0" />
-            )}
-          </div>
+          ) : (
+            <div className="font-mono text-white flex items-center gap-2 min-w-0">
+              <span className={`min-w-0 break-all ${showGoldenGlow ? 'text-amber-100 font-bold' : ''}`}>
+                {showPassword ? rawPassword || '••••••••' : '••••••••'}
+              </span>
+              {rawPassword ? (
+                <button
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-zinc-400 hover:text-white p-1 rounded hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              ) : (
+                <Lock className="w-3 h-3 text-zinc-600 shrink-0" />
+              )}
+            </div>
+          )}
         </div>
         <div>
           <span className="text-xs text-zinc-500 block mb-1">Máy chủ (Server)</span>

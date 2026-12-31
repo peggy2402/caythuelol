@@ -289,7 +289,7 @@ export default function MatchFormModal({
       onClick={onClose}
     >
       <div
-        className="bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[min(720px,calc(100dvh-1rem))] sm:max-h-[min(700px,calc(100dvh-2rem))] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden"
+        className="bg-zinc-900 border-t sm:border border-zinc-800 rounded-t-2xl sm:rounded-2xl w-full max-w-xl max-h-[92dvh] sm:max-h-[min(780px,calc(100dvh-2rem))] flex flex-col shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header cố định */}
@@ -445,10 +445,6 @@ export default function MatchFormModal({
                   }
                 };
 
-                const detailById = new Map<string, any>(
-                  detailList.map((d) => [d.matchId, d])
-                );
-
                 return (
                   <>
                     <div className="text-[11px] font-semibold text-zinc-400 flex items-center justify-between gap-2 flex-wrap">
@@ -491,7 +487,7 @@ export default function MatchFormModal({
                     </div>
 
                     {detailList.length > 0 ? (
-                      <div className="space-y-1.5 max-h-[min(300px,42dvh)] overflow-y-auto custom-dark-scrollbar pr-1">
+                      <div className="space-y-1.5">
                         {detailList.map((d) => {
                           const isCheckedBatch = selectedBatchIds.includes(d.matchId);
                           const isSelectedSingle = !onBatchSaveMatches && riotMatchId === d.matchId;
@@ -579,25 +575,48 @@ export default function MatchFormModal({
                                 </div>
                               </div>
 
-                              {/* Status / Time */}
-                              <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                                <span className="text-[10px] text-zinc-400 whitespace-nowrap">
-                                  {formatTimeAgo(d.gameStart)}
-                                </span>
-                                {isAlreadyAdded ? (
-                                  <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                                    <CheckCircle2 size={10} />
-                                    Đã nhập
+                              {/* Status / Time / Inline LP Input */}
+                              <div className="text-right shrink-0 flex items-center gap-2">
+                                {isCheckedBatch && onBatchSaveMatches && !isLevelingOrder && (
+                                  <div
+                                    className="flex items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      placeholder={isWin ? '+LP' : '-LP'}
+                                      value={batchLpMap[d.matchId] ?? ''}
+                                      onChange={(e) => {
+                                        const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                                        setBatchLpMap((prev) => ({ ...prev, [d.matchId]: cleaned }));
+                                      }}
+                                      className="w-14 sm:w-16 bg-zinc-950 border border-blue-500/50 rounded-lg px-1.5 py-1 text-center text-base sm:text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-400"
+                                    />
+                                    <span className="text-[10px] font-semibold text-zinc-400">
+                                      {isValorant ? 'RR' : 'LP'}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className="flex flex-col items-end gap-1">
+                                  <span className="text-[10px] text-zinc-400 whitespace-nowrap">
+                                    {formatTimeAgo(d.gameStart)}
                                   </span>
-                                ) : isCheckedBatch ? (
-                                  <span className="text-[10px] text-blue-300 font-bold bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-500/30">
-                                    Đã tích
-                                  </span>
-                                ) : isSelectedSingle ? (
-                                  <span className="text-[10px] text-cyan-300 font-bold bg-cyan-500/15 px-1.5 py-0.5 rounded border border-cyan-500/30">
-                                    Đang chọn
-                                  </span>
-                                ) : null}
+                                  {isAlreadyAdded ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-medium bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                                      <CheckCircle2 size={10} />
+                                      Đã nhập
+                                    </span>
+                                  ) : isCheckedBatch ? (
+                                    <span className="text-[10px] text-blue-300 font-bold bg-blue-500/20 px-1.5 py-0.5 rounded border border-blue-500/30">
+                                      Đã tích
+                                    </span>
+                                  ) : isSelectedSingle ? (
+                                    <span className="text-[10px] text-cyan-300 font-bold bg-cyan-500/15 px-1.5 py-0.5 rounded border border-cyan-500/30">
+                                      Đang chọn
+                                    </span>
+                                  ) : null}
+                                </div>
                               </div>
                             </div>
                           );
@@ -605,7 +624,7 @@ export default function MatchFormModal({
                       </div>
                     ) : recentMatches.length > 0 ? (
                       /* Fallback khi chỉ có danh sách chuỗi Match ID */
-                      <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                      <div className="flex flex-wrap gap-1.5">
                         {recentMatches.slice(0, 10).map((mId) => {
                           const isAlreadyAdded = existingMatchIds.has(mId);
                           const isCheckedBatch = selectedBatchIds.includes(mId);
@@ -658,108 +677,38 @@ export default function MatchFormModal({
                       </div>
                     )}
 
-                    {/* Thanh hành động lưu nhanh nhiều trận đã tích chọn */}
-                    {onBatchSaveMatches && selectedBatchIds.length > 0 && (
-                      <div className="pt-2 mt-1 border-t border-blue-500/25 space-y-2">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-blue-300">
-                            Đã tích chọn {selectedBatchIds.length} trận (nhập nhanh hàng loạt)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBatchIds([])}
-                            className="text-zinc-400 hover:text-white text-[10.5px] cursor-pointer"
+                    {/* Nhập LP cho chế độ fallback khi chưa có detailList */}
+                    {onBatchSaveMatches && selectedBatchIds.length > 0 && detailList.length === 0 && !isLevelingOrder && (
+                      <div className="pt-2 mt-1 border-t border-blue-500/25 space-y-1.5">
+                        {selectedBatchIds.map((mId) => (
+                          <div
+                            key={`sel-${mId}`}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs"
                           >
-                            Hủy chọn
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                          {selectedBatchIds.map((mId) => {
-                            const d = detailById.get(mId);
-                            const hasKnownResult = Boolean(d && (d.result === 'WIN' || d.result === 'LOSS'));
-                            const isWin = d?.result === 'WIN';
-                            const label = d ? `${d.champion || d.agent} (${d.kda || ''})` : mId;
-                            return (
-                              <div
-                                key={`sel-${mId}`}
-                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs"
+                            <span className="text-zinc-200 font-mono truncate">{mId}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="±LP"
+                                value={batchLpMap[mId] ?? ''}
+                                onChange={(e) => {
+                                  const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
+                                  setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
+                                }}
+                                className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-base sm:text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
+                              />
+                              <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
+                              <button
+                                type="button"
+                                onClick={() => toggleSelectMatchId(mId)}
+                                className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer"
                               >
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold shrink-0 ${
-                                      !hasKnownResult
-                                        ? 'bg-zinc-800 text-zinc-400'
-                                        : isWin
-                                          ? 'bg-emerald-500/15 text-emerald-400'
-                                          : 'bg-rose-500/15 text-rose-400'
-                                    }`}
-                                  >
-                                    {!hasKnownResult ? '?' : isWin ? 'W' : 'L'}
-                                  </span>
-                                  <span className="text-zinc-200 font-semibold truncate">{label}</span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {!isLevelingOrder && (
-                                    <>
-                                      <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        placeholder={!hasKnownResult ? '±LP' : isWin ? '+LP' : '-LP'}
-                                        value={batchLpMap[mId] ?? ''}
-                                        onChange={(e) => {
-                                          const cleaned = e.target.value.replace(/[^0-9+-]/g, '');
-                                          setBatchLpMap((prev) => ({ ...prev, [mId]: cleaned }));
-                                        }}
-                                        className="w-16 bg-zinc-950 border border-zinc-700 rounded-md px-2 py-1 text-center text-base sm:text-[11px] font-mono text-white focus:outline-none focus:border-blue-500"
-                                      />
-                                      <span className="text-[10px] text-zinc-500">{isValorant ? 'RR' : 'LP'}</span>
-                                    </>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleSelectMatchId(mId)}
-                                    className="text-zinc-500 hover:text-rose-400 p-0.5 cursor-pointer"
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={isSubmittingBatch}
-                          onClick={async () => {
-                            const payload = selectedBatchIds.map((mId) => {
-                              const d = detailById.get(mId);
-                              const rawLp = parseInt(batchLpMap[mId] || '0', 10);
-                              return {
-                                matchId: mId,
-                                champion: d?.champion || d?.agent || '',
-                                result: (d?.result === 'LOSS' ? 'LOSS' : 'WIN') as 'WIN' | 'LOSS',
-                                lp_change: Number.isNaN(rawLp) ? 0 : rawLp,
-                                reason: d?.kda ? `KDA: ${d.kda}${d.score ? ` (${d.score})` : ''}` : '',
-                                detail: d?.detail || null,
-                              };
-                            });
-                            await onBatchSaveMatches(payload);
-                            setSelectedBatchIds([]);
-                            setBatchLpMap({});
-                          }}
-                          className="w-full py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
-                        >
-                          {isSubmittingBatch ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>Đang lưu {selectedBatchIds.length} trận...</span>
-                            </>
-                          ) : (
-                            <span>Lưu {selectedBatchIds.length} trận đã chọn</span>
-                          )}
-                        </button>
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </>
@@ -1176,6 +1125,60 @@ export default function MatchFormModal({
         </form>
         ) : null}
       </div>
+
+      {/* Sticky Footer Action Bar cho Batch Lịch Sử Riot */}
+      {showRiotTabContent && onBatchSaveMatches && selectedBatchIds.length > 0 && (
+        <div className="px-4 sm:px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-blue-500/25 bg-zinc-900/95 backdrop-blur-md shrink-0 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-blue-300 truncate">
+              Đã chọn {selectedBatchIds.length} trận
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedBatchIds([]);
+                setBatchLpMap({});
+              }}
+              className="text-[11px] text-zinc-400 hover:text-white underline cursor-pointer"
+            >
+              Hủy chọn tất cả
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={isSubmittingBatch}
+            onClick={async () => {
+              const detailList = Array.isArray(recentMatchDetails) ? recentMatchDetails : [];
+              const detailById = new Map<string, any>(detailList.map((d) => [d.matchId, d]));
+              const payload = selectedBatchIds.map((mId) => {
+                const d = detailById.get(mId);
+                const rawLp = parseInt(batchLpMap[mId] || '0', 10);
+                return {
+                  matchId: mId,
+                  champion: d?.champion || d?.agent || '',
+                  result: (d?.result === 'LOSS' ? 'LOSS' : 'WIN') as 'WIN' | 'LOSS',
+                  lp_change: Number.isNaN(rawLp) ? 0 : rawLp,
+                  reason: d?.kda ? `KDA: ${d.kda}${d.score ? ` (${d.score})` : ''}` : '',
+                  detail: d?.detail || null,
+                };
+              });
+              await onBatchSaveMatches(payload);
+              setSelectedBatchIds([]);
+              setBatchLpMap({});
+            }}
+            className="px-4 sm:px-5 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 disabled:opacity-50 cursor-pointer shrink-0"
+          >
+            {isSubmittingBatch ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang lưu...</span>
+              </>
+            ) : (
+              <span>Lưu {selectedBatchIds.length} trận đã chọn</span>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Sticky Footer Action Bar cho Form Thủ Công */}
       {showManualForm && (

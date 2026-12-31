@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 21:33 (GMT+7)
+Last updated: 2026-12-31 22:51 (GMT+7)
 
 Purpose:
 
@@ -7600,4 +7600,28 @@ caythuelol/
 - **[b/[username]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/b/[username]/page.tsx) & [blogs/[slug]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/blogs/[slug]/page.tsx):** Chuyển từ `cache: 'no-store'` sang ISR (`export const revalidate = 120` + `next: { revalidate: 120 / 60 }`), và gọi trực tiếp `API_BASE_URL` thay vì loopback qua `NEXT_PUBLIC_APP_URL`.
 - **[api/og/pricing/route.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/api/og/pricing/route.tsx):** Bổ sung `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400` để CDN cache ảnh OG bảng giá.
 - **[(dashboard)/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/layout.tsx) & [Sidebar.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/Sidebar.tsx):** Bỏ qua polling khi `document.hidden === true` để tránh gọi API thừa khi người dùng mở tab nền.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 22:32 (GMT+7) — Dọn log build `Dynamic server usage` ở `/api/tft/comps`
+
+- **[api/tft/comps/route.ts](file:///Users/peggy2402/Projects/caythuelol/src/app/api/tft/comps/route.ts):** Đổi `export const revalidate = 1800` sang `export const dynamic = 'force-dynamic'` (vẫn giữ header `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600` cho CDN) để Next.js không thử static pre-render và log lỗi `Dynamic server usage` khi đọc `request.url` lúc build.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 22:36 (GMT+7) — Chuẩn hóa hiển thị `INGAME_ONLY` & bổ sung nút Copy Ingame trên trang chi tiết đơn hàng
+
+- **[OrderAccountCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderAccountCard.tsx) & [ProviderLogo.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/ProviderLogo.tsx):**
+  - Ánh xạ `INGAME_ONLY` sang nhãn tiếng Việt **`Chơi cùng (Không cần mật khẩu)`** kèm icon `<Users />` (thay cho text thô `INGAME_ONLY`); đồng thời hiển thị badge **`Không cần mật khẩu`** ở ô Mật khẩu khi là đơn chơi cùng không có mật khẩu.
+  - Bổ sung nút icon **Copy** bên cạnh **Tên tài khoản / Đăng nhập**.
+- **[OrderGameProgressCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderGameProgressCard.tsx):** Bổ sung nút icon **Copy** ngay cạnh **Tài khoản Ingame** / **Tên nhân vật** (cho cả game Riot và game ngoài Riot).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 22:51 (GMT+7) — Tinh gọn UI/UX modal `Cập nhật trận đấu` (`MatchFormModal.tsx`) loại bỏ scroll lồng nhau
+
+- **[MatchFormModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/MatchFormModal.tsx):**
+  - Bỏ 2 hộp `max-h` + `overflow-y-auto` lồng nhau và bỏ danh sách lặp thứ hai (`Đã tích chọn X trận`), chỉ giữ **1 vùng cuộn duy nhất** cho danh sách trận đấu.
+  - Cho phép nhập nhanh `±LP / ±RR` trực tiếp (inline) ngay trên dòng trận đấu đã tích chọn.
+  - Ghim cố định thanh hành động **Sticky Footer** (`Đã chọn X trận` + `Hủy chọn tất cả` + `Lưu X trận đã chọn`) ở đáy modal với `env(safe-area-inset-bottom)`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
