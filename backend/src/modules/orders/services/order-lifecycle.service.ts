@@ -238,8 +238,24 @@ export class OrderLifecycleService implements OnModuleInit {
       .toUpperCase()
       .trim();
 
+    const normalizeSvc = (s?: string) =>
+      String(s || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[\s_-]+/g, '');
+    const orderServiceNorm = normalizeSvc(
+      (order.details as any)?.service_slug ||
+        order.snapshot?.serviceSlug ||
+        order.serviceType ||
+        '',
+    );
+
     const excludeIds = [new Types.ObjectId(String(userId))];
     if (order.customerId) excludeIds.push(new Types.ObjectId(String(order.customerId)));
+
+    const testScopeFilter = (order as any).isTest
+      ? { isTestAccount: true }
+      : { isTestAccount: { $ne: true } };
 
     const activeBoosters = await this.userModel
       .find({
@@ -247,6 +263,7 @@ export class OrderLifecycleService implements OnModuleInit {
         isBanned: { $ne: true },
         _id: { $nin: excludeIds },
         'debt_info.is_in_debt': { $ne: true },
+        ...testScopeFilter,
       })
       .select('username profile.avatar booster_info')
       .lean();
@@ -258,31 +275,84 @@ export class OrderLifecycleService implements OnModuleInit {
       .lean();
     const profileMap = new Map(profiles.map((p: any) => [String(p.userId), p]));
 
-    const candidates = activeBoosters
-      .map((u: any) => {
-        const prof: any = profileMap.get(String(u._id));
-        const settings = u.booster_info?.service_settings || {};
-        const gameCfg = settings[orderGame];
-        const supportsGame = Boolean(
-          gameCfg?.isActive ||
-            (Array.isArray(prof?.games) && prof.games.map((g: string) => g.toUpperCase()).includes(orderGame)),
-        );
-        return {
-          _id: String(u._id),
-          username: u.username,
-          displayName: prof?.displayName || u.username,
-          avatar: prof?.avatar || u.profile?.avatar || '',
-          rating: Number(prof?.rating || u.booster_info?.rating || 5),
-          completedOrders: Number(prof?.completedOrders || u.booster_info?.completed_orders || 0),
-          isReady: Boolean(u.booster_info?.isReady ?? prof?.isReady ?? true),
-          supportsGame,
-        };
-      })
-      .sort((a, b) => {
-        if (a.supportsGame !== b.supportsGame) return a.supportsGame ? -1 : 1;
-        if (a.isReady !== b.isReady) return a.isReady ? -1 : 1;
-        return b.completedOrders - a.completedOrders;
-      });
+    const allMapped = activeBoosters.map((u: any) => {
+      const prof: any = profileMap.get(String(u._id));
+      const settings = u.booster_info?.service_settings || {};
+      const gameCfg = settings[orderGame];
+      const customServices: any[] = Array.isArray(settings?.customServices)
+        ? settings.customServices
+        : [];
+      const selectedGames: string[] = Array.isArray(settings?.selectedGames)
+        ? settings.selectedGames.map((g: any) =>
+            String(typeof g === 'string' ? g : g?.gameCode || '')
+              .toUpperCase()
+              .trim(),
+          )
+        : [];
+
+      const gameMatchesInCustom = customServices.some(
+        (s: any) => String(s?.gameCode || '').toUpperCase().trim() === orderGame && s?.isActive !== false,
+      );
+
+      const supportsGame = Boolean(
+        gameCfg?.isActive ||
+          gameMatchesInCustom ||
+          selectedGames.includes(orderGame) ||
+          (Array.isArray(prof?.games) &&
+            prof.games.map((g: string) => String(g || '').toUpperCase().trim()).includes(orderGame)),
+      );
+
+      let supportsService = false;
+      if (orderServiceNorm) {
+        const matchedCustom = customServices.find((s: any) => {
+          if (s?.isActive === false) return false;
+          if (String(s?.gameCode || '').toUpperCase().trim() !== orderGame) return false;
+          const sNorm = normalizeSvc(s?.slug || s?.serviceType || s?.name || s?.id);
+          return Boolean(
+            sNorm &&
+              (sNorm === orderServiceNorm ||
+                orderServiceNorm.includes(sNorm) ||
+                sNorm.includes(orderServiceNorm)),
+          );
+        });
+        if (matchedCustom) {
+          supportsService = true;
+        } else if (Array.isArray(settings?.enabledServices)) {
+          supportsService = settings.enabledServices.some((s: string) => {
+            const sNorm = normalizeSvc(s);
+            return Boolean(
+              sNorm &&
+                (sNorm === orderServiceNorm ||
+                  orderServiceNorm.includes(sNorm) ||
+                  sNorm.includes(orderServiceNorm)),
+            );
+          });
+        }
+      }
+
+      return {
+        _id: String(u._id),
+        username: u.username,
+        displayName: prof?.displayName || u.username,
+        avatar: prof?.avatar || u.profile?.avatar || '',
+        rating: Number(prof?.rating || u.booster_info?.rating || 5),
+        completedOrders: Number(prof?.completedOrders || u.booster_info?.completed_orders || 0),
+        isReady: Boolean(u.booster_info?.isReady ?? prof?.isReady ?? true),
+        supportsGame,
+        supportsService,
+      };
+    });
+
+    const serviceMatches = allMapped.filter((c) => c.supportsService);
+    const gameMatches = allMapped.filter((c) => c.supportsGame);
+    const pool = serviceMatches.length > 0 ? serviceMatches : gameMatches.length > 0 ? gameMatches : allMapped;
+
+    const candidates = pool.sort((a, b) => {
+      if (a.supportsService !== b.supportsService) return a.supportsService ? -1 : 1;
+      if (a.supportsGame !== b.supportsGame) return a.supportsGame ? -1 : 1;
+      if (a.isReady !== b.isReady) return a.isReady ? -1 : 1;
+      return b.completedOrders - a.completedOrders;
+    });
 
     return { success: true, candidates };
   }
