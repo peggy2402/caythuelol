@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 22:51 (GMT+7)
+Last updated: 2026-12-31 23:26 (GMT+7)
 
 Purpose:
 
@@ -7625,3 +7625,28 @@ caythuelol/
   - Cho phép nhập nhanh `±LP / ±RR` trực tiếp (inline) ngay trên dòng trận đấu đã tích chọn.
   - Ghim cố định thanh hành động **Sticky Footer** (`Đã chọn X trận` + `Hủy chọn tất cả` + `Lưu X trận đã chọn`) ở đáy modal với `env(safe-area-inset-bottom)`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 23:18 (GMT+7) — Thông báo Realtime + Badge Sidebar + Banner chờ duyệt cho Yêu cầu chi trả thù lao Model B (`/admin/finance-v2`)
+
+- **[finance-v2.module.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.module.ts) & [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):**
+  - Import `NotificationsModule` vào `FinanceV2Module`.
+  - Khi Booster gửi yêu cầu thanh toán (`createContractorPayoutRequest`), bắn Bell Notification + Socket Realtime tới toàn bộ `ADMIN` và `STAFF` (quyền `withdrawals` / `transactions`), dẫn thẳng tới `/admin/finance-v2`.
+  - Khi Admin duyệt hoặc từ chối chi trả (`processAdminPayout`), tự động bắn thông báo kết quả về cho Booster (`/booster/earnings`).
+- **[Sidebar.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/Sidebar.tsx):** Bổ sung đếm số lượng yêu cầu `PENDING` từ `/api/finance-v2/admin/queue` (`pendingFinanceV2Count`), hiển thị badge số đỏ nhấp nháy trực tiếp trên mục **`Đối soát Model B`** và cộng gộp vào folder **`Tài Chính & Kế Toán`**.
+- **[admin/finance-v2/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/finance-v2/page.tsx):** Bổ sung Banner cảnh báo nổi bật ở đầu trang khi có yêu cầu chi trả / hoàn tiền chờ duyệt kèm nút lọc nhanh 1 chạm, và phát sự kiện `admin-badges-updated` ngay sau khi duyệt xong.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2026-12-31 23:26 (GMT+7) — Sửa lỗi `• ()`, nâng cấp Modal Từ chối Admin & Chống spam gửi lại yêu cầu chi trả Model B
+
+- **[PayoutRequest.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/database/schemas/PayoutRequest.ts), [finance-v2.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.controller.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):**
+  - Thêm `rejectReasonCode` và `rejectedAt` vào `PayoutRequest`; bắt buộc nhập `note >= 5 ký tự` khi chọn lý do `OTHER`.
+  - Bổ sung `evaluatePayoutEligibility()` chống spam 3 lớp ở cả `getContractorEarningsAndPayouts` và `createContractorPayoutRequest`: (1) chặn khi đang có yêu cầu `PENDING`/`APPROVED`/`PROCESSING`, (2) giới hạn tối đa 3 lần bị từ chối trong 24h, (3) cooldown 15 phút sau lần bị từ chối gần nhất & bắt buộc đổi thông tin ngân hàng nếu bị từ chối với mã `BANK_INFO_INVALID`.
+- **[admin/finance-v2/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/finance-v2/page.tsx):**
+  - Sửa lỗi hiển thị `• ()` bằng cách đọc `p.bankInfoSnapshot || p.bankInfo` trên cả thẻ danh sách và popup Duyệt chi trả.
+  - Nâng cấp Modal Từ chối với 5 lựa chọn lý do nhanh (khi chọn `Khác` bắt buộc nhập lý do chi tiết) và đổi text sang *"hoàn về trạng thái Khả dụng"*.
+- **[booster/earnings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/earnings/page.tsx):**
+  - Hiển thị hộp **Lý do từ chối** (`p.note`) ngay dưới mỗi đợt `REJECTED`.
+  - Hiển thị banner cảnh báo & đếm ngược thời gian chờ (`MM:SS`) / nút `Cập nhật STK ngay` trên nút `Gửi yêu cầu thanh toán`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

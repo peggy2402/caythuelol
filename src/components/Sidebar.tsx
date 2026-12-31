@@ -216,6 +216,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
   const [pendingBoostersCount, setPendingBoostersCount] = useState<number>(0);
   const [pendingDisputesCount, setPendingDisputesCount] = useState<number>(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState<number>(0);
+  const [pendingFinanceV2Count, setPendingFinanceV2Count] = useState<number>(0);
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
     ops: true,
     finance: true,
@@ -338,6 +339,25 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                         ? data.withdrawals.length
                         : 0;
                   setPendingWithdrawalsCount(count);
+                }
+              })
+              .catch(() => {}),
+          );
+        }
+
+        if (isAdmin || staffPerms.includes('withdrawals') || staffPerms.includes('transactions')) {
+          tasks.push(
+            fetch('/api/finance-v2/admin/queue', { headers })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((data) => {
+                if (isMounted && data?.success) {
+                  const pCount = Array.isArray(data.payouts)
+                    ? data.payouts.filter((p: any) => p.status === 'PENDING').length
+                    : 0;
+                  const rCount = Array.isArray(data.refunds)
+                    ? data.refunds.filter((r: any) => ['PENDING', 'PROCESSING'].includes(r.status)).length
+                    : 0;
+                  setPendingFinanceV2Count(pCount + rCount);
                 }
               })
               .catch(() => {}),
@@ -523,7 +543,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                   folderKey="finance"
                   title="Tài Chính & Kế Toán"
                   icon={DollarSign}
-                  badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
+                  badge={pendingWithdrawalsCount + pendingFinanceV2Count > 0 ? pendingWithdrawalsCount + pendingFinanceV2Count : undefined}
                   isOpen={!!openFolders.finance}
                   hasActiveChild={isFolderActive('finance')}
                   onToggle={toggleFolder}
@@ -542,7 +562,15 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                   )}
                   {staffPerms.includes('deposits') && <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc" pathname={pathname} onLinkClick={onLinkClick} />}
                   {(staffPerms.includes('withdrawals') || staffPerms.includes('transactions')) && (
-                    <SidebarNavItem compact href="/admin/finance-v2" icon={ShieldCheck} label="Đối soát Model B" badge="V2" pathname={pathname} onLinkClick={onLinkClick} />
+                    <SidebarNavItem
+                      compact
+                      href="/admin/finance-v2"
+                      icon={ShieldCheck}
+                      label="Đối soát Model B"
+                      badge={pendingFinanceV2Count > 0 ? pendingFinanceV2Count : 'V2'}
+                      pathname={pathname}
+                      onLinkClick={onLinkClick}
+                    />
                   )}
                 </SidebarNavFolder>
               )}
@@ -633,7 +661,7 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
               folderKey="finance"
               title="Tài Chính & Kế Toán"
               icon={DollarSign}
-              badge={pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : undefined}
+              badge={pendingWithdrawalsCount + pendingFinanceV2Count > 0 ? pendingWithdrawalsCount + pendingFinanceV2Count : undefined}
               isOpen={!!openFolders.finance}
               hasActiveChild={isFolderActive('finance')}
               onToggle={toggleFolder}
@@ -649,7 +677,15 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
                 onLinkClick={onLinkClick}
               />
               <SidebarNavItem compact href="/admin/deposits" icon={DollarSign} label="Quản lý Tiền cọc & Nạp" pathname={pathname} onLinkClick={onLinkClick} />
-              <SidebarNavItem compact href="/admin/finance-v2" icon={ShieldCheck} label="Đối soát Model B" badge="V2" pathname={pathname} onLinkClick={onLinkClick} />
+              <SidebarNavItem
+                compact
+                href="/admin/finance-v2"
+                icon={ShieldCheck}
+                label="Đối soát Model B"
+                badge={pendingFinanceV2Count > 0 ? pendingFinanceV2Count : 'V2'}
+                pathname={pathname}
+                onLinkClick={onLinkClick}
+              />
             </SidebarNavFolder>
 
             {/* Folder 3: Marketing & Sự kiện */}
