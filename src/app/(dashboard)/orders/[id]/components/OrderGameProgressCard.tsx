@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { Trophy, RefreshCw, Loader2, ExternalLink, Lock, Gamepad2, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Trophy, RefreshCw, Loader2, ExternalLink, Lock, Gamepad2, Zap, Copy, Check } from 'lucide-react';
+import { toast } from 'sonner';
 import { formatRankDisplayVi } from '@/lib/riotRanks';
 import { calculateAovStarDifferencePricing } from '@/lib/aov';
 import {
@@ -37,6 +38,19 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
   availableLeagues,
   applySelectedLeague,
 }) => {
+  const [copiedIngame, setCopiedIngame] = useState(false);
+
+  const handleCopyIngame = async (value: string) => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedIngame(true);
+      toast.success('Đã sao chép tên Ingame');
+      setTimeout(() => setCopiedIngame(false), 1800);
+    } catch {
+      toast.error('Không thể sao chép, vui lòng thử lại');
+    }
+  };
   const gameCode = getOrderGameCode(order);
   const isRiotGame = ['LOL', 'LEAGUE_OF_LEGENDS', 'VALORANT', 'VAL', 'TFT'].some((code) =>
     gameCode.includes(code)
@@ -350,11 +364,25 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                       <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 leading-none mb-1">
                         Tài khoản Ingame
                       </div>
-                      <div
-                        className="font-mono font-bold text-white text-sm truncate"
-                        title={order.details.ingame_name}
-                      >
-                        {order.details.ingame_name}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div
+                          className="font-mono font-bold text-white text-sm truncate"
+                          title={order.details.ingame_name}
+                        >
+                          {order.details.ingame_name}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyIngame(order.details.ingame_name)}
+                          className="text-zinc-400 hover:text-cyan-300 p-1 rounded hover:bg-zinc-800/80 transition-colors cursor-pointer shrink-0"
+                          title="Sao chép tên Ingame"
+                        >
+                          {copiedIngame ? (
+                            <Check size={14} className="text-emerald-400" />
+                          ) : (
+                            <Copy size={14} />
+                          )}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -449,6 +477,18 @@ export const OrderGameProgressCard: React.FC<OrderGameProgressCardProps> = ({
                   <span className="font-mono font-bold text-white text-sm bg-zinc-900 px-3 py-1 rounded-lg border border-zinc-700/80 min-w-0 truncate">
                     {order.details.ingame_name}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyIngame(order.details.ingame_name)}
+                    className="text-zinc-400 hover:text-cyan-300 p-1.5 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                    title="Sao chép tên Ingame"
+                  >
+                    {copiedIngame ? (
+                      <Check size={14} className="text-emerald-400" />
+                    ) : (
+                      <Copy size={14} />
+                    )}
+                  </button>
                 </div>
               ) : (
                 <>
