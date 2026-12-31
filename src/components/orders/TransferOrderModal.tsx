@@ -29,6 +29,7 @@ interface TransferCandidate {
   completedOrders: number;
   isReady: boolean;
   supportsGame: boolean;
+  supportsService?: boolean;
 }
 
 interface TransferOrderModalProps {
@@ -54,12 +55,14 @@ export default function TransferOrderModal({
   const [transferMode, setTransferMode] = useState<'DIRECT' | 'PUBLIC'>('DIRECT');
   const [selectedBoosterId, setSelectedBoosterId] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [reason, setReason] = useState('');
   const [currentProgress, setCurrentProgress] = useState('');
 
   useEffect(() => {
     if (!isOpen || !orderId) return;
     setLoading(true);
+    setLoadError('');
     setSelectedBoosterId('');
     setSearchQuery('');
     setReason('');
@@ -70,15 +73,19 @@ export default function TransferOrderModal({
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       credentials: 'include',
     })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.candidates)) {
-          setCandidates(data.candidates);
-        } else {
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok || !data?.success) {
+          setLoadError(data?.message || 'Không thể tải danh sách Booster phù hợp.');
           setCandidates([]);
+          return;
         }
+        setCandidates(Array.isArray(data.candidates) ? data.candidates : []);
       })
-      .catch(() => setCandidates([]))
+      .catch(() => {
+        setLoadError('Lỗi kết nối khi tải danh sách Booster.');
+        setCandidates([]);
+      })
       .finally(() => setLoading(false));
   }, [isOpen, orderId]);
 
@@ -206,6 +213,10 @@ export default function TransferOrderModal({
                 <div className="py-8 flex justify-center text-zinc-400">
                   <Loader2 size={20} className="animate-spin text-cyan-400" />
                 </div>
+              ) : loadError ? (
+                <div className="py-5 px-3 text-center text-xs text-rose-400 border border-dashed border-rose-500/30 bg-rose-500/5 rounded-xl">
+                  {loadError}
+                </div>
               ) : filteredCandidates.length === 0 ? (
                 <div className="py-6 text-center text-xs text-zinc-500 border border-dashed border-zinc-800 rounded-xl">
                   Không tìm thấy Booster khả dụng phù hợp.
@@ -232,13 +243,17 @@ export default function TransferOrderModal({
                             className="w-8 h-8 rounded-full object-cover border border-zinc-700 shrink-0"
                           />
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                            <div className="text-xs font-bold text-white truncate flex items-center gap-1.5 flex-wrap">
                               <span>{c.displayName}</span>
-                              {c.supportsGame && (
+                              {c.supportsService ? (
                                 <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-bold">
+                                  Đúng dịch vụ
+                                </span>
+                              ) : c.supportsGame ? (
+                                <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-bold">
                                   Đúng game
                                 </span>
-                              )}
+                              ) : null}
                             </div>
                             <div className="text-[10.5px] text-zinc-400 flex items-center gap-2">
                               <span>@{c.username}</span>
