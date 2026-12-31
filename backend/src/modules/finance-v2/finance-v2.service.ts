@@ -34,6 +34,7 @@ import {
 } from '../../database/schemas/FinancialLedger';
 import { calculatePitBreakdown } from './finance-v2.utils';
 import { getEscrowHoldMs } from '../orders/services/escrow-hold.util';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class FinanceV2Service {
@@ -49,6 +50,7 @@ export class FinanceV2Service {
     private refundTransactionModel: Model<IRefundTransaction>,
     @InjectModel('FinancialLedger')
     private financialLedgerModel: Model<IFinancialLedger>,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async isV2Enabled(): Promise<boolean> {
@@ -412,6 +414,31 @@ export class FinanceV2Service {
       },
     );
 
+    // Bắn thông báo (Notification Bell + Socket Realtime) cho toàn bộ Admin & Staff phụ trách Tài chính / Rút tiền
+    this.userModel
+      .find({
+        $or: [
+          { role: UserRole.ADMIN },
+          { role: UserRole.STAFF, staffPermissions: { $in: ['withdrawals', 'transactions'] } },
+        ],
+      })
+      .select('_id')
+      .lean()
+      .then((admins) => {
+        const adminIds = admins
+          .map((a: any) => a._id)
+          .filter((id: any) => String(id) !== String(boosterId));
+        if (adminIds.length === 0) return;
+        return this.notificationsService.notifyUsers(adminIds, {
+          title: `Yêu cầu chi trả thù lao mới (${breakdown.netPayoutAmount.toLocaleString('vi-VN')} đ)`,
+          message: `${user.username} gửi yêu cầu thanh toán ${eligible.length} đơn (thực nhận ${breakdown.netPayoutAmount.toLocaleString('vi-VN')} đ) về ${bankInfo.bankName} - ${bankInfo.accountNumber}.`,
+          type: 'PAYMENT',
+          variant: 'info',
+          link: '/admin/finance-v2',
+        });
+      })
+      .catch(() => {});
+
     return { success: true, payout, breakdown };
   }
 
@@ -560,6 +587,18 @@ export class FinanceV2Service {
         { _id: { $in: payout.earningIds } },
         { $set: { status: ContractorEarningStatus.AVAILABLE }, $unset: { payoutRequestId: 1 } },
       );
+
+      this.notificationsService
+        .notifyUser({
+          userId: payout.boosterId,
+          title: 'Yêu cầu chi trả thù lao bị từ chối',
+          message: `Yêu cầu thanh toán ${payout.netPayoutAmount.toLocaleString('vi-VN')} đ đã bị từ chối. Lý do: ${payout.note}. Thù lao đã được hoàn về trạng thái Khả dụng.`,
+          type: 'PAYMENT',
+          variant: 'warning',
+          link: '/booster/earnings',
+        })
+        .catch(() => {});
+
       return { success: true, payout };
     }
 
@@ -602,6 +641,17 @@ export class FinanceV2Service {
         isTest: payout.isTest,
       });
     }
+
+    this.notificationsService
+      .notifyUser({
+        userId: payout.boosterId,
+        title: `Đã chuyển khoản thù lao ${payout.netPayoutAmount.toLocaleString('vi-VN')} đ`,
+        message: `Admin đã duyệt và chuyển khoản ${payout.netPayoutAmount.toLocaleString('vi-VN')} đ (${payout.earningIds.length} đơn) với mã giao dịch ${payout.bankTransferRef}.`,
+        type: 'PAYMENT',
+        variant: 'success',
+        link: '/booster/earnings',
+      })
+      .catch(() => {});
 
     return { success: true, payout };
   }

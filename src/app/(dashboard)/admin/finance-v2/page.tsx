@@ -208,6 +208,7 @@ export default function AdminFinanceV2Page() {
           : 'Đã từ chối yêu cầu!',
       );
       setActionModal(null);
+      window.dispatchEvent(new Event('admin-badges-updated'));
       await fetchAll(true);
     } catch {
       toast.error('Lỗi kết nối khi xử lý yêu cầu');
@@ -394,6 +395,62 @@ export default function AdminFinanceV2Page() {
           </div>
         </div>
       )}
+
+      {/* Pending Action Banner */}
+      {(() => {
+        const pendingPayouts = payouts.filter((p) => p.status === 'PENDING');
+        const pendingRefunds = refunds.filter((r) => ['PENDING', 'PROCESSING'].includes(r.status));
+        if (pendingPayouts.length === 0 && pendingRefunds.length === 0) return null;
+        const pendingPayoutNet = pendingPayouts.reduce((sum, p) => sum + Number(p.netPayoutAmount || 0), 0);
+        return (
+          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/35 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="text-sm text-amber-100">
+                <span className="font-bold">Có yêu cầu đang chờ Admin xử lý:</span>{' '}
+                {pendingPayouts.length > 0 && (
+                  <span>
+                    <strong className="text-amber-300">{pendingPayouts.length} yêu cầu chi trả Booster</strong>{' '}
+                    (tổng thực chi <strong className="text-emerald-300">{formatVnd(pendingPayoutNet)}</strong>)
+                  </span>
+                )}
+                {pendingPayouts.length > 0 && pendingRefunds.length > 0 && ' • '}
+                {pendingRefunds.length > 0 && (
+                  <span>
+                    <strong className="text-rose-300">{pendingRefunds.length} yêu cầu hoàn tiền</strong>
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {pendingPayouts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('payouts');
+                    setStatusFilter('PENDING');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-extrabold transition cursor-pointer"
+                >
+                  Xem {pendingPayouts.length} yêu cầu chi trả
+                </button>
+              )}
+              {pendingRefunds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('refunds');
+                    setStatusFilter('PENDING');
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-bold transition cursor-pointer"
+                >
+                  Xem {pendingRefunds.length} hoàn tiền
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Tabs & Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-3">
