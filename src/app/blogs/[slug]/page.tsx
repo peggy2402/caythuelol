@@ -1,13 +1,15 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import BlogDetailClient from '@/components/BlogDetailClient';
+import { API_BASE_URL } from '@/lib/api';
+
+export const revalidate = 120;
 
 // Hàm tạo metadata động cho SEO
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   try {
     const { slug } = await params;
-    // Cần thay thế bằng URL production của bạn
-    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/blogs/${slug}`);
+    const res = await fetch(`${API_BASE_URL}/api/blogs/${slug}`, { next: { revalidate: 120 } });
     if (!res.ok) return { title: 'Bài viết không tồn tại' };
 
     const { blog } = await res.json();
@@ -52,9 +54,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 async function getPageData(slug: string) {
   try {
     const [postRes, commentsRes, popularRes] = await Promise.all([
-      fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/blogs/${slug}`, { cache: 'no-store' }),
-      fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/blogs/${slug}/comments`, { cache: 'no-store' }),
-      fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/blogs/popular`, { cache: 'no-store' })
+      fetch(`${API_BASE_URL}/api/blogs/${slug}`, { next: { revalidate: 120 } }),
+      fetch(`${API_BASE_URL}/api/blogs/${slug}/comments`, { next: { revalidate: 60 } }),
+      fetch(`${API_BASE_URL}/api/blogs/popular`, { next: { revalidate: 120 } })
     ]);
 
     if (!postRes.ok) return null;

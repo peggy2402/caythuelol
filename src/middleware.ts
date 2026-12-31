@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const MAINTENANCE_CACHE_TTL_MS = 15_000; // Cache trạng thái bảo trì 15s để tránh chặn mọi lần chuyển trang
+const MAINTENANCE_CACHE_TTL_MS = 60_000; // Cache trạng thái bảo trì 60s để giảm số lần gọi API từ Edge/Serverless
 const CONFIG_FETCH_TIMEOUT_MS = 1_500;   // Giới hạn timeout 1.5s (fail-open) nếu backend phản hồi chậm
+
+export const config = {
+  // Chỉ chạy middleware cho các route trang, bỏ qua hoàn toàn _next, api, static và file tĩnh có phần mở rộng
+  matcher: ['/((?!api|_next/static|_next/image|static|favicon.ico|.*\\..*).*)'],
+};
 
 let cachedMaintenance: { value: boolean; expiresAt: number } | null = null;
 

@@ -282,7 +282,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       window.addEventListener('focus', handleFocusFetch);
 
       // POLLING: Fallback nhẹ mỗi 45 giây (Realtime đã được xử lý tức thì qua Socket.io)
-      const intervalId = setInterval(() => fetchFreshData(false), 45000);
+      const intervalId = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        fetchFreshData(false);
+      }, 45000);
       
       // *** FIX: Gộp tất cả cleanup vào một return duy nhất ***
       return () => { 
@@ -376,7 +379,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
 
     window.addEventListener('booster-jobs-updated', handleUpdate);
-    const interval = setInterval(fetchJobs, 45000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchJobs();
+    }, 45000);
     return () => {
       isMounted = false;
       window.removeEventListener('booster-jobs-updated', handleUpdate);
