@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 22:36 (GMT+7)
+Last updated: 2026-12-31 22:51 (GMT+7)
 
 Purpose:
 
@@ -7615,4 +7615,13 @@ caythuelol/
   - Ánh xạ `INGAME_ONLY` sang nhãn tiếng Việt **`Chơi cùng (Không cần mật khẩu)`** kèm icon `<Users />` (thay cho text thô `INGAME_ONLY`); đồng thời hiển thị badge **`Không cần mật khẩu`** ở ô Mật khẩu khi là đơn chơi cùng không có mật khẩu.
   - Bổ sung nút icon **Copy** bên cạnh **Tên tài khoản / Đăng nhập**.
 - **[OrderGameProgressCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderGameProgressCard.tsx):** Bổ sung nút icon **Copy** ngay cạnh **Tài khoản Ingame** / **Tên nhân vật** (cho cả game Riot và game ngoài Riot).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 22:51 (GMT+7) — Tinh gọn UI/UX modal `Cập nhật trận đấu` (`MatchFormModal.tsx`) loại bỏ scroll lồng nhau
+
+- **[MatchFormModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/MatchFormModal.tsx):**
+  - Bỏ 2 hộp `max-h` + `overflow-y-auto` lồng nhau và bỏ danh sách lặp thứ hai (`Đã tích chọn X trận`), chỉ giữ **1 vùng cuộn duy nhất** cho danh sách trận đấu.
+  - Cho phép nhập nhanh `±LP / ±RR` trực tiếp (inline) ngay trên dòng trận đấu đã tích chọn.
+  - Ghim cố định thanh hành động **Sticky Footer** (`Đã chọn X trận` + `Hủy chọn tất cả` + `Lưu X trận đã chọn`) ở đáy modal với `env(safe-area-inset-bottom)`.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
