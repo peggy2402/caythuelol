@@ -45,6 +45,7 @@ export default function WalletPage() {
   const router = useRouter();
   const [balance, setBalance] = useState(0);
   const [financeV2Enabled, setFinanceV2Enabled] = useState(false);
+  const [financeV2Loaded, setFinanceV2Loaded] = useState(false);
   const [userRole, setUserRole] = useState<string>('');
   const [availableBalance, setAvailableBalance] = useState(0);
   const [lockedBalance, setLockedBalance] = useState(0);
@@ -157,7 +158,8 @@ export default function WalletPage() {
       .then((data) => {
         if (data?.v2Enabled) setFinanceV2Enabled(true);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setFinanceV2Loaded(true));
   }, []);
 
   // Lắng nghe phím ESC để đóng popup
@@ -761,7 +763,11 @@ export default function WalletPage() {
           
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
-              <p className="text-zinc-400 font-medium text-sm sm:text-base">{t('currentBalance')} (Khả dụng rút)</p>
+              <p className="text-zinc-400 font-medium text-sm sm:text-base">
+                {financeV2Loaded && financeV2Enabled && userRole === 'CUSTOMER'
+                  ? 'Số dư ví cũ (Hệ thống V1)'
+                  : `${t('currentBalance')} (Khả dụng rút)`}
+              </p>
               {pendingBalance > 0 && (
                 <span className="text-xs bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2.5 py-1 rounded-full font-medium whitespace-nowrap shrink-0">
                   Tổng tài sản: {formatCurrency(balance + pendingBalance)}
@@ -788,7 +794,9 @@ export default function WalletPage() {
             </div>
             
             <div className="flex flex-wrap gap-2.5 sm:gap-3">
-              {financeV2Enabled && userRole === 'CUSTOMER' ? (
+              {!financeV2Loaded ? (
+                <div className="h-10 w-64 rounded-xl bg-zinc-800/70 animate-pulse" />
+              ) : financeV2Enabled && userRole === 'CUSTOMER' ? (
                 <div className="w-full p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span>
                     Hệ thống đã chuyển sang <strong>thanh toán trực tiếp theo từng đơn hàng</strong>. Vui lòng đặt đơn hoặc kiểm tra hoàn tiền tại trang Đơn hàng.

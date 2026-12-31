@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 23:26 (GMT+7)
+Last updated: 2026-12-31 23:38 (GMT+7)
 
 Purpose:
 
@@ -7650,3 +7650,11 @@ caythuelol/
   - Hiển thị hộp **Lý do từ chối** (`p.note`) ngay dưới mỗi đợt `REJECTED`.
   - Hiển thị banner cảnh báo & đếm ngược thời gian chờ (`MM:SS`) / nút `Cập nhật STK ngay` trên nút `Gửi yêu cầu thanh toán`.
 - **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2026-12-31 23:38 (GMT+7) — Sửa lỗi nháy nút Nạp/Rút V1 & làm rõ nhãn `Số dư ví cũ (Hệ thống V1)` trên `/wallet`
+
+- **[wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx):**
+  - Thêm trạng thái `financeV2Loaded` kèm skeleton chờ trước khi render khu vực nút hành động, loại bỏ hiện tượng nháy 2 nút `Nạp tiền` / `Rút tiền` khi tải lại trang ở Mô hình B.
+  - Khi `financeV2Enabled && userRole === 'CUSTOMER'`, đổi nhãn thành **`Số dư ví cũ (Hệ thống V1)`** thay cho `Số dư hiện tại (Khả dụng rút)`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
