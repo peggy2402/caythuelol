@@ -13,6 +13,10 @@ import ServiceSeoGuideAndFaq from './components/ServiceSeoGuideAndFaq';
 import OrderDirectCheckoutModal from '@/components/finance/OrderDirectCheckoutModal';
 import { getAovTopBadgeById } from '@/lib/aovTopBadges';
 import { API_BASE_URL, sanitizeLookupErrorMessage } from '@/lib/api';
+import {
+  calculateKeoRankTierPrice,
+  normalizeLolTierId,
+} from '@/lib/lolKeoRankTiers';
 import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
 import UserBadge from '@/components/UserBadge';
@@ -1104,6 +1108,12 @@ function ServiceBookingContent() {
   );
 
   const isDuoIngameCustom = isCustomService && activeCustomConfig.playMode === 'DUO_INGAME';
+  const isLolKeoRank =
+    (game.id || '').toLowerCase() === 'lol' && (serviceSlug || '').toLowerCase().trim() === 'keo-rank';
+  const [keoRankMode, setKeoRankMode] = useState<'UNIT' | 'BY_RANK'>('UNIT');
+  const [keoRankFromTier, setKeoRankFromTier] = useState<string>('BRONZE');
+  const [keoRankToTier, setKeoRankToTier] = useState<string>('MASTER');
+  const [keoRankPolicyAccepted, setKeoRankPolicyAccepted] = useState<boolean>(false);
   const isSlotCamAcc = (serviceSlug || '').toLowerCase().trim() === 'slot-cam-acc';
   const isAovTopTuong = isAov && (serviceSlug || '').toLowerCase().trim() === 'top-tuong';
   const [topCurrentRank, setTopCurrentRank] = useState('Vàng III (1 sao)');
@@ -1418,9 +1428,19 @@ function ServiceBookingContent() {
     }
 
     if (isCustomService) {
+      const isByRankKeoRank = isLolKeoRank && keoRankMode === 'BY_RANK';
+      const keoRankTierRes = isByRankKeoRank
+        ? calculateKeoRankTierPrice(
+            keoRankFromTier,
+            keoRankToTier,
+            activeCustomConfig.tierTransitionPrices,
+          )
+        : null;
       const isFixedCustom = effectiveCustomPricingType === 'FIXED';
-      const qty = isFixedCustom ? 1 : Math.max(1, customQuantity);
-      const baseCustomPrice = qty * unitPrice;
+      const qty = isByRankKeoRank ? 1 : isFixedCustom ? 1 : Math.max(1, customQuantity);
+      const baseCustomPrice = isByRankKeoRank
+        ? keoRankTierRes?.totalPrice || 0
+        : qty * unitPrice;
 
       let addonPercentage = 0;
       let addonFlatFee = 0;
@@ -2203,6 +2223,10 @@ function ServiceBookingContent() {
 
       // Tự động áp dụng mức LP/RR Gain đã xác thực từ Riot API
       setLpGain(resolvedGainAnalysis.recommendedGainId);
+      if (isLolKeoRank && rawTier && rawTier !== 'UNRANKED') {
+        const normalizedFrom = normalizeLolTierId(rawTier);
+        setKeoRankFromTier(normalizedFrom);
+      }
 
       // Áp dụng rank/điểm vào dịch vụ
       applyAccountRankToService(
@@ -2665,6 +2689,24 @@ function ServiceBookingContent() {
       }
     }
 
+    if (isLolKeoRank) {
+      if (keoRankMode === 'BY_RANK') {
+        const tierCheck = calculateKeoRankTierPrice(
+          keoRankFromTier,
+          keoRankToTier,
+          activeCustomConfig.tierTransitionPrices,
+        );
+        if (!tierCheck.valid || tierCheck.totalPrice <= 0) {
+          toast.error('Rank mong muốn phải cao hơn Rank hiện tại!');
+          return;
+        }
+      }
+      if (!keoRankPolicyAccepted) {
+        toast.error('Vui lòng xác nhận đồng ý Quy định & Cam kết Kéo Rank trước khi đặt đơn!');
+        return;
+      }
+    }
+
     if (isDuoIngameCustom) {
       const resolvedIngame = (ingameAccount || checkedAccount?.riotId || '').trim();
       if (!resolvedIngame) {
@@ -2863,10 +2905,34 @@ function ServiceBookingContent() {
           : isCustomService
             ? {
               is_custom_service: true,
-              pricingModel: effectiveCustomPricingType === 'FIXED' ? 'FIXED_TRANSITION' : 'UNIT_BASED',
+              pricingModel:
+                isLolKeoRank && keoRankMode === 'BY_RANK'
+                  ? 'BY_RANK_TIER'
+                  : effectiveCustomPricingType === 'FIXED'
+                    ? 'FIXED_TRANSITION'
+                    : 'UNIT_BASED',
               service_name: resolvedCustomServiceDef?.name || serviceDef.name,
               service_slug: serviceSlug,
               play_mode: activeCustomConfig.playMode,
+              ...(isLolKeoRank && keoRankMode === 'BY_RANK'
+                ? (() => {
+                    const tierRes = calculateKeoRankTierPrice(
+                      keoRankFromTier,
+                      keoRankToTier,
+                      activeCustomConfig.tierTransitionPrices,
+                    );
+                    return {
+                      current_rank: tierRes.fromTier.label,
+                      current_rank_id: tierRes.fromTier.id,
+                      desired_rank: tierRes.toTier.label,
+                      desired_rank_id: tierRes.toTier.id,
+                      tier_steps_breakdown: tierRes.steps,
+                      policy_accepted: true,
+                    };
+                  })()
+                : isLolKeoRank
+                  ? { policy_accepted: true }
+                  : {}),
               unit:
                 effectiveCustomPricingType === 'FIXED'
                   ? 'Gói'
@@ -3361,6 +3427,16 @@ function ServiceBookingContent() {
                   setTopProofImage={setTopProofImage}
                   isUploadingTopProof={isUploadingTopProof}
                   onUploadTopProof={handleUploadTopProof}
+                  isLol={(game.id || '').toLowerCase() === 'lol'}
+                  keoRankMode={keoRankMode}
+                  setKeoRankMode={setKeoRankMode}
+                  keoRankFromTier={keoRankFromTier}
+                  setKeoRankFromTier={setKeoRankFromTier}
+                  keoRankToTier={keoRankToTier}
+                  setKeoRankToTier={setKeoRankToTier}
+                  keoRankTierPrices={activeCustomConfig.tierTransitionPrices || null}
+                  keoRankPolicyAccepted={keoRankPolicyAccepted}
+                  setKeoRankPolicyAccepted={setKeoRankPolicyAccepted}
                 />
               ) : isPlacements ? (
                 <PlacementsBoostSection

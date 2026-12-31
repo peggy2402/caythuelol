@@ -22,6 +22,8 @@ export interface CustomServiceConfig {
   showQueueType?: boolean;
   /** Cho phép tùy chọn "Đặt lịch cày" (hẹn khung giờ chơi) */
   allowSchedule?: boolean;
+  /** Bảng giá kéo rank theo từng chặng chuyển bậc (VD: IRON_TO_BRONZE: 15000) */
+  tierTransitionPrices?: Record<string, number>;
 }
 
 const BUILT_IN_DEDICATED_SLUGS = new Set([

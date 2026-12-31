@@ -28,6 +28,7 @@ import {
   getPlacementTiers,
 } from '@/lib/games';
 import { getRankSteps, getRankImage, getPointBoostTiers } from '@/lib/rank-calculator';
+import { LOL_RANK_TRANSITIONS } from '@/lib/lolKeoRankTiers';
 import {
   AOV_TIER_PACKAGES,
   distributeAovTierPackageToSteps,
@@ -1731,6 +1732,90 @@ export const ServiceUpsertModal: React.FC<ServiceUpsertModalProps> = ({
                         </div>
                       </div>
                     )}
+
+                    {/* Bảng giá Kéo Rank theo từng mốc chuyển bậc (LOL keo-rank) */}
+                    {['keo-rank'].includes((formData.slug || formData.serviceType || '').toLowerCase()) &&
+                      (formData.gameCode || 'LOL').toUpperCase() === 'LOL' && (
+                        <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-cyan-500/25 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-extrabold text-cyan-300 uppercase tracking-wider">
+                                Bảng Giá Kéo Rank Theo Mốc Bậc (Sắt ➔ Thách Đấu)
+                              </div>
+                              <p className="text-[11px] text-zinc-400 mt-0.5">
+                                Khách chọn &ldquo;Theo Rank mục tiêu&rdquo; sẽ cộng dồn giá từng chặng bạn cấu hình dưới đây (để trống hoặc 0 sẽ dùng giá gợi ý mặc định).
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const defaults: Record<string, number> = {};
+                                LOL_RANK_TRANSITIONS.forEach((t) => {
+                                  defaults[t.key] = t.defaultPrice;
+                                });
+                                setFormData({
+                                  ...formData,
+                                  customConfig: {
+                                    ...activeCustomConfig,
+                                    tierTransitionPrices: defaults,
+                                  },
+                                });
+                                toast.success('Đã điền bảng giá gợi ý cho 9 mốc chuyển bậc!');
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[11px] font-bold text-cyan-300 cursor-pointer shrink-0 self-start sm:self-auto"
+                            >
+                              Điền giá gợi ý
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {LOL_RANK_TRANSITIONS.map((tr) => {
+                              const currentVal = activeCustomConfig.tierTransitionPrices?.[tr.key] || 0;
+                              return (
+                                <div
+                                  key={tr.key}
+                                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800"
+                                >
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <img src={tr.fromImage} alt={tr.fromLabel} className="w-5 h-5 object-contain shrink-0" />
+                                    <span className="text-[11px] font-bold text-zinc-200 truncate">{tr.fromLabel}</span>
+                                    <ArrowRight size={11} className="text-zinc-500 shrink-0" />
+                                    <img src={tr.toImage} alt={tr.toLabel} className="w-5 h-5 object-contain shrink-0" />
+                                    <span className="text-[11px] font-bold text-cyan-300 truncate">{tr.toLabel}</span>
+                                  </div>
+                                  <div className="relative w-28 shrink-0">
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
+                                      placeholder={String(tr.defaultPrice)}
+                                      value={currentVal || ''}
+                                      onChange={(e) => {
+                                        const clean = e.target.value.replace(/\D/g, '').replace(/^0+/, '');
+                                        const nextNum = clean ? parseInt(clean, 10) : 0;
+                                        setFormData({
+                                          ...formData,
+                                          customConfig: {
+                                            ...activeCustomConfig,
+                                            tierTransitionPrices: {
+                                              ...(activeCustomConfig.tierTransitionPrices || {}),
+                                              [tr.key]: nextNum,
+                                            },
+                                          },
+                                        });
+                                      }}
+                                      className="w-full min-h-[38px] bg-zinc-950 border border-zinc-700 rounded-lg pl-2.5 pr-6 py-1 text-right text-base sm:text-xs font-mono font-bold text-white outline-none focus:border-cyan-500"
+                                    />
+                                    <span className="text-[10px] text-zinc-500 font-bold absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
+                                      đ
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                     {/* Chỉ hiện chọn Chế độ tài khoản khi là gói custom hoàn toàn mới ngoài LMHT/Riot và ngoài bộ mẫu chuẩn */}
                     {!isRiotCustom && !isKnownPreset && (

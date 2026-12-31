@@ -1706,6 +1706,21 @@ export default function JobMarketPage() {
             );
           })()}
 
+          {acceptModal.job &&
+            ((acceptModal.job.serviceType || '').toLowerCase().includes('keo-rank') ||
+              (acceptModal.job.details?.service_slug || '').toLowerCase() === 'keo-rank') && (
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 space-y-1.5">
+                <div className="font-extrabold text-amber-300 flex items-center gap-1.5">
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Quy định Kéo Rank (2 bên đã thống nhất):</span>
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5 text-amber-100/90">
+                  <li>Khách troll/AFK: chụp lịch sử trận/replay gửi Admin đối soát, không phạt Booster.</li>
+                  <li>Dừng giữa chừng (gói theo Rank): quyết toán theo từng chặng Rank đã đạt thực tế.</li>
+                </ul>
+              </div>
+            )}
+
           <div className="p-2.5 sm:p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <span>
