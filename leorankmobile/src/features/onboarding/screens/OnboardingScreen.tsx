@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon, Text as SvgText } from 'react-native-svg';
 import { ArrowRight, ShieldCheck, Sparkles, Zap } from 'lucide-react-native';
 
+import { FontFamily } from '@/design-system';
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { PulseDot } from '@/shared/components/ui/PulseDot';
@@ -42,23 +43,12 @@ const GRADIENT_START = '#B28CF0';
 const GRADIENT_END = '#8B5CF6';
 
 /**
- * Font Esports hiện đại hỗ trợ đầy đủ dấu Tiếng Việt:
- * - Chakra Petch (700): góc cạnh, đậm chất Gaming / Riot / Valorant cho tiêu đề & nhãn game.
- * - Be Vietnam Pro (400–700): sắc nét, dễ đọc trên mọi kích cỡ màn hình cho mô tả & badge.
+ * Toàn bộ ứng dụng Mobile thống nhất 100% font chữ Be Vietnam Pro (300–900)
+ * đồng bộ với Web LeoRank, hỗ trợ đầy đủ dấu Tiếng Việt sắc nét trên iOS/Android/Web.
  */
-const FONT_GAMING = Platform.select({
-  web: '"Chakra Petch", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
-  ios: 'AvenirNext-Heavy',
-  android: 'sans-serif-condensed',
-  default: undefined,
-});
+const FONT_GAMING = FontFamily.extraBold;
 
-const FONT_BODY = Platform.select({
-  web: '"Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
-  ios: 'AvenirNext-Medium',
-  android: 'sans-serif',
-  default: undefined,
-});
+const FONT_BODY = FontFamily.medium;
 
 interface OnboardingSlide {
   id: string;

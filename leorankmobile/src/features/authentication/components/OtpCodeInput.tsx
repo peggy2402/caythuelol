@@ -11,13 +11,11 @@ import {
   View,
 } from 'react-native';
 
+import { FontFamily } from '@/design-system';
+
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const NEON_CYAN = '#92EEFF';
-const FONT_GAMING = Platform.select({
-  ios: 'ChakraPetch_700Bold',
-  android: 'ChakraPetch_700Bold',
-  default: 'ChakraPetch_700Bold',
-});
+const FONT_GAMING = FontFamily.extraBold;
 
 const WEB_INPUT_NO_OUTLINE: TextStyle | undefined =
   Platform.OS === 'web'

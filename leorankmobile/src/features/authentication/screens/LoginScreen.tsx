@@ -34,7 +34,7 @@ import {
 } from 'lucide-react-native';
 
 import { platformCapabilities } from '@/core/platform';
-import { Colors, Radius } from '@/design-system';
+import { Colors, FontFamily, Radius } from '@/design-system';
 import { AnimatedPressable } from '@/shared/components/ui/AnimatedPressable';
 import { FadeSlideIn } from '@/shared/components/ui/FadeSlideIn';
 import { PulseDot } from '@/shared/components/ui/PulseDot';
@@ -66,19 +66,9 @@ const WEB_INPUT_NO_OUTLINE: TextStyle | undefined =
       } as unknown as TextStyle)
     : undefined;
 
-const FONT_GAMING = Platform.select({
-  web: '"Chakra Petch", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
-  ios: 'AvenirNext-Heavy',
-  android: 'sans-serif-condensed',
-  default: undefined,
-});
+const FONT_GAMING = FontFamily.extraBold;
 
-const FONT_BODY = Platform.select({
-  web: '"Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
-  ios: 'AvenirNext-Medium',
-  android: 'sans-serif',
-  default: undefined,
-});
+const FONT_BODY = FontFamily.medium;
 
 function formatCountdown(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
