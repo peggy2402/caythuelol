@@ -26,6 +26,8 @@ import { API_BASE_URL } from '@/lib/api';
 import { getBoosterWorkingScheduleText } from '@/lib/booster-helpers';
 import { getLatestDDragonVersion } from '@/lib/ddragon';
 
+export const revalidate = 120;
+
 type Props = {
   params: Promise<{ username: string }>;
 };
@@ -33,7 +35,7 @@ type Props = {
 async function getBooster(username: string) {
   try {
     const res = await fetch(`${API_BASE_URL}/api/boosters/${encodeURIComponent(username)}`, {
-      cache: 'no-store',
+      next: { revalidate: 120 },
     });
     if (!res.ok) return null;
     const data = await res.json();

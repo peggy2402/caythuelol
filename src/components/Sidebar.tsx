@@ -350,7 +350,10 @@ export default function Sidebar({ className = '', onLinkClick, onClose }: Sideba
 
     fetchAdminBadges();
 
-    const interval = setInterval(fetchAdminBadges, 25000);
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchAdminBadges();
+    }, 25000);
     window.addEventListener('focus', fetchAdminBadges);
     window.addEventListener('admin-badges-updated', fetchAdminBadges);
 
