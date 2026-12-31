@@ -271,6 +271,9 @@ export default function OrderServiceCard({
                     const badgeLabel = order.details?.target_badge_label || order.details?.target_badge || 'Cục Top';
                     return `${champName} ➜ ${badgeLabel}`;
                   }
+                  if (order.details?.pricingModel === 'BY_RANK_TIER' && order.details?.current_rank && order.details?.desired_rank) {
+                    return `${order.details.current_rank} ➜ ${order.details.desired_rank}`;
+                  }
                   if (order.serviceType === 'MATCHES' || order.details?.is_matches) {
                     const queue = order.details?.queue_type === 'FLEX' ? 'Linh hoạt' : 'Đơn / Đôi';
                     const count =

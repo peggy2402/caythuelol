@@ -940,9 +940,13 @@ export default function BoosterServicesStudio() {
         formData.price = formData.stepOverrides?.['IRON'] || 30000;
       }
     }
+    const hasTierTransitionPrice = Object.values(
+      formData.customConfig?.tierTransitionPrices || {},
+    ).some((v) => Number(v) > 0);
     const hasCustomPrice =
       (formData.customConfig?.pricePerMatch || 0) > 0 ||
-      (formData.customConfig?.pricePerHour || 0) > 0;
+      (formData.customConfig?.pricePerHour || 0) > 0 ||
+      hasTierTransitionPrice;
     if (
       formData.serviceType !== 'rank-boost' &&
       formData.serviceType !== 'promotion' &&

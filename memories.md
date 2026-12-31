@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 07:50 (GMT+7)
+Last updated: 2026-12-31 19:22 (GMT+7)
 
 Purpose:
 
@@ -7471,6 +7471,7 @@ caythuelol/
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit` & `npm --prefix backend run build` PASS.
 
 
+<<<<<<< HEAD
 ### 2026-12-28 08:05 (GMT+7) — Bổ sung đầy đủ màn hình Đăng ký tài khoản (`RegisterScreen`) trên LeoRank Mobile đồng bộ thiết kế Midnight Navy + Neon `#92EEFF` & luồng kích hoạt Email OTP
 
 - **Thay đổi (`leorankmobile/`):**
@@ -7556,3 +7557,12 @@ caythuelol/
     - Gọi `useFonts(BE_VIETNAM_PRO_FONTS)` ngay tại `RootLayout` (giữ mượt dưới màn `BrandedSplashScreen` đến khi font sẵn sàng), nâng cấp Google Fonts Web lên đủ `wght@300;400;500;600;700;800;900`, và áp `font-family: "Be Vietnam Pro", ... !important` lên `html, body, #root, [dir="auto"], input, textarea, select, button`.
   - **Gỡ bỏ hoàn toàn các font cũ pha tạp (`Chakra Petch`, `AvenirNext`, `sans-serif-condensed`):** Cập nhật toàn bộ `OnboardingScreen.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, `OtpCodeInput.tsx` về dùng `FontFamily` (`Be Vietnam Pro`).
 - **Kiểm thử:** `leorankmobile` `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 8 file (**0 lỗi, 0 cảnh báo**), `LEFTOVER_OLD_FONTS=0`, **45/45** unit & integration tests PASS (12/12 suites), Expo Metro Web live bundle (`http://localhost:8081`) **`200 OK`**.
+
+### 2026-12-31 19:22 (GMT+7) — Bổ sung hình thức Kéo Rank theo Rank mục tiêu (Sắt ➔ Thách Đấu) & Quy định 2 bên cho `/services/lol/keo-rank`
+
+- **[lolKeoRankTiers.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/lolKeoRankTiers.ts) & [service-slug.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/service-slug.ts):** Khai báo 10 mốc Rank LMHT (`Sắt` ➔ `Thách Đấu` kèm ảnh `/images/ranks/*.png`), 9 chặng chuyển bậc (`IRON_TO_BRONZE` ... `GRANDMASTER_TO_CHALLENGER`), hàm `calculateKeoRankTierPrice()` cộng dồn theo bảng giá Booster, và 4 điều khoản `KEO_RANK_POLICIES` (khách troll/AFK, Booster xanh vẫn thua, dừng giữa chừng quyết toán theo chặng đạt được, bảo vệ thanh toán).
+- **[ServiceUpsertModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceUpsertModal.tsx), [ServiceCardItem.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/components/ServiceCardItem.tsx) & [booster/services/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/services/page.tsx):** Bổ sung bảng cấu hình giá 9 chặng chuyển bậc cho dịch vụ `lol/keo-rank` của Booster (kèm nút "Điền giá gợi ý").
+- **[CustomServiceSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/CustomServiceSection.tsx) & [services/[game]/[service]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/page.tsx):**
+  - Hỗ trợ chọn **Theo Rank Mục Tiêu** tách biệt hoàn toàn với **Theo Số Trận / Theo Giờ** (khi chọn Theo Rank sẽ ẩn chọn Trận/Giờ), tự động đồng bộ `Rank hiện tại` khi check Riot ID, hiển thị lưới ảnh Rank `Sắt` ➔ `Thách Đấu`, breakdown từng chặng và khối **Quy Định & Cam Kết Kéo Rank** kèm checkbox xác nhận bắt buộc.
+- **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx) & [OrderServiceCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderServiceCard.tsx):** Hiển thị mục tiêu `Rank hiện tại ➔ Rank mong muốn` và nhắc quy định Kéo Rank khi Booster nhận đơn.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.

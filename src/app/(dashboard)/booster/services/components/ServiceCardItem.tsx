@@ -336,6 +336,12 @@ export const ServiceCardItem: React.FC<ServiceCardItemProps> = ({
                   : `Theo từng ${svc.unitName || 'Trận'}`}
               </span>
             </div>
+            {Object.values(svc.customConfig?.tierTransitionPrices || {}).some((v) => Number(v) > 0) && (
+              <div className="flex items-center justify-between gap-2 text-[11px] pt-0.5">
+                <span className="text-zinc-400">Theo Rank mục tiêu:</span>
+                <span className="font-bold text-cyan-300">Đã cấu hình (Sắt ➔ Thách Đấu)</span>
+              </div>
+            )}
             {(svc.customConfig?.pricePerMatch || 0) > 0 && (svc.customConfig?.pricePerHour || 0) > 0 ? (
               <div className="space-y-1 pt-0.5">
                 <div className="flex items-baseline justify-between gap-2 text-xs">

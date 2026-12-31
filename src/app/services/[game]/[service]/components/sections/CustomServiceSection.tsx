@@ -19,11 +19,19 @@ import {
   Trash2,
   Loader2,
   Eye,
+  ArrowRight,
+  TrendingUp,
 } from 'lucide-react';
 import ServerFlag from '@/components/ServerFlag';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import type { CustomServiceConfig } from '@/lib/service-slug';
 import { AOV_TOP_BADGES } from '@/lib/aovTopBadges';
+import {
+  LOL_KEO_RANK_TIERS,
+  KEO_RANK_POLICIES,
+  calculateKeoRankTierPrice,
+  getLolTierById,
+} from '@/lib/lolKeoRankTiers';
 
 const AOV_TOP_TIERS = [
   { id: 'Đồng', image: '/images/aov/Bronze.png', divisions: ['III', 'II', 'I'], maxStars: 3 },
@@ -70,6 +78,16 @@ interface CustomServiceSectionProps {
   setTopProofImage?: (val: string) => void;
   isUploadingTopProof?: boolean;
   onUploadTopProof?: (file: File) => void;
+  isLol?: boolean;
+  keoRankMode?: 'UNIT' | 'BY_RANK';
+  setKeoRankMode?: (mode: 'UNIT' | 'BY_RANK') => void;
+  keoRankFromTier?: string;
+  setKeoRankFromTier?: (tier: string) => void;
+  keoRankToTier?: string;
+  setKeoRankToTier?: (tier: string) => void;
+  keoRankTierPrices?: Record<string, number> | null;
+  keoRankPolicyAccepted?: boolean;
+  setKeoRankPolicyAccepted?: (accepted: boolean) => void;
 }
 
 export function CustomServiceSection({
@@ -105,9 +123,29 @@ export function CustomServiceSection({
   setTopProofImage,
   isUploadingTopProof = false,
   onUploadTopProof,
+  isLol = false,
+  keoRankMode = 'UNIT',
+  setKeoRankMode,
+  keoRankFromTier = 'BRONZE',
+  setKeoRankFromTier,
+  keoRankToTier = 'MASTER',
+  setKeoRankToTier,
+  keoRankTierPrices = null,
+  keoRankPolicyAccepted = false,
+  setKeoRankPolicyAccepted,
 }: CustomServiceSectionProps) {
   const [previewProofOpen, setPreviewProofOpen] = React.useState(false);
   const normalizedSlug = (serviceSlug || '').toLowerCase().trim();
+  const isLolKeoRank = Boolean(isLol && normalizedSlug === 'keo-rank');
+  const isByRankMode = isLolKeoRank && keoRankMode === 'BY_RANK';
+  const keoRankCalc = React.useMemo(
+    () =>
+      isByRankMode
+        ? calculateKeoRankTierPrice(keoRankFromTier, keoRankToTier, keoRankTierPrices)
+        : null,
+    [isByRankMode, keoRankFromTier, keoRankToTier, keoRankTierPrices],
+  );
+  const fromTierObj = getLolTierById(keoRankFromTier);
   const isDuoIngame = customConfig.playMode === 'DUO_INGAME';
   const isPerUnit = pricingType === 'PER_UNIT';
   const hasMatchOption = pricePerMatch > 0;
@@ -185,6 +223,11 @@ export function CustomServiceSection({
               <Award size={12} />
               <span>Báo giá theo yêu cầu (Liên hệ)</span>
             </span>
+          ) : isByRankMode ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+              <TrendingUp size={12} />
+              <span>Theo Rank mục tiêu (Sắt ➔ Thách Đấu)</span>
+            </span>
           ) : (
             isPerUnit && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
@@ -211,26 +254,40 @@ export function CustomServiceSection({
         )}
       </div>
 
-      {/* Chọn Hình Thức Tính Giá (Theo Số Trận / Theo Giờ tối đa 24h) */}
-      {isPerUnit && (hasMatchOption || hasHourOption) && (
+      {/* Chọn Hình Thức Tính Giá (Theo Số Trận / Theo Giờ / Theo Rank Mục Tiêu cho LOL Kéo Rank) */}
+      {((isPerUnit && (hasMatchOption || hasHourOption)) || isLolKeoRank) && (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-            Hình Thức Tính Giá
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+              Hình Thức Tính Giá
+            </div>
+            {isLolKeoRank && (
+              <span className="text-[11px] text-zinc-500">
+                Chỉ chọn 1 trong 2 hình thức: Theo Trận/Giờ hoặc Theo Rank mục tiêu
+              </span>
+            )}
           </div>
           <div
             className={`grid gap-2.5 ${
-              hasMatchOption && hasHourOption ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+              isLolKeoRank
+                ? hasMatchOption && hasHourOption
+                  ? 'grid-cols-1 sm:grid-cols-3'
+                  : 'grid-cols-1 sm:grid-cols-2'
+                : hasMatchOption && hasHourOption
+                  ? 'grid-cols-1 sm:grid-cols-2'
+                  : 'grid-cols-1'
             }`}
           >
             {hasMatchOption && (
               <button
                 type="button"
                 onClick={() => {
+                  setKeoRankMode?.('UNIT');
                   setCustomUnitMode('MATCH');
                   setQuantity(Math.min(30, Math.max(1, quantity)));
                 }}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                  customUnitMode === 'MATCH'
+                  !isByRankMode && customUnitMode === 'MATCH'
                     ? 'bg-blue-600/15 border-blue-500 ring-1 ring-blue-500/40 text-white'
                     : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
                 }`}
@@ -238,7 +295,7 @@ export function CustomServiceSection({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                      customUnitMode === 'MATCH'
+                      !isByRankMode && customUnitMode === 'MATCH'
                         ? 'bg-blue-500/20 text-blue-300'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
@@ -262,11 +319,12 @@ export function CustomServiceSection({
               <button
                 type="button"
                 onClick={() => {
+                  setKeoRankMode?.('UNIT');
                   setCustomUnitMode('HOUR');
                   setQuantity(Math.min(24, Math.max(1, quantity)));
                 }}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                  customUnitMode === 'HOUR'
+                  !isByRankMode && customUnitMode === 'HOUR'
                     ? 'bg-cyan-600/15 border-cyan-500 ring-1 ring-cyan-500/40 text-white'
                     : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
                 }`}
@@ -274,7 +332,7 @@ export function CustomServiceSection({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                      customUnitMode === 'HOUR'
+                      !isByRankMode && customUnitMode === 'HOUR'
                         ? 'bg-cyan-500/20 text-cyan-300'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
@@ -293,12 +351,148 @@ export function CustomServiceSection({
                 </div>
               </button>
             )}
+
+            {isLolKeoRank && (
+              <button
+                type="button"
+                onClick={() => setKeoRankMode?.('BY_RANK')}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  isByRankMode
+                    ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50 text-white shadow-lg shadow-amber-500/10'
+                    : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      isByRankMode
+                        ? 'bg-amber-500/20 text-amber-300'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    <TrendingUp size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold">Theo Rank Mục Tiêu</div>
+                    <div className="text-[11px] text-zinc-400 truncate">
+                      Từ Rank hiện tại ➔ Rank mong muốn
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[11px] font-extrabold text-amber-300 whitespace-nowrap shrink-0">
+                  Sắt ➔ Thách Đấu
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Bộ chọn số lượng (Số Trận / Số Giờ tối đa 24h) — không dùng spinner trắng mặc định */}
-      {isPerUnit ? (
+      {/* Bộ chọn Rank Hiện Tại -> Rank Mong Muốn (chỉ hiển thị khi chọn Theo Rank Mục Tiêu) */}
+      {isByRankMode && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-amber-500/30 space-y-5">
+          <div>
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                1. Rank Hiện Tại Của Bạn <span className="text-red-500">*</span>
+              </div>
+              <span className="text-[11px] text-zinc-400">
+                Tự động đồng bộ khi kiểm tra Riot ID (hoặc chọn thủ công bên dưới)
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {LOL_KEO_RANK_TIERS.slice(0, -1).map((tier) => {
+                const selected = fromTierObj.id === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => {
+                      setKeoRankFromTier?.(tier.id);
+                      const currentTo = getLolTierById(keoRankToTier);
+                      if (currentTo.index <= tier.index) {
+                        const nextTier = LOL_KEO_RANK_TIERS[Math.min(LOL_KEO_RANK_TIERS.length - 1, tier.index + 1)];
+                        setKeoRankToTier?.(nextTier.id);
+                      }
+                    }}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation ${
+                      selected
+                        ? 'bg-cyan-500/15 border-cyan-400 ring-1 ring-cyan-400/50 text-white shadow-md shadow-cyan-500/10'
+                        : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
+                    }`}
+                  >
+                    <img src={tier.image} alt={tier.label} className="w-9 h-9 object-contain shrink-0" />
+                    <span className="text-[11px] font-bold leading-tight">{tier.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
+              2. Rank Mong Muốn Đạt Được <span className="text-red-500">*</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {LOL_KEO_RANK_TIERS.map((tier) => {
+                const disabled = tier.index <= fromTierObj.index;
+                const selected = !disabled && getLolTierById(keoRankToTier).id === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setKeoRankToTier?.(tier.id)}
+                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all touch-manipulation ${
+                      disabled
+                        ? 'bg-zinc-950/40 border-zinc-900 text-zinc-700 opacity-40 cursor-not-allowed'
+                        : selected
+                          ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50 text-white shadow-md shadow-amber-500/10 cursor-pointer'
+                          : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600 cursor-pointer'
+                    }`}
+                  >
+                    <img src={tier.image} alt={tier.label} className="w-9 h-9 object-contain shrink-0" />
+                    <span className="text-[11px] font-bold leading-tight">{tier.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {keoRankCalc?.valid && (
+            <div className="p-3.5 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 text-xs font-bold text-white">
+                  <img src={keoRankCalc.fromTier.image} alt={keoRankCalc.fromTier.label} className="w-5 h-5 object-contain" />
+                  <span>{keoRankCalc.fromTier.label}</span>
+                  <ArrowRight size={13} className="text-amber-400" />
+                  <img src={keoRankCalc.toTier.image} alt={keoRankCalc.toTier.label} className="w-5 h-5 object-contain" />
+                  <span className="text-amber-300">{keoRankCalc.toTier.label}</span>
+                </div>
+                <div className="font-mono text-sm font-black text-emerald-400">
+                  {keoRankCalc.totalPrice.toLocaleString('vi-VN')} đ
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {keoRankCalc.steps.map((st) => (
+                  <span
+                    key={st.key}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-[10px] font-mono text-zinc-300"
+                  >
+                    <span>
+                      {st.fromLabel} ➔ {st.toLabel}:
+                    </span>
+                    <strong className="text-cyan-300">{st.price.toLocaleString('vi-VN')}đ</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bộ chọn số lượng (Số Trận / Số Giờ tối đa 24h) — ẨN khi chọn Theo Rank mục tiêu */}
+      {isByRankMode ? null : isPerUnit ? (
         <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
@@ -807,6 +1001,44 @@ export function CustomServiceSection({
           </div>
         )}
       </div>
+      )}
+
+      {/* Quy định & Cam kết Kéo Rank (2 bên Customer & Booster cùng thống nhất) */}
+      {isLolKeoRank && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/90 border border-amber-500/30 space-y-3.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={17} className="text-amber-400 shrink-0" />
+            <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-300">
+              Quy Định &amp; Cam Kết Kéo Rank (2 Bên Thống Nhất)
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {KEO_RANK_POLICIES.map((pol, idx) => (
+              <div
+                key={pol.id}
+                className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/90 space-y-1"
+              >
+                <div className="text-xs font-bold text-white">
+                  {idx + 1}. {pol.title}
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">{pol.summary}</p>
+              </div>
+            ))}
+          </div>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={keoRankPolicyAccepted}
+              onChange={(e) => setKeoRankPolicyAccepted?.(e.target.checked)}
+              className="w-4 h-4 mt-0.5 rounded border-amber-500/50 bg-zinc-900 text-amber-500 focus:ring-0 shrink-0"
+            />
+            <span className="text-xs font-semibold text-amber-100 leading-snug">
+              Tôi đã đọc và đồng ý với Quy định Kéo Rank ở trên (bao gồm xử lý khi troll/AFK, dừng giữa chừng quyết toán theo chặng đạt được và đối soát minh bạch qua hệ thống LeoRank). <span className="text-red-500">*</span>
+            </span>
+          </label>
+        </div>
       )}
     </div>
   );
