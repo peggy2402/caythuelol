@@ -286,7 +286,7 @@ export function CustomServiceSection({
                   setCustomUnitMode('MATCH');
                   setQuantity(Math.min(30, Math.max(1, quantity)));
                 }}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
                   !isByRankMode && customUnitMode === 'MATCH'
                     ? 'bg-blue-600/15 border-blue-500 ring-1 ring-blue-500/40 text-white'
                     : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
@@ -294,23 +294,26 @@ export function CustomServiceSection({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       !isByRankMode && customUnitMode === 'MATCH'
                         ? 'bg-blue-500/20 text-blue-300'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
                   >
-                    <Gamepad2 size={18} />
+                    <Gamepad2 size={16} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold">Theo Số Trận</div>
-                    <div className="text-[11px] text-zinc-400 truncate">
-                      Tính tiền theo từng ván đấu
+                    <div className="text-xs sm:text-sm font-extrabold leading-tight">Theo Số Trận</div>
+                    <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                      Tính theo từng ván đấu
                     </div>
                   </div>
                 </div>
-                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap shrink-0">
-                  {pricePerMatch.toLocaleString('vi-VN')} đ/Trận
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Đơn giá</span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap">
+                    {pricePerMatch.toLocaleString('vi-VN')} đ/Trận
+                  </span>
                 </div>
               </button>
             )}
@@ -323,7 +326,7 @@ export function CustomServiceSection({
                   setCustomUnitMode('HOUR');
                   setQuantity(Math.min(24, Math.max(1, quantity)));
                 }}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
                   !isByRankMode && customUnitMode === 'HOUR'
                     ? 'bg-cyan-600/15 border-cyan-500 ring-1 ring-cyan-500/40 text-white'
                     : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
@@ -331,23 +334,26 @@ export function CustomServiceSection({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       !isByRankMode && customUnitMode === 'HOUR'
                         ? 'bg-cyan-500/20 text-cyan-300'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
                   >
-                    <Clock size={18} />
+                    <Clock size={16} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold">Theo Giờ (Max 24h)</div>
-                    <div className="text-[11px] text-zinc-400 truncate">
-                      Thuê theo giờ chơi liên tục
+                    <div className="text-xs sm:text-sm font-extrabold leading-tight">Theo Giờ (Max 24h)</div>
+                    <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                      Thuê theo giờ liên tục
                     </div>
                   </div>
                 </div>
-                <div className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap shrink-0">
-                  {pricePerHour.toLocaleString('vi-VN')} đ/Giờ
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Đơn giá</span>
+                  <span className="text-xs sm:text-sm font-black font-mono text-cyan-400 whitespace-nowrap">
+                    {pricePerHour.toLocaleString('vi-VN')} đ/Giờ
+                  </span>
                 </div>
               </button>
             )}
@@ -356,7 +362,7 @@ export function CustomServiceSection({
               <button
                 type="button"
                 onClick={() => setKeoRankMode?.('BY_RANK')}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
                   isByRankMode
                     ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50 text-white shadow-lg shadow-amber-500/10'
                     : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700'
@@ -364,24 +370,27 @@ export function CustomServiceSection({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       isByRankMode
                         ? 'bg-amber-500/20 text-amber-300'
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
                   >
-                    <TrendingUp size={18} />
+                    <TrendingUp size={16} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold">Theo Rank Mục Tiêu</div>
-                    <div className="text-[11px] text-zinc-400 truncate">
-                      Từ Rank hiện tại ➔ Rank mong muốn
+                    <div className="text-xs sm:text-sm font-extrabold leading-tight">Theo Rank Mục Tiêu</div>
+                    <div className="text-[11px] text-zinc-400 truncate mt-0.5">
+                      Từ Rank hiện tại ➔ mong muốn
                     </div>
                   </div>
                 </div>
-                <span className="text-[11px] font-extrabold text-amber-300 whitespace-nowrap shrink-0">
-                  Sắt ➔ Thách Đấu
-                </span>
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                  <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Phạm vi</span>
+                  <span className="text-xs font-extrabold text-amber-300 whitespace-nowrap">
+                    Sắt ➔ Thách Đấu
+                  </span>
+                </div>
               </button>
             )}
           </div>
@@ -400,7 +409,7 @@ export function CustomServiceSection({
                 Tự động đồng bộ khi kiểm tra Riot ID (hoặc chọn thủ công bên dưới)
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
               {LOL_KEO_RANK_TIERS.slice(0, -1).map((tier) => {
                 const selected = fromTierObj.id === tier.id;
                 return (
@@ -415,14 +424,14 @@ export function CustomServiceSection({
                         setKeoRankToTier?.(nextTier.id);
                       }
                     }}
-                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer touch-manipulation ${
+                    className={`p-1.5 sm:p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer touch-manipulation ${
                       selected
                         ? 'bg-cyan-500/15 border-cyan-400 ring-1 ring-cyan-400/50 text-white shadow-md shadow-cyan-500/10'
                         : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-600'
                     }`}
                   >
-                    <img src={tier.image} alt={tier.label} className="w-9 h-9 object-contain shrink-0" />
-                    <span className="text-[11px] font-bold leading-tight">{tier.label}</span>
+                    <img src={tier.image} alt={tier.label} className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0" />
+                    <span className="text-[10px] sm:text-[11px] font-bold leading-tight text-center">{tier.label}</span>
                   </button>
                 );
               })}
@@ -433,7 +442,7 @@ export function CustomServiceSection({
             <div className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">
               2. Rank Mong Muốn Đạt Được <span className="text-red-500">*</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
               {LOL_KEO_RANK_TIERS.map((tier) => {
                 const disabled = tier.index <= fromTierObj.index;
                 const selected = !disabled && getLolTierById(keoRankToTier).id === tier.id;
@@ -443,7 +452,7 @@ export function CustomServiceSection({
                     type="button"
                     disabled={disabled}
                     onClick={() => setKeoRankToTier?.(tier.id)}
-                    className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all touch-manipulation ${
+                    className={`p-1.5 sm:p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1 sm:gap-1.5 transition-all touch-manipulation ${
                       disabled
                         ? 'bg-zinc-950/40 border-zinc-900 text-zinc-700 opacity-40 cursor-not-allowed'
                         : selected
@@ -451,8 +460,8 @@ export function CustomServiceSection({
                           : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600 cursor-pointer'
                     }`}
                   >
-                    <img src={tier.image} alt={tier.label} className="w-9 h-9 object-contain shrink-0" />
-                    <span className="text-[11px] font-bold leading-tight">{tier.label}</span>
+                    <img src={tier.image} alt={tier.label} className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0" />
+                    <span className="text-[10px] sm:text-[11px] font-bold leading-tight text-center">{tier.label}</span>
                   </button>
                 );
               })}
@@ -1005,7 +1014,7 @@ export function CustomServiceSection({
 
       {/* Quy định & Cam kết Kéo Rank (2 bên Customer & Booster cùng thống nhất) */}
       {isLolKeoRank && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/90 border border-amber-500/30 space-y-3.5">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-amber-500/[0.06] border border-amber-500/40 space-y-3 shadow-lg shadow-amber-500/5">
           <div className="flex items-center gap-2">
             <ShieldCheck size={17} className="text-amber-400 shrink-0" />
             <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-300">
@@ -1013,29 +1022,29 @@ export function CustomServiceSection({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {KEO_RANK_POLICIES.map((pol, idx) => (
               <div
                 key={pol.id}
-                className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800/90 space-y-1"
+                className="p-2.5 sm:p-3 rounded-xl bg-zinc-950/80 border border-amber-500/20 space-y-1"
               >
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-extrabold text-amber-300">
                   {idx + 1}. {pol.title}
                 </div>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">{pol.summary}</p>
+                <p className="text-[11px] text-amber-100/80 leading-snug">{pol.summary}</p>
               </div>
             ))}
           </div>
 
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer select-none">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/15 border border-amber-400/50 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={keoRankPolicyAccepted}
               onChange={(e) => setKeoRankPolicyAccepted?.(e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded border-amber-500/50 bg-zinc-900 text-amber-500 focus:ring-0 shrink-0"
+              className="w-4 h-4 mt-0.5 rounded border-amber-400 bg-zinc-900 text-amber-400 focus:ring-0 shrink-0"
             />
-            <span className="text-xs font-semibold text-amber-100 leading-snug">
-              Tôi đã đọc và đồng ý với Quy định Kéo Rank ở trên (bao gồm xử lý khi troll/AFK, dừng giữa chừng quyết toán theo chặng đạt được và đối soát minh bạch qua hệ thống LeoRank). <span className="text-red-500">*</span>
+            <span className="text-xs font-bold text-amber-200 leading-snug">
+              Tôi đã đọc &amp; đồng ý Quy định Kéo Rank ở trên (troll/AFK, dừng giữa chừng tính theo chặng đạt được). <span className="text-red-400">*</span>
             </span>
           </label>
         </div>

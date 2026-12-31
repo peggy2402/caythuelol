@@ -193,6 +193,12 @@ export function OrderSummarySidebar({
     const isEditable = (el: EventTarget | null): boolean => {
       if (!(el instanceof HTMLElement)) return false;
       const tag = el.tagName;
+      if (tag === 'INPUT') {
+        const inputType = ((el as HTMLInputElement).type || '').toLowerCase();
+        if (['checkbox', 'radio', 'button', 'submit', 'reset', 'file'].includes(inputType)) {
+          return false;
+        }
+      }
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
     };
 
@@ -278,7 +284,9 @@ export function OrderSummarySidebar({
                 {isCoaching
                   ? `${coachingHours} ${coachingUnit}`
                   : isCustomService
-                  ? customPricingType === 'FIXED'
+                  ? customPricingType === 'BY_RANK_TIER'
+                    ? customUnitName
+                    : customPricingType === 'FIXED'
                     ? 'Trọn gói'
                     : `${customQuantity} ${customUnitName}`
                   : isPromotion
@@ -347,14 +355,18 @@ export function OrderSummarySidebar({
                   </span>
                 </div>
                 <div className="flex justify-between items-center gap-2 text-zinc-400">
-                  <span className="shrink-0">Số lượng:</span>
+                  <span className="shrink-0">
+                    {customPricingType === 'BY_RANK_TIER' ? 'Mục tiêu Rank:' : 'Số lượng:'}
+                  </span>
                   <span className="font-bold text-white font-mono whitespace-nowrap shrink-0">
-                    {customPricingType === 'FIXED'
+                    {customPricingType === 'BY_RANK_TIER'
+                      ? customUnitName
+                      : customPricingType === 'FIXED'
                       ? 'Trọn gói 100%'
                       : `${customQuantity} ${customUnitName}`}
                   </span>
                 </div>
-                {customPricingType !== 'FIXED' && (
+                {customPricingType !== 'FIXED' && customPricingType !== 'BY_RANK_TIER' && (
                   <div className="flex justify-between items-center gap-2 text-zinc-400">
                     <span className="shrink-0">Đơn giá:</span>
                     <span className="font-mono text-zinc-200 whitespace-nowrap shrink-0">
