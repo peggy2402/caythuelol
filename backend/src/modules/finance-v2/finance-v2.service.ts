@@ -36,6 +36,11 @@ import { calculatePitBreakdown } from './finance-v2.utils';
 import { getEscrowHoldMs } from '../orders/services/escrow-hold.util';
 import { NotificationsService } from '../notifications/notifications.service';
 
+const PAYOUT_REJECT_COOLDOWN_MS = 15 * 60 * 1000; // 15 phút chờ sau khi bị từ chối
+const PAYOUT_DAILY_REJECT_LIMIT = 3;
+
+const normalizeBankText = (val?: string) => String(val || '').trim().toLowerCase();
+
 @Injectable()
 export class FinanceV2Service {
   constructor(
@@ -299,7 +304,7 @@ export class FinanceV2Service {
       },
     );
 
-    const [earnings, payouts] = await Promise.all([
+    const [earnings, payouts, userDoc] = await Promise.all([
       this.contractorEarningModel
         .find({ boosterId: boosterObjectId })
         .sort({ createdAt: -1 })
@@ -310,7 +315,13 @@ export class FinanceV2Service {
         .sort({ createdAt: -1 })
         .limit(30)
         .lean(),
+      this.userModel.findById(boosterObjectId).select('profile.bank_info').lean(),
     ]);
+
+    const payoutEligibility = await this.evaluatePayoutEligibility(
+      boosterObjectId,
+      userDoc?.profile?.bank_info,
+    );
 
     const summary = earnings.reduce(
       (acc, item) => {
@@ -342,6 +353,120 @@ export class FinanceV2Service {
       taxPreview,
       earnings,
       payouts,
+      payoutEligibility,
+    };
+  }
+
+  /**
+   * Kiểm tra điều kiện chống spam khi CTV gửi yêu cầu chi trả:
+   * 1) Không có yêu cầu đang chờ duyệt (PENDING/APPROVED/PROCESSING).
+   * 2) Không vượt quá 3 lần bị từ chối trong 24h gần nhất.
+   * 3) Phải chờ hết cooldown 15 phút sau lần bị từ chối gần nhất.
+   * 4) Nếu bị từ chối do sai thông tin ngân hàng, bắt buộc phải đổi thông tin ngân hàng trước khi gửi lại.
+   */
+  private async evaluatePayoutEligibility(
+    boosterObjectId: Types.ObjectId,
+    currentBankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string } | null,
+  ) {
+    const now = Date.now();
+    const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000);
+
+    const [activePending, recentRejected, recentRejectCount24h] = await Promise.all([
+      this.payoutRequestModel
+        .findOne({
+          boosterId: boosterObjectId,
+          status: {
+            $in: [
+              PayoutRequestStatus.PENDING,
+              PayoutRequestStatus.APPROVED,
+              PayoutRequestStatus.PROCESSING,
+            ],
+          },
+        })
+        .select('_id status createdAt')
+        .lean(),
+      this.payoutRequestModel
+        .findOne({
+          boosterId: boosterObjectId,
+          status: PayoutRequestStatus.REJECTED,
+        })
+        .sort({ rejectedAt: -1, updatedAt: -1 })
+        .lean(),
+      this.payoutRequestModel.countDocuments({
+        boosterId: boosterObjectId,
+        status: PayoutRequestStatus.REJECTED,
+        $or: [{ rejectedAt: { $gte: oneDayAgo } }, { updatedAt: { $gte: oneDayAgo } }],
+      }),
+    ]);
+
+    if (activePending) {
+      return {
+        canRequest: false,
+        blockCode: 'HAS_PENDING_PAYOUT',
+        blockReason: 'Bạn đang có yêu cầu chi trả chờ Admin duyệt, vui lòng đợi xử lý xong trước khi gửi đợt mới.',
+        cooldownUntil: null,
+        requiresBankUpdate: false,
+        lastRejectedNote: recentRejected?.note || null,
+      };
+    }
+
+    if (recentRejectCount24h >= PAYOUT_DAILY_REJECT_LIMIT) {
+      return {
+        canRequest: false,
+        blockCode: 'DAILY_REJECT_LIMIT',
+        blockReason: `Yêu cầu chi trả của bạn đã bị từ chối ${recentRejectCount24h} lần trong 24 giờ qua. Vui lòng kiểm tra lại thông tin hoặc liên hệ Admin trước khi gửi tiếp.`,
+        cooldownUntil: null,
+        requiresBankUpdate: false,
+        lastRejectedNote: recentRejected?.note || null,
+      };
+    }
+
+    if (recentRejected) {
+      const rejectedTime = new Date(
+        (recentRejected as any).rejectedAt || recentRejected.updatedAt || recentRejected.createdAt,
+      ).getTime();
+      const cooldownUntilMs = rejectedTime + PAYOUT_REJECT_COOLDOWN_MS;
+      if (now < cooldownUntilMs) {
+        const remainMin = Math.ceil((cooldownUntilMs - now) / 60000);
+        return {
+          canRequest: false,
+          blockCode: 'REJECT_COOLDOWN',
+          blockReason: `Đợt yêu cầu trước vừa bị từ chối (${recentRejected.note || 'Xem chi tiết'}). Vui lòng đợi ${remainMin} phút trước khi gửi lại.`,
+          cooldownUntil: new Date(cooldownUntilMs).toISOString(),
+          requiresBankUpdate: recentRejected.rejectReasonCode === 'BANK_INFO_INVALID',
+          lastRejectedNote: recentRejected.note || null,
+        };
+      }
+
+      if (recentRejected.rejectReasonCode === 'BANK_INFO_INVALID' && currentBankInfo) {
+        const snap = recentRejected.bankInfoSnapshot;
+        const isSameBank =
+          snap &&
+          normalizeBankText(snap.bankName) === normalizeBankText(currentBankInfo.bankName) &&
+          normalizeBankText(snap.accountNumber) === normalizeBankText(currentBankInfo.accountNumber) &&
+          normalizeBankText(snap.accountHolder) === normalizeBankText(currentBankInfo.accountHolder);
+
+        if (isSameBank) {
+          return {
+            canRequest: false,
+            blockCode: 'BANK_INFO_UNCHANGED',
+            blockReason:
+              'Đợt trước bị từ chối do sai thông tin ngân hàng. Vui lòng cập nhật lại Số TK / Ngân hàng / Tên chủ TK trong Hồ sơ trước khi gửi lại.',
+            cooldownUntil: null,
+            requiresBankUpdate: true,
+            lastRejectedNote: recentRejected.note || null,
+          };
+        }
+      }
+    }
+
+    return {
+      canRequest: true,
+      blockCode: null,
+      blockReason: null,
+      cooldownUntil: null,
+      requiresBankUpdate: false,
+      lastRejectedNote: recentRejected?.note || null,
     };
   }
 
@@ -363,6 +488,11 @@ export class FinanceV2Service {
     const bankInfo = clientBankInfo || user.profile?.bank_info;
     if (!bankInfo?.bankName || !bankInfo?.accountNumber) {
       throw new BadRequestException('Vui lòng cập nhật tài khoản ngân hàng chính chủ trước khi rút thù lao');
+    }
+
+    const eligibility = await this.evaluatePayoutEligibility(new Types.ObjectId(boosterId), bankInfo);
+    if (!eligibility.canRequest) {
+      throw new BadRequestException(eligibility.blockReason || 'Bạn tạm thời chưa thể gửi yêu cầu chi trả lúc này');
     }
 
     const objectIds = earningIds
@@ -564,6 +694,7 @@ export class FinanceV2Service {
     action: 'APPROVE_PAID' | 'REJECT';
     bankTransferRef?: string;
     note?: string;
+    rejectReasonCode?: string;
   }) {
     if (!Types.ObjectId.isValid(params.payoutId)) {
       throw new BadRequestException('Mã yêu cầu chi trả không hợp lệ');
@@ -578,8 +709,16 @@ export class FinanceV2Service {
     }
 
     if (params.action === 'REJECT') {
+      const cleanNote = String(params.note || '').trim();
+      if (params.rejectReasonCode === 'OTHER' && cleanNote.length < 5) {
+        throw new BadRequestException('Vui lòng nhập lý do từ chối cụ thể (tối thiểu 5 ký tự) khi chọn Khác');
+      }
       payout.status = PayoutRequestStatus.REJECTED;
-      payout.note = params.note || 'Từ chối bởi Admin';
+      payout.note = cleanNote || 'Từ chối bởi Admin';
+      if (params.rejectReasonCode) {
+        payout.rejectReasonCode = params.rejectReasonCode;
+      }
+      payout.rejectedAt = new Date();
       payout.approvedBy = new Types.ObjectId(params.adminId);
       await payout.save();
 

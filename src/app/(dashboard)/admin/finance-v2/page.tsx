@@ -48,6 +48,11 @@ interface PayoutItem {
   pitTaxAmount: number;
   transferFee?: number;
   netPayoutAmount: number;
+  bankInfoSnapshot?: {
+    bankName?: string;
+    accountNumber?: string;
+    accountHolder?: string;
+  };
   bankInfo?: {
     bankName?: string;
     accountNumber?: string;
@@ -79,6 +84,29 @@ interface RefundItem {
 
 const formatVnd = (n?: number) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
 
+const PAYOUT_REJECT_REASONS = [
+  {
+    code: 'BANK_INFO_INVALID',
+    label: 'Sai thông tin ngân hàng (Số TK / Tên chủ TK không khớp)',
+  },
+  {
+    code: 'MISSING_KYC',
+    label: 'Chưa cập nhật CCCD / thông tin đối soát thuế TNCN',
+  },
+  {
+    code: 'ORDER_DISPUTE',
+    label: 'Đơn hàng đang có khiếu nại hoặc cần kiểm tra lại',
+  },
+  {
+    code: 'BANK_MAINTENANCE',
+    label: 'Ngân hàng bảo trì / lỗi chuyển khoản, vui lòng gửi lại sau',
+  },
+  {
+    code: 'OTHER',
+    label: 'Khác (nhập lý do cụ thể)',
+  },
+] as const;
+
 export default function AdminFinanceV2Page() {
   const [summary, setSummary] = useState<FinanceV2Summary | null>(null);
   const [payouts, setPayouts] = useState<PayoutItem[]>([]);
@@ -99,6 +127,7 @@ export default function AdminFinanceV2Page() {
   } | null>(null);
   const [bankTransferRef, setBankTransferRef] = useState('');
   const [actionNote, setActionNote] = useState('');
+  const [rejectReasonCode, setRejectReasonCode] = useState<string>('BANK_INFO_INVALID');
   const [submitting, setSubmitting] = useState(false);
   const [togglingV2, setTogglingV2] = useState(false);
   const [toggleModalOpen, setToggleModalOpen] = useState(false);
@@ -160,6 +189,7 @@ export default function AdminFinanceV2Page() {
   ) => {
     setBankTransferRef('');
     setActionNote('');
+    setRejectReasonCode('BANK_INFO_INVALID');
     setActionModal({ kind, action, itemId, title, subtitle, amount });
   };
 
@@ -172,6 +202,12 @@ export default function AdminFinanceV2Page() {
       return;
     }
 
+    const isPayoutReject = actionModal.kind === 'payout' && actionModal.action === 'REJECT';
+    if (isPayoutReject && rejectReasonCode === 'OTHER' && actionNote.trim().length < 5) {
+      toast.error('Vui lòng nhập lý do từ chối cụ thể (tối thiểu 5 ký tự) khi chọn Khác');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const endpoint =
@@ -179,12 +215,21 @@ export default function AdminFinanceV2Page() {
           ? `/api/finance-v2/admin/payouts/${actionModal.itemId}/process`
           : `/api/finance-v2/admin/refunds/${actionModal.itemId}/process`;
 
+      const selectedReason = PAYOUT_REJECT_REASONS.find((r) => r.code === rejectReasonCode);
+      const computedRejectNote =
+        rejectReasonCode === 'OTHER'
+          ? actionNote.trim()
+          : actionNote.trim()
+            ? `${selectedReason?.label || ''} — ${actionNote.trim()}`
+            : selectedReason?.label || '';
+
       const payload =
         actionModal.kind === 'payout'
           ? {
               action: actionModal.action === 'APPROVE' ? 'APPROVE_PAID' : 'REJECT',
               bankTransferRef: bankTransferRef.trim() || undefined,
-              note: actionNote.trim() || undefined,
+              note: isPayoutReject ? computedRejectNote : actionNote.trim() || undefined,
+              ...(isPayoutReject ? { rejectReasonCode } : {}),
             }
           : {
               action: actionModal.action === 'APPROVE' ? 'COMPLETE' : 'REJECT',
@@ -538,17 +583,26 @@ export default function AdminFinanceV2Page() {
                         Thực nhận: <strong className="text-emerald-400">{formatVnd(p.netPayoutAmount)}</strong>
                       </span>
                     </div>
-                    {p.bankInfo && (
-                      <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                        <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
-                        <span className="truncate">
-                          {p.bankInfo.bankName} — {p.bankInfo.accountNumber} — {p.bankInfo.accountHolder}
-                        </span>
-                      </div>
-                    )}
+                    {(() => {
+                      const bank = p.bankInfoSnapshot || p.bankInfo;
+                      if (!bank?.bankName && !bank?.accountNumber) return null;
+                      return (
+                        <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                          <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                          <span className="truncate">
+                            {[bank.bankName, bank.accountNumber, bank.accountHolder].filter(Boolean).join(' — ')}
+                          </span>
+                        </div>
+                      );
+                    })()}
                     {p.bankTransferRef && (
                       <div className="text-xs text-emerald-400 font-mono">
                         Mã GD NH: {p.bankTransferRef}
+                      </div>
+                    )}
+                    {p.status === 'REJECTED' && p.note && (
+                      <div className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-lg px-2.5 py-1.5 mt-1">
+                        Lý do từ chối: {p.note}
                       </div>
                     )}
                   </div>
@@ -557,16 +611,21 @@ export default function AdminFinanceV2Page() {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const bank = p.bankInfoSnapshot || p.bankInfo;
+                          const bankSubtitle =
+                            bank?.bankName || bank?.accountNumber
+                              ? `${bank.bankName || ''} • ${bank.accountNumber || ''}${bank.accountHolder ? ` (${bank.accountHolder})` : ''}`
+                              : 'Chưa có thông tin ngân hàng';
                           openActionModal(
                             'payout',
                             'APPROVE',
                             p._id,
                             `Duyệt chi trả @${p.boosterId?.username || 'Booster'}`,
-                            `${p.bankInfo?.bankName || ''} • ${p.bankInfo?.accountNumber || ''} (${p.bankInfo?.accountHolder || ''})`,
+                            bankSubtitle,
                             p.netPayoutAmount,
-                          )
-                        }
+                          );
+                        }}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px]"
                       >
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -580,7 +639,7 @@ export default function AdminFinanceV2Page() {
                             'REJECT',
                             p._id,
                             `Từ chối chi trả @${p.boosterId?.username || 'Booster'}`,
-                            'Thù lao sẽ được trả về trạng thái AVAILABLE cho CTV.',
+                            'Thù lao sẽ được hoàn về trạng thái Khả dụng cho CTV.',
                             p.netPayoutAmount,
                           )
                         }
@@ -750,7 +809,63 @@ export default function AdminFinanceV2Page() {
                   </div>
                 )}
 
-                {actionModal.kind === 'payout' && (
+                {actionModal.kind === 'payout' && actionModal.action === 'REJECT' && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-300 mb-2">
+                        Chọn lý do từ chối *
+                      </label>
+                      <div className="space-y-1.5">
+                        {PAYOUT_REJECT_REASONS.map((reason) => {
+                          const active = rejectReasonCode === reason.code;
+                          return (
+                            <button
+                              key={reason.code}
+                              type="button"
+                              onClick={() => setRejectReasonCode(reason.code)}
+                              className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs font-medium transition flex items-center gap-2.5 cursor-pointer ${
+                                active
+                                  ? 'bg-rose-500/15 border-rose-500/60 text-rose-200'
+                                  : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                              }`}
+                            >
+                              <span
+                                className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                  active ? 'border-rose-400' : 'border-zinc-600'
+                                }`}
+                              >
+                                {active && <span className="w-2 h-2 rounded-full bg-rose-400" />}
+                              </span>
+                              <span>{reason.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                        {rejectReasonCode === 'OTHER'
+                          ? 'Nhập lý do từ chối cụ thể *'
+                          : 'Ghi chú bổ sung cho CTV (tùy chọn)'}
+                      </label>
+                      <textarea
+                        rows={2}
+                        required={rejectReasonCode === 'OTHER'}
+                        value={actionNote}
+                        onChange={(e) => setActionNote(e.target.value)}
+                        placeholder={
+                          rejectReasonCode === 'OTHER'
+                            ? 'Nhập rõ lý do từ chối (tối thiểu 5 ký tự)...'
+                            : 'VD: Vui lòng kiểm tra lại số tài khoản MB Bank...'
+                        }
+                        className="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-rose-500 resize-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {actionModal.kind === 'payout' && actionModal.action === 'APPROVE' && (
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                       Ghi chú đối soát (tùy chọn)
@@ -776,8 +891,14 @@ export default function AdminFinanceV2Page() {
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition min-h-[40px] ${
+                    disabled={
+                      submitting ||
+                      (actionModal.kind === 'payout' &&
+                        actionModal.action === 'REJECT' &&
+                        rejectReasonCode === 'OTHER' &&
+                        actionNote.trim().length < 5)
+                    }
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition min-h-[40px] disabled:opacity-45 disabled:cursor-not-allowed ${
                       actionModal.action === 'APPROVE'
                         ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
                         : 'bg-rose-500 hover:bg-rose-400 text-white'

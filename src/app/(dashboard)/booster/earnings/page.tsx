@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import {
   Briefcase,
@@ -35,7 +36,18 @@ interface PayoutItem {
   netPayoutAmount: number;
   status: string;
   bankTransferRef?: string;
+  note?: string;
+  rejectReasonCode?: string;
   createdAt: string;
+}
+
+interface PayoutEligibility {
+  canRequest: boolean;
+  blockCode: string | null;
+  blockReason: string | null;
+  cooldownUntil: string | null;
+  requiresBankUpdate: boolean;
+  lastRejectedNote: string | null;
 }
 
 const PIT_THRESHOLD = 2_000_000;
@@ -78,6 +90,15 @@ export default function BoosterEarningsPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [withdrawFee, setWithdrawFee] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [payoutEligibility, setPayoutEligibility] = useState<PayoutEligibility>({
+    canRequest: true,
+    blockCode: null,
+    blockReason: null,
+    cooldownUntil: null,
+    requiresBankUpdate: false,
+    lastRejectedNote: null,
+  });
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -91,6 +112,9 @@ export default function BoosterEarningsPage() {
       setWithdrawFee(Math.max(0, Number(json.withdrawFee || 0)));
       setEarnings(Array.isArray(json.earnings) ? json.earnings : []);
       setPayouts(Array.isArray(json.payouts) ? json.payouts : []);
+      if (json.payoutEligibility) {
+        setPayoutEligibility(json.payoutEligibility);
+      }
       const avail = (json.earnings || [])
         .filter((e: EarningItem) => e.status === 'AVAILABLE')
         .map((e: EarningItem) => e._id);
@@ -105,6 +129,37 @@ export default function BoosterEarningsPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    if (!payoutEligibility.cooldownUntil) return;
+    const targetMs = new Date(payoutEligibility.cooldownUntil).getTime();
+    if (Number.isNaN(targetMs) || Date.now() >= targetMs) return;
+
+    const timer = setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= targetMs) {
+        clearInterval(timer);
+        fetchData();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [payoutEligibility.cooldownUntil, fetchData]);
+
+  const cooldownRemainText = useMemo(() => {
+    if (!payoutEligibility.cooldownUntil) return null;
+    const diffSec = Math.max(
+      0,
+      Math.ceil((new Date(payoutEligibility.cooldownUntil).getTime() - nowMs) / 1000),
+    );
+    if (diffSec <= 0) return null;
+    const mins = Math.floor(diffSec / 60);
+    const secs = diffSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }, [payoutEligibility.cooldownUntil, nowMs]);
+
+  const isBlockedByAntiSpam =
+    !payoutEligibility.canRequest || Boolean(cooldownRemainText);
 
   const availableEarnings = useMemo(
     () => earnings.filter((e) => e.status === 'AVAILABLE'),
@@ -245,13 +300,35 @@ export default function BoosterEarningsPage() {
           </div>
           <button
             type="button"
-            disabled={selectedIds.length === 0 || submitting}
+            disabled={selectedIds.length === 0 || submitting || isBlockedByAntiSpam}
             onClick={() => setConfirmOpen(true)}
             className="min-h-[42px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Gửi yêu cầu thanh toán
+            {cooldownRemainText
+              ? `Chờ gửi lại (${cooldownRemainText})`
+              : 'Gửi yêu cầu thanh toán'}
           </button>
         </div>
+
+        {isBlockedByAntiSpam && payoutEligibility.blockReason && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={15} className="shrink-0 mt-0.5 text-rose-400" />
+              <span>
+                {payoutEligibility.blockReason}
+                {cooldownRemainText ? ` (Còn ${cooldownRemainText})` : ''}
+              </span>
+            </div>
+            {payoutEligibility.requiresBankUpdate && (
+              <Link
+                href="/profile"
+                className="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold text-[11px] shrink-0 text-center transition"
+              >
+                Cập nhật STK ngay
+              </Link>
+            )}
+          </div>
+        )}
 
         <div className={`grid grid-cols-1 ${taxPreview.transferFee > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-xs`}>
           <div>
@@ -360,22 +437,29 @@ export default function BoosterEarningsPage() {
                 return (
                   <div
                     key={p._id}
-                    className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-xs flex items-center justify-between gap-3"
+                    className="p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 text-xs space-y-2"
                   >
-                    <div className="min-w-0">
-                      <div className="font-bold text-white flex items-center gap-1.5">
-                        <ShieldCheck size={13} className="text-cyan-400 shrink-0" />
-                        <span>Thực nhận: {fmt(p.netPayoutAmount)}</span>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-white flex items-center gap-1.5">
+                          <ShieldCheck size={13} className="text-cyan-400 shrink-0" />
+                          <span>Thực nhận: {fmt(p.netPayoutAmount)}</span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5">
+                          Tổng nhận: {fmt(p.grossAmount)} · Thuế TNCN: {fmt(p.pitTaxAmount)} ·{' '}
+                          <strong className={payoutMeta.className}>{payoutMeta.label}</strong>
+                          {p.bankTransferRef ? ` · Mã GD: ${p.bankTransferRef}` : ''}
+                        </div>
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5">
-                        Tổng nhận: {fmt(p.grossAmount)} · Thuế TNCN: {fmt(p.pitTaxAmount)} ·{' '}
-                        <strong className={payoutMeta.className}>{payoutMeta.label}</strong>
-                        {p.bankTransferRef ? ` · Mã GD: ${p.bankTransferRef}` : ''}
+                      <div className="text-[11px] text-zinc-500 shrink-0">
+                        {new Date(p.createdAt).toLocaleDateString('vi-VN')}
                       </div>
                     </div>
-                    <div className="text-[11px] text-zinc-500 shrink-0">
-                      {new Date(p.createdAt).toLocaleDateString('vi-VN')}
-                    </div>
+                    {p.status === 'REJECTED' && p.note && (
+                      <div className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-1.5">
+                        <strong>Lý do từ chối:</strong> {p.note}
+                      </div>
+                    )}
                   </div>
                 );
               })}

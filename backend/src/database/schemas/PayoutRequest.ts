@@ -26,6 +26,8 @@ export interface IPayoutRequest extends Document {
   approvedBy?: mongoose.Types.ObjectId;
   paidAt?: Date;
   note?: string;
+  rejectReasonCode?: string;
+  rejectedAt?: Date;
   isTest?: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -55,6 +57,8 @@ const PayoutRequestSchema = new Schema<IPayoutRequest>(
     approvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     paidAt: { type: Date },
     note: { type: String, default: '' },
+    rejectReasonCode: { type: String },
+    rejectedAt: { type: Date },
     isTest: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },

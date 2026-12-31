@@ -116,7 +116,13 @@ export class FinanceV2Controller {
   async processAdminPayout(
     @Param('payoutId') payoutId: string,
     @ReqUser() user: any,
-    @Body() body: { action: 'APPROVE_PAID' | 'REJECT'; bankTransferRef?: string; note?: string },
+    @Body()
+    body: {
+      action: 'APPROVE_PAID' | 'REJECT';
+      bankTransferRef?: string;
+      note?: string;
+      rejectReasonCode?: string;
+    },
   ) {
     return this.financeV2Service.processAdminPayout({
       payoutId,
@@ -124,6 +130,7 @@ export class FinanceV2Controller {
       action: body.action,
       bankTransferRef: body.bankTransferRef,
       note: body.note,
+      rejectReasonCode: body.rejectReasonCode,
     });
   }
 
