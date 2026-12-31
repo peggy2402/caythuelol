@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +9,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient } from '@/core/query/query-client';
-import { Colors } from '@/design-system';
+import {
+  BE_VIETNAM_PRO_FONTS,
+  BE_VIETNAM_PRO_WEB_STACK,
+  Colors,
+  installGlobalBeVietnamProTypography,
+} from '@/design-system';
 import { DeviceSessionGuard, useAuthStore } from '@/features/authentication';
 import {
   configureForegroundNotifications,
@@ -24,18 +30,20 @@ import {
 import { ErrorBoundary } from '@/shared/components/feedback/ErrorBoundary';
 
 configureForegroundNotifications();
+installGlobalBeVietnamProTypography();
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const fontId = 'leorank-mobile-google-fonts';
-  if (!document.getElementById(fontId)) {
-    const link = document.createElement('link');
+  let link = document.getElementById(fontId) as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
     link.id = fontId;
     link.rel = 'stylesheet';
-    link.href =
-      'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&display=swap';
     document.head.appendChild(link);
   }
+  link.href =
+    'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&display=swap';
 
   const styleId = 'leorank-mobile-web-polish';
   let style = document.getElementById(styleId) as HTMLStyleElement | null;
@@ -50,7 +58,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
         color-scheme: dark;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-family: ${BE_VIETNAM_PRO_WEB_STACK} !important;
+      }
+      [dir="auto"], input, textarea, select, button {
+        font-family: ${BE_VIETNAM_PRO_WEB_STACK} !important;
       }
       * {
         scrollbar-width: thin;
@@ -98,6 +109,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(BE_VIETNAM_PRO_FONTS);
   const authHydrated = useAuthStore((s) => s.hydrated);
   const authenticated = useAuthStore((s) => s.authenticated);
   const hydrate = useAuthStore((s) => s.hydrate);
@@ -111,7 +123,8 @@ export default function RootLayout() {
   const router = useRouter();
   const [splashVisible, setSplashVisible] = useState(true);
 
-  const startupHydrated = authHydrated && onboardingHydrated;
+  const fontsReady = Platform.OS === 'web' || fontsLoaded || Boolean(fontError);
+  const startupHydrated = authHydrated && onboardingHydrated && fontsReady;
   const pendingRedirect = startupHydrated
     ? resolveRouteGuardRedirect({
         authenticated,
