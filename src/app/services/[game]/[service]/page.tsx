@@ -16,6 +16,7 @@ import { API_BASE_URL, sanitizeLookupErrorMessage } from '@/lib/api';
 import {
   calculateKeoRankTierPrice,
   normalizeLolTierId,
+  getLolTierById,
 } from '@/lib/lolKeoRankTiers';
 import { trackSeoEvent } from '@/lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -1571,6 +1572,10 @@ function ServiceBookingContent() {
     isCustomService,
     effectiveCustomPricingType,
     isDuoIngameCustom,
+    isLolKeoRank,
+    keoRankMode,
+    keoRankFromTier,
+    keoRankToTier,
     activeCustomConfig,
     resolvedCustomServiceDef,
     customQuantity,
@@ -3640,13 +3645,19 @@ function ServiceBookingContent() {
             discordId={isCustomService ? customDiscordId : discordId}
             isCustomService={isCustomService}
             customServiceName={resolvedCustomServiceDef?.name || serviceDef.name}
-            customPricingType={effectiveCustomPricingType}
+            customPricingType={
+              isLolKeoRank && keoRankMode === 'BY_RANK'
+                ? 'BY_RANK_TIER'
+                : effectiveCustomPricingType
+            }
             customUnitName={
-              effectiveCustomPricingType === 'FIXED'
-                ? 'Gói'
-                : customUnitMode === 'HOUR'
-                  ? 'Giờ'
-                  : 'Trận'
+              isLolKeoRank && keoRankMode === 'BY_RANK'
+                ? `${getLolTierById(keoRankFromTier).label} ➔ ${getLolTierById(keoRankToTier).label}`
+                : effectiveCustomPricingType === 'FIXED'
+                  ? 'Gói'
+                  : customUnitMode === 'HOUR'
+                    ? 'Giờ'
+                    : 'Trận'
             }
             customQuantity={customQuantity}
             isDuoIngameCustom={isDuoIngameCustom}

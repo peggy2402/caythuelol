@@ -120,26 +120,26 @@ export interface KeoRankPolicyItem {
 export const KEO_RANK_POLICIES: KeoRankPolicyItem[] = [
   {
     id: 'customer-troll',
-    title: 'Khách hàng troll / AFK / cố tình phá game',
+    title: 'Khách troll / AFK / phá game',
     summary:
-      'Nếu Khách hàng cố tình feed, AFK, không phối hợp khiến trận thua kéo dài, Booster được quyền chụp lịch sử trận đấu / replay gửi Admin đối soát. Đơn sẽ chốt theo tiến độ thực tế hoặc hủy mà không phạt Booster.',
+      'Booster chụp lịch sử/replay gửi Admin đối soát; đơn chốt theo tiến độ thực tế hoặc hủy không phạt Booster.',
   },
   {
     id: 'booster-carry-loss',
-    title: 'Booster đánh đúng trình độ nhưng vẫn thua trận',
+    title: 'Booster xanh nhưng vẫn thua trận',
     summary:
-      'Booster cam kết đánh nghiêm túc 100%. Nếu đặt Theo Trận / Theo Giờ, số trận hoặc số giờ đã chơi vẫn được tính đủ. Nếu đặt Theo Rank Mục Tiêu, Booster có trách nhiệm kéo bù trận để đạt mốc Rank đã nhận (trừ trường hợp Khách phá game).',
+      'Theo Trận/Giờ: tính đủ số trận/giờ đã chơi. Theo Rank: Booster kéo bù đạt mốc Rank đã nhận (trừ khi Khách phá game).',
   },
   {
     id: 'midway-stop',
-    title: 'Dừng giữa chừng khi không lên được mốc Rank cao (VD: Đồng ➔ Cao Thủ)',
+    title: 'Dừng giữa chừng (VD: Đồng ➔ Cao Thủ)',
     summary:
-      'Nếu Booster hoặc Khách muốn dừng giữa chừng (hoặc không thể lên tiếp), hệ thống quyết toán đúng các chặng Rank đã đạt thực tế (VD: đã lên tới Lục Bảo thì chỉ tính tiền từ Đồng ➔ Lục Bảo) và hoàn 100% tiền các chặng chưa đạt về tài khoản gốc của Khách.',
+      'Quyết toán đúng các chặng Rank đã đạt (VD: lên tới Lục Bảo chỉ tính Đồng ➔ Lục Bảo) và hoàn 100% tiền chặng chưa đạt.',
   },
   {
     id: 'payment-safety',
-    title: 'Bảo vệ thanh toán & chống lừa đảo 100%',
+    title: 'Thanh toán an toàn, không lừa đảo',
     summary:
-      'Mọi giao dịch thanh toán qua VietQR chính thức trên LeoRank đều được hệ thống đối soát minh bạch. Booster chỉ nhận thù lao sau khi hoàn thành cam kết và hết thời hạn kiểm tra của Khách hàng.',
+      'Thanh toán VietQR chính thức trên LeoRank, đối soát minh bạch 100% trước khi chi trả cho Booster.',
   },
 ];
