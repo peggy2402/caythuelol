@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 19:52 (GMT+7)
+Last updated: 2026-12-31 19:56 (GMT+7)
 
 Purpose:
 
@@ -7578,4 +7578,10 @@ caythuelol/
   - Chuyển 3 thẻ **Hình Thức Tính Giá** sang bố cục dọc (`flex-col justify-between`) chống đè chữ ở Desktop.
   - Thu gọn lưới chọn 10 Rank thành `grid-cols-5` (chỉ 2 hàng trên Mobile).
   - Rút gọn 4 điều khoản **Quy Định & Cam Kết Kéo Rank** và highlight vàng nổi bật (`bg-amber-500/[0.06] border-amber-500/40`).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2026-12-31 19:56 (GMT+7) — Đồng bộ hiển thị đơn Kéo Rank (`BY_RANK_TIER` & `UNIT`) trên `/booster/jobs`
+
+- **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx):** Bổ sung nhánh `details?.is_custom_service` trong `renderJobInfo()` để hiển thị rõ `Mục tiêu Rank: [current_rank] ➔ [desired_rank]` (cho gói theo Rank) và `Số lượng: [quantity] [unit_name]` (cho gói Trận/Giờ) trên Sàn việc làm.
 - **Kiểm thử:** `npx tsc --noEmit` PASS.

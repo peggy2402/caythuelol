@@ -675,6 +675,31 @@ export default function JobMarketPage() {
         );
     }
 
+    if (details?.is_custom_service) {
+      if (details?.pricingModel === 'BY_RANK_TIER' && details?.current_rank && details?.desired_rank) {
+        return (
+          <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg border border-white/5 gap-2">
+            <span className="text-zinc-400 text-xs shrink-0">Mục tiêu Rank</span>
+            <div className="flex items-center gap-2 font-bold text-white text-sm">
+              <span>{details.current_rank}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="text-amber-300">{details.desired_rank}</span>
+            </div>
+          </div>
+        );
+      }
+      if (details?.quantity && details?.unit_name) {
+        return (
+          <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg border border-white/5 gap-2">
+            <span className="text-zinc-400 text-xs shrink-0">Số lượng</span>
+            <span className="font-bold text-cyan-300 text-sm">
+              {details.quantity} {details.unit_name}
+            </span>
+          </div>
+        );
+      }
+    }
+
     // Default fallback
     return (
         <div className="flex items-center justify-between p-3 bg-black/20 rounded-lg border border-white/5">
