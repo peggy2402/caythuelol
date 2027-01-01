@@ -33,6 +33,33 @@ export function getGameRankIcon(
   const r = (rankName || '').toLowerCase().trim();
 
   if (!gameCode || g === 'DEFAULT') {
+    if (!r || r === 'chưa nhập' || r === 'chưa cập nhật') {
+      return DEFAULT_RANK_LOGO;
+    }
+    if (
+      r.includes('chiến thần') ||
+      r.includes('chiến tướng') ||
+      r.includes('tinh anh') ||
+      r.includes('huyền thoại') ||
+      r.includes('sao')
+    ) {
+      return getAovRankImageByInput(rankName);
+    }
+    if (r.includes('radiant') || r.includes('immortal') || r.includes('ascendant')) {
+      return getValorantRankBadgeImage(rankName);
+    }
+    if (r.includes('challenger') || r.includes('thách đấu') || r.includes('sovereign') || r.includes('tối cao')) {
+      return '/images/ranks/challenger.png';
+    }
+    if (r.includes('grandmaster') || r.includes('đại cao thủ')) return '/images/ranks/grandmaster.png';
+    if (r.includes('master') || r.includes('cao thủ')) return '/images/ranks/master.png';
+    if (r.includes('diamond') || r.includes('kim cương')) return '/images/ranks/diamond.png';
+    if (r.includes('emerald') || r.includes('lục bảo')) return '/images/ranks/emerald.png';
+    if (r.includes('platinum') || r.includes('bạch kim')) return '/images/ranks/platinum.png';
+    if (r.includes('gold') || r.includes('vàng')) return '/images/ranks/gold.png';
+    if (r.includes('silver') || r.includes('bạc')) return '/images/ranks/silver.png';
+    if (r.includes('bronze') || r.includes('đồng')) return '/images/ranks/bronze.png';
+    if (r.includes('iron') || r.includes('sắt')) return '/images/ranks/iron.png';
     return DEFAULT_RANK_LOGO;
   }
 
