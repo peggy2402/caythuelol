@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2026-12-31 23:38 (GMT+7)
+Last updated: 2027-01-01 21:12 (GMT+7)
 
 Purpose:
 
@@ -7657,4 +7657,12 @@ caythuelol/
 - **[wallet/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/wallet/page.tsx):**
   - Thêm trạng thái `financeV2Loaded` kèm skeleton chờ trước khi render khu vực nút hành động, loại bỏ hiện tượng nháy 2 nút `Nạp tiền` / `Rút tiền` khi tải lại trang ở Mô hình B.
   - Khi `financeV2Enabled && userRole === 'CUSTOMER'`, đổi nhãn thành **`Số dư ví cũ (Hệ thống V1)`** thay cho `Số dư hiện tại (Khả dụng rút)`.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2027-01-01 21:12 (GMT+7) — Sửa lỗi 400 `/logo-rank-default.png` & tự nhận diện icon Rank khi game ở chế độ `DEFAULT`
+
+- **[booster-rank-helpers.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/booster-rank-helpers.ts):**
+  - Đổi `DEFAULT_RANK_LOGO` từ `/logo-rank-default.png` (file không tồn tại, gây lỗi `400 Bad Request` trên `/_next/image`) sang `/logo.png`.
+  - Bổ sung logic tự nhận diện ảnh Rank từ tên Rank (VD: `Chiến Thần` / `Chiến Tướng` ➔ AOV `/images/aov/Legend.png`, Valorant, LOL/TFT) ngay cả khi Booster chưa cấu hình `boosterGames` riêng (`gameCode === 'DEFAULT'`).
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
