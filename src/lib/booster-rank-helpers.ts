@@ -2,7 +2,7 @@ import { GAMES_CATALOG } from '@/lib/games';
 import { getAovRankImageByInput } from '@/lib/aov';
 import { getValorantRankBadgeImage } from '@/app/(dashboard)/orders/[id]/components/orderHelpers';
 
-export const DEFAULT_RANK_LOGO = '/logo.png';
+export const DEFAULT_RANK_LOGO = '/logo-rank-default.png';
 
 export function isValidRankValue(val?: string | null): boolean {
   if (!val || typeof val !== 'string') return false;

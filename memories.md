@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2027-01-01 21:12 (GMT+7)
+Last updated: 2027-01-01 21:14 (GMT+7)
 
 Purpose:
 
@@ -7665,4 +7665,10 @@ caythuelol/
 - **[booster-rank-helpers.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/booster-rank-helpers.ts):**
   - Đổi `DEFAULT_RANK_LOGO` từ `/logo-rank-default.png` (file không tồn tại, gây lỗi `400 Bad Request` trên `/_next/image`) sang `/logo.png`.
   - Bổ sung logic tự nhận diện ảnh Rank từ tên Rank (VD: `Chiến Thần` / `Chiến Tướng` ➔ AOV `/images/aov/Legend.png`, Valorant, LOL/TFT) ngay cả khi Booster chưa cấu hình `boosterGames` riêng (`gameCode === 'DEFAULT'`).
+- **Kiểm thử:** `npx tsc --noEmit` PASS.
+
+
+### 2027-01-01 21:14 (GMT+7) — Tạo file `public/logo-rank-default.png` & khôi phục `DEFAULT_RANK_LOGO`
+
+- **[public/logo-rank-default.png](file:///Users/peggy2402/Projects/caythuelol/public/logo-rank-default.png) & [booster-rank-helpers.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/booster-rank-helpers.ts):** Tạo ảnh huy hiệu Rank mặc định 256×256 PNG (87KB) lưu vào `public/logo-rank-default.png` và trỏ `DEFAULT_RANK_LOGO = '/logo-rank-default.png'` (vẫn giữ logic tự nhận diện Rank từ tên).
 - **Kiểm thử:** `npx tsc --noEmit` PASS.
