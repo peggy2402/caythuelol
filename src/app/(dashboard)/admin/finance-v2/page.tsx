@@ -31,14 +31,19 @@ const getAuthHeaders = (): HeadersInit => {
 
 interface FinanceV2Summary {
   v2Enabled: boolean;
+  scope?: 'prod' | 'test' | 'all';
   grossPaidOrders: number;
+  netPaidRevenue?: number;
   paidOrdersCount: number;
   awaitingPaymentsCount: number;
   earningsByStatus: Array<{ _id: string; total: number; count: number }>;
   pitWithheldLiability: number;
   totalNetPaidToContractors: number;
+  totalTransferFee?: number;
   pendingRefundAmount: number;
   pendingRefundCount: number;
+  completedRefundAmount?: number;
+  completedRefundCount?: number;
   ledgerEntryCount: number;
 }
 
@@ -133,6 +138,7 @@ export default function AdminFinanceV2Page() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'payouts' | 'refunds' | 'payments'>('payouts');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'DONE'>('ALL');
+  const [scopeFilter, setScopeFilter] = useState<'prod' | 'test' | 'all'>('prod');
 
   // Custom modal state (strictly no window.prompt / window.confirm)
   const [actionModal, setActionModal] = useState<{
@@ -172,8 +178,8 @@ export default function AdminFinanceV2Page() {
     else setLoading(true);
     try {
       const [sumRes, queueRes] = await Promise.all([
-        fetch('/api/finance-v2/admin/summary', { headers: getAuthHeaders() }),
-        fetch('/api/finance-v2/admin/queue', { headers: getAuthHeaders() }),
+        fetch(`/api/finance-v2/admin/summary?scope=${scopeFilter}`, { headers: getAuthHeaders() }),
+        fetch(`/api/finance-v2/admin/queue?scope=${scopeFilter}`, { headers: getAuthHeaders() }),
       ]);
       const sumData = await sumRes.json();
       const queueData = await queueRes.json();
@@ -193,7 +199,7 @@ export default function AdminFinanceV2Page() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [scopeFilter]);
 
   useEffect(() => {
     fetchAll();
@@ -385,6 +391,30 @@ export default function AdminFinanceV2Page() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <div className="inline-flex items-center rounded-xl bg-zinc-900 border border-zinc-800 p-1">
+            {(
+              [
+                ['prod', 'Production'],
+                ['test', 'Test'],
+                ['all', 'Tất cả'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setScopeFilter(val)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  scopeFilter === val
+                    ? val === 'test'
+                      ? 'bg-amber-500 text-zinc-950'
+                      : 'bg-cyan-500 text-zinc-950'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => setToggleModalOpen(true)}
@@ -429,14 +459,22 @@ export default function AdminFinanceV2Page() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-5">
             <div className="flex items-center justify-between text-xs font-semibold text-zinc-400">
-              <span>Doanh thu đơn đã thu (V2)</span>
+              <span>Doanh thu thực thu (Net V2)</span>
               <Banknote className="w-4 h-4 text-emerald-400 shrink-0" />
             </div>
             <div className="text-2xl font-extrabold text-white mt-2">
-              {formatVnd(summary?.grossPaidOrders)}
+              {formatVnd(
+                summary?.netPaidRevenue ??
+                  Math.max(0, (summary?.grossPaidOrders || 0) - (summary?.completedRefundAmount || 0)),
+              )}
             </div>
             <p className="text-xs text-zinc-400 mt-1">
-              {summary?.paidOrdersCount || 0} đơn đã đối soát • {summary?.awaitingPaymentsCount || 0} đơn chờ QR
+              Tổng thu QR: <span className="text-emerald-300 font-semibold">{formatVnd(summary?.grossPaidOrders)}</span>
+              {(summary?.completedRefundAmount || 0) > 0 && (
+                <>
+                  {' '}• Đã hoàn: <span className="text-rose-300 font-semibold">-{formatVnd(summary?.completedRefundAmount)}</span> ({summary?.completedRefundCount || 0} đơn)
+                </>
+              )}
             </p>
           </div>
 
@@ -449,7 +487,7 @@ export default function AdminFinanceV2Page() {
               {formatVnd(summary?.totalNetPaidToContractors)}
             </div>
             <p className="text-xs text-zinc-400 mt-1">
-              Thuế TNCN 10% đã giữ: <span className="text-amber-300 font-semibold">{formatVnd(summary?.pitWithheldLiability)}</span>
+              Phí rút thu: <span className="text-emerald-300 font-semibold">{formatVnd(summary?.totalTransferFee)}</span> • Thuế TNCN: <span className="text-amber-300 font-semibold">{formatVnd(summary?.pitWithheldLiability)}</span>
             </p>
           </div>
 

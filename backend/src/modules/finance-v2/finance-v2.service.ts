@@ -627,7 +627,14 @@ export class FinanceV2Service {
     return { success: true, refund };
   }
 
-  async getAdminFinanceSummary() {
+  async getAdminFinanceSummary(scope: 'prod' | 'test' | 'all' = 'prod') {
+    const scopeMatch: Record<string, any> =
+      scope === 'test'
+        ? { isTest: true }
+        : scope === 'all'
+          ? {}
+          : { isTest: { $ne: true } };
+
     const [
       paidOrdersAgg,
       pendingOrdersCount,
@@ -638,66 +645,86 @@ export class FinanceV2Service {
       ledgerCount,
     ] = await Promise.all([
       this.orderPaymentModel.aggregate([
-        { $match: { status: OrderPaymentStatus.PAID, isTest: { $ne: true } } },
+        { $match: { status: OrderPaymentStatus.PAID, ...scopeMatch } },
         { $group: { _id: null, total: { $sum: '$paidAmount' }, count: { $sum: 1 } } },
       ]),
       this.orderPaymentModel.countDocuments({
         status: OrderPaymentStatus.PENDING,
-        isTest: { $ne: true },
+        ...scopeMatch,
       }),
       this.contractorEarningModel.aggregate([
-        { $match: { isTest: { $ne: true } } },
+        { $match: { ...scopeMatch } },
         { $group: { _id: '$status', total: { $sum: '$contractorShareAmount' }, count: { $sum: 1 } } },
       ]),
       this.payoutRequestModel.aggregate([
-        { $match: { status: { $in: [PayoutRequestStatus.APPROVED, PayoutRequestStatus.PAID] }, isTest: { $ne: true } } },
-        { $group: { _id: null, totalPit: { $sum: '$pitTaxAmount' }, totalNet: { $sum: '$netPayoutAmount' } } },
+        { $match: { status: { $in: [PayoutRequestStatus.APPROVED, PayoutRequestStatus.PAID] }, ...scopeMatch } },
+        {
+          $group: {
+            _id: null,
+            totalPit: { $sum: '$pitTaxAmount' },
+            totalNet: { $sum: '$netPayoutAmount' },
+            totalTransferFee: { $sum: '$transferFee' },
+          },
+        },
       ]),
       this.refundTransactionModel.aggregate([
-        { $match: { status: { $in: [RefundTransactionStatus.PENDING, RefundTransactionStatus.PROCESSING] }, isTest: { $ne: true } } },
+        { $match: { status: { $in: [RefundTransactionStatus.PENDING, RefundTransactionStatus.PROCESSING] }, ...scopeMatch } },
         { $group: { _id: null, total: { $sum: '$refundAmount' }, count: { $sum: 1 } } },
       ]),
       this.refundTransactionModel.aggregate([
-        { $match: { status: RefundTransactionStatus.COMPLETED, isTest: { $ne: true } } },
+        { $match: { status: RefundTransactionStatus.COMPLETED, ...scopeMatch } },
         { $group: { _id: null, total: { $sum: '$refundAmount' }, count: { $sum: 1 } } },
       ]),
-      this.financialLedgerModel.countDocuments({ isTest: { $ne: true } }),
+      this.financialLedgerModel.countDocuments({ ...scopeMatch }),
     ]);
+
+    const grossPaidOrders = paidOrdersAgg[0]?.total || 0;
+    const completedRefundAmount = completedRefundsAgg[0]?.total || 0;
 
     return {
       success: true,
       v2Enabled: await this.isV2Enabled(),
-      grossPaidOrders: paidOrdersAgg[0]?.total || 0,
+      scope,
+      grossPaidOrders,
+      netPaidRevenue: Math.max(0, grossPaidOrders - completedRefundAmount),
       paidOrdersCount: paidOrdersAgg[0]?.count || 0,
       awaitingPaymentsCount: pendingOrdersCount,
       earningsByStatus,
       pitWithheldLiability: pitAgg[0]?.totalPit || 0,
       totalNetPaidToContractors: pitAgg[0]?.totalNet || 0,
+      totalTransferFee: pitAgg[0]?.totalTransferFee || 0,
       pendingRefundAmount: pendingRefundsAgg[0]?.total || 0,
       pendingRefundCount: pendingRefundsAgg[0]?.count || 0,
-      completedRefundAmount: completedRefundsAgg[0]?.total || 0,
+      completedRefundAmount,
       completedRefundCount: completedRefundsAgg[0]?.count || 0,
       ledgerEntryCount: ledgerCount,
     };
   }
 
-  async getAdminPayoutsAndRefunds() {
+  async getAdminPayoutsAndRefunds(scope: 'prod' | 'test' | 'all' = 'prod') {
+    const scopeMatch: Record<string, any> =
+      scope === 'test'
+        ? { isTest: true }
+        : scope === 'all'
+          ? {}
+          : { isTest: { $ne: true } };
+
     const [payouts, refunds, orderPayments] = await Promise.all([
       this.payoutRequestModel
-        .find()
+        .find(scopeMatch)
         .populate('boosterId', 'username email')
         .sort({ createdAt: -1 })
         .limit(50)
         .lean(),
       this.refundTransactionModel
-        .find()
+        .find(scopeMatch)
         .populate('customerId', 'username email profile.bank_info')
         .populate('orderId', 'orderCode')
         .sort({ createdAt: -1 })
         .limit(50)
         .lean(),
       this.orderPaymentModel
-        .find({ status: OrderPaymentStatus.PAID })
+        .find({ status: OrderPaymentStatus.PAID, ...scopeMatch })
         .populate('customerId', 'username email')
         .populate('orderId', 'orderCode serviceType pricing')
         .sort({ paidAt: -1, createdAt: -1 })
