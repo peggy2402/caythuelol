@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const memoryCache = new Map<string, { data: any; expiresAt: number }>();
+const translationCache = new Map<string, string>();
 
 const FETCH_HEADERS: HeadersInit = {
   Accept: 'application/json',
@@ -28,6 +29,36 @@ async function fetchJsonCached<T>(url: string, key: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+async function translateEnToVi(text: string): Promise<string> {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  const hit = translationCache.get(clean);
+  if (hit) return hit;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(clean)}`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return clean;
+    const data = await res.json();
+    if (Array.isArray(data?.[0])) {
+      const translated = data[0]
+        .map((seg: any) => (Array.isArray(seg) ? String(seg[0] || '') : ''))
+        .join('')
+        .trim();
+      if (translated) {
+        translationCache.set(clean, translated);
+        return translated;
+      }
+    }
+  } catch {
+    // Fallback sang tiếng Anh nếu dịch timeout
+  }
+  return clean;
 }
 
 function toArray(raw: any, keys: string[]): any[] {
@@ -66,13 +97,29 @@ function cleanDisplayName(apiName: string): string {
     .trim();
 }
 
+const DIFFICULTY_VI: Record<string, string> = {
+  EASY: 'Dễ',
+  MEDIUM: 'Trung bình',
+  HARD: 'Khó',
+};
+
+const AUGMENT_TYPE_VI: Record<string, string> = {
+  ITEMS: 'Trang bị',
+  ECON: 'Kinh tế',
+  COMBAT: 'Giao tranh',
+  EMBLEM: 'Ấn tộc/hệ',
+};
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const setRaw = Number(searchParams.get('set') || 19);
     const setNum = Number.isFinite(setRaw) && setRaw >= 10 && setRaw <= 30 ? Math.floor(setRaw) : 19;
+    const slugFilter = (searchParams.get('slug') || '').trim().toLowerCase();
 
-    const responseCacheKey = `academy:full:set:${setNum}`;
+    const responseCacheKey = slugFilter
+      ? `academy:detail:set:${setNum}:${slugFilter}`
+      : `academy:full:set:${setNum}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
@@ -108,14 +155,18 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const champMap = new Map<string, { name: string; cost: number; icon?: string }>();
+    const champMap = new Map<string, { name: string; cost: number; icon?: string; traits?: string[]; hexIndex?: string }>();
     for (const c of toArray(champsAssetRaw, ['champions', 'units', 'data'])) {
       const key = c?.apiName || c?.id;
       if (key) {
+        const rawHex = String(c.hexIndex || c.code || '').trim().toLowerCase();
+        const hexIndex = rawHex && /^[0-9a-f]{1,4}$/.test(rawHex) ? rawHex.padStart(3, '0').slice(-3) : '';
         champMap.set(String(key), {
           name: c.name || cleanDisplayName(key),
           cost: Number(c.cost || 1),
           icon: c.icon || c.image || champIconUrl(key),
+          traits: Array.isArray(c.traits) ? c.traits.map(String) : [],
+          hexIndex,
         });
       }
     }
@@ -181,10 +232,20 @@ export async function GET(req: NextRequest) {
       };
     };
 
-    const guidesRaw = toArray(compsRaw, ['guides', 'comps', 'data']);
-    const guides = guidesRaw
-      .filter((g: any) => g && g.isPublic !== false)
-      .map((g: any) => {
+    const guidesRaw = toArray(compsRaw, ['guides', 'comps', 'data']).filter(
+      (g: any) => g && g.isPublic !== false,
+    );
+
+    const targetGuides = slugFilter
+      ? guidesRaw.filter(
+          (g: any) =>
+            String(g.compSlug || '').toLowerCase() === slugFilter ||
+            String(g.id || '').toLowerCase() === slugFilter,
+        )
+      : guidesRaw;
+
+    const guides = await Promise.all(
+      targetGuides.map(async (g: any) => {
         const mainApi = String(g.mainChampion?.apiName || g.finalComp?.[0]?.apiName || '');
         const mainMeta = champMap.get(mainApi);
         const mainItemApi = String(g.mainItem?.apiName || '');
@@ -192,14 +253,85 @@ export async function GET(req: NextRequest) {
         const mainTraitApi = String(g.mainTrait || '');
         const mainTraitMeta = mainTraitApi ? traitMap.get(mainTraitApi) : undefined;
 
+        const finalComp = Array.isArray(g.finalComp) ? g.finalComp.map(mapUnit) : [];
+        const maxCapUnits = Array.isArray(g.maxCap) ? g.maxCap.map(mapUnit) : [];
+
+        // Tạo Riot TFT Team Planner Code chuẩn từ hexIndex của các tướng trong đội hình
+        const plannerCodes: string[] = [];
+        for (const u of [...finalComp, ...maxCapUnits]) {
+          const hex = champMap.get(u.apiName)?.hexIndex || '';
+          if (hex.length === 3 && !plannerCodes.includes(hex)) {
+            plannerCodes.push(hex);
+          }
+          if (plannerCodes.length >= 10) break;
+        }
+        const teamCode =
+          plannerCodes.length > 0
+            ? `02${plannerCodes.concat(Array(10 - plannerCodes.length).fill('000')).join('')}TFTSet${setNum}`
+            : '';
+
+        // Tính tổng Tộc/Hệ từ finalComp
+        const traitCounter = new Map<string, number>();
+        const seenChamps = new Set<string>();
+        for (const unit of finalComp) {
+          if (!unit.apiName || seenChamps.has(unit.apiName)) continue;
+          seenChamps.add(unit.apiName);
+          const meta = champMap.get(unit.apiName);
+          for (const t of meta?.traits || []) {
+            traitCounter.set(t, (traitCounter.get(t) || 0) + 1);
+          }
+        }
+        const traitsSummary = Array.from(traitCounter.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([tKey, count]) => {
+            const tm = traitMap.get(tKey);
+            return {
+              apiName: tKey,
+              name: tm?.name || cleanDisplayName(tKey),
+              icon: tm?.icon || traitIconUrl(tKey),
+              count,
+            };
+          });
+
+        const rawDiff = String(g.difficulty || 'Medium');
+        const diffVi = DIFFICULTY_VI[rawDiff.toUpperCase()] || rawDiff;
+
+        const rawAugTypes: string[] = Array.isArray(g.augmentTypes) ? g.augmentTypes : [];
+        const augTypesVi = rawAugTypes.map(
+          (t) => AUGMENT_TYPE_VI[String(t).toUpperCase()] || String(t),
+        );
+
+        const rawTips: Array<{ stage: string; tip: string }> = Array.isArray(g.tips)
+          ? g.tips.map((t: any) => ({
+              stage: String(t?.stage || ''),
+              tip: String(t?.tip || ''),
+            }))
+          : [];
+
+        // Chỉ dịch tự động khi ở chế độ xem chi tiết (?slug=...) để danh sách tải cực nhanh
+        let generalTipVi = String(g.generalTips || g.augmentsTip || '');
+        let translatedTips = rawTips;
+        if (slugFilter) {
+          const [genTrans, ...tipTrans] = await Promise.all([
+            generalTipVi ? translateEnToVi(generalTipVi) : Promise.resolve(''),
+            ...rawTips.map((t) => translateEnToVi(t.tip)),
+          ]);
+          generalTipVi = genTrans;
+          translatedTips = rawTips.map((t, idx) => ({
+            stage: t.stage.replace(/^General(\s+Tips)?$/i, 'Mẹo chung').replace(/^Stage/i, 'Vòng'),
+            tip: tipTrans[idx] || t.tip,
+          }));
+        }
+
         return {
           id: String(g.id || g.compSlug || Math.random()),
           compSlug: String(g.compSlug || ''),
-          title: String(g.title || g.metaTitle || 'Đội hình Set 19'),
+          title: String(g.title || g.metaTitle || 'Đội hình Mùa 19'),
           metaTitle: String(g.metaTitle || g.title || ''),
           tier: String(g.tier || 'B').toUpperCase(),
           style: String(g.style || 'Standard'),
-          difficulty: String(g.difficulty || 'Medium'),
+          difficulty: diffVi,
           set: Number(g.set || setNum),
           displayIndex: Number(g.displayIndex ?? 999),
           sticker: g.sticker || null,
@@ -224,8 +356,13 @@ export async function GET(req: NextRequest) {
                 icon: mainTraitMeta?.icon || traitIconUrl(mainTraitApi),
               }
             : null,
+          traitsSummary,
+          teamCode,
           earlyComp: Array.isArray(g.earlyComp) ? g.earlyComp.map(mapUnit) : [],
-          finalComp: Array.isArray(g.finalComp) ? g.finalComp.map(mapUnit) : [],
+          finalComp,
+          maxCap: maxCapUnits,
+          levelUpUnits: Array.isArray(g.levelUpUnits) ? g.levelUpUnits.map(mapUnit) : [],
+          altBuilds: Array.isArray(g.altBuilds) ? g.altBuilds.map(mapUnit) : [],
           augments: Array.isArray(g.augments)
             ? g.augments.map((a: any) => {
                 const api = String(a?.apiName || a || '');
@@ -239,8 +376,9 @@ export async function GET(req: NextRequest) {
                 };
               })
             : [],
-          augmentTypes: Array.isArray(g.augmentTypes) ? g.augmentTypes : [],
-          augmentsTip: String(g.augmentsTip || ''),
+          augmentTypes: augTypesVi,
+          augmentsTip: slugFilter && g.augmentsTip ? await translateEnToVi(String(g.augmentsTip)) : String(g.augmentsTip || ''),
+          generalTip: generalTipVi,
           carousel: Array.isArray(g.carousel)
             ? g.carousel.map((c: any) => {
                 const api = String(c?.apiName || c || '');
@@ -252,58 +390,55 @@ export async function GET(req: NextRequest) {
                 };
               })
             : [],
-          tips: Array.isArray(g.tips)
-            ? g.tips.map((t: any) => ({
-                stage: String(t?.stage || ''),
-                tip: String(t?.tip || ''),
-              }))
-            : [],
+          tips: translatedTips,
         };
-      });
+      }),
+    );
 
-    // Chuẩn hóa Items Tierlist
-    const itemsTierlist = toArray(itemsTierRaw, ['items_tierlists', 'data']).map((cat: any) => {
-      const tiers: Record<string, Array<{ apiName: string; name: string; icon: string }>> = {};
-      for (const tierKey of ['S', 'A', 'B', 'C']) {
-        const arr = Array.isArray(cat?.tier?.[tierKey]) ? cat.tier[tierKey] : [];
-        tiers[tierKey] = arr.map((api: string) => {
-          const im = itemMap.get(String(api));
+    const itemsTierlist = slugFilter
+      ? []
+      : toArray(itemsTierRaw, ['items_tierlists', 'data']).map((cat: any) => {
+          const tiers: Record<string, Array<{ apiName: string; name: string; icon: string }>> = {};
+          for (const tierKey of ['S', 'A', 'B', 'C']) {
+            const arr = Array.isArray(cat?.tier?.[tierKey]) ? cat.tier[tierKey] : [];
+            tiers[tierKey] = arr.map((api: string) => {
+              const im = itemMap.get(String(api));
+              return {
+                apiName: String(api),
+                name: im?.name || cleanDisplayName(api),
+                icon: im?.icon || itemIconUrl(api),
+              };
+            });
+          }
           return {
-            apiName: String(api),
-            name: im?.name || cleanDisplayName(api),
-            icon: im?.icon || itemIconUrl(api),
+            id: String(cat.id || cat.type || ''),
+            type: String(cat.type || 'craftables'),
+            tiers,
           };
         });
-      }
-      return {
-        id: String(cat.id || cat.type || ''),
-        type: String(cat.type || 'craftables'),
-        tiers,
-      };
-    });
 
-    // Chuẩn hóa Augments Tierlist
-    const augmentsTierlist = toArray(augmentsTierRaw, ['augments_tierlists', 'augments', 'data']).map((cat: any) => {
-      const tiers: Record<string, Array<{ apiName: string; name: string; icon: string }>> = {};
-      for (const tierKey of ['S', 'A', 'B', 'C']) {
-        const arr = Array.isArray(cat?.tier?.[tierKey]) ? cat.tier[tierKey] : [];
-        tiers[tierKey] = arr.map((api: string) => {
-          const am = augmentMap.get(String(api));
+    const augmentsTierlist = slugFilter
+      ? []
+      : toArray(augmentsTierRaw, ['augments_tierlists', 'augments', 'data']).map((cat: any) => {
+          const tiers: Record<string, Array<{ apiName: string; name: string; icon: string }>> = {};
+          for (const tierKey of ['S', 'A', 'B', 'C']) {
+            const arr = Array.isArray(cat?.tier?.[tierKey]) ? cat.tier[tierKey] : [];
+            tiers[tierKey] = arr.map((api: string) => {
+              const am = augmentMap.get(String(api));
+              return {
+                apiName: String(api),
+                name: am?.name || cleanDisplayName(api),
+                icon: am?.icon || augmentIconUrl(api),
+              };
+            });
+          }
           return {
-            apiName: String(api),
-            name: am?.name || cleanDisplayName(api),
-            icon: am?.icon || augmentIconUrl(api),
+            id: String(cat.id || cat.type || ''),
+            type: String(cat.type || 'augments'),
+            tiers,
           };
         });
-      }
-      return {
-        id: String(cat.id || cat.type || ''),
-        type: String(cat.type || 'augments'),
-        tiers,
-      };
-    });
 
-    // Trích patch từ __data.json của SvelteKit (nếu có)
     let patch = '19.2b';
     try {
       const nodes = layoutDataRaw?.nodes;
