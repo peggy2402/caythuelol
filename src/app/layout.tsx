@@ -95,6 +95,14 @@ export const metadata: Metadata = {
   verification: {
     google: "dWZxcYEZuQunKZhzVteFJg-o_ifdcvWD-e2cYbj15wo",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
