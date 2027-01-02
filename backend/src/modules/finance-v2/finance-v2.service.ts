@@ -951,29 +951,63 @@ export class FinanceV2Service {
     refundAmount: number;
     reason: string;
     isTest?: boolean;
+    customerBankInfo?: {
+      bankName?: string;
+      accountNumber?: string;
+      accountHolder?: string;
+    };
   }) {
     const amount = Math.max(0, Math.round(params.refundAmount));
     if (amount <= 0) return null;
 
     const customer = await this.userModel
       .findById(params.customerId)
-      .select('profile.bank_info')
+      .select('username profile.bank_info')
       .lean();
-    const bankInfo = customer?.profile?.bank_info;
+    const profileBank = customer?.profile?.bank_info;
+    const providedBank = params.customerBankInfo;
+    const bankInfo = {
+      bankName: providedBank?.bankName?.trim() || profileBank?.bankName?.trim() || 'Chờ khách cung cấp',
+      accountNumber: providedBank?.accountNumber?.trim() || profileBank?.accountNumber?.trim() || 'Chờ khách cung cấp',
+      accountHolder: providedBank?.accountHolder?.trim() || profileBank?.accountHolder?.trim() || 'Chờ khách cung cấp',
+    };
 
-    return this.refundTransactionModel.create({
+    const refund = await this.refundTransactionModel.create({
       orderId: new Types.ObjectId(params.orderId),
       customerId: new Types.ObjectId(params.customerId),
       refundAmount: amount,
       reason: params.reason,
-      customerBankInfo: {
-        bankName: bankInfo?.bankName || 'Chờ khách cung cấp',
-        accountNumber: bankInfo?.accountNumber || 'Chờ khách cung cấp',
-        accountHolder: bankInfo?.accountHolder || 'Chờ khách cung cấp',
-      },
+      customerBankInfo: bankInfo,
       status: RefundTransactionStatus.PENDING,
       isTest: Boolean(params.isTest),
     });
+
+    // Bắn thông báo cho Admin & Staff Tài chính về yêu cầu hoàn tiền mới
+    this.userModel
+      .find({
+        $or: [
+          { role: UserRole.ADMIN },
+          { role: UserRole.STAFF, staffPermissions: { $in: ['withdrawals', 'transactions'] } },
+        ],
+      })
+      .select('_id')
+      .lean()
+      .then((admins) => {
+        const adminIds = admins
+          .map((a: any) => a._id)
+          .filter((id: any) => String(id) !== String(params.customerId));
+        if (adminIds.length === 0) return;
+        return this.notificationsService.notifyUsers(adminIds, {
+          title: `Yêu cầu hoàn tiền mới (${amount.toLocaleString('vi-VN')} đ)`,
+          message: `${customer?.username || 'Khách hàng'} hủy đơn (${params.reason}) — STK: ${bankInfo.bankName} ${bankInfo.accountNumber}.`,
+          type: 'PAYMENT',
+          variant: 'warning',
+          link: '/admin/finance-v2',
+        });
+      })
+      .catch(() => {});
+
+    return refund;
   }
 
   async setV2Enabled(enabled: boolean, adminId: string) {

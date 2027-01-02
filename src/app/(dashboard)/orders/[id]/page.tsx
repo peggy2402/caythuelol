@@ -702,15 +702,22 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
     fetchOrder();
   }, [id]);
 
-  // Handler Hủy đơn hàng và hoàn 100% tiền vào ví
-  const handleCancelOrder = async () => {
+  // Handler Hủy đơn hàng và hoàn 100% tiền (Model B: tạo yêu cầu hoàn về STK ngân hàng; V1: hoàn vào ví)
+  const handleCancelOrder = async (customerBankInfo?: {
+    bankName: string;
+    accountNumber: string;
+    accountHolder: string;
+  }) => {
     if (!order) return;
     setIsSubmittingCancel(true);
     try {
       const res = await fetch(`/api/orders/${order.orderCode || order._id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: cancelReason || 'Khách hàng tự hủy trước khi Booster nhận đơn' }),
+        body: JSON.stringify({
+          reason: cancelReason || 'Khách hàng tự hủy trước khi Booster nhận đơn',
+          ...(customerBankInfo ? { customerBankInfo } : {}),
+        }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -2923,6 +2930,8 @@ export default function OrderDetailsPage({ params }: { params: Promise<{ id: str
         cancelReason={cancelReason}
         setCancelReason={setCancelReason}
         isSubmittingCancel={isSubmittingCancel}
+        financeV2Enabled={financeV2Enabled}
+        defaultBankInfo={user?.profile?.bank_info}
         onConfirmCancel={handleCancelOrder}
       />
 

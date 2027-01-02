@@ -812,7 +812,12 @@ export class OrderCheckoutService {
     };
   }
 
-  async cancelOrder(orderId: string, userId: string, reason?: string) {
+  async cancelOrder(
+    orderId: string,
+    userId: string,
+    reason?: string,
+    customerBankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string },
+  ) {
     let filter: any;
     if (Types.ObjectId.isValid(orderId)) {
       filter = { $or: [{ _id: new Types.ObjectId(orderId) }, { orderCode: orderId }] };
@@ -895,12 +900,46 @@ export class OrderCheckoutService {
           : `Hoàn tiền 100% đơn hàng ${order.orderCode || order._id} do khách hủy trước khi nhận việc`;
 
       if (isV2Cancel) {
+        const cleanBank = {
+          bankName: String(
+            customerBankInfo?.bankName || user.profile?.bank_info?.bankName || '',
+          ).trim(),
+          accountNumber: String(
+            customerBankInfo?.accountNumber || user.profile?.bank_info?.accountNumber || '',
+          ).trim(),
+          accountHolder: String(
+            customerBankInfo?.accountHolder || user.profile?.bank_info?.accountHolder || '',
+          ).trim(),
+        };
+
+        if (!cleanBank.bankName || !cleanBank.accountNumber || !cleanBank.accountHolder) {
+          throw new BadRequestException({
+            statusCode: 400,
+            requiresBankInfo: true,
+            message:
+              'Vui lòng nhập đầy đủ thông tin tài khoản ngân hàng (Tên ngân hàng, Số tài khoản, Tên chủ tài khoản) để Admin chuyển khoản hoàn tiền!',
+          });
+        }
+
+        // Lưu lại vào hồ sơ user nếu chưa có hoặc khách vừa cập nhật STK mới
+        if (
+          customerBankInfo?.bankName &&
+          customerBankInfo?.accountNumber &&
+          customerBankInfo?.accountHolder
+        ) {
+          if (!user.profile) (user as any).profile = {};
+          user.profile.bank_info = cleanBank;
+          user.markModified('profile');
+          await user.save();
+        }
+
         await this.financeV2Service.createSystemRefundRecord({
           orderId: order._id.toString(),
           customerId: user._id.toString(),
           refundAmount,
           reason: cancelDesc,
           isTest: Boolean(order.isTest),
+          customerBankInfo: cleanBank,
         });
       } else {
         user.wallet_balance = (user.wallet_balance || 0) + refundAmount;

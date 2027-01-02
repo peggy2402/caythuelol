@@ -56,8 +56,10 @@ export class OrdersController {
     @Param('id') id: string,
     @ReqUser() user: any,
     @Body('reason') reason?: string,
+    @Body('customerBankInfo')
+    customerBankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string },
   ) {
-    return this.ordersService.cancelOrder(id, user.userId, reason);
+    return this.ordersService.cancelOrder(id, user.userId, reason, customerBankInfo);
   }
 
   @Patch(':id/account')
