@@ -316,6 +316,22 @@ export class AdminController {
     return this.adminService.deleteBlog(id);
   }
 
+  @Post('blogs/bulk')
+  @ApiOperation({ summary: 'Bulk publish, unpublish or delete blogs' })
+  async bulkUpdateBlogs(
+    @Body() body: { ids: string[]; action: 'PUBLISH' | 'UNPUBLISH' | 'DELETE' },
+  ): Promise<any> {
+    return this.adminService.bulkUpdateBlogs(body?.ids || [], body?.action);
+  }
+
+  @Post('blogs/archive-old-ai')
+  @ApiOperation({ summary: 'Archive old low-view AI-generated blogs (>90 days & <50 views)' })
+  async archiveOldAiBlogs(
+    @Body() body?: { days?: number; maxViews?: number },
+  ): Promise<any> {
+    return this.adminService.archiveOldAiBlogs(body?.days, body?.maxViews);
+  }
+
   // 3b. Trung tâm Bảo mật & Kiểm tra Sức khỏe Website định kỳ
   @Roles(UserRole.ADMIN)
   @Get('security/overview')

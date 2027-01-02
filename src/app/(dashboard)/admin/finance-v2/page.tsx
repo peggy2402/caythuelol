@@ -82,6 +82,21 @@ interface RefundItem {
   completedAt?: string;
 }
 
+interface OrderPaymentItem {
+  _id: string;
+  orderId?: { _id?: string; orderCode?: string; serviceType?: string; pricing?: any };
+  customerId?: { _id?: string; username?: string; email?: string };
+  paymentReference: string;
+  expectedAmount: number;
+  paidAmount: number;
+  gateway?: string;
+  gatewayTransactionId?: string;
+  status: string;
+  paidAt?: string;
+  createdAt: string;
+  metadata?: { phase?: 'INITIAL' | 'REMAINING'; source?: string; orderCode?: string };
+}
+
 const formatVnd = (n?: number) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
 
 const PAYOUT_REJECT_REASONS = [
@@ -111,9 +126,10 @@ export default function AdminFinanceV2Page() {
   const [summary, setSummary] = useState<FinanceV2Summary | null>(null);
   const [payouts, setPayouts] = useState<PayoutItem[]>([]);
   const [refunds, setRefunds] = useState<RefundItem[]>([]);
+  const [orderPayments, setOrderPayments] = useState<OrderPaymentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'payouts' | 'refunds'>('payouts');
+  const [activeTab, setActiveTab] = useState<'payouts' | 'refunds' | 'payments'>('payouts');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'DONE'>('ALL');
 
   // Custom modal state (strictly no window.prompt / window.confirm)
@@ -166,6 +182,7 @@ export default function AdminFinanceV2Page() {
       if (queueRes.ok && queueData.success) {
         setPayouts(queueData.payouts || []);
         setRefunds(queueData.refunds || []);
+        setOrderPayments(queueData.orderPayments || []);
       }
     } catch {
       toast.error('Lỗi kết nối khi tải dữ liệu đối soát Model B');
@@ -498,12 +515,12 @@ export default function AdminFinanceV2Page() {
       })()}
 
       {/* Tabs & Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
           <button
             type="button"
             onClick={() => setActiveTab('payouts')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition min-h-[40px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'payouts'
                 ? 'bg-cyan-500 text-zinc-950'
                 : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
@@ -514,7 +531,7 @@ export default function AdminFinanceV2Page() {
           <button
             type="button"
             onClick={() => setActiveTab('refunds')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition min-h-[40px] ${
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'refunds'
                 ? 'bg-rose-500 text-white'
                 : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
@@ -522,24 +539,37 @@ export default function AdminFinanceV2Page() {
           >
             Hoàn tiền TK gốc ({refunds.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('payments')}
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition min-h-[40px] whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'payments'
+                ? 'bg-emerald-500 text-zinc-950'
+                : 'text-zinc-400 hover:text-white hover:bg-zinc-800/70'
+            }`}
+          >
+            Thu tiền đơn hàng ({orderPayments.length})
+          </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {(['ALL', 'PENDING', 'DONE'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setStatusFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition min-h-[36px] ${
-                statusFilter === f
-                  ? 'bg-zinc-800 text-white border border-zinc-700'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {f === 'ALL' ? 'Tất cả' : f === 'PENDING' ? 'Chờ xử lý' : 'Đã xong'}
-            </button>
-          ))}
-        </div>
+        {activeTab !== 'payments' && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {(['ALL', 'PENDING', 'DONE'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setStatusFilter(f)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition min-h-[36px] whitespace-nowrap cursor-pointer ${
+                  statusFilter === f
+                    ? 'bg-zinc-800 text-white border border-zinc-700'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {f === 'ALL' ? 'Tất cả' : f === 'PENDING' ? 'Chờ xử lý' : 'Đã xong'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Queue List */}
@@ -587,9 +617,9 @@ export default function AdminFinanceV2Page() {
                       const bank = p.bankInfoSnapshot || p.bankInfo;
                       if (!bank?.bankName && !bank?.accountNumber) return null;
                       return (
-                        <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                          <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
-                          <span className="truncate">
+                        <div className="flex items-start gap-1.5 text-xs text-zinc-400 min-w-0 w-full">
+                          <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400 mt-0.5" />
+                          <span className="min-w-0 break-words">
                             {[bank.bankName, bank.accountNumber, bank.accountHolder].filter(Boolean).join(' — ')}
                           </span>
                         </div>
@@ -655,7 +685,7 @@ export default function AdminFinanceV2Page() {
             })
           )}
         </div>
-      ) : (
+      ) : activeTab === 'refunds' ? (
         <div className="space-y-3">
           {filteredRefunds.length === 0 ? (
             <div className="rounded-2xl bg-zinc-900/40 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
@@ -682,15 +712,27 @@ export default function AdminFinanceV2Page() {
                     <div className="text-sm font-extrabold text-rose-300">
                       Số tiền hoàn: {formatVnd(r.refundAmount)}
                     </div>
-                    <p className="text-xs text-zinc-400">Lý do: {r.reason}</p>
-                    {r.customerBankInfo && (
-                      <div className="inline-flex items-center gap-1.5 text-xs text-zinc-300">
-                        <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
-                        <span className="truncate">
-                          {r.customerBankInfo.bankName} — {r.customerBankInfo.accountNumber} — {r.customerBankInfo.accountHolder}
-                        </span>
-                      </div>
-                    )}
+                    <p className="text-xs text-zinc-400 break-words">Lý do: {r.reason}</p>
+                    {r.customerBankInfo && (() => {
+                      const parts = Array.from(
+                        new Set(
+                          [
+                            r.customerBankInfo.bankName,
+                            r.customerBankInfo.accountNumber,
+                            r.customerBankInfo.accountHolder,
+                          ]
+                            .map((s) => String(s || '').trim())
+                            .filter(Boolean),
+                        ),
+                      );
+                      if (parts.length === 0) return null;
+                      return (
+                        <div className="flex items-start gap-1.5 text-xs text-zinc-300 min-w-0 w-full">
+                          <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400 mt-0.5" />
+                          <span className="min-w-0 break-words">{parts.join(' — ')}</span>
+                        </div>
+                      );
+                    })()}
                     {r.bankTransferRef && (
                       <div className="text-xs text-emerald-400 font-mono">
                         Mã GD hoàn tiền: {r.bankTransferRef}
@@ -736,6 +778,63 @@ export default function AdminFinanceV2Page() {
                       </button>
                     </div>
                   )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {orderPayments.length === 0 ? (
+            <div className="rounded-2xl bg-zinc-900/40 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
+              Chưa có giao dịch thu tiền đơn hàng nào được ghi nhận.
+            </div>
+          ) : (
+            orderPayments.map((op) => {
+              const phase = op.metadata?.phase === 'REMAINING' ? 'REMAINING' : 'INITIAL';
+              const totalOrderAmt = Number(op.orderId?.pricing?.total_amount || 0);
+              const phaseLabel =
+                phase === 'REMAINING'
+                  ? 'Thanh toán nốt (60%)'
+                  : totalOrderAmt > 0 && op.paidAmount < totalOrderAmt
+                    ? 'Cọc 40%'
+                    : 'Thanh toán 100%';
+              const orderCodeDisplay = op.orderId?.orderCode || op.metadata?.orderCode || op._id.slice(-6);
+              return (
+                <div
+                  key={op._id}
+                  className="rounded-2xl bg-zinc-900/70 border border-zinc-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-white font-mono">#{orderCodeDisplay}</span>
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          phase === 'REMAINING'
+                            ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                            : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        }`}
+                      >
+                        {phaseLabel}
+                      </span>
+                      <span className="text-xs text-zinc-400">
+                        • Khách: @{op.customerId?.username || 'Customer'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-zinc-400 break-words">
+                      Mã tham chiếu: <span className="font-mono text-zinc-200">{op.paymentReference}</span>
+                      {op.gatewayTransactionId ? ` • Mã GD Bank: ${op.gatewayTransactionId}` : ''}
+                      {op.metadata?.source === 'LEGACY_WALLET_SETTLEMENT' ? ' • Nguồn: Số dư ví V1' : ''}
+                    </div>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    <div className="text-base font-extrabold text-emerald-400 font-mono">
+                      +{formatVnd(op.paidAmount)}
+                    </div>
+                    <div className="text-[11px] text-zinc-500">
+                      {new Date(op.paidAt || op.createdAt).toLocaleString('vi-VN')}
+                    </div>
+                  </div>
                 </div>
               );
             })

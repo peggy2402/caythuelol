@@ -25,6 +25,10 @@ import {
   Share2,
   Copy,
   Check,
+  CheckSquare,
+  Square,
+  Archive,
+  EyeOff,
 } from 'lucide-react';
 import QuillEditor from '@/components/QuillEditor';
 import ConfirmModal from '@/components/ui/confirm-modal';
@@ -128,6 +132,12 @@ export default function AdminBlogsPage() {
   // Tinh Tế / Community Share Modal
   const [shareBlog, setShareBlog] = useState<Blog | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
+
+  // Bulk Select & Auto-Archive AI Old Blogs
+  const [selectedBlogIds, setSelectedBlogIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<'PUBLISH' | 'UNPUBLISH' | 'DELETE' | null>(null);
+  const [isProcessingBulk, setIsProcessingBulk] = useState(false);
+  const [isArchivingOldAi, setIsArchivingOldAi] = useState(false);
 
   const buildTinhteShareText = (blog: Blog) => {
     const plainContent = (blog.content || '')
@@ -392,6 +402,71 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
   const publishedCount = blogs.filter((b) => b.isPublished).length;
   const draftCount = blogs.length - publishedCount;
   const totalViews = blogs.reduce((sum, b) => sum + Number(b.views || 0), 0);
+
+  const filteredIds = filteredBlogs.map((b) => b._id);
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedBlogIds.includes(id));
+
+  const toggleSelectBlog = (id: string) => {
+    setSelectedBlogIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      setSelectedBlogIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+    } else {
+      setSelectedBlogIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const handleConfirmBulkAction = async () => {
+    if (!bulkAction || selectedBlogIds.length === 0) return;
+    setIsProcessingBulk(true);
+    try {
+      const res = await apiFetch('/api/admin/blogs/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: selectedBlogIds, action: bulkAction }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message || 'Đã xử lý hàng loạt thành công');
+        setSelectedBlogIds([]);
+        setBulkAction(null);
+        fetchBlogs();
+      } else {
+        toast.error(data.message || 'Không thể xử lý hàng loạt');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi xử lý hàng loạt');
+    } finally {
+      setIsProcessingBulk(false);
+    }
+  };
+
+  const handleArchiveOldAi = async () => {
+    setIsArchivingOldAi(true);
+    try {
+      const res = await apiFetch('/api/admin/blogs/archive-old-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days: 90, maxViews: 50 }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success(data.message);
+        if (data.archivedCount > 0) fetchBlogs();
+      } else {
+        toast.error(data.message || 'Không thể dọn tin AI cũ');
+      }
+    } catch {
+      toast.error('Lỗi kết nối khi dọn tin AI cũ');
+    } finally {
+      setIsArchivingOldAi(false);
+    }
+  };
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in">
@@ -733,6 +808,80 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
         </div>
       </div>
 
+      {/* Bulk Actions & Auto-Archive Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-zinc-900/60 border border-zinc-800/80 rounded-xl px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSelectAllFiltered}
+            disabled={filteredBlogs.length === 0}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer disabled:opacity-40 ${
+              allFilteredSelected
+                ? 'bg-blue-500/20 border-blue-500/50 text-blue-300'
+                : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:text-white'
+            }`}
+          >
+            {allFilteredSelected ? (
+              <CheckSquare size={14} className="text-blue-400" />
+            ) : (
+              <Square size={14} className="text-zinc-500" />
+            )}
+            <span>
+              {allFilteredSelected
+                ? 'Bỏ chọn tất cả'
+                : `Chọn tất cả (${filteredBlogs.length})`}
+            </span>
+          </button>
+
+          {selectedBlogIds.length > 0 && (
+            <>
+              <span className="text-xs font-bold text-blue-300 px-1">
+                Đã chọn {selectedBlogIds.length} bài:
+              </span>
+              <button
+                type="button"
+                onClick={() => setBulkAction('UNPUBLISH')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 transition cursor-pointer"
+              >
+                <EyeOff size={13} />
+                <span>Ẩn bài (Draft)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkAction('PUBLISH')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition cursor-pointer"
+              >
+                <CheckCircle2 size={13} />
+                <span>Đăng lại</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkAction('DELETE')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 transition cursor-pointer"
+              >
+                <Trash2 size={13} />
+                <span>Xóa ({selectedBlogIds.length})</span>
+              </button>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleArchiveOldAi}
+          disabled={isArchivingOldAi}
+          title="Chuyển các bài AI Research đã đăng > 90 ngày và có < 50 lượt đọc sang trạng thái Nháp (không xóa link SEO)"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-950 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white transition cursor-pointer disabled:opacity-50"
+        >
+          {isArchivingOldAi ? (
+            <Loader2 size={13} className="animate-spin text-cyan-400" />
+          ) : (
+            <Archive size={13} className="text-cyan-400" />
+          )}
+          <span>Dọn tin AI cũ (&gt;90 ngày)</span>
+        </button>
+      </div>
+
       {/* Blog Grid */}
       {loading ? (
         <div className="flex justify-center p-20">
@@ -747,10 +896,16 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filteredBlogs.map((blog) => (
+          {filteredBlogs.map((blog) => {
+            const isSelected = selectedBlogIds.includes(blog._id);
+            return (
             <div
               key={blog._id}
-              className="bg-zinc-900/90 border border-zinc-800 rounded-2xl overflow-hidden group hover:border-zinc-700 transition-all flex flex-col justify-between"
+              className={`bg-zinc-900/90 border rounded-2xl overflow-hidden group transition-all flex flex-col justify-between ${
+                isSelected
+                  ? 'border-blue-500 ring-1 ring-blue-500/40'
+                  : 'border-zinc-800 hover:border-zinc-700'
+              }`}
             >
               <div>
                 <div className="relative h-44 bg-zinc-950 overflow-hidden">
@@ -767,13 +922,25 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
                     </div>
                   )}
                   <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                    {blog.isAiGenerated ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-950/90 border border-cyan-500/40 text-cyan-300 backdrop-blur-sm">
-                        <Bot size={11} /> AI Research
-                      </span>
-                    ) : (
-                      <span />
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleSelectBlog(blog._id)}
+                        aria-label={`Chọn bài viết ${blog.title}`}
+                        className={`p-1 rounded-md border backdrop-blur-sm transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-600 border-blue-400 text-white'
+                            : 'bg-zinc-950/80 border-zinc-700 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
+                      </button>
+                      {blog.isAiGenerated && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-950/90 border border-cyan-500/40 text-cyan-300 backdrop-blur-sm">
+                          <Bot size={11} /> AI Research
+                        </span>
+                      )}
+                    </div>
                     <span
                       className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold shadow-sm whitespace-nowrap ${
                         blog.isPublished
@@ -863,7 +1030,8 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -1059,6 +1227,37 @@ Tham khảo bản đầy đủ & các bài hướng dẫn ${mainGame} khác tạ
           </div>
         </div>
       )}
+
+      {/* Confirm Bulk Action Modal */}
+      <ConfirmModal
+        isOpen={Boolean(bulkAction)}
+        onClose={() => !isProcessingBulk && setBulkAction(null)}
+        onConfirm={handleConfirmBulkAction}
+        isLoading={isProcessingBulk}
+        title={
+          bulkAction === 'DELETE'
+            ? `Xóa vĩnh viễn ${selectedBlogIds.length} bài viết đã chọn?`
+            : bulkAction === 'UNPUBLISH'
+              ? `Ẩn ${selectedBlogIds.length} bài viết đã chọn (chuyển sang Nháp)?`
+              : `Xuất bản lại ${selectedBlogIds.length} bài viết đã chọn?`
+        }
+        variant={bulkAction === 'DELETE' ? 'danger' : bulkAction === 'UNPUBLISH' ? 'warning' : 'success'}
+        confirmText={
+          bulkAction === 'DELETE'
+            ? `Xác nhận Xóa (${selectedBlogIds.length})`
+            : bulkAction === 'UNPUBLISH'
+              ? 'Xác nhận Ẩn bài'
+              : 'Xác nhận Đăng lại'
+        }
+        cancelText="Hủy"
+        description={
+          bulkAction === 'DELETE'
+            ? 'Thao tác này sẽ xóa vĩnh viễn các bài viết đã chọn khỏi hệ thống. Nếu muốn giữ URL SEO, bạn nên chọn "Ẩn bài (Draft)".'
+            : bulkAction === 'UNPUBLISH'
+              ? 'Các bài viết này sẽ được ẩn khỏi trang công khai /blogs nhưng vẫn giữ nguyên dữ liệu trong Admin CMS.'
+              : 'Các bài viết đã chọn sẽ được hiển thị công khai trở lại trên trang /blogs.'
+        }
+      />
 
       {/* Confirm Delete Blog Modal */}
       <ConfirmModal
