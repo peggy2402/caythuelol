@@ -243,8 +243,11 @@ export class UsersService {
           status: { $in: ['PENDING', 'PROCESSING'] },
           $or: [
             { 'customerBankInfo.bankName': 'Chờ khách cung cấp' },
+            { 'customerBankInfo.bankName': 'Chưa có tên NH' },
+            { 'customerBankInfo.bankName': '' },
             { 'customerBankInfo.accountNumber': 'Chờ khách cung cấp' },
             { 'customerBankInfo.accountNumber': { $exists: false } },
+            { 'customerBankInfo.accountHolder': 'Chờ khách cung cấp' },
           ],
         },
         {

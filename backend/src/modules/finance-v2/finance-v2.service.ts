@@ -688,7 +688,7 @@ export class FinanceV2Service {
         .lean(),
       this.refundTransactionModel
         .find()
-        .populate('customerId', 'username email')
+        .populate('customerId', 'username email profile.bank_info')
         .populate('orderId', 'orderCode')
         .sort({ createdAt: -1 })
         .limit(50)
@@ -701,7 +701,54 @@ export class FinanceV2Service {
         .limit(50)
         .lean(),
     ]);
-    return { success: true, payouts, refunds, orderPayments };
+    const isPlaceholder = (val?: string) => {
+      const s = String(val || '').trim();
+      return !s || s === 'Chờ khách cung cấp' || s === 'Chưa có tên NH';
+    };
+
+    const enrichedRefunds = refunds.map((r: any) => {
+      const snap = r.customerBankInfo || {};
+      const live = r.customerId?.profile?.bank_info || {};
+      const mergedBankName = !isPlaceholder(snap.bankName)
+        ? String(snap.bankName).trim()
+        : String(live.bankName || '').trim();
+      const mergedAccNo = !isPlaceholder(snap.accountNumber)
+        ? String(snap.accountNumber).trim()
+        : String(live.accountNumber || '').trim();
+      const mergedHolder = !isPlaceholder(snap.accountHolder)
+        ? String(snap.accountHolder).trim()
+        : String(live.accountHolder || '').trim();
+
+      const hasAnyRealField = Boolean(mergedBankName || mergedAccNo || mergedHolder);
+      const customerBankInfo = hasAnyRealField
+        ? {
+            bankName: mergedBankName || 'Chưa có tên NH',
+            accountNumber: mergedAccNo || 'Chờ khách cung cấp',
+            accountHolder: mergedHolder || 'Chờ khách cung cấp',
+          }
+        : {
+            bankName: 'Chờ khách cung cấp',
+            accountNumber: 'Chờ khách cung cấp',
+            accountHolder: 'Chờ khách cung cấp',
+          };
+
+      const sanitizedCustomer =
+        r.customerId && typeof r.customerId === 'object'
+          ? {
+              _id: r.customerId._id,
+              username: r.customerId.username,
+              email: r.customerId.email,
+            }
+          : r.customerId;
+
+      return {
+        ...r,
+        customerId: sanitizedCustomer,
+        customerBankInfo,
+      };
+    });
+
+    return { success: true, payouts, refunds: enrichedRefunds, orderPayments };
   }
 
   async processAdminPayout(params: {
@@ -1018,7 +1065,7 @@ export class FinanceV2Service {
     }
     const refund = await this.refundTransactionModel
       .findById(refundId)
-      .populate('customerId', 'username email')
+      .populate('customerId', 'username email profile.bank_info')
       .populate('orderId', 'orderCode')
       .lean<any>();
     if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền');
@@ -1050,13 +1097,30 @@ export class FinanceV2Service {
     const siteUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
     const profileUrl = `${siteUrl}/profile`;
 
+    const snapBank = refund.customerBankInfo || {};
+    const liveBank = customer?.profile?.bank_info || {};
+    const hasAccNo = Boolean(
+      (snapBank.accountNumber && snapBank.accountNumber !== 'Chờ khách cung cấp') ||
+        liveBank.accountNumber?.trim(),
+    );
+    const hasBankName = Boolean(
+      (snapBank.bankName &&
+        snapBank.bankName !== 'Chờ khách cung cấp' &&
+        snapBank.bankName !== 'Chưa có tên NH') ||
+        liveBank.bankName?.trim(),
+    );
+    const missingDesc =
+      hasAccNo && !hasBankName
+        ? 'Hiện tại hồ sơ của bạn đã có số tài khoản nhưng còn thiếu <strong>Tên ngân hàng</strong>. Vui lòng cập nhật đầy đủ Tên ngân hàng, Số tài khoản và Chủ tài khoản tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:'
+        : 'Hiện tại hồ sơ của bạn chưa có đầy đủ thông tin tài khoản ngân hàng (Tên ngân hàng, Số tài khoản, Chủ tài khoản). Vui lòng cập nhật tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:';
+
     const subject = `[LEORANK GG] Cập nhật STK ngân hàng để nhận hoàn tiền đơn #${orderCode}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #090b10; color: #e4e4e7; padding: 24px; border-radius: 14px; border: 1px solid #27272a;">
         <h2 style="color: #22d3ee; margin-top: 0;">Yêu cầu cập nhật thông tin ngân hàng nhận hoàn tiền</h2>
         <p>Xin chào <strong>${username}</strong>,</p>
         <p>Đơn hàng <strong>#${orderCode}</strong> của bạn đã được hủy và đang có khoản hoàn tiền <strong style="color: #34d399;">${amountText}</strong> chờ Admin chuyển khoản về tài khoản ngân hàng gốc.</p>
-        <p>Hiện tại hồ sơ của bạn chưa có thông tin Số tài khoản ngân hàng. Vui lòng cập nhật thông tin ngân hàng tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:</p>
+        <p>${missingDesc}</p>
         <div style="margin: 22px 0; text-align: center;">
           <a href="${profileUrl}" style="display: inline-block; background: #10b981; color: #090b10; font-weight: bold; text-decoration: none; padding: 12px 24px; border-radius: 10px;">Cập nhật Ngân hàng ngay</a>
         </div>
