@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Users, Crown, Zap, Star, Search, Shuffle, Clock, Sparkles } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Users, Crown, Zap, Star, Search, Shuffle, Clock, Sparkles, BellRing, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import UserBadge from '@/components/UserBadge';
 import { getBoosterConciseScheduleText } from '@/lib/booster-helpers';
+import { socket } from '@/lib/socket';
 
 interface BoosterSelectionSectionProps {
   assignedBooster: any;
@@ -83,7 +85,144 @@ export function BoosterSelectionSection({
   handleRandomRerollBooster,
   boosterMultiplier,
 }: BoosterSelectionSectionProps) {
+  const params = useParams<{ game?: string; service?: string }>();
   const [isRadarScanning, setIsRadarScanning] = useState(false);
+  const [liveOnlineMap, setLiveOnlineMap] = useState<Record<string, boolean>>({});
+  const [isPinging, setIsPinging] = useState(false);
+  const [pingCooldownMap, setPingCooldownMap] = useState<Record<string, number>>({});
+  const [pingRemainingMap, setPingRemainingMap] = useState<Record<string, number>>({});
+
+  const selectedBoosterId = String(assignedBooster?.user?._id || '').trim();
+
+  // Đồng bộ trạng thái Chưa sẵn sàng <-> Đã sẵn sàng realtime qua Socket.io trên mọi game/dịch vụ
+  useEffect(() => {
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const handleUserStatus = (payload: { userId?: string; status?: string }) => {
+      const uid = String(payload?.userId || '').trim();
+      if (!uid) return;
+      setLiveOnlineMap((prev) => ({
+        ...prev,
+        [uid]: payload.status === 'online',
+      }));
+    };
+
+    const querySelected = () => {
+      if (selectedBoosterId) {
+        socket.emit('check_online', selectedBoosterId);
+      }
+    };
+
+    socket.on('user_status', handleUserStatus);
+    socket.on('connect', querySelected);
+    querySelected();
+
+    return () => {
+      socket.off('user_status', handleUserStatus);
+      socket.off('connect', querySelected);
+    };
+  }, [selectedBoosterId]);
+
+  // Đếm ngược cooldown 30 giây giữa các lần Ping Booster
+  useEffect(() => {
+    const activeEntries = Object.entries(pingCooldownMap).filter(([, sec]) => sec > 0);
+    if (activeEntries.length === 0) return;
+
+    const timer = setInterval(() => {
+      setPingCooldownMap((prev) => {
+        const next: Record<string, number> = {};
+        let changed = false;
+        for (const [k, v] of Object.entries(prev)) {
+          if (v > 1) {
+            next[k] = v - 1;
+            changed = true;
+          } else if (v === 1) {
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [pingCooldownMap]);
+
+  const isSelectedBoosterOnline = selectedBoosterId
+    ? selectedBoosterId in liveOnlineMap
+      ? liveOnlineMap[selectedBoosterId]
+      : assignedBooster?.user?.isOnline === true
+    : false;
+
+  const currentCooldown = selectedBoosterId ? pingCooldownMap[selectedBoosterId] || 0 : 0;
+  const currentRemaining = selectedBoosterId
+    ? selectedBoosterId in pingRemainingMap
+      ? pingRemainingMap[selectedBoosterId]
+      : 10
+    : 10;
+
+  const handlePingBooster = async () => {
+    if (!selectedBoosterId || isPinging || currentCooldown > 0 || currentRemaining <= 0) return;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      toast.error('Vui lòng đăng nhập để gửi Ping gọi Booster qua Email');
+      return;
+    }
+
+    setIsPinging(true);
+    try {
+      const res = await fetch(`/api/boosters/${selectedBoosterId}/ping`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          gameCode: params?.game || 'LOL',
+          serviceType: params?.service || 'rank-boost',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (typeof data?.retryAfterSeconds === 'number' && data.retryAfterSeconds > 0) {
+          setPingCooldownMap((prev) => ({
+            ...prev,
+            [selectedBoosterId]: data.retryAfterSeconds,
+          }));
+        }
+        if (typeof data?.remainingPings === 'number') {
+          setPingRemainingMap((prev) => ({
+            ...prev,
+            [selectedBoosterId]: data.remainingPings,
+          }));
+        }
+        toast.error(data?.message || 'Không thể gửi ping lúc này, vui lòng thử lại');
+        return;
+      }
+
+      if (data?.alreadyOnline) {
+        setLiveOnlineMap((prev) => ({ ...prev, [selectedBoosterId]: true }));
+        toast.success(data?.message || 'Booster hiện đang trực tuyến và Đã sẵn sàng!');
+        return;
+      }
+
+      const nextCooldown = Number(data?.cooldownSeconds || 30);
+      setPingCooldownMap((prev) => ({ ...prev, [selectedBoosterId]: nextCooldown }));
+      if (typeof data?.remainingPings === 'number') {
+        setPingRemainingMap((prev) => ({
+          ...prev,
+          [selectedBoosterId]: data.remainingPings,
+        }));
+      }
+      toast.success(data?.message || 'Đã gửi Ping tới Booster qua Email & Thông báo!');
+    } catch {
+      toast.error('Lỗi kết nối khi gửi Ping tới Booster');
+    } finally {
+      setIsPinging(false);
+    }
+  };
 
   const handleRerollWithRadar = () => {
     if (isRadarScanning) return;
@@ -257,11 +396,21 @@ export function BoosterSelectionSection({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
               {/* Left: Avatar + Info */}
               <div className="flex items-center gap-3.5 min-w-0">
-                {/* Avatar with glowing & blinking green border */}
+                {/* Avatar with realtime readiness border */}
                 <div className="relative shrink-0">
-                  <div className="absolute -inset-1 rounded-full bg-emerald-500/25 animate-pulse blur-sm" />
-                  <div className="absolute -inset-0.5 rounded-full border-2 border-emerald-400 animate-pulse" />
-                  <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.5)] flex items-center justify-center text-white font-bold text-base bg-zinc-900">
+                  {isSelectedBoosterOnline && (
+                    <>
+                      <div className="absolute -inset-1 rounded-full bg-emerald-500/25 animate-pulse blur-sm" />
+                      <div className="absolute -inset-0.5 rounded-full border-2 border-emerald-400 animate-pulse" />
+                    </>
+                  )}
+                  <div
+                    className={`relative w-12 h-12 rounded-full overflow-hidden border-2 flex items-center justify-center text-white font-bold text-base bg-zinc-900 ${
+                      isSelectedBoosterOnline
+                        ? 'border-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.5)]'
+                        : 'border-amber-500/60 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
+                    }`}
+                  >
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -276,15 +425,35 @@ export function BoosterSelectionSection({
                     )}
                   </div>
                   {/* Status Indicator Dot */}
-                  <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-zinc-950 shadow-[0_0_8px_#10b981]" />
+                  <span
+                    className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-zinc-950 ${
+                      isSelectedBoosterOnline
+                        ? 'bg-emerald-500 shadow-[0_0_8px_#10b981]'
+                        : 'bg-amber-500 shadow-[0_0_6px_#f59e0b]'
+                    }`}
+                  />
                 </div>
 
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-extrabold text-white text-base truncate">
                       {displayName}
                     </span>
                     <UserBadge role="BOOSTER" size="sm" tooltipPosition="top" />
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${
+                        isSelectedBoosterOnline
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isSelectedBoosterOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                        }`}
+                      />
+                      {isSelectedBoosterOnline ? 'Đã sẵn sàng' : 'Chưa sẵn sàng'}
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 mt-1 flex-wrap">
@@ -339,12 +508,33 @@ export function BoosterSelectionSection({
               </div>
             </div>
 
-            {assignedBooster?.user?.isOnline === false && (
-              <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-[11.5px] text-amber-200">
-                <Clock size={14} className="text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Booster hiện đang <strong>Offline</strong> (vẫn nhận thông báo qua App / Email / Discord). Nếu sau <strong>15 phút</strong> chưa nhận đơn, hệ thống sẽ tự động chuyển lên <strong>Sàn việc làm công khai</strong> để Booster khác nhận ngay.
-                </span>
+            {!isSelectedBoosterOnline && (
+              <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11.5px] text-amber-200">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Clock size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                  <span>
+                    Booster hiện đang <strong>Chưa sẵn sàng</strong> (ngoại tuyến). Bạn có thể <strong>Ping qua Email</strong> để gọi Booster mở web, hoặc đặt đơn (nếu sau <strong>15 phút</strong> chưa nhận sẽ tự chuyển ra Sàn việc chung).
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handlePingBooster}
+                  disabled={isPinging || currentCooldown > 0 || currentRemaining <= 0}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-400 text-zinc-950 font-extrabold text-xs px-3.5 py-2 transition shrink-0 min-h-[38px] cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  {isPinging ? (
+                    <Loader2 size={14} className="animate-spin shrink-0" />
+                  ) : (
+                    <BellRing size={14} className="shrink-0" />
+                  )}
+                  <span>
+                    {currentRemaining <= 0
+                      ? 'Hết lượt Ping (10/10)'
+                      : currentCooldown > 0
+                        ? `Đợi ${currentCooldown}s`
+                        : `Ping Email (${currentRemaining}/10)`}
+                  </span>
+                </button>
               </div>
             )}
           </div>

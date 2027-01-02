@@ -617,6 +617,91 @@ export class MailService {
     return this.sendEmail(params.boosterEmail, subject, html);
   }
 
+  /**
+   * Email Ping Booster khi khách hàng đang ở màn đặt đơn và muốn gọi Booster online nhận việc
+   */
+  async sendBoosterPingEmail(params: {
+    boosterEmail: string;
+    boosterName: string;
+    customerName: string;
+    gameName: string;
+    serviceName: string;
+  }): Promise<boolean> {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
+    const esc = (v: string) =>
+      String(v || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    const safeBooster = esc(params.boosterName || 'Booster');
+    const safeCustomer = esc(params.customerName || 'Khách hàng');
+    const safeGame = esc(params.gameName || 'Game');
+    const safeService = esc(params.serviceName || 'Cày thuê');
+
+    const subject = `[LEORANK GG] ⚡ Khách hàng @${safeCustomer} đang chờ bạn nhận đơn ${safeGame}`;
+    const html = `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Khách Hàng Đang Chờ Bạn</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #090a0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #090a0f; padding: 30px 10px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #11141d; border-radius: 20px; border: 1px solid #1e2638; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+                <tr>
+                  <td style="background: linear-gradient(135deg, #422006 0%, #78350f 50%, #422006 100%); padding: 32px 30px; text-align: center; border-bottom: 2px solid #f59e0b;">
+                    <div style="display: inline-block; padding: 6px 16px; background-color: rgba(245,158,11,0.2); border: 1px solid #f59e0b; border-radius: 9999px; margin-bottom: 12px;">
+                      <span style="color: #fcd34d; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;">CUSTOMER PING</span>
+                    </div>
+                    <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800;">⚡ Có Khách Đang Chờ Bạn Đặt Đơn!</h1>
+                    <p style="margin: 8px 0 0; color: #fde68a; font-size: 14px;">Mở web ngay để chuyển sang trạng thái Đã sẵn sàng</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 30px;">
+                    <p style="margin: 0 0 16px; color: #f1f5f9; font-size: 15px;">
+                      Xin chào Booster <strong style="color: #fbbf24;">${safeBooster}</strong>,
+                    </p>
+                    <p style="margin: 0 0 20px; color: #94a3b8; font-size: 14px; line-height: 1.6;">
+                      Khách hàng <strong style="color: #ffffff;">@${safeCustomer}</strong> đang ở trang đặt đơn và muốn chọn bạn thực hiện dịch vụ dưới đây. Hiện tại hệ thống đang hiển thị bạn ở trạng thái <strong style="color: #fbbf24;">Chưa sẵn sàng</strong> (ngoại tuyến).
+                    </p>
+                    <div style="background-color: #161c28; border: 1px solid #283347; border-radius: 14px; padding: 18px 20px; margin-bottom: 24px;">
+                      <table width="100%" cellspacing="0" cellpadding="6" border="0" style="font-size: 13.5px;">
+                        <tr>
+                          <td style="color: #94a3b8;">Tựa game:</td>
+                          <td style="color: #ffffff; font-weight: 700; text-align: right;">${safeGame}</td>
+                        </tr>
+                        <tr>
+                          <td style="color: #94a3b8;">Dịch vụ quan tâm:</td>
+                          <td style="color: #34d399; font-weight: 700; text-align: right;">${safeService}</td>
+                        </tr>
+                      </table>
+                    </div>
+                    <div style="text-align: center; margin: 24px 0 16px;">
+                      <a href="${frontendUrl}/booster/jobs" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); color: #090a0f; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 32px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Mở Web & Sẵn Sàng Nhận Đơn →
+                      </a>
+                    </div>
+                    <p style="margin: 0; color: #64748b; font-size: 12px; text-align: center;">
+                      Ngay khi bạn truy cập website, trạng thái trên tất cả tựa game và dịch vụ sẽ tự động chuyển sang <strong>Đã sẵn sàng</strong>.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
+    `;
+    return this.sendEmail(params.boosterEmail, subject, html);
+  }
+
   private escapeHtml(raw: string): string {
     return String(raw ?? '')
       .replace(/&/g, '&amp;')

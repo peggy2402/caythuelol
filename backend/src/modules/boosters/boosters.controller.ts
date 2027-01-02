@@ -273,6 +273,23 @@ export class BoostersController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post(':id/ping')
+  @ApiOperation({ summary: 'Ping an offline booster via Email & Push before checkout (rate-limited)' })
+  async pingBooster(
+    @ReqUser() user: any,
+    @Param('id') boosterId: string,
+    @Body() body: { gameCode?: string; serviceType?: string },
+  ) {
+    return this.boostersService.pingBooster({
+      customerId: user.userId,
+      boosterId,
+      gameCode: body?.gameCode,
+      serviceType: body?.serviceType,
+    });
+  }
+
   @Public()
   @Get(':id')
   @ApiOperation({ summary: 'Get booster profile by ID or username' })

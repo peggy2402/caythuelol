@@ -36,6 +36,10 @@ export class BoostersService {
     return this.marketplaceService.getBoosterById(...args);
   }
 
+  pingBooster(...args: Parameters<BoosterMarketplaceService['pingBooster']>) {
+    return this.marketplaceService.pingBooster(...args);
+  }
+
   toggleAvailability(...args: Parameters<BoosterWorkspaceService['toggleAvailability']>) {
     return this.workspaceService.toggleAvailability(...args);
   }

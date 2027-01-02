@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { JwtService } from '@nestjs/jwt';
@@ -11,10 +11,20 @@ import { ITransaction, TransactionType, TransactionStatus } from '../../../datab
 import { DEFAULT_AOV_STAR_RATES } from '../../../common/aov.config';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ChatGateway } from '../../chat/chat.gateway';
+import { MailService } from '../../../common/mail.service';
 import { DEFAULT_SERVICE_SETTINGS } from './booster-constants';
+
+const BOOSTER_PING_COOLDOWN_MS = 30 * 1000; // 30 giây giữa 2 lần ping
+const BOOSTER_PING_MAX_COUNT = 10; // Tối đa 10 lần ping / 24h mỗi cặp khách-booster
+const BOOSTER_PING_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class BoosterMarketplaceService {
+  private readonly pingCooldownMap = new Map<
+    string,
+    { count: number; windowStart: number; lastPingAt: number }
+  >();
+
   constructor(
     @InjectModel('User') private userModel: Model<IUser>,
     @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
@@ -24,6 +34,7 @@ export class BoosterMarketplaceService {
     private jwtService: JwtService,
     private notificationsService: NotificationsService,
     private chatGateway: ChatGateway,
+    private mailService: MailService,
   ) {}
 
   getAvailableServiceTypes(gameCode?: string) {
@@ -999,6 +1010,126 @@ export class BoosterMarketplaceService {
         limit,
         totalPages: Math.ceil(total / limit),
       },
+    };
+  }
+
+  async pingBooster(params: {
+    customerId: string;
+    boosterId: string;
+    gameCode?: string;
+    serviceType?: string;
+  }) {
+    if (!Types.ObjectId.isValid(params.boosterId)) {
+      throw new BadRequestException('ID Booster không hợp lệ');
+    }
+    if (String(params.customerId) === String(params.boosterId)) {
+      throw new BadRequestException('Bạn không thể tự ping chính mình');
+    }
+
+    const [booster, customer] = await Promise.all([
+      this.userModel
+        .findOne({ _id: new Types.ObjectId(params.boosterId), role: UserRole.BOOSTER })
+        .select('username email booster_info.isReady')
+        .lean(),
+      this.userModel
+        .findById(params.customerId)
+        .select('username')
+        .lean(),
+    ]);
+
+    if (!booster) {
+      throw new NotFoundException('Không tìm thấy Booster');
+    }
+
+    if (this.chatGateway.isUserOnline(params.boosterId)) {
+      return {
+        success: true,
+        alreadyOnline: true,
+        message: `Booster @${booster.username} hiện đang trực tuyến và Đã sẵn sàng nhận đơn!`,
+      };
+    }
+
+    const now = Date.now();
+    const key = `${params.customerId}:${params.boosterId}`;
+    let entry = this.pingCooldownMap.get(key);
+    if (!entry || now - entry.windowStart >= BOOSTER_PING_WINDOW_MS) {
+      entry = { count: 0, windowStart: now, lastPingAt: 0 };
+    }
+
+    if (entry.count >= BOOSTER_PING_MAX_COUNT) {
+      throw new HttpException(
+        {
+          message: `Bạn đã ping Booster này đủ ${BOOSTER_PING_MAX_COUNT} lần trong hôm nay. Vui lòng thử lại sau hoặc chọn Booster khác.`,
+          remainingPings: 0,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const elapsedMs = now - entry.lastPingAt;
+    if (entry.lastPingAt > 0 && elapsedMs < BOOSTER_PING_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.ceil((BOOSTER_PING_COOLDOWN_MS - elapsedMs) / 1000);
+      throw new HttpException(
+        {
+          message: `Vui lòng đợi ${retryAfterSeconds} giây trước khi ping lại Booster này.`,
+          retryAfterSeconds,
+          remainingPings: Math.max(0, BOOSTER_PING_MAX_COUNT - entry.count),
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    entry.count += 1;
+    entry.lastPingAt = now;
+    this.pingCooldownMap.set(key, entry);
+
+    const gameMap: Record<string, string> = {
+      LOL: 'LMHT',
+      LMHT: 'LMHT',
+      AOV: 'Liên Quân Mobile',
+      LIENQUAN: 'Liên Quân Mobile',
+      VALORANT: 'Valorant',
+      TFT: 'ĐTCL',
+      CS2: 'CS2',
+    };
+    const rawGame = String(params.gameCode || 'LOL').toUpperCase().trim();
+    const gameDisplay = gameMap[rawGame] || rawGame || 'Game';
+    const serviceDisplay = String(params.serviceType || 'Cày thuê')
+      .replace(/_/g, ' ')
+      .replace(/-/g, ' ')
+      .trim();
+    const customerName = customer?.username || 'Khách hàng';
+
+    if (booster.email) {
+      void this.mailService
+        .sendBoosterPingEmail({
+          boosterEmail: booster.email,
+          boosterName: booster.username || 'Booster',
+          customerName,
+          gameName: gameDisplay,
+          serviceName: serviceDisplay,
+        })
+        .catch(() => {});
+    }
+
+    void this.notificationsService
+      .notifyUser({
+        userId: params.boosterId,
+        title: `Khách hàng @${customerName} đang chờ bạn!`,
+        message: `Khách hàng đang ở trang đặt đơn ${gameDisplay} (${serviceDisplay}) và vừa ping bạn. Mở web ngay để chuyển sang Đã sẵn sàng!`,
+        type: 'ORDER_UPDATE',
+        variant: 'warning',
+        link: '/booster/jobs',
+      })
+      .catch(() => {});
+
+    return {
+      success: true,
+      alreadyOnline: false,
+      remainingPings: Math.max(0, BOOSTER_PING_MAX_COUNT - entry.count),
+      maxPings: BOOSTER_PING_MAX_COUNT,
+      cooldownSeconds: BOOSTER_PING_COOLDOWN_MS / 1000,
+      message: `Đã gửi ping tới Booster @${booster.username} qua Email & Thông báo!`,
     };
   }
 

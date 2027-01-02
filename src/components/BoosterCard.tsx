@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Star, Heart, Loader2, Trophy, ArrowRight, Clock, Crown } from 'lucide-react';
+import { socket } from '@/lib/socket';
 import UserBadge from '@/components/UserBadge';
 import GameLogo from '@/components/GameLogo';
 import BoosterAvatarFrame from '@/components/BoosterAvatarFrame';
@@ -253,6 +254,35 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
   const initialAvatar = rawAvatar && rawAvatar.trim() ? rawAvatar.trim() : '/default-avatar.png';
   const [currentAvatar, setCurrentAvatar] = useState(initialAvatar);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [isOnlineLive, setIsOnlineLive] = useState<boolean>(Boolean(booster.isOnline));
+
+  useEffect(() => {
+    setIsOnlineLive(Boolean(booster.isOnline));
+    const targetId = String(booster._id || '').trim();
+    if (!targetId) return;
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    const handleUserStatus = (payload: { userId?: string; status?: string }) => {
+      if (!payload?.userId || String(payload.userId) !== targetId) return;
+      setIsOnlineLive(payload.status === 'online');
+    };
+
+    const queryStatus = () => {
+      socket.emit('check_online', targetId);
+    };
+
+    socket.on('user_status', handleUserStatus);
+    socket.on('connect', queryStatus);
+    queryStatus();
+
+    return () => {
+      socket.off('user_status', handleUserStatus);
+      socket.off('connect', queryStatus);
+    };
+  }, [booster._id, booster.isOnline]);
 
   const handleAvatarError = () => {
     if (currentAvatar !== '/default-avatar.png') {
@@ -320,13 +350,25 @@ export default function BoosterCard({ booster, isBookmarked, onToggleBookmark }:
         <div className="flex items-center justify-between h-8 gap-2">
           <div
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${
-              isReady
-                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                : 'bg-zinc-800/80 border-zinc-700/80 text-zinc-400'
+              !isReady
+                ? 'bg-zinc-800/80 border-zinc-700/80 text-zinc-400'
+                : isOnlineLive
+                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+                  : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isReady ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
-            <span>{isReady ? 'Sẵn sàng nhận đơn' : 'Tạm nghỉ'}</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                !isReady
+                  ? 'bg-zinc-500'
+                  : isOnlineLive
+                    ? 'bg-emerald-400 animate-pulse'
+                    : 'bg-amber-400'
+              }`}
+            />
+            <span>
+              {!isReady ? 'Tạm nghỉ' : isOnlineLive ? 'Đã sẵn sàng' : 'Chưa sẵn sàng'}
+            </span>
           </div>
 
           <button
