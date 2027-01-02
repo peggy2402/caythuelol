@@ -35,8 +35,13 @@ export class OrdersService {
     return this.checkoutService.getOrderDetails(orderId, userId, userRole);
   }
 
-  cancelOrder(orderId: string, userId: string, reason?: string) {
-    return this.checkoutService.cancelOrder(orderId, userId, reason);
+  cancelOrder(
+    orderId: string,
+    userId: string,
+    reason?: string,
+    customerBankInfo?: { bankName?: string; accountNumber?: string; accountHolder?: string },
+  ) {
+    return this.checkoutService.cancelOrder(orderId, userId, reason, customerBankInfo);
   }
 
   updateOrderAccount(orderId: string, userId: string, accountData: any) {

@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2027-01-02 09:00 (GMT+7)
+Last updated: 2027-01-02 09:07 (GMT+7)
 
 Purpose:
 
@@ -7709,3 +7709,13 @@ caythuelol/
   - Import `FinanceV2Module` vào `CronModule`.
   - Cập nhật `handleExpireOrders()` (quét đơn `PAID` quá 3 ngày không có Booster nhận): khi `isV2 === true`, tạo `RefundTransaction` sang `/admin/finance-v2` để Admin hoàn về TK gốc thay vì cộng nhầm vào `wallet_balance` V1.
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2027-01-02 09:07 (GMT+7) — Bắt buộc nhập STK ngân hàng khi Khách hủy đơn đã thanh toán ở Mô hình B
+
+- **[CancelOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/CancelOrderModal.tsx) & [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx):**
+  - Cập nhật text sang hoàn về **STK ngân hàng** (thay cho ví V1) khi bật Model B.
+  - Bắt buộc nhập đủ 3 trường (`Tên ngân hàng`, `Số tài khoản`, `Tên chủ tài khoản`) nếu là đơn đã thanh toán ở Mô hình B (tự động điền sẵn nếu khách đã lưu trong `/profile`).
+- **[orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts), [finance-v2.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/finance-v2/finance-v2.service.ts):**
+  - Kiểm tra bắt buộc thông tin ngân hàng ở Backend khi hủy đơn đã thanh toán ở Model B, tự động lưu `profile.bank_info` cho khách, lưu thẳng vào `RefundTransaction.customerBankInfo` và bắn thông báo chuông/realtime cho Admin (`/admin/finance-v2`).
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
