@@ -1312,12 +1312,21 @@ export default function TftTeamBuilder({
               const ts = getAugmentTierStyle(hoveredAugment.tier);
               return (
                 <div className={`rounded-xl border bg-zinc-950/95 px-3.5 py-2.5 flex items-start gap-3 ${ts.ring}`}>
-                  <img
-                    src={hoveredAugment.icon}
-                    alt={hoveredAugment.name}
-                    style={{ filter: ts.imgFilterStyle }}
-                    className={`w-9 h-9 rounded-lg object-contain shrink-0 p-0.5 ${ts.iconBg}`}
-                  />
+                  {brokenAugIcons[hoveredAugment.apiName] ? (
+                    <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 text-amber-400 ${ts.iconBg} ${ts.ring}`}>
+                      <Star className="w-4 h-4" />
+                    </div>
+                  ) : (
+                    <img
+                      src={hoveredAugment.icon}
+                      alt={hoveredAugment.name}
+                      onError={() =>
+                        setBrokenAugIcons((prev) => ({ ...prev, [hoveredAugment.apiName]: true }))
+                      }
+                      style={{ filter: ts.imgFilterStyle }}
+                      className={`w-9 h-9 rounded-lg object-contain shrink-0 p-0.5 ${ts.iconBg}`}
+                    />
+                  )}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-extrabold text-white">{hoveredAugment.name}</span>
