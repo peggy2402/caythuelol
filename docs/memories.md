@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-03 00:00 (GMT+7)
+Last updated: 2027-01-03 00:35 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **874** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **875** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [03012027_0035_DoanhThuThucThuNetV2VaBoLocTestFinanceV2.md](./memories/03012027_0035_DoanhThuThucThuNetV2VaBoLocTestFinanceV2.md) — Trừ hoàn tiền khỏi Doanh thu thực thu (Net V2) & bộ lọc Production/Test ở `/admin/finance-v2`
 
 - [03012027_0000_LocDungGameDichVuKhiChuyenDonVaQuyenAdmin.md](./memories/03012027_0000_LocDungGameDichVuKhiChuyenDonVaQuyenAdmin.md) — Lọc đúng Booster theo Tựa game & Dịch vụ khi chuyển đơn, loại Booster hiện tại & mở quyền cho Admin
 

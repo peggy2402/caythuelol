@@ -4,6 +4,7 @@ import {
   Post,
   Param,
   Body,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
@@ -97,16 +98,18 @@ export class FinanceV2Controller {
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Get('admin/summary')
   @ApiOperation({ summary: 'Báo cáo tổng hợp đối soát tài chính Model B cho Admin' })
-  async getAdminSummary() {
-    return this.financeV2Service.getAdminFinanceSummary();
+  async getAdminSummary(@Query('scope') scope?: string) {
+    const norm = scope === 'test' || scope === 'all' ? scope : 'prod';
+    return this.financeV2Service.getAdminFinanceSummary(norm);
   }
 
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.STAFF)
   @Get('admin/queue')
   @ApiOperation({ summary: 'Danh sách yêu cầu chi trả CTV & hoàn tiền chờ xử lý' })
-  async getAdminQueue() {
-    return this.financeV2Service.getAdminPayoutsAndRefunds();
+  async getAdminQueue(@Query('scope') scope?: string) {
+    const norm = scope === 'test' || scope === 'all' ? scope : 'prod';
+    return this.financeV2Service.getAdminPayoutsAndRefunds(norm);
   }
 
   @UseGuards(RolesGuard)
