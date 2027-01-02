@@ -17,6 +17,7 @@ import { IWebhookLog } from '../../database/schemas/WebhookLog';
 import { IAuditLog } from '../../database/schemas/AuditLog';
 import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
 import { IBlog } from '../../database/schemas/Blog';
+import { IOrderPayment, OrderPaymentStatus } from '../../database/schemas/OrderPayment';
 import {
   IContractorEarning,
   ContractorEarningStatus,
@@ -43,6 +44,7 @@ export class CronService {
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
     @InjectModel('ContractorEarning') private contractorEarningModel: Model<IContractorEarning>,
     @InjectModel('Blog') private blogModel: Model<IBlog>,
+    @InjectModel('OrderPayment') private orderPaymentModel: Model<IOrderPayment>,
     private readonly webhooksService: WebhooksService,
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
@@ -70,6 +72,72 @@ export class CronService {
         user.debt_info!.last_reminded_at = now;
       }
       await user.save();
+    }
+  }
+
+  // 1b. Tự động hủy đơn PENDING_PAYMENT quá hạn 60 phút (chưa thanh toán, tuyệt đối không hoàn tiền vào ví)
+  @Cron('*/15 * * * *')
+  async handleExpireUnpaidPendingOrders() {
+    const now = new Date();
+    const sixtyMinutesAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+    try {
+      await this.orderPaymentModel.updateMany(
+        {
+          status: OrderPaymentStatus.PENDING,
+          expiresAt: { $lt: now },
+        },
+        { $set: { status: OrderPaymentStatus.EXPIRED } },
+      );
+
+      const expiredOrders = await this.orderModel
+        .find({
+          status: OrderStatus.PENDING_PAYMENT,
+          createdAt: { $lt: sixtyMinutesAgo },
+          'payment.deposit_paid': { $ne: true },
+          'payment.final_paid': { $ne: true },
+        })
+        .select('_id orderCode')
+        .limit(100)
+        .lean();
+
+      if (expiredOrders.length === 0) return;
+
+      const orderIds = expiredOrders.map((o) => o._id);
+      const paidOrderIds = await this.orderPaymentModel.distinct('orderId', {
+        orderId: { $in: orderIds },
+        status: OrderPaymentStatus.PAID,
+      });
+      const paidSet = new Set(paidOrderIds.map((id) => String(id)));
+
+      const cancelableIds = orderIds.filter((id) => !paidSet.has(String(id)));
+      if (cancelableIds.length === 0) return;
+
+      await this.orderModel.updateMany(
+        {
+          _id: { $in: cancelableIds },
+          status: OrderStatus.PENDING_PAYMENT,
+        },
+        {
+          $set: {
+            status: OrderStatus.CANCELLED,
+            cancel_reason: 'Hệ thống tự động hủy do quá hạn thanh toán 60 phút',
+          },
+          $push: {
+            timeline: {
+              status: OrderStatus.CANCELLED,
+              timestamp: now,
+              note: 'Hệ thống tự động hủy do quá hạn thanh toán 60 phút (chưa phát sinh giao dịch chuyển khoản)',
+            },
+          },
+        },
+      );
+
+      this.logger.log(
+        `🧹 [Cron] Đã tự động hủy ${cancelableIds.length} đơn PENDING_PAYMENT quá hạn 60 phút.`,
+      );
+    } catch (err: any) {
+      this.logger.error('❌ [Cron] Lỗi khi tự động hủy đơn PENDING_PAYMENT:', err?.message);
     }
   }
 
