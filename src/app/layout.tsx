@@ -96,8 +96,11 @@ export const metadata: Metadata = {
     google: "dWZxcYEZuQunKZhzVteFJg-o_ifdcvWD-e2cYbj15wo",
   },
   icons: {
-    icon: [{ url: "/logo.png", type: "image/png" }],
-    shortcut: "/logo.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
     apple: "/logo.png",
   },
 };
