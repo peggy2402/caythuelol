@@ -23,6 +23,8 @@ import {
   ShieldAlert,
   Info,
   FlaskConical,
+  Landmark,
+  Copy,
 } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
@@ -37,7 +39,14 @@ interface User {
   _id: string;
   username: string;
   email: string;
-  profile?: { avatar?: string };
+  profile?: {
+    avatar?: string;
+    bank_info?: {
+      bankName?: string;
+      accountNumber?: string;
+      accountHolder?: string;
+    };
+  };
   wallet_balance: number;
   createdAt: string;
   isBanned?: boolean;
@@ -460,6 +469,32 @@ export default function AdminUsersPage() {
                       <Mail size={11} className="shrink-0 text-zinc-500" />
                       <span className="truncate">{user.email}</span>
                     </div>
+                    {user.profile?.bank_info?.accountNumber ? (
+                      <div className="text-[11px] text-cyan-300 flex items-center gap-1.5 mt-1 min-w-0">
+                        <Landmark size={11} className="shrink-0 text-cyan-400" />
+                        <span className="truncate font-mono">
+                          {user.profile.bank_info.bankName || 'NH'} · {user.profile.bank_info.accountNumber}
+                          {user.profile.bank_info.accountHolder ? ` (${user.profile.bank_info.accountHolder})` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(user.profile!.bank_info!.accountNumber!);
+                            toast.success('Đã sao chép số tài khoản!');
+                          }}
+                          className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-cyan-300 shrink-0 cursor-pointer"
+                          title="Sao chép STK"
+                        >
+                          <Copy size={11} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-zinc-600 flex items-center gap-1 mt-1">
+                        <Landmark size={11} className="shrink-0" />
+                        <span>Chưa có STK</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -630,6 +665,34 @@ export default function AdminUsersPage() {
                             <Mail size={10} className="shrink-0" />
                             <span className="truncate">{user.email}</span>
                           </div>
+                          {user.profile?.bank_info?.accountNumber ? (
+                            <div className="text-[11px] text-cyan-300 flex items-center gap-1 mt-0.5 max-w-[210px]">
+                              <Landmark size={10} className="shrink-0 text-cyan-400" />
+                              <span
+                                className="truncate font-mono"
+                                title={`${user.profile.bank_info.bankName || ''} — ${user.profile.bank_info.accountNumber} — ${user.profile.bank_info.accountHolder || ''}`}
+                              >
+                                {user.profile.bank_info.bankName || 'NH'} · {user.profile.bank_info.accountNumber}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard.writeText(user.profile!.bank_info!.accountNumber!);
+                                  toast.success('Đã sao chép số tài khoản!');
+                                }}
+                                className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-cyan-300 shrink-0 cursor-pointer"
+                                title="Sao chép STK"
+                              >
+                                <Copy size={10} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-zinc-600 flex items-center gap-1 mt-0.5">
+                              <Landmark size={10} className="shrink-0" />
+                              <span>Chưa có STK</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>

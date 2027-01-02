@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-02 09:42 (GMT+7)
+Last updated: 2027-01-02 10:24 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **862** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **863** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [02012027_1024_HienThiSTKKhachHangTrenAdminUsers.md](./memories/02012027_1024_HienThiSTKKhachHangTrenAdminUsers.md) — Hiển thị thông tin ngân hàng (STK) của Khách hàng trên `/admin/users`
 
 - [02012027_0932_GuiEmailNhacKhachCapNhatSTKHoanTienTuDongDong.md](./memories/02012027_0932_GuiEmailNhacKhachCapNhatSTKHoanTienTuDongDong.md) — Gửi Email nhắc Khách cập nhật STK hoàn tiền & Tự động đồng bộ STK vào `RefundTransaction`
 - [02012027_0907_BatBuocNhapSTKNganHangKhiKhachHuyDonDaThanhTo.md](./memories/02012027_0907_BatBuocNhapSTKNganHangKhiKhachHuyDonDaThanhTo.md) — Bắt buộc nhập STK ngân hàng khi Khách hủy đơn đã thanh toán ở Mô hình B
