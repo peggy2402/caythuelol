@@ -63,9 +63,9 @@ export interface AcademyGuideDto {
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
 
 const AUGMENT_TIER_IMG_FILTER: Record<number, string> = {
-  1: 'grayscale brightness-125 contrast-125',
-  2: 'grayscale sepia saturate-[4.5] brightness-110 contrast-110',
-  3: 'saturate-150 brightness-125',
+  1: 'grayscale(1) brightness(1.35) contrast(1.25)',
+  2: 'grayscale(1) sepia(1) saturate(6) hue-rotate(8deg) brightness(1.15) contrast(1.15)',
+  3: 'hue-rotate(25deg) saturate(1.75) brightness(1.3) contrast(1.1)',
 };
 
 const AUGMENT_TIER_RING: Record<number, string> = {
@@ -364,7 +364,8 @@ export default function TftAcademyCompDetail({
                         <img
                           src={aug.icon}
                           alt={aug.name}
-                          className={`w-full h-full object-contain rounded ${filter}`}
+                          style={{ filter }}
+                          className="w-full h-full object-contain rounded"
                         />
                       </div>
                       <span className="text-[10px] text-zinc-400 text-center line-clamp-1 max-w-[68px]">

@@ -94,7 +94,8 @@ function getAugmentTierStyle(tier: number) {
       label: 'Bạc',
       badge: 'bg-zinc-300 text-zinc-900',
       ring: 'border-zinc-400/50',
-      imgFilter: 'grayscale brightness-125 contrast-125',
+      iconBg: 'bg-zinc-900',
+      imgFilterStyle: 'grayscale(1) brightness(1.35) contrast(1.25)',
     };
   }
   if (tier === 3) {
@@ -102,14 +103,16 @@ function getAugmentTierStyle(tier: number) {
       label: 'Kim cương',
       badge: 'bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-amber-300 text-zinc-950',
       ring: 'border-fuchsia-400/60',
-      imgFilter: 'saturate-150 brightness-125',
+      iconBg: 'bg-gradient-to-br from-fuchsia-950/50 via-cyan-950/40 to-amber-950/40',
+      imgFilterStyle: 'hue-rotate(25deg) saturate(1.75) brightness(1.3) contrast(1.1)',
     };
   }
   return {
     label: 'Vàng',
     badge: 'bg-amber-400 text-zinc-950',
     ring: 'border-amber-400/60',
-    imgFilter: 'grayscale sepia saturate-[4.5] brightness-110 contrast-110',
+    iconBg: 'bg-amber-950/30',
+    imgFilterStyle: 'grayscale(1) sepia(1) saturate(6) hue-rotate(8deg) brightness(1.15) contrast(1.15)',
   };
 }
 
@@ -990,7 +993,8 @@ export default function TftTeamBuilder({
                       src={aug.icon}
                       alt={aug.name}
                       title={`${aug.name} (${ts.label})`}
-                      className={`w-9 h-9 rounded-lg bg-zinc-950 border p-0.5 object-contain ${ts.ring} ${ts.imgFilter}`}
+                      style={{ filter: ts.imgFilterStyle }}
+                      className={`w-9 h-9 rounded-lg border p-0.5 object-contain ${ts.iconBg} ${ts.ring}`}
                     />
                   );
                 })}
@@ -1311,7 +1315,8 @@ export default function TftTeamBuilder({
                   <img
                     src={hoveredAugment.icon}
                     alt={hoveredAugment.name}
-                    className={`w-9 h-9 rounded-lg object-contain shrink-0 ${ts.imgFilter}`}
+                    style={{ filter: ts.imgFilterStyle }}
+                    className={`w-9 h-9 rounded-lg object-contain shrink-0 p-0.5 ${ts.iconBg}`}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -1366,7 +1371,8 @@ export default function TftTeamBuilder({
                         onError={() =>
                           setBrokenAugIcons((prev) => ({ ...prev, [aug.apiName]: true }))
                         }
-                        className={`w-10 h-10 object-contain ${ts.imgFilter}`}
+                        style={{ filter: ts.imgFilterStyle }}
+                        className="w-10 h-10 object-contain"
                       />
                     )}
                     <span className="text-[11px] font-extrabold uppercase leading-tight line-clamp-2">
