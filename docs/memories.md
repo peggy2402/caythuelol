@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-02 13:48 (GMT+7)
+Last updated: 2027-01-02 17:05 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **869** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **870** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [02012027_1705_TichHopTFTAcademyMua19VaoTftComps.md](./memories/02012027_1705_TichHopTFTAcademyMua19VaoTftComps.md) — Tích hợp TFTAcademy API Mùa 19 (Comps, Items, Augments, Stage Tips) vào `/tft/comps` & `/api/tft/academy`
 
 - [02012027_1348_KhoiPhucFaviconLogoTabTrinhDuyet.md](./memories/02012027_1348_KhoiPhucFaviconLogoTabTrinhDuyet.md) — Khôi phục Favicon / Logo tab trình duyệt (`src/app/icon.png` & `metadata.icons`)
 
