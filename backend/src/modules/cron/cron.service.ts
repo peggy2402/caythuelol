@@ -7,6 +7,7 @@ import { WebhooksService, SePayWebhookData } from '../webhooks/webhooks.service'
 import { NotificationsService } from '../notifications/notifications.service';
 import { MailService } from '../../common/mail.service';
 import { DiscordService } from '../../common/discord.service';
+import { FinanceV2Service } from '../finance-v2/finance-v2.service';
 
 import { IUser } from '../../database/schemas/User';
 import { IOrder, OrderStatus } from '../../database/schemas/Order';
@@ -49,6 +50,7 @@ export class CronService {
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
     private readonly discordService: DiscordService,
+    private readonly financeV2Service: FinanceV2Service,
   ) {}
 
   // 1. Quét nợ và tự động khóa tài khoản mỗi ngày lúc nửa đêm
@@ -147,6 +149,8 @@ export class CronService {
     this.logger.log('⏳ [Cron] Checking for expired unclaimed orders (> 3 days)...');
     const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
 
+    const isV2 = await this.financeV2Service.isV2Enabled();
+
     const expiredOrders = await this.orderModel.find({
       status: OrderStatus.PAID,
       boosterId: { $in: [null, undefined] },
@@ -160,29 +164,53 @@ export class CronService {
         status: OrderStatus.CANCELLED,
         timestamp: new Date(),
         actor: order.customerId,
-        note: 'Hệ thống tự động hủy đơn sau 3 ngày không có Booster nhận và hoàn tiền cho khách',
+        note: isV2
+          ? 'Hệ thống tự động hủy đơn sau 3 ngày không có Booster nhận và tạo yêu cầu hoàn tiền về TK gốc'
+          : 'Hệ thống tự động hủy đơn sau 3 ngày không có Booster nhận và hoàn tiền cho khách',
       });
       await order.save();
 
       // Refund customer
       const customer = await this.userModel.findById(order.customerId);
-      if (customer) {
-        const refundAmount = order.pricing.deposit_amount || order.pricing.total_amount;
-        customer.wallet_balance += refundAmount;
-        await customer.save();
+      const refundAmount = Math.round(Number(order.pricing?.deposit_amount || order.pricing?.total_amount || 0));
 
-        await this.transactionModel.create({
-          userId: customer._id,
-          orderId: order._id,
-          type: TransactionType.REFUND,
-          amount: refundAmount,
-          balanceAfter: customer.wallet_balance,
-          status: TransactionStatus.SUCCESS,
-          description: `Hoàn tiền tự động cho đơn hàng quá hạn #${order.orderCode || order._id.toString().slice(-6)}`,
-        });
+      if (customer && refundAmount > 0) {
+        if (isV2) {
+          const bankInfo = (customer as any).profile?.bank_info;
+          await this.financeV2Service
+            .createRefundRequest({
+              orderId: order._id.toString(),
+              customerId: customer._id.toString(),
+              refundAmount,
+              reason: `Hoàn tiền tự động 100% đơn #${order.orderCode || order._id.toString().slice(-6)} do quá 3 ngày chưa có Booster nhận`,
+              customerBankInfo: {
+                bankName: bankInfo?.bankName || 'Chờ khách cung cấp',
+                accountNumber: bankInfo?.accountNumber || 'Chờ khách cung cấp',
+                accountHolder: bankInfo?.accountHolder || customer.username || 'Chờ khách cung cấp',
+              },
+            })
+            .catch((e) =>
+              this.logger.warn(
+                `⚠️ [Cron] Không thể tạo RefundTransaction V2 cho đơn #${order.orderCode || order._id}: ${e?.message}`,
+              ),
+            );
+        } else {
+          customer.wallet_balance += refundAmount;
+          await customer.save();
+
+          await this.transactionModel.create({
+            userId: customer._id,
+            orderId: order._id,
+            type: TransactionType.REFUND,
+            amount: refundAmount,
+            balanceAfter: customer.wallet_balance,
+            status: TransactionStatus.SUCCESS,
+            description: `Hoàn tiền tự động cho đơn hàng quá hạn #${order.orderCode || order._id.toString().slice(-6)}`,
+          });
+        }
       }
 
-      this.logger.log(`✅ [Cron] Expired & refunded order #${order.orderCode || order._id}`);
+      this.logger.log(`✅ [Cron] Expired & refunded (${isV2 ? 'Model B' : 'V1'}) order #${order.orderCode || order._id}`);
     }
   }
 
