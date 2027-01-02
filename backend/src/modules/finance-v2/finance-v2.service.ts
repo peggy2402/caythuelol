@@ -35,6 +35,7 @@ import {
 import { calculatePitBreakdown } from './finance-v2.utils';
 import { getEscrowHoldMs } from '../orders/services/escrow-hold.util';
 import { NotificationsService } from '../notifications/notifications.service';
+import { MailService } from '../../common/mail.service';
 
 const PAYOUT_REJECT_COOLDOWN_MS = 15 * 60 * 1000; // 15 phút chờ sau khi bị từ chối
 const PAYOUT_DAILY_REJECT_LIMIT = 3;
@@ -56,6 +57,7 @@ export class FinanceV2Service {
     @InjectModel('FinancialLedger')
     private financialLedgerModel: Model<IFinancialLedger>,
     private readonly notificationsService: NotificationsService,
+    private readonly mailService: MailService,
   ) {}
 
   async isV2Enabled(): Promise<boolean> {
@@ -1008,6 +1010,80 @@ export class FinanceV2Service {
       .catch(() => {});
 
     return refund;
+  }
+
+  async remindCustomerRefundBankInfo(refundId: string) {
+    if (!Types.ObjectId.isValid(refundId)) {
+      throw new BadRequestException('Mã yêu cầu hoàn tiền không hợp lệ');
+    }
+    const refund = await this.refundTransactionModel
+      .findById(refundId)
+      .populate('customerId', 'username email')
+      .populate('orderId', 'orderCode')
+      .lean<any>();
+    if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền');
+
+    if (
+      refund.status === RefundTransactionStatus.COMPLETED ||
+      refund.status === RefundTransactionStatus.REJECTED
+    ) {
+      throw new BadRequestException('Yêu cầu hoàn tiền này đã được xử lý xong');
+    }
+
+    const customer = refund.customerId;
+    const email = String(customer?.email || '').trim();
+    if (!email) {
+      throw new BadRequestException('Khách hàng chưa có địa chỉ email để gửi nhắc nhở');
+    }
+
+    const escapeHtml = (val: unknown) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const orderCode = escapeHtml(refund.orderId?.orderCode || String(refund._id).slice(-6));
+    const username = escapeHtml(customer?.username || 'Bạn');
+    const amountText = `${Math.round(Number(refund.refundAmount || 0)).toLocaleString('vi-VN')} đ`;
+    const siteUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
+    const profileUrl = `${siteUrl}/profile`;
+
+    const subject = `[LEORANK GG] Cập nhật STK ngân hàng để nhận hoàn tiền đơn #${orderCode}`;
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #090b10; color: #e4e4e7; padding: 24px; border-radius: 14px; border: 1px solid #27272a;">
+        <h2 style="color: #22d3ee; margin-top: 0;">Yêu cầu cập nhật thông tin ngân hàng nhận hoàn tiền</h2>
+        <p>Xin chào <strong>${username}</strong>,</p>
+        <p>Đơn hàng <strong>#${orderCode}</strong> của bạn đã được hủy và đang có khoản hoàn tiền <strong style="color: #34d399;">${amountText}</strong> chờ Admin chuyển khoản về tài khoản ngân hàng gốc.</p>
+        <p>Hiện tại hồ sơ của bạn chưa có thông tin Số tài khoản ngân hàng. Vui lòng cập nhật thông tin ngân hàng tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:</p>
+        <div style="margin: 22px 0; text-align: center;">
+          <a href="${profileUrl}" style="display: inline-block; background: #10b981; color: #090b10; font-weight: bold; text-decoration: none; padding: 12px 24px; border-radius: 10px;">Cập nhật Ngân hàng ngay</a>
+        </div>
+        <p style="font-size: 12px; color: #a1a1aa;">Ngay sau khi bạn lưu thông tin ngân hàng tại <strong>${profileUrl}</strong>, hệ thống sẽ tự động đồng bộ STK vào yêu cầu hoàn tiền cho Admin xử lý.</p>
+      </div>
+    `;
+
+    await this.mailService.sendEmail(email, subject, html);
+
+    if (customer?._id) {
+      this.notificationsService
+        .notifyUser({
+          userId: customer._id,
+          title: `Vui lòng cập nhật STK để hoàn ${amountText}`,
+          message: `Đơn #${refund.orderId?.orderCode || ''} đang chờ bạn cập nhật tài khoản ngân hàng trong Hồ sơ để Admin chuyển khoản hoàn tiền.`,
+          type: 'PAYMENT',
+          variant: 'warning',
+          link: '/profile',
+        })
+        .catch(() => {});
+    }
+
+    return {
+      success: true,
+      sentTo: email,
+      message: `Đã gửi email & thông báo nhắc @${customer?.username || 'Khách'} (${email}) cập nhật STK ngân hàng!`,
+    };
   }
 
   async setV2Enabled(enabled: boolean, adminId: string) {

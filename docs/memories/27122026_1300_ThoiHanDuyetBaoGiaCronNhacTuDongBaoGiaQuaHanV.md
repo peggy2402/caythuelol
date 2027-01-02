@@ -1,0 +1,9 @@
+### 2026-12-27 13:00 (GMT+7) — Thời hạn duyệt báo giá, Cron nhắc & tự đóng báo giá quá hạn, và nút Thu hồi báo giá cho Booster
+
+- **[admin/settings/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/admin/settings/page.tsx):** Thêm cấu hình **`QUOTE_EXPIRY_HOURS`** (*Thời hạn khách duyệt báo giá (giờ)*, mặc định `24` giờ, giới hạn `1–168` giờ).
+- **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts), [boosters.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.controller.ts) & [boosters.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/boosters.service.ts):**
+  - Khi Booster báo giá (`claimJob`), tính và lưu `pricing.quote_expires_at` + `pricing.quote_expiry_hours` theo `QUOTE_EXPIRY_HOURS`.
+  - Bổ sung `POST /api/boosters/jobs/:id/withdraw-quote` cho phép Booster thu hồi báo giá trước khi khách thanh toán (trả đơn về `AWAITING_QUOTE` trên Sàn việc làm và thông báo khách hàng).
+- **[cron.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.service.ts):** Thêm `@Cron(CronExpression.EVERY_5_MINUTES)` `handleQuoteLifecycle()`: nhắc khách 1 lần khi còn `<= 2 giờ` trước khi hết hạn, và tự động chuyển đơn `QUOTE_SUBMITTED` quá hạn sang `QUOTE_REJECTED` (`quote_expired: true`) kèm thông báo cho 2 bên.
+- **[orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx):** Hiển thị badge đếm ngược thời hạn duyệt giá trên banner `QUOTE_SUBMITTED`, và nút **"Thu hồi báo giá"** kèm `ConfirmModal` cho Booster.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
