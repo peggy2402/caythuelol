@@ -164,8 +164,9 @@ export function BoosterSelectionSection({
             setIsManualSelectBooster(false);
             if (boosterList.length > 0) {
               const currentId = assignedBooster?.user?._id || assignedBooster?._id;
+              const onlinePool = boosterList.filter((b) => b.isOnline && b._id !== currentId);
               const others = boosterList.filter((b) => b._id !== currentId);
-              const pool = others.length > 0 ? others : boosterList;
+              const pool = onlinePool.length > 0 ? onlinePool : others.length > 0 ? others : boosterList;
               const randomIndex = Math.floor(Math.random() * pool.length);
               const picked = pool[randomIndex];
               const nextBoosterData = picked.boosterProfile || picked.booster_info || picked;
@@ -337,6 +338,15 @@ export function BoosterSelectionSection({
                 <span>{getBoosterConciseScheduleText(assignedBooster)}</span>
               </div>
             </div>
+
+            {assignedBooster?.user?.isOnline === false && (
+              <div className="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-2 text-[11.5px] text-amber-200">
+                <Clock size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  Booster hiện đang <strong>Offline</strong> (vẫn nhận thông báo qua App / Email / Discord). Nếu sau <strong>15 phút</strong> chưa nhận đơn, hệ thống sẽ tự động chuyển lên <strong>Sàn việc làm công khai</strong> để Booster khác nhận ngay.
+                </span>
+              </div>
+            )}
           </div>
         )
       ) : (

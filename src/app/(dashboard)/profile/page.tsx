@@ -846,15 +846,35 @@ export default function ProfilePage() {
   };
 
   const handleSaveBankInfo = async () => {
+    const cleanBank = bankName.trim();
+    const cleanAccNo = accountNumber.trim();
+    const cleanHolder = accountHolder.trim().toUpperCase();
+    if (!cleanBank) {
+      toast.error('Vui lòng chọn Ngân hàng trước khi lưu');
+      return;
+    }
+    if (!cleanAccNo) {
+      toast.error('Vui lòng nhập Số tài khoản');
+      return;
+    }
+    if (!cleanHolder) {
+      toast.error('Vui lòng nhập Tên chủ tài khoản');
+      return;
+    }
+
     setIsSavingBank(true);
     try {
       const res = await fetch('/api/user/bank-info', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bankName, accountNumber, accountHolder }),
+        body: JSON.stringify({
+          bankName: cleanBank,
+          accountNumber: cleanAccNo,
+          accountHolder: cleanHolder,
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(data.message || data.error);
 
       toast.success('Cập nhật thông tin ngân hàng thành công');
 

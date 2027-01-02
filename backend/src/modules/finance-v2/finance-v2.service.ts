@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -44,6 +45,8 @@ const normalizeBankText = (val?: string) => String(val || '').trim().toLowerCase
 
 @Injectable()
 export class FinanceV2Service {
+  private readonly logger = new Logger(FinanceV2Service.name);
+
   constructor(
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('User') private userModel: Model<IUser>,
@@ -688,7 +691,7 @@ export class FinanceV2Service {
         .lean(),
       this.refundTransactionModel
         .find()
-        .populate('customerId', 'username email')
+        .populate('customerId', 'username email profile.bank_info')
         .populate('orderId', 'orderCode')
         .sort({ createdAt: -1 })
         .limit(50)
@@ -701,7 +704,54 @@ export class FinanceV2Service {
         .limit(50)
         .lean(),
     ]);
-    return { success: true, payouts, refunds, orderPayments };
+    const isPlaceholder = (val?: string) => {
+      const s = String(val || '').trim();
+      return !s || s === 'Chờ khách cung cấp' || s === 'Chưa có tên NH';
+    };
+
+    const enrichedRefunds = refunds.map((r: any) => {
+      const snap = r.customerBankInfo || {};
+      const live = r.customerId?.profile?.bank_info || {};
+      const mergedBankName = !isPlaceholder(snap.bankName)
+        ? String(snap.bankName).trim()
+        : String(live.bankName || '').trim();
+      const mergedAccNo = !isPlaceholder(snap.accountNumber)
+        ? String(snap.accountNumber).trim()
+        : String(live.accountNumber || '').trim();
+      const mergedHolder = !isPlaceholder(snap.accountHolder)
+        ? String(snap.accountHolder).trim()
+        : String(live.accountHolder || '').trim();
+
+      const hasAnyRealField = Boolean(mergedBankName || mergedAccNo || mergedHolder);
+      const customerBankInfo = hasAnyRealField
+        ? {
+            bankName: mergedBankName || 'Chưa có tên NH',
+            accountNumber: mergedAccNo || 'Chờ khách cung cấp',
+            accountHolder: mergedHolder || 'Chờ khách cung cấp',
+          }
+        : {
+            bankName: 'Chờ khách cung cấp',
+            accountNumber: 'Chờ khách cung cấp',
+            accountHolder: 'Chờ khách cung cấp',
+          };
+
+      const sanitizedCustomer =
+        r.customerId && typeof r.customerId === 'object'
+          ? {
+              _id: r.customerId._id,
+              username: r.customerId.username,
+              email: r.customerId.email,
+            }
+          : r.customerId;
+
+      return {
+        ...r,
+        customerId: sanitizedCustomer,
+        customerBankInfo,
+      };
+    });
+
+    return { success: true, payouts, refunds: enrichedRefunds, orderPayments };
   }
 
   async processAdminPayout(params: {
@@ -1018,7 +1068,7 @@ export class FinanceV2Service {
     }
     const refund = await this.refundTransactionModel
       .findById(refundId)
-      .populate('customerId', 'username email')
+      .populate('customerId', 'username email profile.bank_info')
       .populate('orderId', 'orderCode')
       .lean<any>();
     if (!refund) throw new NotFoundException('Không tìm thấy yêu cầu hoàn tiền');
@@ -1050,13 +1100,30 @@ export class FinanceV2Service {
     const siteUrl = (process.env.FRONTEND_URL || 'https://www.leorankgg.vn').replace(/\/+$/, '');
     const profileUrl = `${siteUrl}/profile`;
 
+    const snapBank = refund.customerBankInfo || {};
+    const liveBank = customer?.profile?.bank_info || {};
+    const hasAccNo = Boolean(
+      (snapBank.accountNumber && snapBank.accountNumber !== 'Chờ khách cung cấp') ||
+        liveBank.accountNumber?.trim(),
+    );
+    const hasBankName = Boolean(
+      (snapBank.bankName &&
+        snapBank.bankName !== 'Chờ khách cung cấp' &&
+        snapBank.bankName !== 'Chưa có tên NH') ||
+        liveBank.bankName?.trim(),
+    );
+    const missingDesc =
+      hasAccNo && !hasBankName
+        ? 'Hiện tại hồ sơ của bạn đã có số tài khoản nhưng còn thiếu <strong>Tên ngân hàng</strong>. Vui lòng cập nhật đầy đủ Tên ngân hàng, Số tài khoản và Chủ tài khoản tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:'
+        : 'Hiện tại hồ sơ của bạn chưa có đầy đủ thông tin tài khoản ngân hàng (Tên ngân hàng, Số tài khoản, Chủ tài khoản). Vui lòng cập nhật tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:';
+
     const subject = `[LEORANK GG] Cập nhật STK ngân hàng để nhận hoàn tiền đơn #${orderCode}`;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #090b10; color: #e4e4e7; padding: 24px; border-radius: 14px; border: 1px solid #27272a;">
         <h2 style="color: #22d3ee; margin-top: 0;">Yêu cầu cập nhật thông tin ngân hàng nhận hoàn tiền</h2>
         <p>Xin chào <strong>${username}</strong>,</p>
         <p>Đơn hàng <strong>#${orderCode}</strong> của bạn đã được hủy và đang có khoản hoàn tiền <strong style="color: #34d399;">${amountText}</strong> chờ Admin chuyển khoản về tài khoản ngân hàng gốc.</p>
-        <p>Hiện tại hồ sơ của bạn chưa có thông tin Số tài khoản ngân hàng. Vui lòng cập nhật thông tin ngân hàng tại trang Hồ sơ cá nhân để Admin tiến hành hoàn tiền ngay:</p>
+        <p>${missingDesc}</p>
         <div style="margin: 22px 0; text-align: center;">
           <a href="${profileUrl}" style="display: inline-block; background: #10b981; color: #090b10; font-weight: bold; text-decoration: none; padding: 12px 24px; border-radius: 10px;">Cập nhật Ngân hàng ngay</a>
         </div>
@@ -1156,6 +1223,7 @@ export class FinanceV2Service {
       order.markModified('pricing');
       order.markModified('payment');
       await order.save();
+      void this.dispatchInitialPaidOrderNotifications(order, isQuoteAccepted);
     } else if (phase === 'REMAINING' && !order.payment?.final_paid) {
       const settledTotalAmount =
         typeof order.pricing?.final_amount === 'number' && order.pricing.final_amount > 0
@@ -1268,5 +1336,184 @@ export class FinanceV2Service {
       payment: { ...paymentDoc.toObject?.(), status: OrderPaymentStatus.PAID },
       order: updatedOrder,
     };
+  }
+
+  private async dispatchInitialPaidOrderNotifications(
+    order: any,
+    isQuoteAccepted: boolean,
+  ): Promise<void> {
+    try {
+      const customer = await this.userModel
+        .findById(order.customerId)
+        .select('username email')
+        .lean();
+
+      const orderCodeDisplay =
+        order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      const gameCodeUpper = (order.gameCode || 'LOL').toUpperCase();
+      const gameNameMap: Record<string, string> = {
+        LOL: 'LMHT',
+        LMHT: 'LMHT',
+        AOV: 'Liên Quân Mobile',
+        LIENQUAN: 'Liên Quân Mobile',
+        VALORANT: 'Valorant',
+        TFT: 'ĐTCL',
+        CS2: 'CS2',
+      };
+      const gameDisplay = gameNameMap[gameCodeUpper] || gameCodeUpper;
+      const routeText =
+        order.details?.current_rank && order.details?.desired_rank
+          ? ` (${order.details.current_rank} → ${order.details.desired_rank})`
+          : '';
+      const serviceDisplay = String(order.serviceType || 'Cày thuê')
+        .replace(/_/g, ' ')
+        .replace(/-/g, ' ');
+      const totalPrice = Number(order.pricing?.total_amount || 0);
+
+      // 1. Email xác nhận thanh toán & đặt đơn thành công cho Khách hàng
+      if (customer?.email) {
+        this.mailService
+          .sendCustomerOrderSuccessNotification({
+            customerEmail: customer.email,
+            customerName: customer.username || 'Quý khách',
+            orderId: order._id.toString(),
+            orderCode: orderCodeDisplay,
+            gameName: gameDisplay,
+            serviceName: serviceDisplay.toUpperCase(),
+            routeText,
+            totalPrice,
+          })
+          .catch((err) => {
+            this.logger.warn(
+              `Không thể gửi email xác nhận đơn #${orderCodeDisplay} cho khách ${customer.email}: ${err?.message}`,
+            );
+          });
+      }
+
+      // 2. Thông báo tới Booster được chỉ định / ghép hoặc toàn Sàn việc làm
+      if (order.boosterId) {
+        const booster = await this.userModel
+          .findById(order.boosterId)
+          .select('username email')
+          .lean();
+
+        if (booster?.email) {
+          this.mailService
+            .sendNewOrderNotification(
+              booster.email,
+              booster.username || 'Booster',
+              order._id.toString(),
+              order.serviceType || 'Cày thuê',
+              Number(order.pricing?.booster_earnings || 0),
+              orderCodeDisplay,
+            )
+            .catch((err) => {
+              this.logger.warn(
+                `Không thể gửi email đơn mới #${orderCodeDisplay} cho Booster ${booster.email}: ${err?.message}`,
+              );
+            });
+        }
+
+        await this.notificationsService.notifyUser({
+          userId: order.boosterId,
+          title: isQuoteAccepted
+            ? 'Khách đã duyệt báo giá & thanh toán!'
+            : 'Bạn có đơn hàng mới cần cày!',
+          message: isQuoteAccepted
+            ? `Khách hàng @${customer?.username || 'Khách hàng'} đã thanh toán đơn #${orderCodeDisplay} - ${gameDisplay}${routeText}. Bạn có thể bắt đầu cày ngay!`
+            : `Khách hàng @${customer?.username || 'Khách hàng'} vừa thanh toán đơn #${orderCodeDisplay} - ${gameDisplay}${routeText}. Vào Sàn Việc Làm để xác nhận nhận đơn ngay!`,
+          type: 'ORDER_UPDATE',
+          variant: isQuoteAccepted ? 'success' : 'info',
+          link: isQuoteAccepted ? `/orders/${order._id}` : '/booster/jobs',
+        });
+
+        await this.notificationsService.notifyUser({
+          userId: order.customerId,
+          title: isQuoteAccepted
+            ? 'Thanh toán báo giá thành công!'
+            : 'Thanh toán & đặt đơn thành công!',
+          message: isQuoteAccepted
+            ? `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được thanh toán. Booster @${booster?.username || 'Booster'} có thể bắt đầu cày ngay.`
+            : `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được gửi tới Booster @${booster?.username || 'Booster'} và đang chờ xác nhận nhận đơn.`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        });
+      } else {
+        await this.notificationsService.notifyUser({
+          userId: order.customerId,
+          title: 'Thanh toán & đặt đơn thành công!',
+          message: `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được đưa lên Sàn Việc Làm. Hệ thống sẽ báo ngay khi có Booster nhận đơn!`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        });
+
+        const boosters = await this.userModel
+          .find({
+            role: UserRole.BOOSTER,
+            _id: { $ne: order.customerId },
+            'booster_info.isReady': { $ne: false },
+            isTestAccount: order.isTest ? true : { $ne: true },
+          })
+          .select('_id username email booster_info.service_settings.selectedGames')
+          .lean();
+
+        const normTarget =
+          gameCodeUpper === 'LMHT'
+            ? 'LOL'
+            : gameCodeUpper === 'LIENQUAN'
+              ? 'AOV'
+              : gameCodeUpper;
+        const eligibleBoosters = boosters.filter((b: any) => {
+          const selected: string[] =
+            b.booster_info?.service_settings?.selectedGames || [];
+          if (!Array.isArray(selected) || selected.length === 0) return true;
+          return selected.some((g: any) => {
+            const c = (typeof g === 'string' ? g : g?.gameCode || '')
+              .toUpperCase()
+              .trim();
+            const nc = c === 'LMHT' ? 'LOL' : c === 'LIENQUAN' ? 'AOV' : c;
+            return nc === normTarget;
+          });
+        });
+
+        const eligibleIds = eligibleBoosters.map((b: any) => b._id);
+        if (eligibleIds.length > 0) {
+          await this.notificationsService.notifyUsers(eligibleIds, {
+            title: 'Có đơn hàng mới đang chờ nhận!',
+            message: `Đơn #${orderCodeDisplay} - ${gameDisplay}${routeText} đang chờ trên Sàn Việc Làm. Vào nhận đơn ngay!`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: '/booster/jobs',
+          });
+
+          const emailTargets = eligibleBoosters.filter((b: any) =>
+            Boolean(b.email),
+          );
+          const earningsAmount = Number(order.pricing?.booster_earnings || 0);
+          for (let i = 0; i < emailTargets.length; i += 5) {
+            const chunk = emailTargets.slice(i, i + 5);
+            await Promise.allSettled(
+              chunk.map((b: any) =>
+                this.mailService.sendMarketplaceOrderNotification({
+                  boosterEmail: b.email,
+                  boosterName: b.username || 'Booster',
+                  orderCode: orderCodeDisplay,
+                  gameName: gameDisplay,
+                  serviceName: serviceDisplay,
+                  routeText,
+                  earnings: earningsAmount,
+                }),
+              ),
+            );
+          }
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        `Lỗi gửi thông báo sau khi thanh toán đơn ${order?._id}: ${err?.message || err}`,
+      );
+    }
   }
 }

@@ -431,8 +431,9 @@ export class MailService {
     orderId: string,
     serviceType: string,
     earnings: number,
+    orderCodeOverride?: string,
   ): Promise<boolean> {
-    const orderCode = orderId.slice(-6).toUpperCase();
+    const orderCode = orderCodeOverride || orderId.slice(-6).toUpperCase();
     const subject = `[LEORANK] 🚀 Bạn nhận được đơn hàng mới #${orderCode}`;
     const frontendUrl = process.env.FRONTEND_URL || 'https://www.leorankgg.vn';
 

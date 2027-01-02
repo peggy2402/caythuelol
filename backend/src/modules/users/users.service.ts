@@ -208,12 +208,26 @@ export class UsersService {
   }
 
   async updateBankInfo(userId: string, bankInfo: { bankName: string; accountNumber: string; accountHolder: string }) {
+    const cleanBank = String(bankInfo?.bankName || '').trim();
+    const cleanAccNo = String(bankInfo?.accountNumber || '').trim();
+    const cleanHolder = String(bankInfo?.accountHolder || '').trim().toUpperCase();
+    if (!cleanBank || !cleanAccNo || !cleanHolder) {
+      throw new BadRequestException(
+        'Vui lòng chọn Ngân hàng, nhập đầy đủ Số tài khoản và Tên chủ tài khoản!',
+      );
+    }
+
     const user = await this.userModel.findById(userId);
     if (!user) {
       throw new NotFoundException('Không tìm thấy người dùng');
     }
 
-    user.profile.bank_info = bankInfo;
+    const normalizedBank = {
+      bankName: cleanBank,
+      accountNumber: cleanAccNo,
+      accountHolder: cleanHolder,
+    };
+    user.profile.bank_info = normalizedBank;
     await user.save();
 
     // Tự động đồng bộ STK mới vào các yêu cầu hoàn tiền đang chờ khách cung cấp STK
@@ -229,8 +243,11 @@ export class UsersService {
           status: { $in: ['PENDING', 'PROCESSING'] },
           $or: [
             { 'customerBankInfo.bankName': 'Chờ khách cung cấp' },
+            { 'customerBankInfo.bankName': 'Chưa có tên NH' },
+            { 'customerBankInfo.bankName': '' },
             { 'customerBankInfo.accountNumber': 'Chờ khách cung cấp' },
             { 'customerBankInfo.accountNumber': { $exists: false } },
+            { 'customerBankInfo.accountHolder': 'Chờ khách cung cấp' },
           ],
         },
         {

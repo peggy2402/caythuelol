@@ -473,7 +473,7 @@ export default function AdminUsersPage() {
                       <div className="text-[11px] text-cyan-300 flex items-center gap-1.5 mt-1 min-w-0">
                         <Landmark size={11} className="shrink-0 text-cyan-400" />
                         <span className="truncate font-mono">
-                          {user.profile.bank_info.bankName || 'NH'} · {user.profile.bank_info.accountNumber}
+                          {user.profile.bank_info.bankName || '(Chưa chọn NH)'} · {user.profile.bank_info.accountNumber}
                           {user.profile.bank_info.accountHolder ? ` (${user.profile.bank_info.accountHolder})` : ''}
                         </span>
                         <button
@@ -672,7 +672,7 @@ export default function AdminUsersPage() {
                                 className="truncate font-mono"
                                 title={`${user.profile.bank_info.bankName || ''} — ${user.profile.bank_info.accountNumber} — ${user.profile.bank_info.accountHolder || ''}`}
                               >
-                                {user.profile.bank_info.bankName || 'NH'} · {user.profile.bank_info.accountNumber}
+                                {user.profile.bank_info.bankName || '(Chưa chọn NH)'} · {user.profile.bank_info.accountNumber}
                               </span>
                               <button
                                 type="button"

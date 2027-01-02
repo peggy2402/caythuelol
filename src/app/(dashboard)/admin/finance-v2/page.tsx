@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
   X,
   Mail,
+  Copy,
 } from 'lucide-react';
 
 const getAuthHeaders = (): HeadersInit => {
@@ -748,10 +749,25 @@ export default function AdminFinanceV2Page() {
                         ),
                       );
                       if (parts.length === 0) return null;
+                      const accNo = String(r.customerBankInfo.accountNumber || '').trim();
+                      const canCopyAccNo = Boolean(accNo && accNo !== 'Chờ khách cung cấp');
                       return (
                         <div className="flex items-start gap-1.5 text-xs text-zinc-300 min-w-0 w-full">
                           <Landmark className="w-3.5 h-3.5 shrink-0 text-cyan-400 mt-0.5" />
                           <span className="min-w-0 break-words">{parts.join(' — ')}</span>
+                          {canCopyAccNo && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(accNo);
+                                toast.success(`Đã sao chép STK ${accNo}`);
+                              }}
+                              title="Sao chép số tài khoản"
+                              className="inline-flex items-center justify-center rounded p-0.5 text-zinc-400 hover:text-cyan-400 hover:bg-white/5 transition shrink-0 cursor-pointer"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       );
                     })()}
@@ -765,8 +781,12 @@ export default function AdminFinanceV2Page() {
                   {!isFinal && (
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {(!r.customerBankInfo?.accountNumber ||
+                        !r.customerBankInfo?.bankName ||
+                        !r.customerBankInfo?.accountHolder ||
                         r.customerBankInfo.accountNumber === 'Chờ khách cung cấp' ||
-                        r.customerBankInfo.bankName === 'Chờ khách cung cấp') && (
+                        r.customerBankInfo.bankName === 'Chờ khách cung cấp' ||
+                        r.customerBankInfo.bankName === 'Chưa có tên NH' ||
+                        r.customerBankInfo.accountHolder === 'Chờ khách cung cấp') && (
                         <button
                           type="button"
                           disabled={remindingRefundId === r._id}

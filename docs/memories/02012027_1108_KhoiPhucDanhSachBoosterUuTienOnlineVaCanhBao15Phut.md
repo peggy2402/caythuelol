@@ -1,0 +1,6 @@
+### 2027-01-02 11:08 (GMT+7) — Khôi phục danh sách Booster đầy đủ, ưu tiên sort Online lên đầu & cảnh báo tự chuyển giao 15 phút
+
+- **[booster-marketplace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-marketplace.service.ts):** Luôn trả về đầy đủ danh sách Booster và sắp xếp **`isOnline: true` lên đầu** thay vì ẩn toàn bộ Booster đang Offline.
+- **[boosters/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/boosters/page.tsx), [services/[game]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/page.tsx), [services/[game]/[service]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/page.tsx):** Bỏ `onlineOnly=true` để trang `/boosters` và `/services/*` không bị trống khi không có Booster mở tab web.
+- **[BoosterSelectionSection.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/services/[game]/[service]/components/sections/BoosterSelectionSection.tsx):** Chế độ Ghép nhanh ưu tiên chọn Booster Online trước; nếu khách chọn Booster đang Offline thì hiển thị thông báo cơ chế tự động chuyển đơn sang Sàn việc làm sau **15 phút** nếu chưa nhận.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

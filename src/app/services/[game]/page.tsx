@@ -106,7 +106,6 @@ function GameServicesContent() {
       try {
         const query = new URLSearchParams({
           game: game.id.toUpperCase(),
-          onlineOnly: 'true',
         });
         const res = await fetch(`/api/boosters?${query.toString()}`);
         if (res.ok) {
