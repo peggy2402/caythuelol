@@ -22,7 +22,7 @@ export default function TftCompsTabsClient() {
             }`}
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>TFTAcademy (Mùa 19 • Guide &amp; Tierlist)</span>
+            <span>Bảng xếp hạng và Hướng dẫn mùa 19</span>
           </button>
           <button
             type="button"

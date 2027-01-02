@@ -52,7 +52,7 @@ export interface AcademyGuideDto {
   maxCap?: AcademyUnitDto[];
   levelUpUnits?: AcademyUnitDto[];
   altBuilds?: AcademyUnitDto[];
-  augments: Array<AcademyItemDto & { description?: string; disabled?: boolean }>;
+  augments: Array<AcademyItemDto & { description?: string; tier?: number; disabled?: boolean }>;
   augmentTypes: string[];
   augmentsTip: string;
   generalTip?: string;
@@ -61,6 +61,18 @@ export interface AcademyGuideDto {
 }
 
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+
+const AUGMENT_TIER_IMG_FILTER: Record<number, string> = {
+  1: 'grayscale(1) brightness(1.35) contrast(1.25)',
+  2: 'grayscale(1) sepia(1) saturate(6) hue-rotate(8deg) brightness(1.15) contrast(1.15)',
+  3: 'hue-rotate(25deg) saturate(1.75) brightness(1.3) contrast(1.1)',
+};
+
+const AUGMENT_TIER_RING: Record<number, string> = {
+  1: 'border-zinc-400/50',
+  2: 'border-amber-400/50',
+  3: 'border-fuchsia-400/60',
+};
 
 const COST_HEX_COLOR: Record<number, string> = {
   1: '#71717a',
@@ -338,24 +350,30 @@ export default function TftAcademyCompDetail({
 
             {guide.augments.length > 0 ? (
               <div className="grid grid-cols-4 gap-2.5 justify-items-center">
-                {guide.augments.map((aug, idx) => (
-                  <div
-                    key={`${aug.apiName}-${idx}`}
-                    title={aug.name}
-                    className="group relative flex flex-col items-center gap-1"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-amber-500/25 p-1.5 flex items-center justify-center shadow">
-                      <img
-                        src={aug.icon}
-                        alt={aug.name}
-                        className="w-full h-full object-contain rounded"
-                      />
+                {guide.augments.map((aug, idx) => {
+                  const t = aug.tier ?? 2;
+                  const ring = AUGMENT_TIER_RING[t] || AUGMENT_TIER_RING[2];
+                  const filter = AUGMENT_TIER_IMG_FILTER[t] || AUGMENT_TIER_IMG_FILTER[2];
+                  return (
+                    <div
+                      key={`${aug.apiName}-${idx}`}
+                      title={aug.name}
+                      className="group relative flex flex-col items-center gap-1"
+                    >
+                      <div className={`w-12 h-12 rounded-xl bg-zinc-950 border p-1.5 flex items-center justify-center shadow ${ring}`}>
+                        <img
+                          src={aug.icon}
+                          alt={aug.name}
+                          style={{ filter }}
+                          className="w-full h-full object-contain rounded"
+                        />
+                      </div>
+                      <span className="text-[10px] text-zinc-400 text-center line-clamp-1 max-w-[68px]">
+                        {aug.name}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-zinc-400 text-center line-clamp-1 max-w-[68px]">
-                      {aug.name}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-xs text-zinc-500 text-center">Linh hoạt theo thế trận</p>
