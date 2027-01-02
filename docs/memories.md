@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-02 10:51 (GMT+7)
+Last updated: 2027-01-02 11:08 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **864** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **865** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [02012027_1108_KhoiPhucDanhSachBoosterUuTienOnlineVaCanhBao15Phut.md](./memories/02012027_1108_KhoiPhucDanhSachBoosterUuTienOnlineVaCanhBao15Phut.md) — Khôi phục danh sách Booster đầy đủ, ưu tiên sort Online lên đầu & cảnh báo tự chuyển giao 15 phút
 
 - [02012027_1051_BatBuocChonNganHangKhiLuuBankInfoProfile.md](./memories/02012027_1051_BatBuocChonNganHangKhiLuuBankInfoProfile.md) — Bắt buộc chọn Ngân hàng & nhập đủ STK/Chủ TK khi lưu `bank_info` trong `/profile`
 

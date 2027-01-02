@@ -982,10 +982,12 @@ export class BoosterMarketplaceService {
     });
 
     const result = await this.userModel.aggregate(pipeline);
-    const boosters = (result[0]?.data || []).map((b: any) => ({
-      ...b,
-      isOnline: onlineSet.has(String(b._id)),
-    }));
+    const boosters = (result[0]?.data || [])
+      .map((b: any) => ({
+        ...b,
+        isOnline: onlineSet.has(String(b._id)),
+      }))
+      .sort((a: any, b: any) => Number(b.isOnline) - Number(a.isOnline));
     const total = result[0]?.metadata[0]?.total || 0;
 
     return {
