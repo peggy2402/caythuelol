@@ -1,6 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
+
+function isValidJwtRequest(req: NextRequest): boolean {
+  const authHeader = req.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const cookieToken = req.cookies.get('token')?.value?.trim() || '';
+  const token = bearerToken || cookieToken;
+  if (!token) return false;
+
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+
+  try {
+    const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
+    const payload = JSON.parse(payloadJson);
+    if (!payload?.userId) return false;
+    if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) {
+      return false;
+    }
+
+    const secret = process.env.JWT_SECRET;
+    if (secret) {
+      const expectedSig = crypto
+        .createHmac('sha256', secret)
+        .update(`${parts[0]}.${parts[1]}`)
+        .digest('base64url');
+      if (expectedSig !== parts[2]) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const memoryCache = new Map<string, { data: any; expiresAt: number }>();
@@ -112,18 +145,26 @@ const AUGMENT_TYPE_VI: Record<string, string> = {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!isValidJwtRequest(req)) {
+      return NextResponse.json(
+        { success: false, message: 'Vui lòng đăng nhập để sử dụng tính năng ĐTCL' },
+        { status: 401 },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const setRaw = Number(searchParams.get('set') || 19);
     const setNum = Number.isFinite(setRaw) && setRaw >= 10 && setRaw <= 30 ? Math.floor(setRaw) : 19;
     const slugFilter = (searchParams.get('slug') || '').trim().toLowerCase();
+    const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `academy:detail:set:${setNum}:${slugFilter}`
-      : `academy:full:set:${setNum}`;
+      ? `v4:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `v4:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
-        headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
+        headers: { 'Cache-Control': 'private, no-store' },
       });
     }
 
@@ -155,56 +196,125 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const champMap = new Map<string, { name: string; cost: number; icon?: string; traits?: string[]; hexIndex?: string }>();
+    const champMap = new Map<string, { apiName: string; name: string; cost: number; icon?: string; traits?: string[]; hexIndex?: string }>();
+    const allChampionsList: Array<{ apiName: string; name: string; cost: number; icon: string; traits: string[]; hexIndex: string }> = [];
     for (const c of toArray(champsAssetRaw, ['champions', 'units', 'data'])) {
-      const key = c?.apiName || c?.id;
-      if (key) {
-        const rawHex = String(c.hexIndex || c.code || '').trim().toLowerCase();
-        const hexIndex = rawHex && /^[0-9a-f]{1,4}$/.test(rawHex) ? rawHex.padStart(3, '0').slice(-3) : '';
-        champMap.set(String(key), {
-          name: c.name || cleanDisplayName(key),
-          cost: Number(c.cost || 1),
-          icon: c.icon || c.image || champIconUrl(key),
-          traits: Array.isArray(c.traits) ? c.traits.map(String) : [],
-          hexIndex,
+      const apiName = String(c?.apiName || c?.id || '').trim();
+      if (!apiName) continue;
+      const rawHex = String(c.hexIndex || c.code || '').trim().toLowerCase();
+      const hexIndex = rawHex && /^[0-9a-f]{1,4}$/.test(rawHex) ? rawHex.padStart(3, '0').slice(-3) : '';
+      const contribKeys =
+        c?.traitContributions && typeof c.traitContributions === 'object'
+          ? Object.keys(c.traitContributions)
+          : [];
+      const traitsArr =
+        contribKeys.length > 0
+          ? contribKeys
+          : Array.isArray(c.traits)
+            ? c.traits.map(String)
+            : [];
+      const entry = {
+        apiName,
+        name: c.name || cleanDisplayName(apiName),
+        cost: Number(c.cost || 1),
+        icon: c.icon || c.image || champIconUrl(apiName),
+        traits: traitsArr,
+        hexIndex,
+      };
+      champMap.set(apiName, entry);
+      if (c?.id) champMap.set(String(c.id), entry);
+
+      // Chỉ đưa tướng thật chơi được (có hexIndex và có ít nhất 1 Tộc/Hệ) vào kho tướng Builder
+      if (hexIndex && traitsArr.length > 0 && entry.cost >= 1) {
+        allChampionsList.push({
+          apiName: entry.apiName,
+          name: entry.name,
+          cost: entry.cost,
+          icon: entry.icon,
+          traits: entry.traits,
+          hexIndex: entry.hexIndex,
         });
       }
     }
 
-    const itemMap = new Map<string, { name: string; description?: string; icon?: string }>();
+    const itemMap = new Map<string, { apiName: string; name: string; description?: string; icon?: string; composition?: string[]; tags?: string[] }>();
+    const allItemsList: Array<{ apiName: string; name: string; icon: string; composition: string[]; tags: string[]; category: 'craftable' | 'radiant' | 'artifact' | 'other' }> = [];
     for (const it of toArray(itemsAssetRaw, ['items', 'data'])) {
-      const key = it?.apiName || it?.id;
-      if (key) {
-        itemMap.set(String(key), {
-          name: it.name || cleanDisplayName(key),
-          description: it.description || '',
-          icon: it.icon || it.image || itemIconUrl(key),
+      const apiName = String(it?.apiName || it?.id || '').trim();
+      if (!apiName) continue;
+      const entry = {
+        apiName,
+        name: it.name || cleanDisplayName(apiName),
+        description: it.description || '',
+        icon: it.icon || it.image || itemIconUrl(apiName),
+        composition: Array.isArray(it.composition) ? it.composition.map(String) : [],
+        tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
+      };
+      itemMap.set(apiName, entry);
+      if (it?.id) itemMap.set(String(it.id), entry);
+      if (!/debug|emptybag|blankslot/i.test(apiName)) {
+        const low = apiName.toLowerCase();
+        const category: 'craftable' | 'radiant' | 'artifact' | 'other' = low.includes('radiant')
+          ? 'radiant'
+          : low.includes('ornn') || low.includes('artifact')
+            ? 'artifact'
+            : !low.includes('emblem') && entry.composition.length === 2
+              ? 'craftable'
+              : 'other';
+        allItemsList.push({
+          apiName: entry.apiName,
+          name: entry.name,
+          icon: entry.icon,
+          composition: entry.composition,
+          tags: entry.tags,
+          category,
         });
       }
     }
+    const catRank: Record<string, number> = { craftable: 0, radiant: 1, artifact: 2, other: 3 };
+    allItemsList.sort((a, b) => catRank[a.category] - catRank[b.category]);
 
-    const augmentMap = new Map<string, { name: string; description?: string; tier?: number; icon?: string }>();
+    const augmentMap = new Map<string, { apiName: string; name: string; description?: string; tier?: number; stages?: string[]; icon?: string }>();
+    const allAugmentsList: Array<{ apiName: string; name: string; description: string; tier: number; stages: string[]; icon: string }> = [];
+    const seenAugKeys = new Set<string>();
     for (const aug of toArray(augmentsAssetRaw, ['augments', 'data'])) {
-      const key = aug?.apiName || aug?.id;
-      if (key) {
-        augmentMap.set(String(key), {
-          name: aug.name || cleanDisplayName(key),
-          description: aug.description || '',
-          tier: typeof aug.tier === 'number' ? aug.tier : undefined,
-          icon: aug.icon || aug.image || augmentIconUrl(key),
-        });
+      const apiName = String(aug?.apiName || aug?.id || '').trim();
+      if (!apiName || aug?.disabled === true) continue;
+      const entry = {
+        apiName,
+        name: aug.name || cleanDisplayName(apiName),
+        description: String(aug.description || '').replace(/<[^>]+>/g, ''),
+        tier: typeof aug.tier === 'number' ? aug.tier : 2,
+        stages: Array.isArray(aug.stages) ? aug.stages.map(String) : [],
+        icon: aug.icon || aug.image || augmentIconUrl(apiName),
+      };
+      augmentMap.set(apiName, entry);
+      if (aug?.id) augmentMap.set(String(aug.id), entry);
+      const dedupeKey = `${entry.name.toLowerCase()}::${entry.tier}`;
+      if (!seenAugKeys.has(dedupeKey)) {
+        seenAugKeys.add(dedupeKey);
+        allAugmentsList.push(entry);
       }
     }
 
-    const traitMap = new Map<string, { name: string; icon?: string }>();
+    const traitMap = new Map<string, { apiName: string; name: string; icon?: string }>();
+    const allTraitsList: Array<{ id?: string; apiName: string; name: string; icon: string }> = [];
     for (const tr of toArray(traitsAssetRaw, ['traits', 'data'])) {
-      const key = tr?.apiName || tr?.id;
-      if (key) {
-        traitMap.set(String(key), {
-          name: tr.name || cleanDisplayName(key),
-          icon: tr.icon || tr.image || traitIconUrl(key),
-        });
-      }
+      const apiName = String(tr?.apiName || tr?.id || '').trim();
+      if (!apiName) continue;
+      const entry = {
+        apiName,
+        name: tr.name || cleanDisplayName(apiName),
+        icon: tr.icon || tr.image || traitIconUrl(apiName),
+      };
+      traitMap.set(apiName, entry);
+      if (tr?.id) traitMap.set(String(tr.id), entry);
+      allTraitsList.push({
+        ...(tr?.id ? { id: String(tr.id) } : {}),
+        apiName: entry.apiName,
+        name: entry.name,
+        icon: entry.icon,
+      });
     }
 
     const mapUnit = (u: any) => {
@@ -286,10 +396,11 @@ export async function GET(req: NextRequest) {
           .slice(0, 6)
           .map(([tKey, count]) => {
             const tm = traitMap.get(tKey);
+            const resolvedApi = tm?.apiName || tKey;
             return {
-              apiName: tKey,
-              name: tm?.name || cleanDisplayName(tKey),
-              icon: tm?.icon || traitIconUrl(tKey),
+              apiName: resolvedApi,
+              name: tm?.name || cleanDisplayName(resolvedApi),
+              icon: tm?.icon || traitIconUrl(resolvedApi),
               count,
             };
           });
@@ -458,6 +569,11 @@ export async function GET(req: NextRequest) {
       // Giữ mặc định
     }
 
+    const allChampions = includeAssets ? allChampionsList : undefined;
+    const allItems = includeAssets ? allItemsList : undefined;
+    const allTraits = includeAssets ? allTraitsList : undefined;
+    const allAugments = includeAssets ? allAugmentsList : undefined;
+
     const payload = {
       success: true,
       source: 'TFTAcademy',
@@ -467,11 +583,12 @@ export async function GET(req: NextRequest) {
       guides,
       itemsTierlist,
       augmentsTierlist,
+      ...(includeAssets ? { allChampions, allItems, allTraits, allAugments } : {}),
     };
 
     memoryCache.set(responseCacheKey, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
     return NextResponse.json(payload, {
-      headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (err: any) {
     console.error('[GET /api/tft/academy] Error:', err?.message || err);

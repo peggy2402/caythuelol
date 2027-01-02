@@ -408,36 +408,29 @@ export default function TftAcademyCompDetail({
               >
                 <Link2 className="w-4 h-4" />
               </button>
-              {guide.compSlug && (
-                <a
-                  href={`https://tftacademy.com/tierlist/comps/${encodeURIComponent(guide.compSlug)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-amber-400 flex items-center justify-center transition"
-                  title="Mở trang gốc trên TFTAcademy"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              )}
+              <Link
+                href={`/tft/builder?comp=${encodeURIComponent(guide.compSlug || guide.id)}`}
+                className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-amber-400 flex items-center justify-center transition"
+                title="Mở trong Công cụ Lập Đội (Builder)"
+              >
+                <ExternalLink className="w-4 h-4" />
+              </Link>
               {guide.teamCode && (
                 <button
                   type="button"
                   onClick={handleCopyTeamCode}
-                  className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer ${
                     copiedTeamCode
                       ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
                       : 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-amber-400'
                   }`}
-                  title="Sao chép Team Code (dán vào TFT)"
+                  title={copiedTeamCode ? 'Đã sao chép Team Code' : 'Sao chép Team Code'}
                 >
                   {copiedTeamCode ? (
-                    <Check className="w-4 h-4 shrink-0" />
+                    <Check className="w-4 h-4" />
                   ) : (
-                    <Copy className="w-4 h-4 shrink-0" />
+                    <Copy className="w-4 h-4" />
                   )}
-                  <span className="hidden sm:inline">
-                    {copiedTeamCode ? 'Đã chép mã' : 'Copy Team Code'}
-                  </span>
                 </button>
               )}
               <Link
@@ -544,12 +537,12 @@ export default function TftAcademyCompDetail({
               </h3>
 
               <div className="overflow-x-auto pb-1 custom-dark-scrollbar">
-                <div className="min-w-[330px] max-w-[560px] mx-auto space-y-1.5">
+                <div className="min-w-[320px] max-w-[450px] mx-auto -space-y-1">
                   {boardGrid.map((row, rIdx) => (
                     <div
                       key={rIdx}
-                      className={`grid grid-cols-7 gap-1 sm:gap-1.5 ${
-                        rIdx % 2 === 1 ? 'translate-x-3 sm:translate-x-5' : ''
+                      className={`grid grid-cols-7 gap-0.5 sm:gap-1 ${
+                        rIdx % 2 === 1 ? 'translate-x-2.5 sm:translate-x-3.5' : ''
                       }`}
                     >
                       {row.map((cellUnit, cIdx) => (
@@ -562,10 +555,12 @@ export default function TftAcademyCompDetail({
                               showItems
                             />
                           ) : (
-                            <div
-                              className="w-11 h-12 sm:w-12 sm:h-14 bg-zinc-900/75 border border-white/5"
-                              style={{ clipPath: HEX_CLIP }}
-                            />
+                            <div className="pt-3.5">
+                              <div
+                                className="w-11 h-12 bg-zinc-900/75 border border-white/5"
+                                style={{ clipPath: HEX_CLIP }}
+                              />
+                            </div>
                           )}
                         </div>
                       ))}

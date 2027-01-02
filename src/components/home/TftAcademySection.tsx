@@ -10,6 +10,8 @@ import {
   Shield,
   Package,
   AlertCircle,
+  Lock,
+  LogIn,
 } from 'lucide-react';
 
 interface AcademyItem {
@@ -93,6 +95,7 @@ const ITEM_TYPE_LABEL: Record<string, string> = {
 export default function TftAcademySection() {
   const [subTab, setSubTab] = useState<'comps' | 'items' | 'augments'>('comps');
   const [loading, setLoading] = useState(true);
+  const [requiresAuth, setRequiresAuth] = useState(false);
   const [error, setError] = useState('');
   const [patch, setPatch] = useState('19.2b');
   const [setNum, setSetNum] = useState(19);
@@ -106,9 +109,22 @@ export default function TftAcademySection() {
   const loadData = async () => {
     setLoading(true);
     setError('');
+    setRequiresAuth(false);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    if (!token) {
+      setRequiresAuth(true);
+      setLoading(false);
+      return;
+    }
     try {
-      const res = await fetch('/api/tft/academy?set=19');
+      const res = await fetch('/api/tft/academy?set=19', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const data = await res.json();
+      if (res.status === 401) {
+        setRequiresAuth(true);
+        return;
+      }
       if (!res.ok || !data?.success) {
         throw new Error(data?.message || 'Không thể tải dữ liệu TFTAcademy');
       }
@@ -264,7 +280,30 @@ export default function TftAcademySection() {
         </div>
       )}
 
-      {!loading && error && (
+      {!loading && requiresAuth && (
+        <div className="rounded-3xl border border-amber-500/25 bg-[#0b0e17]/95 p-8 sm:p-12 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-base sm:text-lg font-extrabold text-white">
+              Đăng nhập để xem Đội hình Meta Mùa {setNum}
+            </h3>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
+              Tính năng tra cứu bảng xếp hạng TFTAcademy, hướng dẫn từng vòng &amp; Công cụ Lập Đội chỉ dành cho thành viên đã đăng nhập.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold text-xs sm:text-sm transition"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Đăng nhập ngay</span>
+          </Link>
+        </div>
+      )}
+
+      {!loading && !requiresAuth && error && (
         <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-rose-300 text-sm">
             <AlertCircle className="w-5 h-5 shrink-0" />
@@ -281,7 +320,7 @@ export default function TftAcademySection() {
       )}
 
       {/* TAB 1: COMPS TIERLIST (Hex Cards linking to /tft/comps/[slug]) */}
-      {!loading && !error && subTab === 'comps' && (
+      {!loading && !requiresAuth && !error && subTab === 'comps' && (
         <div className="space-y-3.5">
           {(['S', 'A', 'B', 'C', 'X'] as const).map((tierKey) => {
             const items = groupedByTier[tierKey] || [];
@@ -349,7 +388,7 @@ export default function TftAcademySection() {
       )}
 
       {/* TAB 2: ITEMS TIERLIST */}
-      {!loading && !error && subTab === 'items' && (
+      {!loading && !requiresAuth && !error && subTab === 'items' && (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {itemsTierlist.map((cat) => (
@@ -400,7 +439,7 @@ export default function TftAcademySection() {
       )}
 
       {/* TAB 3: AUGMENTS TIERLIST */}
-      {!loading && !error && subTab === 'augments' && (
+      {!loading && !requiresAuth && !error && subTab === 'augments' && (
         <div className="space-y-3">
           {augmentsTierlist.length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-zinc-950/70 p-6 text-center text-sm text-zinc-400">
