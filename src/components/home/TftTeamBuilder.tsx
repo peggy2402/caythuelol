@@ -123,6 +123,8 @@ export default function TftTeamBuilder({
   const [augTierFilter, setAugTierFilter] = useState<'all' | 1 | 2 | 3>('all');
   const [augStageFilter, setAugStageFilter] = useState<'all' | '2-1' | '3-2' | '4-2'>('all');
   const [hoveredAugment, setHoveredAugment] = useState<AssetAugment | null>(null);
+  const [brokenAugIcons, setBrokenAugIcons] = useState<Record<string, boolean>>({});
+  const [altBuildStars, setAltBuildStars] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -561,8 +563,8 @@ export default function TftTeamBuilder({
     setSelectedAugments((prev) => {
       const exists = prev.some((x) => x.apiName === aug.apiName);
       if (exists) return prev.filter((x) => x.apiName !== aug.apiName);
-      if (prev.length >= 8) {
-        toast.info('Chọn tối đa 8 lõi công nghệ');
+      if (prev.length >= 6) {
+        toast.info('Chọn tối đa 6 lõi công nghệ');
         return prev;
       }
       return [...prev, aug];
@@ -765,19 +767,36 @@ export default function TftTeamBuilder({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
             <span>Kéo thả tướng vào ô hoặc kéo trang bị trực tiếp lên tướng</span>
             {selectedCell !== null && board[selectedCell] && (
-              <span className="text-amber-300 font-bold">
-                Đang chọn: {board[selectedCell]?.name}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-amber-300 font-bold">
+                  {board[selectedCell]?.name} ({board[selectedCell]?.stars || 2}★)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = [...board];
+                    const cur = next[selectedCell];
+                    if (!cur) return;
+                    const nextStars = cur.stars >= 4 ? 1 : (cur.stars || 2) + 1;
+                    next[selectedCell] = { ...cur, stars: nextStars };
+                    commitBoard(next);
+                  }}
+                  className="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold hover:bg-amber-500/30 cursor-pointer"
+                  title="Đổi số sao (1★ → 4★)"
+                >
+                  Đổi sao ★
+                </button>
+              </div>
             )}
           </div>
 
           <div className="overflow-x-auto pb-2 custom-dark-scrollbar">
-            <div className="min-w-[340px] max-w-[600px] mx-auto space-y-1.5">
+            <div className="min-w-[330px] max-w-[470px] mx-auto -space-y-1">
               {[0, 1, 2, 3].map((rIdx) => (
                 <div
                   key={rIdx}
-                  className={`grid grid-cols-7 gap-1 sm:gap-2 ${
-                    rIdx % 2 === 1 ? 'translate-x-3 sm:translate-x-5' : ''
+                  className={`grid grid-cols-7 gap-0.5 sm:gap-1 ${
+                    rIdx % 2 === 1 ? 'translate-x-2.5 sm:translate-x-3.5' : ''
                   }`}
                 >
                   {[0, 1, 2, 3, 4, 5, 6].map((cIdx) => {
@@ -793,16 +812,17 @@ export default function TftTeamBuilder({
                     return (
                       <div
                         key={idx}
-                        className="flex flex-col items-center"
+                        className="relative flex flex-col items-center pt-1.5"
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) => handleCellDrop(idx, e)}
                       >
-                        <div className="h-3 flex items-center justify-center gap-0.5 mb-0.5">
-                          {cellUnit && cellUnit.stars >= 3 &&
-                            Array.from({ length: 3 }).map((_, s) => (
-                              <Star key={s} className="w-2.5 h-2.5 text-amber-400 fill-amber-400" />
+                        {cellUnit && cellUnit.stars >= 3 && (
+                          <div className="absolute top-0 z-20 flex items-center justify-center gap-0.5 px-1 py-0.5 rounded bg-amber-400 text-zinc-950 shadow">
+                            {Array.from({ length: Math.min(4, cellUnit.stars) }).map((_, s) => (
+                              <Star key={s} className="w-2 h-2 fill-zinc-950" />
                             ))}
-                        </div>
+                          </div>
+                        )}
 
                         <button
                           type="button"
@@ -815,7 +835,7 @@ export default function TftTeamBuilder({
                             );
                           }}
                           onClick={() => handleCellClick(idx)}
-                          className={`group relative w-11 h-12 sm:w-14 sm:h-16 flex items-center justify-center cursor-pointer transition-transform ${
+                          className={`group relative w-11 h-12 sm:w-[54px] sm:h-[62px] flex items-center justify-center cursor-pointer transition-transform ${
                             isSelected ? 'scale-105' : 'hover:scale-105'
                           }`}
                         >
@@ -898,15 +918,15 @@ export default function TftTeamBuilder({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-                Lõi Công Nghệ
+                Lõi Công Nghệ ({selectedAugments.length}/6)
               </h3>
               <span className="text-[10px] font-bold text-amber-400 group-hover:underline inline-flex items-center gap-0.5">
                 <Plus className="w-3 h-3" /> Chọn lõi
               </span>
             </div>
             {selectedAugments.length > 0 ? (
-              <div className="grid grid-cols-4 gap-2 justify-items-center">
-                {selectedAugments.map((aug, idx) => (
+              <div className="grid grid-cols-3 gap-2 justify-items-center">
+                {selectedAugments.slice(0, 6).map((aug, idx) => (
                   <img
                     key={`${aug.apiName}-${idx}`}
                     src={aug.icon}
@@ -918,7 +938,7 @@ export default function TftTeamBuilder({
               </div>
             ) : (
               <p className="text-xs text-zinc-500 text-center py-2">
-                Bấm để chọn Lõi Công Nghệ
+                Bấm để chọn tối đa 6 Lõi Công Nghệ
               </p>
             )}
           </button>
@@ -928,27 +948,50 @@ export default function TftTeamBuilder({
               <h3 className="text-xs font-extrabold text-white text-center uppercase tracking-wider">
                 Đồ Thay Thế
               </h3>
-              <div className="flex flex-wrap justify-center gap-2.5">
-                {guide.altBuilds.map((u, idx) => (
-                  <div key={`${u.apiName}-${idx}`} className="flex flex-col items-center gap-1">
-                    <img
-                      src={u.icon}
-                      alt={u.name}
-                      className="w-10 h-10 rounded-xl border border-white/15 object-cover"
-                    />
-                    <div className="flex gap-0.5">
-                      {u.items.slice(0, 3).map((it, i) => (
-                        <img
-                          key={`${it.apiName}-${i}`}
-                          src={it.icon}
-                          alt={it.name}
-                          title={it.name}
-                          className="w-4 h-4 rounded border border-zinc-800 object-cover"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-wrap justify-center gap-3">
+                {guide.altBuilds.map((u, idx) => {
+                  const altKey = `${u.apiName}-${idx}`;
+                  const starCount = altBuildStars[altKey] ?? (u.stars || 2);
+                  return (
+                    <button
+                      key={altKey}
+                      type="button"
+                      onClick={() =>
+                        setAltBuildStars((prev) => ({
+                          ...prev,
+                          [altKey]: starCount >= 4 ? 1 : starCount + 1,
+                        }))
+                      }
+                      title="Bấm để chuyển mốc sao (1★ → 2★ → 3★ → 4★)"
+                      className="relative flex flex-col items-center gap-1 pt-2 cursor-pointer hover:scale-105 transition-transform"
+                    >
+                      {starCount >= 3 && (
+                        <div className="absolute top-0 z-10 flex items-center gap-0.5 px-1 py-0.5 rounded bg-amber-400 text-zinc-950 shadow">
+                          {Array.from({ length: Math.min(4, starCount) }).map((_, s) => (
+                            <Star key={s} className="w-2 h-2 fill-zinc-950" />
+                          ))}
+                        </div>
+                      )}
+                      <img
+                        src={u.icon}
+                        alt={u.name}
+                        className="w-11 h-11 rounded-xl border-2 object-cover"
+                        style={{ borderColor: COST_HEX_COLOR[u.cost] || '#71717a' }}
+                      />
+                      <div className="flex gap-0.5 -mt-2 z-10">
+                        {u.items.slice(0, 3).map((it, i) => (
+                          <img
+                            key={`${it.apiName}-${i}`}
+                            src={it.icon}
+                            alt={it.name}
+                            title={it.name}
+                            className="w-4 h-4 rounded border border-zinc-800 bg-zinc-950 object-cover"
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1230,7 +1273,20 @@ export default function TftTeamBuilder({
                         : 'bg-zinc-900/70 border-white/10 text-zinc-400 opacity-60 hover:opacity-100 hover:border-white/25'
                     }`}
                   >
-                    <img src={aug.icon} alt={aug.name} className="w-10 h-10 object-contain" />
+                    {brokenAugIcons[aug.apiName] ? (
+                      <div className="w-10 h-10 rounded-xl bg-zinc-800/80 border border-white/10 flex items-center justify-center text-amber-400">
+                        <Star className="w-5 h-5" />
+                      </div>
+                    ) : (
+                      <img
+                        src={aug.icon}
+                        alt={aug.name}
+                        onError={() =>
+                          setBrokenAugIcons((prev) => ({ ...prev, [aug.apiName]: true }))
+                        }
+                        className="w-10 h-10 object-contain"
+                      />
+                    )}
                     <span className="text-[11px] font-extrabold uppercase leading-tight line-clamp-2">
                       {aug.name}
                     </span>

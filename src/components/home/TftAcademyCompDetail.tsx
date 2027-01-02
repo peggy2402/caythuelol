@@ -537,12 +537,12 @@ export default function TftAcademyCompDetail({
               </h3>
 
               <div className="overflow-x-auto pb-1 custom-dark-scrollbar">
-                <div className="min-w-[330px] max-w-[560px] mx-auto space-y-1.5">
+                <div className="min-w-[320px] max-w-[450px] mx-auto -space-y-1">
                   {boardGrid.map((row, rIdx) => (
                     <div
                       key={rIdx}
-                      className={`grid grid-cols-7 gap-1 sm:gap-1.5 ${
-                        rIdx % 2 === 1 ? 'translate-x-3 sm:translate-x-5' : ''
+                      className={`grid grid-cols-7 gap-0.5 sm:gap-1 ${
+                        rIdx % 2 === 1 ? 'translate-x-2.5 sm:translate-x-3.5' : ''
                       }`}
                     >
                       {row.map((cellUnit, cIdx) => (
@@ -555,10 +555,12 @@ export default function TftAcademyCompDetail({
                               showItems
                             />
                           ) : (
-                            <div
-                              className="w-11 h-12 sm:w-12 sm:h-14 bg-zinc-900/75 border border-white/5"
-                              style={{ clipPath: HEX_CLIP }}
-                            />
+                            <div className="pt-3.5">
+                              <div
+                                className="w-11 h-12 bg-zinc-900/75 border border-white/5"
+                                style={{ clipPath: HEX_CLIP }}
+                              />
+                            </div>
                           )}
                         </div>
                       ))}

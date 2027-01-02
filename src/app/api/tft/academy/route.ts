@@ -265,9 +265,10 @@ export async function GET(req: NextRequest) {
 
     const augmentMap = new Map<string, { apiName: string; name: string; description?: string; tier?: number; stages?: string[]; icon?: string }>();
     const allAugmentsList: Array<{ apiName: string; name: string; description: string; tier: number; stages: string[]; icon: string }> = [];
+    const seenAugKeys = new Set<string>();
     for (const aug of toArray(augmentsAssetRaw, ['augments', 'data'])) {
       const apiName = String(aug?.apiName || aug?.id || '').trim();
-      if (!apiName) continue;
+      if (!apiName || aug?.disabled === true) continue;
       const entry = {
         apiName,
         name: aug.name || cleanDisplayName(apiName),
@@ -278,7 +279,11 @@ export async function GET(req: NextRequest) {
       };
       augmentMap.set(apiName, entry);
       if (aug?.id) augmentMap.set(String(aug.id), entry);
-      allAugmentsList.push(entry);
+      const dedupeKey = `${entry.name.toLowerCase()}::${entry.tier}`;
+      if (!seenAugKeys.has(dedupeKey)) {
+        seenAugKeys.add(dedupeKey);
+        allAugmentsList.push(entry);
+      }
     }
 
     const traitMap = new Map<string, { apiName: string; name: string; icon?: string }>();
