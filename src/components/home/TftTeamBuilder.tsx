@@ -744,8 +744,7 @@ export default function TftTeamBuilder({
                     <span className="text-xs font-black text-amber-300 shrink-0">{tr.count}</span>
                   </button>
                 );
-              })
-              )}
+              })}
             </div>
           )}
 
