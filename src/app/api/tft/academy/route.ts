@@ -1,6 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
+
+function isValidJwtRequest(req: NextRequest): boolean {
+  const authHeader = req.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const cookieToken = req.cookies.get('token')?.value?.trim() || '';
+  const token = bearerToken || cookieToken;
+  if (!token) return false;
+
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+
+  try {
+    const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
+    const payload = JSON.parse(payloadJson);
+    if (!payload?.userId) return false;
+    if (typeof payload.exp === 'number' && payload.exp * 1000 < Date.now()) {
+      return false;
+    }
+
+    const secret = process.env.JWT_SECRET;
+    if (secret) {
+      const expectedSig = crypto
+        .createHmac('sha256', secret)
+        .update(`${parts[0]}.${parts[1]}`)
+        .digest('base64url');
+      if (expectedSig !== parts[2]) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const memoryCache = new Map<string, { data: any; expiresAt: number }>();
@@ -112,6 +145,13 @@ const AUGMENT_TYPE_VI: Record<string, string> = {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!isValidJwtRequest(req)) {
+      return NextResponse.json(
+        { success: false, message: 'Vui lòng đăng nhập để sử dụng tính năng ĐTCL' },
+        { status: 401 },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const setRaw = Number(searchParams.get('set') || 19);
     const setNum = Number.isFinite(setRaw) && setRaw >= 10 && setRaw <= 30 ? Math.floor(setRaw) : 19;
@@ -124,7 +164,7 @@ export async function GET(req: NextRequest) {
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
-        headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
+        headers: { 'Cache-Control': 'private, no-store' },
       });
     }
 
@@ -223,19 +263,22 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const augmentMap = new Map<string, { name: string; description?: string; tier?: number; icon?: string }>();
+    const augmentMap = new Map<string, { apiName: string; name: string; description?: string; tier?: number; stages?: string[]; icon?: string }>();
+    const allAugmentsList: Array<{ apiName: string; name: string; description: string; tier: number; stages: string[]; icon: string }> = [];
     for (const aug of toArray(augmentsAssetRaw, ['augments', 'data'])) {
-      const key = aug?.apiName || aug?.id;
-      if (key) {
-        const entry = {
-          name: aug.name || cleanDisplayName(key),
-          description: aug.description || '',
-          tier: typeof aug.tier === 'number' ? aug.tier : undefined,
-          icon: aug.icon || aug.image || augmentIconUrl(key),
-        };
-        augmentMap.set(String(key), entry);
-        if (aug?.id) augmentMap.set(String(aug.id), entry);
-      }
+      const apiName = String(aug?.apiName || aug?.id || '').trim();
+      if (!apiName) continue;
+      const entry = {
+        apiName,
+        name: aug.name || cleanDisplayName(apiName),
+        description: String(aug.description || '').replace(/<[^>]+>/g, ''),
+        tier: typeof aug.tier === 'number' ? aug.tier : 2,
+        stages: Array.isArray(aug.stages) ? aug.stages.map(String) : [],
+        icon: aug.icon || aug.image || augmentIconUrl(apiName),
+      };
+      augmentMap.set(apiName, entry);
+      if (aug?.id) augmentMap.set(String(aug.id), entry);
+      allAugmentsList.push(entry);
     }
 
     const traitMap = new Map<string, { apiName: string; name: string; icon?: string }>();
@@ -513,6 +556,7 @@ export async function GET(req: NextRequest) {
     const allChampions = includeAssets ? allChampionsList : undefined;
     const allItems = includeAssets ? allItemsList : undefined;
     const allTraits = includeAssets ? allTraitsList : undefined;
+    const allAugments = includeAssets ? allAugmentsList : undefined;
 
     const payload = {
       success: true,
@@ -523,12 +567,12 @@ export async function GET(req: NextRequest) {
       guides,
       itemsTierlist,
       augmentsTierlist,
-      ...(includeAssets ? { allChampions, allItems, allTraits } : {}),
+      ...(includeAssets ? { allChampions, allItems, allTraits, allAugments } : {}),
     };
 
     memoryCache.set(responseCacheKey, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
     return NextResponse.json(payload, {
-      headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
+      headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (err: any) {
     console.error('[GET /api/tft/academy] Error:', err?.message || err);
