@@ -39,6 +39,7 @@ interface AssetItem {
   icon: string;
   composition: string[];
   tags: string[];
+  category?: 'craftable' | 'radiant' | 'artifact' | 'other';
 }
 
 interface AssetTrait {
@@ -78,12 +79,38 @@ const COST_HEX_COLOR: Record<number, string> = {
 };
 
 function classifyItem(it: AssetItem): 'craftable' | 'radiant' | 'artifact' | 'other' {
+  if (it.category) return it.category;
   const api = it.apiName.toLowerCase();
   if (api.includes('radiant')) return 'radiant';
   if (api.includes('ornn') || api.includes('artifact')) return 'artifact';
   if (api.includes('emblem')) return 'other';
   if (Array.isArray(it.composition) && it.composition.length === 2) return 'craftable';
   return 'other';
+}
+
+function getAugmentTierStyle(tier: number) {
+  if (tier === 1) {
+    return {
+      label: 'Bạc',
+      badge: 'bg-zinc-300 text-zinc-900',
+      ring: 'border-zinc-400/50',
+      imgFilter: 'grayscale contrast-125 brightness-110',
+    };
+  }
+  if (tier === 3) {
+    return {
+      label: 'Kim cương',
+      badge: 'bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-amber-300 text-zinc-950',
+      ring: 'border-fuchsia-400/60',
+      imgFilter: 'saturate-150 brightness-110',
+    };
+  }
+  return {
+    label: 'Vàng',
+    badge: 'bg-amber-400 text-zinc-950',
+    ring: 'border-amber-400/60',
+    imgFilter: 'sepia-[.6] saturate-[2.5] hue-rotate-[5deg] brightness-110',
+  };
 }
 
 export default function TftTeamBuilder({
@@ -512,10 +539,19 @@ export default function TftTeamBuilder({
     const q = champSearch.trim().toLowerCase();
     return [...champions]
       .filter((c) => !q || c.name.toLowerCase().includes(q))
-      .sort((a, b) =>
-        champSort === 'cost' ? a.cost - b.cost || a.name.localeCompare(b.name) : a.name.localeCompare(b.name),
-      );
-  }, [champions, champSearch, champSort]);
+      .sort((a, b) => {
+        // Khi đang lọc theo Tộc/Hệ, đẩy toàn bộ tướng khớp lên đầu hàng trước
+        if (selectedTraitFilter) {
+          const aMatch = champMatchesTrait(a) ? 1 : 0;
+          const bMatch = champMatchesTrait(b) ? 1 : 0;
+          if (aMatch !== bMatch) return bMatch - aMatch;
+        }
+        return champSort === 'cost'
+          ? a.cost - b.cost || a.name.localeCompare(b.name)
+          : a.name.localeCompare(b.name);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [champions, champSearch, champSort, selectedTraitFilter, traitLookup]);
 
   const champMatchesTrait = (c: AssetChampion) => {
     if (!selectedTraitFilter) return true;
@@ -541,30 +577,50 @@ export default function TftTeamBuilder({
   };
 
   const filteredItems = useMemo(() => {
-    return items.filter((it) => {
+    const base = items.filter((it) => {
       if (itemFilter === 'all') return true;
       return classifyItem(it) === itemFilter;
     });
-  }, [items, itemFilter]);
+    if (!selectedTraitFilter) return base;
+    // Khi đang lọc theo Tộc/Hệ, đẩy Ấn / trang bị liên quan lên đầu hàng
+    return [...base].sort((a, b) => {
+      const aMatch = itemMatchesTrait(a) ? 1 : 0;
+      const bMatch = itemMatchesTrait(b) ? 1 : 0;
+      return bMatch - aMatch;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, itemFilter, selectedTraitFilter]);
 
   const filteredModalAugments = useMemo(() => {
     const q = augSearch.trim().toLowerCase();
-    return allAugments.filter((a) => {
-      if (augTierFilter !== 'all' && a.tier !== augTierFilter) return false;
-      if (augStageFilter !== 'all' && a.stages.length > 0 && !a.stages.includes(augStageFilter)) {
-        return false;
-      }
-      if (!q) return true;
-      return a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q);
-    });
-  }, [allAugments, augSearch, augTierFilter, augStageFilter]);
+    const orderMap = new Map(selectedAugments.map((s, idx) => [s.apiName, idx]));
+    return [...allAugments]
+      .filter((a) => {
+        if (augTierFilter !== 'all' && a.tier !== augTierFilter) return false;
+        if (augStageFilter !== 'all' && a.stages.length > 0 && !a.stages.includes(augStageFilter)) {
+          return false;
+        }
+        if (!q) return true;
+        return a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        const aIdx = orderMap.get(a.apiName);
+        const bIdx = orderMap.get(b.apiName);
+        const aPicked = aIdx !== undefined;
+        const bPicked = bIdx !== undefined;
+        if (aPicked && bPicked) return (aIdx as number) - (bIdx as number);
+        if (aPicked) return -1;
+        if (bPicked) return 1;
+        return 0;
+      });
+  }, [allAugments, selectedAugments, augSearch, augTierFilter, augStageFilter]);
 
   const toggleAugmentSelection = (aug: AssetAugment) => {
     setSelectedAugments((prev) => {
       const exists = prev.some((x) => x.apiName === aug.apiName);
       if (exists) return prev.filter((x) => x.apiName !== aug.apiName);
-      if (prev.length >= 6) {
-        toast.info('Chọn tối đa 6 lõi công nghệ');
+      if (prev.length >= 8) {
+        toast.info('Chọn tối đa 8 lõi công nghệ');
         return prev;
       }
       return [...prev, aug];
@@ -606,7 +662,7 @@ export default function TftTeamBuilder({
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 space-y-4">
       {/* Top Toolbar */}
-      <div className="rounded-2xl border border-white/10 bg-[#0b0e17]/95 px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-white/10 bg-[#121216] px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Link
             href={guide?.compSlug ? `/tft/comps/${encodeURIComponent(guide.compSlug)}` : '/tft/comps'}
@@ -704,7 +760,7 @@ export default function TftTeamBuilder({
       {/* Main Workspace: Traits (Left) | 4x7 Hex Board (Center) | Augments/Alt/Components (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Clickable Traits + Unit Count + Gold */}
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0b0e17]/95 p-3 space-y-2.5">
+        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#121216] p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-1">
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
               Tộc / Hệ
@@ -763,7 +819,7 @@ export default function TftTeamBuilder({
         </div>
 
         {/* Center: Interactive Drag & Drop 4x7 Hex Board */}
-        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0b0e17]/95 p-3 sm:p-5 space-y-3">
+        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#121216] p-3 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
             <span>Kéo thả tướng vào ô hoặc kéo trang bị trực tiếp lên tướng</span>
             {selectedCell !== null && board[selectedCell] && (
@@ -914,37 +970,40 @@ export default function TftTeamBuilder({
           <button
             type="button"
             onClick={() => setAugmentModalOpen(true)}
-            className="w-full text-left rounded-2xl border border-white/10 hover:border-amber-500/40 bg-[#0b0e17]/95 p-3.5 space-y-2.5 transition cursor-pointer group"
+            className="w-full text-left rounded-2xl border border-white/10 hover:border-amber-500/40 bg-[#121216] p-3.5 space-y-2.5 transition cursor-pointer group"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">
-                Lõi Công Nghệ ({selectedAugments.length}/6)
+                Lõi Công Nghệ ({selectedAugments.length}/8)
               </h3>
               <span className="text-[10px] font-bold text-amber-400 group-hover:underline inline-flex items-center gap-0.5">
                 <Plus className="w-3 h-3" /> Chọn lõi
               </span>
             </div>
             {selectedAugments.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2 justify-items-center">
-                {selectedAugments.slice(0, 6).map((aug, idx) => (
-                  <img
-                    key={`${aug.apiName}-${idx}`}
-                    src={aug.icon}
-                    alt={aug.name}
-                    title={aug.name}
-                    className="w-9 h-9 rounded-lg bg-zinc-900 border border-white/10 p-0.5 object-contain"
-                  />
-                ))}
+              <div className="grid grid-cols-4 gap-2 justify-items-center">
+                {selectedAugments.slice(0, 8).map((aug, idx) => {
+                  const ts = getAugmentTierStyle(aug.tier);
+                  return (
+                    <img
+                      key={`${aug.apiName}-${idx}`}
+                      src={aug.icon}
+                      alt={aug.name}
+                      title={`${aug.name} (${ts.label})`}
+                      className={`w-9 h-9 rounded-lg bg-zinc-950 border p-0.5 object-contain ${ts.ring} ${ts.imgFilter}`}
+                    />
+                  );
+                })}
               </div>
             ) : (
               <p className="text-xs text-zinc-500 text-center py-2">
-                Bấm để chọn tối đa 6 Lõi Công Nghệ
+                Bấm để chọn tối đa 8 Lõi Công Nghệ
               </p>
             )}
           </button>
 
           {guide?.altBuilds && guide.altBuilds.length > 0 && (
-            <div className="rounded-2xl border border-white/10 bg-[#0b0e17]/95 p-3.5 space-y-2.5">
+            <div className="rounded-2xl border border-white/10 bg-[#121216] p-3.5 space-y-2.5">
               <h3 className="text-xs font-extrabold text-white text-center uppercase tracking-wider">
                 Đồ Thay Thế
               </h3>
@@ -996,7 +1055,7 @@ export default function TftTeamBuilder({
             </div>
           )}
 
-          <div className="rounded-2xl border border-white/10 bg-[#0b0e17]/95 p-3.5 space-y-2.5">
+          <div className="rounded-2xl border border-white/10 bg-[#121216] p-3.5 space-y-2.5">
             <h3 className="text-xs font-extrabold text-white text-center uppercase tracking-wider">
               Mảnh Trang Bị Cần
             </h3>
@@ -1025,7 +1084,7 @@ export default function TftTeamBuilder({
       {/* Bottom Pickers: Champions + Items */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Champions Picker */}
-        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#0b0e17]/95 p-3.5 sm:p-4 space-y-3">
+        <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#121216] p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1 flex items-center gap-2">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1099,7 +1158,7 @@ export default function TftTeamBuilder({
         </div>
 
         {/* Items Picker */}
-        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-[#0b0e17]/95 p-3.5 sm:p-4 space-y-3">
+        <div className="lg:col-span-5 rounded-3xl border border-white/10 bg-[#121216] p-3.5 sm:p-4 space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {(
               [
@@ -1126,6 +1185,13 @@ export default function TftTeamBuilder({
           <div className="grid grid-cols-6 sm:grid-cols-8 gap-1.5 max-h-[260px] overflow-y-auto pr-1 custom-dark-scrollbar">
             {filteredItems.map((it) => {
               const matched = itemMatchesTrait(it);
+              const cat = classifyItem(it);
+              const catStyle =
+                cat === 'radiant'
+                  ? 'border-2 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)] ring-1 ring-amber-300/40'
+                  : cat === 'artifact'
+                    ? 'border-2 border-emerald-400/80 shadow-[0_0_8px_rgba(52,211,153,0.3)]'
+                    : 'border border-white/15';
               return (
                 <button
                   key={it.apiName}
@@ -1138,12 +1204,18 @@ export default function TftTeamBuilder({
                     );
                   }}
                   onClick={() => handleEquipItem(it)}
-                  className={`aspect-square rounded-xl overflow-hidden border border-white/15 bg-zinc-950 hover:border-amber-400 cursor-grab active:cursor-grabbing transition-all ${
+                  className={`relative aspect-square rounded-xl overflow-hidden bg-zinc-950 hover:border-amber-300 cursor-grab active:cursor-grabbing transition-all ${catStyle} ${
                     matched ? 'hover:scale-105 opacity-100' : 'opacity-20 grayscale'
                   }`}
-                  title={it.name}
+                  title={`${it.name}${cat === 'radiant' ? ' (Ánh Sáng)' : cat === 'artifact' ? ' (Tạo Tác)' : ''}`}
                 >
                   <img src={it.icon} alt={it.name} className="w-full h-full object-cover pointer-events-none" />
+                  {cat === 'radiant' && (
+                    <span className="pointer-events-none absolute bottom-0 right-0 w-2.5 h-2.5 bg-amber-400 rounded-tl-md shadow" />
+                  )}
+                  {cat === 'artifact' && (
+                    <span className="pointer-events-none absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-tl-md shadow" />
+                  )}
                 </button>
               );
             })}
@@ -1158,7 +1230,7 @@ export default function TftTeamBuilder({
           onClick={() => setAugmentModalOpen(false)}
         >
           <div
-            className="w-full max-w-5xl h-[82dvh] min-h-[420px] flex flex-col rounded-3xl border border-zinc-800 bg-[#0b0e17] p-4 sm:p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-5xl h-[82dvh] min-h-[420px] flex flex-col rounded-3xl border border-zinc-800 bg-[#121216] p-4 sm:p-6 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -1232,26 +1304,29 @@ export default function TftTeamBuilder({
             </div>
 
             {/* Description Banner when hovering an Augment */}
-            {hoveredAugment && (
-              <div className="rounded-xl border border-amber-500/30 bg-zinc-950/90 px-3.5 py-2.5 flex items-start gap-3">
-                <img
-                  src={hoveredAugment.icon}
-                  alt={hoveredAugment.name}
-                  className="w-9 h-9 rounded-lg object-contain shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-extrabold text-white">{hoveredAugment.name}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">
-                      {hoveredAugment.tier === 1 ? 'Bạc' : hoveredAugment.tier === 3 ? 'Kim cương' : 'Vàng'}
-                    </span>
+            {hoveredAugment && (() => {
+              const ts = getAugmentTierStyle(hoveredAugment.tier);
+              return (
+                <div className={`rounded-xl border bg-zinc-950/95 px-3.5 py-2.5 flex items-start gap-3 ${ts.ring}`}>
+                  <img
+                    src={hoveredAugment.icon}
+                    alt={hoveredAugment.name}
+                    className={`w-9 h-9 rounded-lg object-contain shrink-0 ${ts.imgFilter}`}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-white">{hoveredAugment.name}</span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${ts.badge}`}>
+                        {ts.label}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
+                      {hoveredAugment.description || 'Lõi công nghệ Mùa 19'}
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-                    {hoveredAugment.description || 'Lõi công nghệ Mùa 19'}
-                  </p>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 overflow-y-auto pr-1 custom-dark-scrollbar flex-1 min-h-0 content-start">
               {filteredModalAugments.length === 0 ? (
@@ -1260,19 +1335,26 @@ export default function TftTeamBuilder({
                 </div>
               ) : (
                 filteredModalAugments.slice(0, 120).map((aug) => {
-                const isPicked = selectedAugments.some((s) => s.apiName === aug.apiName);
+                const pickIndex = selectedAugments.findIndex((s) => s.apiName === aug.apiName);
+                const isPicked = pickIndex !== -1;
+                const ts = getAugmentTierStyle(aug.tier);
                 return (
                   <button
                     key={aug.apiName}
                     type="button"
                     onMouseEnter={() => setHoveredAugment(aug)}
                     onClick={() => toggleAugmentSelection(aug)}
-                    className={`flex flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition cursor-pointer ${
+                    className={`relative flex flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition cursor-pointer ${
                       isPicked
-                        ? 'bg-amber-500/15 border-amber-400 text-white shadow-[0_0_15px_rgba(245,158,11,0.2)]'
-                        : 'bg-zinc-900/70 border-white/10 text-zinc-400 opacity-60 hover:opacity-100 hover:border-white/25'
+                        ? `bg-[#1c1c22] ${ts.ring} text-white shadow-lg`
+                        : 'bg-[#17171c]/70 border-white/5 text-zinc-400 opacity-55 hover:opacity-100 hover:border-white/20'
                     }`}
                   >
+                    {isPicked && (
+                      <span className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center ${ts.badge}`}>
+                        {pickIndex + 1}
+                      </span>
+                    )}
                     {brokenAugIcons[aug.apiName] ? (
                       <div className="w-10 h-10 rounded-xl bg-zinc-800/80 border border-white/10 flex items-center justify-center text-amber-400">
                         <Star className="w-5 h-5" />
@@ -1284,7 +1366,7 @@ export default function TftTeamBuilder({
                         onError={() =>
                           setBrokenAugIcons((prev) => ({ ...prev, [aug.apiName]: true }))
                         }
-                        className="w-10 h-10 object-contain"
+                        className={`w-10 h-10 object-contain ${ts.imgFilter}`}
                       />
                     )}
                     <span className="text-[11px] font-extrabold uppercase leading-tight line-clamp-2">

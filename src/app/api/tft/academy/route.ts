@@ -159,8 +159,8 @@ export async function GET(req: NextRequest) {
     const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `v3:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
-      : `v3:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
+      ? `v4:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `v4:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
@@ -238,7 +238,7 @@ export async function GET(req: NextRequest) {
     }
 
     const itemMap = new Map<string, { apiName: string; name: string; description?: string; icon?: string; composition?: string[]; tags?: string[] }>();
-    const allItemsList: Array<{ apiName: string; name: string; icon: string; composition: string[]; tags: string[] }> = [];
+    const allItemsList: Array<{ apiName: string; name: string; icon: string; composition: string[]; tags: string[]; category: 'craftable' | 'radiant' | 'artifact' | 'other' }> = [];
     for (const it of toArray(itemsAssetRaw, ['items', 'data'])) {
       const apiName = String(it?.apiName || it?.id || '').trim();
       if (!apiName) continue;
@@ -253,15 +253,26 @@ export async function GET(req: NextRequest) {
       itemMap.set(apiName, entry);
       if (it?.id) itemMap.set(String(it.id), entry);
       if (!/debug|emptybag|blankslot/i.test(apiName)) {
+        const low = apiName.toLowerCase();
+        const category: 'craftable' | 'radiant' | 'artifact' | 'other' = low.includes('radiant')
+          ? 'radiant'
+          : low.includes('ornn') || low.includes('artifact')
+            ? 'artifact'
+            : !low.includes('emblem') && entry.composition.length === 2
+              ? 'craftable'
+              : 'other';
         allItemsList.push({
           apiName: entry.apiName,
           name: entry.name,
           icon: entry.icon,
           composition: entry.composition,
           tags: entry.tags,
+          category,
         });
       }
     }
+    const catRank: Record<string, number> = { craftable: 0, radiant: 1, artifact: 2, other: 3 };
+    allItemsList.sort((a, b) => catRank[a.category] - catRank[b.category]);
 
     const augmentMap = new Map<string, { apiName: string; name: string; description?: string; tier?: number; stages?: string[]; icon?: string }>();
     const allAugmentsList: Array<{ apiName: string; name: string; description: string; tier: number; stages: string[]; icon: string }> = [];
