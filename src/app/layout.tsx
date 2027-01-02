@@ -255,7 +255,7 @@ export default function RootLayout({
         {/* Google Tag Manager (noscript fallback) */}
         <noscript>
           <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-NLQN7HBR"
+            src="https://www.googletagmanager.com/ns.html?id=GTM-NQGJ2W6T"
             height="0"
             width="0"
             style={{ display: 'none', visibility: 'hidden' }}
