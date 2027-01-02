@@ -152,6 +152,14 @@ export class FinanceV2Controller {
   }
 
   @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.STAFF)
+  @Post('admin/refunds/:refundId/remind-bank')
+  @ApiOperation({ summary: 'Gửi email & thông báo nhắc khách hàng cập nhật STK ngân hàng nhận hoàn tiền' })
+  async remindCustomerRefundBankInfo(@Param('refundId') refundId: string) {
+    return this.financeV2Service.remindCustomerRefundBankInfo(refundId);
+  }
+
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN)
   @Post('admin/toggle')
   @ApiOperation({ summary: 'Bật/tắt chế độ tài chính Zero-Wallet (Model B) qua SystemSetting' })

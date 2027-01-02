@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import axios from 'axios';
 
 import { IUser } from '../../database/schemas/User';
@@ -14,6 +14,7 @@ export class UsersService {
     @InjectModel('BoosterProfile') private boosterProfileModel: Model<IBoosterProfile>,
     @InjectModel('Order') private orderModel: Model<any>,
     @InjectModel('BoosterService') private boosterServiceModel: Model<any>,
+    @Optional() @InjectModel('RefundTransaction') private refundTransactionModel: Model<any>,
     private readonly eventBudgetService: EventBudgetService,
   ) {}
 
@@ -214,6 +215,36 @@ export class UsersService {
 
     user.profile.bank_info = bankInfo;
     await user.save();
+
+    // Tự động đồng bộ STK mới vào các yêu cầu hoàn tiền đang chờ khách cung cấp STK
+    if (
+      this.refundTransactionModel &&
+      bankInfo?.bankName?.trim() &&
+      bankInfo?.accountNumber?.trim() &&
+      bankInfo?.accountHolder?.trim()
+    ) {
+      await this.refundTransactionModel.updateMany(
+        {
+          customerId: new Types.ObjectId(userId),
+          status: { $in: ['PENDING', 'PROCESSING'] },
+          $or: [
+            { 'customerBankInfo.bankName': 'Chờ khách cung cấp' },
+            { 'customerBankInfo.accountNumber': 'Chờ khách cung cấp' },
+            { 'customerBankInfo.accountNumber': { $exists: false } },
+          ],
+        },
+        {
+          $set: {
+            customerBankInfo: {
+              bankName: bankInfo.bankName.trim(),
+              accountNumber: bankInfo.accountNumber.trim(),
+              accountHolder: bankInfo.accountHolder.trim(),
+            },
+          },
+        },
+      );
+    }
+
     return { success: true, bank_info: user.profile.bank_info };
   }
 

@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   FileSpreadsheet,
   X,
+  Mail,
 } from 'lucide-react';
 
 const getAuthHeaders = (): HeadersInit => {
@@ -145,6 +146,7 @@ export default function AdminFinanceV2Page() {
   const [actionNote, setActionNote] = useState('');
   const [rejectReasonCode, setRejectReasonCode] = useState<string>('BANK_INFO_INVALID');
   const [submitting, setSubmitting] = useState(false);
+  const [remindingRefundId, setRemindingRefundId] = useState<string | null>(null);
   const [togglingV2, setTogglingV2] = useState(false);
   const [toggleModalOpen, setToggleModalOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -195,6 +197,26 @@ export default function AdminFinanceV2Page() {
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
+
+  const handleRemindRefundBank = async (refundId: string) => {
+    setRemindingRefundId(refundId);
+    try {
+      const res = await fetch(`/api/finance-v2/admin/refunds/${refundId}/remind-bank`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data.message || 'Không thể gửi email nhắc cập nhật STK');
+        return;
+      }
+      toast.success(data.message || 'Đã gửi email nhắc khách hàng cập nhật STK!');
+    } catch {
+      toast.error('Lỗi kết nối khi gửi email nhắc nhở');
+    } finally {
+      setRemindingRefundId(null);
+    }
+  };
 
   const openActionModal = (
     kind: 'payout' | 'refund',
@@ -742,6 +764,23 @@ export default function AdminFinanceV2Page() {
 
                   {!isFinal && (
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {(!r.customerBankInfo?.accountNumber ||
+                        r.customerBankInfo.accountNumber === 'Chờ khách cung cấp' ||
+                        r.customerBankInfo.bankName === 'Chờ khách cung cấp') && (
+                        <button
+                          type="button"
+                          disabled={remindingRefundId === r._id}
+                          onClick={() => handleRemindRefundBank(r._id)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-xs px-3.5 py-2.5 transition min-h-[40px] cursor-pointer disabled:opacity-50"
+                        >
+                          {remindingRefundId === r._id ? (
+                            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                          ) : (
+                            <Mail className="w-4 h-4 shrink-0" />
+                          )}
+                          Nhắc cập nhật STK (Email)
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
