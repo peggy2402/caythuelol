@@ -552,7 +552,7 @@ export default function OrderDisputeBanner({
         )}
 
         {/* Nút Chuyển đơn cho Booster khác / Đưa lên Sàn việc làm */}
-        {isBooster &&
+        {(isBooster || isAdmin) &&
           ['PAID', 'AWAITING_QUOTE', 'APPROVED', 'IN_PROGRESS'].includes(order.status) &&
           !isAwaitingRemainingPayment &&
           onOpenTransferModal && (
