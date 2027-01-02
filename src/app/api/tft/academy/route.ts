@@ -159,8 +159,8 @@ export async function GET(req: NextRequest) {
     const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `v4:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
-      : `v4:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
+      ? `v5:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `v5:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
@@ -483,6 +483,7 @@ export async function GET(req: NextRequest) {
                   name: am?.name || cleanDisplayName(api),
                   description: am?.description || '',
                   icon: am?.icon || augmentIconUrl(api),
+                  tier: am?.tier ?? 2,
                   disabled: Boolean(a?.disabled),
                 };
               })

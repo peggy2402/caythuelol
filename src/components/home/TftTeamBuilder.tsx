@@ -94,7 +94,7 @@ function getAugmentTierStyle(tier: number) {
       label: 'Bạc',
       badge: 'bg-zinc-300 text-zinc-900',
       ring: 'border-zinc-400/50',
-      imgFilter: 'grayscale contrast-125 brightness-110',
+      imgFilter: 'grayscale brightness-125 contrast-125',
     };
   }
   if (tier === 3) {
@@ -102,14 +102,14 @@ function getAugmentTierStyle(tier: number) {
       label: 'Kim cương',
       badge: 'bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-amber-300 text-zinc-950',
       ring: 'border-fuchsia-400/60',
-      imgFilter: 'saturate-150 brightness-110',
+      imgFilter: 'saturate-150 brightness-125',
     };
   }
   return {
     label: 'Vàng',
     badge: 'bg-amber-400 text-zinc-950',
     ring: 'border-amber-400/60',
-    imgFilter: 'sepia-[.6] saturate-[2.5] hue-rotate-[5deg] brightness-110',
+    imgFilter: 'grayscale sepia saturate-[4.5] brightness-110 contrast-110',
   };
 }
 
