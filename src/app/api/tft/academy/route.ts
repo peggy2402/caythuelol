@@ -159,8 +159,8 @@ export async function GET(req: NextRequest) {
     const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `v2:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
-      : `v2:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
+      ? `v3:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `v3:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {

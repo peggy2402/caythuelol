@@ -744,7 +744,8 @@ export default function TftTeamBuilder({
                     <span className="text-xs font-black text-amber-300 shrink-0">{tr.count}</span>
                   </button>
                 );
-              })}
+              })
+              )}
             </div>
           )}
 
@@ -1115,7 +1116,7 @@ export default function TftTeamBuilder({
           onClick={() => setAugmentModalOpen(false)}
         >
           <div
-            className="w-full max-w-5xl max-h-[88dvh] flex flex-col rounded-3xl border border-zinc-800 bg-[#0b0e17] p-4 sm:p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-5xl h-[82dvh] min-h-[420px] flex flex-col rounded-3xl border border-zinc-800 bg-[#0b0e17] p-4 sm:p-6 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -1210,8 +1211,13 @@ export default function TftTeamBuilder({
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 overflow-y-auto pr-1 custom-dark-scrollbar flex-1">
-              {filteredModalAugments.slice(0, 120).map((aug) => {
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 overflow-y-auto pr-1 custom-dark-scrollbar flex-1 min-h-0 content-start">
+              {filteredModalAugments.length === 0 ? (
+                <div className="col-span-full py-12 text-center text-sm text-zinc-400">
+                  Không tìm thấy lõi công nghệ phù hợp với bộ lọc hiện tại.
+                </div>
+              ) : (
+                filteredModalAugments.slice(0, 120).map((aug) => {
                 const isPicked = selectedAugments.some((s) => s.apiName === aug.apiName);
                 return (
                   <button
@@ -1231,7 +1237,8 @@ export default function TftTeamBuilder({
                     </span>
                   </button>
                 );
-              })}
+              })
+              )}
             </div>
           </div>
         </div>
