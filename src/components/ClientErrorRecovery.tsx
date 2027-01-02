@@ -60,26 +60,14 @@ export default function ClientErrorRecovery({
 
         <div className="space-y-2">
           <h1 className="text-lg sm:text-xl font-extrabold text-white">
-            {autoReloading ? 'Đang cập nhật phiên bản mới...' : 'Trang vừa gặp sự cố tải dữ liệu'}
+            {autoReloading ? 'Đang cập nhật phiên bản mới...' : 'Đang đồng bộ lại dữ liệu trang'}
           </h1>
           <p className="text-sm text-zinc-400 leading-relaxed">
             {autoReloading
               ? 'Hệ thống vừa phát hiện bản cập nhật mới và đang tự động tải lại trang.'
-              : 'Có thể trình duyệt vừa lưu bản cache cũ sau đợt cập nhật. Vui lòng bấm Tải lại trang để tiếp tục.'}
+              : 'Phiên hiển thị vừa được làm mới để đồng bộ dữ liệu mới nhất. Vui lòng bấm Tải lại trang để tiếp tục trải nghiệm.'}
           </p>
         </div>
-
-        {error?.message && (
-          <details className="text-left rounded-xl bg-zinc-950/80 border border-zinc-800 px-3.5 py-2.5 text-xs text-zinc-400">
-            <summary className="cursor-pointer font-semibold text-zinc-300 select-none">
-              Chi tiết kỹ thuật
-            </summary>
-            <p className="mt-2 font-mono break-all text-rose-300/90">
-              {error.message}
-              {error.digest ? ` (${error.digest})` : ''}
-            </p>
-          </details>
-        )}
 
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <button

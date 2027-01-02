@@ -535,24 +535,6 @@ export default function TftTeamBuilder({
     if (selectedCell === idx) setSelectedCell(null);
   };
 
-  const filteredChampions = useMemo(() => {
-    const q = champSearch.trim().toLowerCase();
-    return [...champions]
-      .filter((c) => !q || c.name.toLowerCase().includes(q))
-      .sort((a, b) => {
-        // Khi đang lọc theo Tộc/Hệ, đẩy toàn bộ tướng khớp lên đầu hàng trước
-        if (selectedTraitFilter) {
-          const aMatch = champMatchesTrait(a) ? 1 : 0;
-          const bMatch = champMatchesTrait(b) ? 1 : 0;
-          if (aMatch !== bMatch) return bMatch - aMatch;
-        }
-        return champSort === 'cost'
-          ? a.cost - b.cost || a.name.localeCompare(b.name)
-          : a.name.localeCompare(b.name);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [champions, champSearch, champSort, selectedTraitFilter, traitLookup]);
-
   const champMatchesTrait = (c: AssetChampion) => {
     if (!selectedTraitFilter) return true;
     return c.traits.some((tKey) => {
@@ -575,6 +557,24 @@ export default function TftTeamBuilder({
       nameClean.includes(cleanTrait)
     );
   };
+
+  const filteredChampions = useMemo(() => {
+    const q = champSearch.trim().toLowerCase();
+    return [...champions]
+      .filter((c) => !q || c.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        // Khi đang lọc theo Tộc/Hệ, đẩy toàn bộ tướng khớp lên đầu hàng trước
+        if (selectedTraitFilter) {
+          const aMatch = champMatchesTrait(a) ? 1 : 0;
+          const bMatch = champMatchesTrait(b) ? 1 : 0;
+          if (aMatch !== bMatch) return bMatch - aMatch;
+        }
+        return champSort === 'cost'
+          ? a.cost - b.cost || a.name.localeCompare(b.name)
+          : a.name.localeCompare(b.name);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [champions, champSearch, champSort, selectedTraitFilter, traitLookup]);
 
   const filteredItems = useMemo(() => {
     const base = items.filter((it) => {
