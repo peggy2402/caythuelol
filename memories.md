@@ -1,6 +1,6 @@
 Project: LOL Boosting Platform
 Date started: 2026-02-25
-Last updated: 2027-01-02 08:42 (GMT+7)
+Last updated: 2027-01-02 09:00 (GMT+7)
 
 Purpose:
 
@@ -7700,4 +7700,12 @@ caythuelol/
 
 - **[cron.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.service.ts):** Thêm `@Cron('*/15 * * * *') handleExpireUnpaidPendingOrders()` tự động đánh dấu `OrderPayment` hết hạn (`EXPIRED`) và hủy các đơn `PENDING_PAYMENT` quá 60 phút chưa phát sinh thanh toán `PAID` (tuyệt đối không hoàn tiền vào ví Customer và không tạo `RefundTransaction`).
 - **[order-checkout.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-checkout.service.ts):** Giới hạn tối đa 2 đơn `PENDING_PAYMENT` trong vòng 60 phút/khách hàng ở Mô hình B để tránh spam tạo đơn rác chưa thanh toán.
+- **Kiểm thử:** `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
+
+
+### 2027-01-02 09:00 (GMT+7) — Chuyển `handleExpireOrders()` sang chuẩn Mô hình B (`RefundTransaction` sang `/admin/finance-v2`)
+
+- **[cron.module.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.module.ts) & [cron.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/cron/cron.service.ts):**
+  - Import `FinanceV2Module` vào `CronModule`.
+  - Cập nhật `handleExpireOrders()` (quét đơn `PAID` quá 3 ngày không có Booster nhận): khi `isV2 === true`, tạo `RefundTransaction` sang `/admin/finance-v2` để Admin hoàn về TK gốc thay vì cộng nhầm vào `wallet_balance` V1.
 - **Kiểm thử:** `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
