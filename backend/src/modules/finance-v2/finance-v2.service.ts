@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -44,6 +45,8 @@ const normalizeBankText = (val?: string) => String(val || '').trim().toLowerCase
 
 @Injectable()
 export class FinanceV2Service {
+  private readonly logger = new Logger(FinanceV2Service.name);
+
   constructor(
     @InjectModel('Order') private orderModel: Model<IOrder>,
     @InjectModel('User') private userModel: Model<IUser>,
@@ -1220,6 +1223,7 @@ export class FinanceV2Service {
       order.markModified('pricing');
       order.markModified('payment');
       await order.save();
+      void this.dispatchInitialPaidOrderNotifications(order, isQuoteAccepted);
     } else if (phase === 'REMAINING' && !order.payment?.final_paid) {
       const settledTotalAmount =
         typeof order.pricing?.final_amount === 'number' && order.pricing.final_amount > 0
@@ -1332,5 +1336,184 @@ export class FinanceV2Service {
       payment: { ...paymentDoc.toObject?.(), status: OrderPaymentStatus.PAID },
       order: updatedOrder,
     };
+  }
+
+  private async dispatchInitialPaidOrderNotifications(
+    order: any,
+    isQuoteAccepted: boolean,
+  ): Promise<void> {
+    try {
+      const customer = await this.userModel
+        .findById(order.customerId)
+        .select('username email')
+        .lean();
+
+      const orderCodeDisplay =
+        order.orderCode || order._id.toString().slice(-6).toUpperCase();
+      const gameCodeUpper = (order.gameCode || 'LOL').toUpperCase();
+      const gameNameMap: Record<string, string> = {
+        LOL: 'LMHT',
+        LMHT: 'LMHT',
+        AOV: 'Liên Quân Mobile',
+        LIENQUAN: 'Liên Quân Mobile',
+        VALORANT: 'Valorant',
+        TFT: 'ĐTCL',
+        CS2: 'CS2',
+      };
+      const gameDisplay = gameNameMap[gameCodeUpper] || gameCodeUpper;
+      const routeText =
+        order.details?.current_rank && order.details?.desired_rank
+          ? ` (${order.details.current_rank} → ${order.details.desired_rank})`
+          : '';
+      const serviceDisplay = String(order.serviceType || 'Cày thuê')
+        .replace(/_/g, ' ')
+        .replace(/-/g, ' ');
+      const totalPrice = Number(order.pricing?.total_amount || 0);
+
+      // 1. Email xác nhận thanh toán & đặt đơn thành công cho Khách hàng
+      if (customer?.email) {
+        this.mailService
+          .sendCustomerOrderSuccessNotification({
+            customerEmail: customer.email,
+            customerName: customer.username || 'Quý khách',
+            orderId: order._id.toString(),
+            orderCode: orderCodeDisplay,
+            gameName: gameDisplay,
+            serviceName: serviceDisplay.toUpperCase(),
+            routeText,
+            totalPrice,
+          })
+          .catch((err) => {
+            this.logger.warn(
+              `Không thể gửi email xác nhận đơn #${orderCodeDisplay} cho khách ${customer.email}: ${err?.message}`,
+            );
+          });
+      }
+
+      // 2. Thông báo tới Booster được chỉ định / ghép hoặc toàn Sàn việc làm
+      if (order.boosterId) {
+        const booster = await this.userModel
+          .findById(order.boosterId)
+          .select('username email')
+          .lean();
+
+        if (booster?.email) {
+          this.mailService
+            .sendNewOrderNotification(
+              booster.email,
+              booster.username || 'Booster',
+              order._id.toString(),
+              order.serviceType || 'Cày thuê',
+              Number(order.pricing?.booster_earnings || 0),
+              orderCodeDisplay,
+            )
+            .catch((err) => {
+              this.logger.warn(
+                `Không thể gửi email đơn mới #${orderCodeDisplay} cho Booster ${booster.email}: ${err?.message}`,
+              );
+            });
+        }
+
+        await this.notificationsService.notifyUser({
+          userId: order.boosterId,
+          title: isQuoteAccepted
+            ? 'Khách đã duyệt báo giá & thanh toán!'
+            : 'Bạn có đơn hàng mới cần cày!',
+          message: isQuoteAccepted
+            ? `Khách hàng @${customer?.username || 'Khách hàng'} đã thanh toán đơn #${orderCodeDisplay} - ${gameDisplay}${routeText}. Bạn có thể bắt đầu cày ngay!`
+            : `Khách hàng @${customer?.username || 'Khách hàng'} vừa thanh toán đơn #${orderCodeDisplay} - ${gameDisplay}${routeText}. Vào Sàn Việc Làm để xác nhận nhận đơn ngay!`,
+          type: 'ORDER_UPDATE',
+          variant: isQuoteAccepted ? 'success' : 'info',
+          link: isQuoteAccepted ? `/orders/${order._id}` : '/booster/jobs',
+        });
+
+        await this.notificationsService.notifyUser({
+          userId: order.customerId,
+          title: isQuoteAccepted
+            ? 'Thanh toán báo giá thành công!'
+            : 'Thanh toán & đặt đơn thành công!',
+          message: isQuoteAccepted
+            ? `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được thanh toán. Booster @${booster?.username || 'Booster'} có thể bắt đầu cày ngay.`
+            : `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được gửi tới Booster @${booster?.username || 'Booster'} và đang chờ xác nhận nhận đơn.`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        });
+      } else {
+        await this.notificationsService.notifyUser({
+          userId: order.customerId,
+          title: 'Thanh toán & đặt đơn thành công!',
+          message: `Đơn hàng #${orderCodeDisplay} - ${gameDisplay}${routeText} đã được đưa lên Sàn Việc Làm. Hệ thống sẽ báo ngay khi có Booster nhận đơn!`,
+          type: 'ORDER_UPDATE',
+          variant: 'success',
+          link: `/orders/${order._id}`,
+        });
+
+        const boosters = await this.userModel
+          .find({
+            role: UserRole.BOOSTER,
+            _id: { $ne: order.customerId },
+            'booster_info.isReady': { $ne: false },
+            isTestAccount: order.isTest ? true : { $ne: true },
+          })
+          .select('_id username email booster_info.service_settings.selectedGames')
+          .lean();
+
+        const normTarget =
+          gameCodeUpper === 'LMHT'
+            ? 'LOL'
+            : gameCodeUpper === 'LIENQUAN'
+              ? 'AOV'
+              : gameCodeUpper;
+        const eligibleBoosters = boosters.filter((b: any) => {
+          const selected: string[] =
+            b.booster_info?.service_settings?.selectedGames || [];
+          if (!Array.isArray(selected) || selected.length === 0) return true;
+          return selected.some((g: any) => {
+            const c = (typeof g === 'string' ? g : g?.gameCode || '')
+              .toUpperCase()
+              .trim();
+            const nc = c === 'LMHT' ? 'LOL' : c === 'LIENQUAN' ? 'AOV' : c;
+            return nc === normTarget;
+          });
+        });
+
+        const eligibleIds = eligibleBoosters.map((b: any) => b._id);
+        if (eligibleIds.length > 0) {
+          await this.notificationsService.notifyUsers(eligibleIds, {
+            title: 'Có đơn hàng mới đang chờ nhận!',
+            message: `Đơn #${orderCodeDisplay} - ${gameDisplay}${routeText} đang chờ trên Sàn Việc Làm. Vào nhận đơn ngay!`,
+            type: 'ORDER_UPDATE',
+            variant: 'info',
+            link: '/booster/jobs',
+          });
+
+          const emailTargets = eligibleBoosters.filter((b: any) =>
+            Boolean(b.email),
+          );
+          const earningsAmount = Number(order.pricing?.booster_earnings || 0);
+          for (let i = 0; i < emailTargets.length; i += 5) {
+            const chunk = emailTargets.slice(i, i + 5);
+            await Promise.allSettled(
+              chunk.map((b: any) =>
+                this.mailService.sendMarketplaceOrderNotification({
+                  boosterEmail: b.email,
+                  boosterName: b.username || 'Booster',
+                  orderCode: orderCodeDisplay,
+                  gameName: gameDisplay,
+                  serviceName: serviceDisplay,
+                  routeText,
+                  earnings: earningsAmount,
+                }),
+              ),
+            );
+          }
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        `Lỗi gửi thông báo sau khi thanh toán đơn ${order?._id}: ${err?.message || err}`,
+      );
+    }
   }
 }
