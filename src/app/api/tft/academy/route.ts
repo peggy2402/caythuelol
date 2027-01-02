@@ -155,15 +155,18 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const champMap = new Map<string, { name: string; cost: number; icon?: string; traits?: string[] }>();
+    const champMap = new Map<string, { name: string; cost: number; icon?: string; traits?: string[]; hexIndex?: string }>();
     for (const c of toArray(champsAssetRaw, ['champions', 'units', 'data'])) {
       const key = c?.apiName || c?.id;
       if (key) {
+        const rawHex = String(c.hexIndex || c.code || '').trim().toLowerCase();
+        const hexIndex = rawHex && /^[0-9a-f]{1,4}$/.test(rawHex) ? rawHex.padStart(3, '0').slice(-3) : '';
         champMap.set(String(key), {
           name: c.name || cleanDisplayName(key),
           cost: Number(c.cost || 1),
           icon: c.icon || c.image || champIconUrl(key),
           traits: Array.isArray(c.traits) ? c.traits.map(String) : [],
+          hexIndex,
         });
       }
     }
@@ -251,6 +254,21 @@ export async function GET(req: NextRequest) {
         const mainTraitMeta = mainTraitApi ? traitMap.get(mainTraitApi) : undefined;
 
         const finalComp = Array.isArray(g.finalComp) ? g.finalComp.map(mapUnit) : [];
+        const maxCapUnits = Array.isArray(g.maxCap) ? g.maxCap.map(mapUnit) : [];
+
+        // Tạo Riot TFT Team Planner Code chuẩn từ hexIndex của các tướng trong đội hình
+        const plannerCodes: string[] = [];
+        for (const u of [...finalComp, ...maxCapUnits]) {
+          const hex = champMap.get(u.apiName)?.hexIndex || '';
+          if (hex.length === 3 && !plannerCodes.includes(hex)) {
+            plannerCodes.push(hex);
+          }
+          if (plannerCodes.length >= 10) break;
+        }
+        const teamCode =
+          plannerCodes.length > 0
+            ? `02${plannerCodes.concat(Array(10 - plannerCodes.length).fill('000')).join('')}TFTSet${setNum}`
+            : '';
 
         // Tính tổng Tộc/Hệ từ finalComp
         const traitCounter = new Map<string, number>();
@@ -339,9 +357,10 @@ export async function GET(req: NextRequest) {
               }
             : null,
           traitsSummary,
+          teamCode,
           earlyComp: Array.isArray(g.earlyComp) ? g.earlyComp.map(mapUnit) : [],
           finalComp,
-          maxCap: Array.isArray(g.maxCap) ? g.maxCap.map(mapUnit) : [],
+          maxCap: maxCapUnits,
           levelUpUnits: Array.isArray(g.levelUpUnits) ? g.levelUpUnits.map(mapUnit) : [],
           altBuilds: Array.isArray(g.altBuilds) ? g.altBuilds.map(mapUnit) : [],
           augments: Array.isArray(g.augments)

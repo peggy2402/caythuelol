@@ -4,12 +4,13 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  Check,
   ChevronRight,
   Copy,
+  ExternalLink,
   Lightbulb,
   Link2,
   Plus,
-  Sparkles,
   Star,
   X,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ export interface AcademyGuideDto {
   mainItem: AcademyItemDto | null;
   mainTrait: AcademyItemDto | null;
   traitsSummary?: Array<{ apiName: string; name: string; icon: string; count: number }>;
+  teamCode?: string;
   earlyComp: AcademyUnitDto[];
   finalComp: AcademyUnitDto[];
   maxCap?: AcademyUnitDto[];
@@ -185,6 +187,7 @@ export default function TftAcademyCompDetail({
   patch?: string;
 }) {
   const [showBoardNames, setShowBoardNames] = useState(true);
+  const [copiedTeamCode, setCopiedTeamCode] = useState(false);
   const theme = TIER_HERO_THEME[guide.tier] || TIER_HERO_THEME.B;
 
   // Build 4x7 board from finalComp[].boardIndex (0..27)
@@ -225,6 +228,17 @@ export default function TftAcademyCompDetail({
     if (typeof window === 'undefined') return;
     navigator.clipboard?.writeText(window.location.href);
     toast.success('Đã sao chép liên kết bài đấu');
+  };
+
+  const handleCopyTeamCode = () => {
+    if (!guide.teamCode) {
+      toast.error('Bài đấu này chưa có Team Code');
+      return;
+    }
+    navigator.clipboard?.writeText(guide.teamCode);
+    setCopiedTeamCode(true);
+    toast.success('Đã sao chép Team Code! Mở ĐTCL ➔ Công cụ lập đội ➔ Dán mã để dùng ngay.');
+    setTimeout(() => setCopiedTeamCode(false), 2000);
   };
 
   return (
@@ -385,15 +399,47 @@ export default function TftAcademyCompDetail({
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 flex items-center justify-center transition cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-amber-400 flex items-center justify-center transition cursor-pointer"
                 title="Sao chép liên kết"
               >
                 <Link2 className="w-4 h-4" />
               </button>
+              {guide.compSlug && (
+                <a
+                  href={`https://tftacademy.com/tierlist/comps/${encodeURIComponent(guide.compSlug)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-amber-400 flex items-center justify-center transition"
+                  title="Mở trang gốc trên TFTAcademy"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              )}
+              {guide.teamCode && (
+                <button
+                  type="button"
+                  onClick={handleCopyTeamCode}
+                  className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    copiedTeamCode
+                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                      : 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-amber-400'
+                  }`}
+                  title="Sao chép Team Code (dán vào TFT)"
+                >
+                  {copiedTeamCode ? (
+                    <Check className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Copy className="w-4 h-4 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {copiedTeamCode ? 'Đã chép mã' : 'Copy Team Code'}
+                  </span>
+                </button>
+              )}
               <Link
                 href="/tft/comps"
                 className="w-9 h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 flex items-center justify-center font-bold transition"
