@@ -119,8 +119,8 @@ export async function GET(req: NextRequest) {
     const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
-      : `academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
+      ? `v2:academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `v2:academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
@@ -163,7 +163,16 @@ export async function GET(req: NextRequest) {
       if (!apiName) continue;
       const rawHex = String(c.hexIndex || c.code || '').trim().toLowerCase();
       const hexIndex = rawHex && /^[0-9a-f]{1,4}$/.test(rawHex) ? rawHex.padStart(3, '0').slice(-3) : '';
-      const traitsArr = Array.isArray(c.traits) ? c.traits.map(String) : [];
+      const contribKeys =
+        c?.traitContributions && typeof c.traitContributions === 'object'
+          ? Object.keys(c.traitContributions)
+          : [];
+      const traitsArr =
+        contribKeys.length > 0
+          ? contribKeys
+          : Array.isArray(c.traits)
+            ? c.traits.map(String)
+            : [];
       const entry = {
         apiName,
         name: c.name || cleanDisplayName(apiName),
