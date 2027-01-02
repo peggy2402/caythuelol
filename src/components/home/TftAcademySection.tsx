@@ -179,74 +179,76 @@ export default function TftAcademySection() {
   );
 
   return (
-    <section className="max-w-7xl mx-auto px-3 sm:px-6 space-y-5">
+    <section className="max-w-7xl mx-auto px-3 sm:px-6 space-y-4 sm:space-y-5">
       {/* Header & Controls */}
-      <div className="rounded-3xl border border-white/10 bg-[#0b0e17]/90 p-4 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-3xl border border-white/10 bg-[#121216] p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>TFTAcademy • Mùa {setNum} (Patch {patch})</span>
+              <span>Mùa {setNum} • Patch {patch}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight">
               Bảng Xếp Hạng Đội Hình ĐTCL Mùa {setNum}
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-400">
-              Nhấn vào bất kỳ bài đấu nào để mở trang hướng dẫn chi tiết (đội hình 4×7, trang bị chuẩn, lõi công nghệ &amp; mẹo từng vòng bằng Tiếng Việt).
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Nhấn vào bất kỳ bài đấu nào để xem đội hình 4×7, trang bị chuẩn, lõi công nghệ &amp; hướng dẫn từng vòng bằng Tiếng Việt.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSubTab('comps')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[40px] cursor-pointer ${
-                subTab === 'comps'
-                  ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
-                  : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span>Đội hình ({guides.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('items')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[40px] cursor-pointer ${
-                subTab === 'items'
-                  ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
-                  : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
-              }`}
-            >
-              <Package className="w-3.5 h-3.5 shrink-0" />
-              <span>Trang bị</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('augments')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[40px] cursor-pointer ${
-                subTab === 'augments'
-                  ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
-                  : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5 shrink-0" />
-              <span>Lõi công nghệ</span>
-            </button>
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 cursor-pointer disabled:opacity-50"
-              title="Làm mới dữ liệu"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+          {!requiresAuth && (
+            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSubTab('comps')}
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[38px] whitespace-nowrap shrink-0 cursor-pointer ${
+                  subTab === 'comps'
+                    ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
+                    : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Đội hình ({guides.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('items')}
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[38px] whitespace-nowrap shrink-0 cursor-pointer ${
+                  subTab === 'items'
+                    ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
+                    : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
+                }`}
+              >
+                <Package className="w-3.5 h-3.5 shrink-0" />
+                <span>Trang bị</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('augments')}
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition min-h-[38px] whitespace-nowrap shrink-0 cursor-pointer ${
+                  subTab === 'augments'
+                    ? 'bg-amber-500 text-zinc-950 shadow-lg shadow-amber-500/20'
+                    : 'bg-zinc-900 text-zinc-300 border border-white/10 hover:bg-zinc-800'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5 shrink-0" />
+                <span>Lõi</span>
+              </button>
+              <button
+                type="button"
+                onClick={loadData}
+                disabled={loading}
+                className="inline-flex items-center justify-center w-[38px] h-[38px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300 shrink-0 cursor-pointer disabled:opacity-50"
+                title="Làm mới dữ liệu"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          )}
         </div>
 
-        {subTab === 'comps' && (
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+        {!requiresAuth && subTab === 'comps' && (
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -272,16 +274,16 @@ export default function TftAcademySection() {
         )}
       </div>
 
-      {/* Loading / Error */}
+      {/* Loading / Auth Gate / Error */}
       {loading && (
-        <div className="rounded-3xl border border-white/10 bg-[#0b0e17]/80 p-10 text-center space-y-3">
+        <div className="rounded-3xl border border-white/10 bg-[#121216] p-10 text-center space-y-3">
           <RefreshCw className="w-7 h-7 text-amber-400 animate-spin mx-auto" />
-          <p className="text-sm text-zinc-400">Đang tải bảng xếp hạng Mùa {setNum} từ TFTAcademy...</p>
+          <p className="text-sm text-zinc-400">Đang tải bảng xếp hạng Mùa {setNum}...</p>
         </div>
       )}
 
       {!loading && requiresAuth && (
-        <div className="rounded-3xl border border-amber-500/25 bg-[#0b0e17]/95 p-8 sm:p-12 text-center space-y-4">
+        <div className="rounded-3xl border border-amber-500/25 bg-[#121216] p-6 sm:p-10 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
