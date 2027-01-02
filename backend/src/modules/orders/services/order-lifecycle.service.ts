@@ -252,6 +252,9 @@ export class OrderLifecycleService implements OnModuleInit {
 
     const excludeIds = [new Types.ObjectId(String(userId))];
     if (order.customerId) excludeIds.push(new Types.ObjectId(String(order.customerId)));
+    if (assignedBoosterId && Types.ObjectId.isValid(assignedBoosterId)) {
+      excludeIds.push(new Types.ObjectId(assignedBoosterId));
+    }
 
     const testScopeFilter = (order as any).isTest
       ? { isTestAccount: true }
@@ -303,7 +306,7 @@ export class OrderLifecycleService implements OnModuleInit {
       );
 
       let supportsService = false;
-      if (orderServiceNorm) {
+      if (supportsGame && orderServiceNorm) {
         const matchedCustom = customServices.find((s: any) => {
           if (s?.isActive === false) return false;
           if (String(s?.gameCode || '').toUpperCase().trim() !== orderGame) return false;
@@ -317,16 +320,23 @@ export class OrderLifecycleService implements OnModuleInit {
         });
         if (matchedCustom) {
           supportsService = true;
-        } else if (Array.isArray(settings?.enabledServices)) {
-          supportsService = settings.enabledServices.some((s: string) => {
-            const sNorm = normalizeSvc(s);
-            return Boolean(
-              sNorm &&
-                (sNorm === orderServiceNorm ||
-                  orderServiceNorm.includes(sNorm) ||
-                  sNorm.includes(orderServiceNorm)),
-            );
-          });
+        } else {
+          const perGameEnabled: string[] | undefined = Array.isArray(gameCfg?.enabledServices)
+            ? gameCfg.enabledServices
+            : Array.isArray(settings?.enabledServices)
+              ? settings.enabledServices
+              : undefined;
+          if (perGameEnabled) {
+            supportsService = perGameEnabled.some((s: string) => {
+              const sNorm = normalizeSvc(s);
+              return Boolean(
+                sNorm &&
+                  (sNorm === orderServiceNorm ||
+                    orderServiceNorm.includes(sNorm) ||
+                    sNorm.includes(orderServiceNorm)),
+              );
+            });
+          }
         }
       }
 
@@ -343,9 +353,9 @@ export class OrderLifecycleService implements OnModuleInit {
       };
     });
 
-    const serviceMatches = allMapped.filter((c) => c.supportsService);
+    const serviceMatches = allMapped.filter((c) => c.supportsGame && c.supportsService);
     const gameMatches = allMapped.filter((c) => c.supportsGame);
-    const pool = serviceMatches.length > 0 ? serviceMatches : gameMatches.length > 0 ? gameMatches : allMapped;
+    const pool = serviceMatches.length > 0 ? serviceMatches : gameMatches;
 
     const candidates = pool.sort((a, b) => {
       if (a.supportsService !== b.supportsService) return a.supportsService ? -1 : 1;
@@ -391,6 +401,10 @@ export class OrderLifecycleService implements OnModuleInit {
     }
 
     const fromBooster = await this.userModel.findById(boosterId).select('username').lean();
+    const actorLabel = isAdmin
+      ? `Admin @${fromBooster?.username || 'Admin'}`
+      : `Booster @${fromBooster?.username || 'Booster'}`;
+    const previousBoosterId = order.boosterId ? String(order.boosterId) : null;
     const orderCodeDisplay = order.orderCode || order._id.toString().slice(-6).toUpperCase();
     const nextStatus =
       order.status === OrderStatus.AWAITING_QUOTE ? OrderStatus.AWAITING_QUOTE : OrderStatus.PAID;
@@ -425,7 +439,7 @@ export class OrderLifecycleService implements OnModuleInit {
         status: nextStatus,
         timestamp: new Date(),
         actor: new Types.ObjectId(boosterId),
-        note: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn cho Booster @${targetBooster.username} (Lý do: ${cleanReason})${currentProgress ? `. Tiến độ: ${currentProgress}` : ''}.`,
+        note: `${actorLabel} đã chuyển giao đơn cho Booster @${targetBooster.username} (Lý do: ${cleanReason})${currentProgress ? `. Tiến độ: ${currentProgress}` : ''}.`,
       });
       await order.save();
 
@@ -433,7 +447,7 @@ export class OrderLifecycleService implements OnModuleInit {
         .notifyUser({
           userId: targetBoosterId,
           title: `Bạn được chuyển giao đơn #${orderCodeDisplay}`,
-          message: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn #${orderCodeDisplay} cho bạn (Lý do: ${cleanReason}). Vui lòng kiểm tra Sàn việc làm để nhận đơn!`,
+          message: `${actorLabel} đã chuyển giao đơn #${orderCodeDisplay} cho bạn (Lý do: ${cleanReason}). Vui lòng kiểm tra Sàn việc làm để nhận đơn!`,
           type: 'ORDER_UPDATE',
           variant: 'info',
           link: '/booster/jobs',
@@ -444,7 +458,7 @@ export class OrderLifecycleService implements OnModuleInit {
         .notifyUser({
           userId: order.customerId,
           title: `Đơn #${orderCodeDisplay} đã được chuyển sang Booster mới`,
-          message: `Booster @${fromBooster?.username || 'Booster'} đã chuyển giao đơn hàng sang cho Booster @${targetBooster.username} tiếp nhận và xử lý.`,
+          message: `${actorLabel} đã chuyển giao đơn hàng sang cho Booster @${targetBooster.username} tiếp nhận và xử lý.`,
           type: 'ORDER_UPDATE',
           variant: 'info',
           link: `/orders/${order._id}`,
@@ -452,6 +466,9 @@ export class OrderLifecycleService implements OnModuleInit {
         .catch(() => {});
 
       this.chatGateway.broadcastBoosterJobsUpdated(targetBoosterId);
+      if (previousBoosterId && previousBoosterId !== String(targetBoosterId)) {
+        this.chatGateway.broadcastBoosterJobsUpdated(previousBoosterId);
+      }
 
       return {
         success: true,
