@@ -182,6 +182,22 @@ export class OrderCheckoutService {
 
       const isV2 = await this.financeV2Service.isV2Enabled();
 
+      if (isV2 && !(user as any).isTestAccount) {
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+        const pendingPaymentCount = await this.orderModel
+          .countDocuments({
+            customerId: user._id,
+            status: OrderStatus.PENDING_PAYMENT,
+            createdAt: { $gte: oneHourAgo },
+          })
+          .session(session);
+        if (pendingPaymentCount >= 2) {
+          throw new BadRequestException(
+            'Bạn đang có 2 đơn hàng chờ thanh toán chưa hoàn tất. Vui lòng quét mã thanh toán hoặc hủy đơn cũ tại mục Đơn hàng trước khi đặt thêm.',
+          );
+        }
+      }
+
       if (!isV2 && user.wallet_balance < amountToDeduct) {
         throw new BadRequestException({
           statusCode: 400,
