@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-02 11:45 (GMT+7)
+Last updated: 2027-01-02 13:48 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **868** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **869** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [02012027_1348_KhoiPhucFaviconLogoTabTrinhDuyet.md](./memories/02012027_1348_KhoiPhucFaviconLogoTabTrinhDuyet.md) — Khôi phục Favicon / Logo tab trình duyệt (`src/app/icon.png` & `metadata.icons`)
 
 - [02012027_1145_PingBoosterEmailVaTrangThaiRealtimeSanSang.md](./memories/02012027_1145_PingBoosterEmailVaTrangThaiRealtimeSanSang.md) — Ping Booster qua Email trước khi đặt đơn (tối đa 10 lần, 30s/lần) & trạng thái realtime Chưa/Đã sẵn sàng trên mọi game/dịch vụ
 

@@ -95,6 +95,11 @@ export const metadata: Metadata = {
   verification: {
     google: "dWZxcYEZuQunKZhzVteFJg-o_ifdcvWD-e2cYbj15wo",
   },
+  icons: {
+    icon: [{ url: "/logo.png", type: "image/png" }],
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
