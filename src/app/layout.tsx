@@ -118,7 +118,7 @@ export default function RootLayout({
         <Script
           id="google-tag-manager"
           strategy="afterInteractive"
-          src="https://www.googletagmanager.com/gtm.js?id=GTM-NLQN7HBR"
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-NQGJ2W6T"
         />
         <Script
           id="gtm-datalayer-init"
