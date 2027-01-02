@@ -106,10 +106,10 @@ Sau khi hoàn tất bất kỳ tính năng mới hoặc bản sửa lỗi nào, 
 
 ---
 
-## 📝 BẮT BUỘC: TỰ ĐỘNG CẬP NHẬT NHẬT KÝ VÀO `memories.md`
-Mỗi khi thêm tính năng, nâng cấp kiến trúc hoặc sửa lỗi xong, AI Agent **BẮT BUỘC** phải tự động cập nhật vào file `memories.md`:
-1. Cập nhật dòng `Last updated: YYYY-MM-DD HH:mm (GMT+7)` ở đầu file theo đúng giờ thực tế.
-2. Ghi rõ **ngày & khung giờ cụ thể (`HH:mm GMT+7`)**, tóm tắt thay đổi theo từng module/file chính, quyết định kỹ thuật, commit hash (nếu đã commit) và kết quả kiểm thử.
+## 📝 BẮT BUỘC: TỰ ĐỘNG CẬP NHẬT NHẬT KÝ VÀO `docs/memories/` & `docs/memories.md`
+Mỗi khi thêm tính năng, nâng cấp kiến trúc hoặc sửa lỗi xong, AI Agent **BẮT BUỘC** phải tự động cập nhật nhật ký:
+1. Tạo file nhật ký mới trong `docs/memories/` theo định dạng **`DDMMYYYY_HHMM_TOPIC.md`** (ví dụ `02012027_0940_FixUIAdmin.md`), ghi rõ **ngày & khung giờ cụ thể (`HH:mm GMT+7`)**, tóm tắt thay đổi theo từng module/file chính, quyết định kỹ thuật, commit hash (nếu đã commit) và kết quả kiểm thử.
+2. Cập nhật dòng `Last updated: YYYY-MM-DD HH:mm (GMT+7)` và thêm link file mới vào đầu danh sách trong `docs/memories.md`.
 
 ---
 

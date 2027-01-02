@@ -1,0 +1,7 @@
+### 2026-12-31 21:33 (GMT+7) — Tối ưu Vercel Fluid Active CPU (Middleware matcher, ISR cho SSR công khai, Cache-Control OG & Polling tiết kiệm tài nguyên)
+
+- **[middleware.ts](file:///Users/peggy2402/Projects/caythuelol/src/middleware.ts):** Bổ sung `export const config = { matcher: ['/((?!api|_next/static|_next/image|static|favicon.ico|.*\\..*).*)'] }` để không kích hoạt Middleware trên file tĩnh/`_next`/`/api`; tăng `MAINTENANCE_CACHE_TTL_MS` từ `15s` lên `60s`.
+- **[b/[username]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/b/[username]/page.tsx) & [blogs/[slug]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/blogs/[slug]/page.tsx):** Chuyển từ `cache: 'no-store'` sang ISR (`export const revalidate = 120` + `next: { revalidate: 120 / 60 }`), và gọi trực tiếp `API_BASE_URL` thay vì loopback qua `NEXT_PUBLIC_APP_URL`.
+- **[api/og/pricing/route.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/api/og/pricing/route.tsx):** Bổ sung `Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400` để CDN cache ảnh OG bảng giá.
+- **[(dashboard)/layout.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/layout.tsx) & [Sidebar.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/Sidebar.tsx):** Bỏ qua polling khi `document.hidden === true` để tránh gọi API thừa khi người dùng mở tab nền.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.

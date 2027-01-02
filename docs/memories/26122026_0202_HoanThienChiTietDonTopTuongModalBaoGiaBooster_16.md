@@ -1,0 +1,7 @@
+### 2026-12-26 02:02 (GMT+7) — Hoàn thiện chi tiết đơn Top Tướng (`/orders/[id]`) & Modal Báo giá Booster (`/booster/jobs`)
+
+- **[orderStatus.ts](file:///Users/peggy2402/Projects/caythuelol/src/lib/orderStatus.ts):** Bổ sung `TOP_TUONG` / `AOV_TOP_TUONG` → `'Cày Top Tướng'` trong `formatServiceNameVi()`.
+- **[OrderServiceCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderServiceCard.tsx):** Fix mục tiêu hiển thị `Tướng → Cục Top` thay vì `Rank ➜ undefined`, đồng thời ẩn dòng `Tướng chỉ định` trùng lặp.
+- **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx) & [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx):** Hiển thị trạng thái `"Chờ Booster báo giá"` thay vì `0 đ` / `"Đã thanh toán 100%"` khi `AWAITING_QUOTE`; ẩn tab `Tiến độ & Trận đấu` khi đơn chưa duyệt giá/thanh toán (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `QUOTE_REJECTED`) và chỉ mở lại khi Booster bắt đầu cày.
+- **[booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx):** Cập nhật modal nhận đơn báo giá hiển thị đầy đủ Tướng (Avatar + Tên), Cục Top (Badge + Tên), Rank hiện tại, Điểm lực chiến và Ghi chú khách (ẩn hoàn toàn tài khoản/mật khẩu) để Booster có đủ dữ liệu báo giá chính xác.
+- **Kiểm thử:** `npx tsc --noEmit` PASS.

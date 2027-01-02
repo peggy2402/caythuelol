@@ -1,0 +1,6 @@
+### 2026-12-26 08:15 (GMT+7) — Sửa lỗi hiển thị `"Đã thanh toán 100%"` khi `QUOTE_SUBMITTED` & tối ưu layout Modal VietQR
+
+- **[booster-workspace.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/boosters/services/booster-workspace.service.ts):** Khi Booster gửi báo giá (`QUOTE_SUBMITTED`), đặt `deposit_amount: 0` và `remaining_amount: totalAmount` cho đến khi Khách hàng thực sự thanh toán VietQR.
+- **[OrderPaymentCard.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderPaymentCard.tsx):** Kiểm tra `isUnpaidPendingOrder` (`AWAITING_QUOTE`, `QUOTE_SUBMITTED`, `PENDING_PAYMENT` khi chưa `deposit_paid`), đảm bảo hiển thị `0 đ` đã trả và `Còn phải thanh toán: X đ` thay vì `"Đã thanh toán 100%"`.
+- **[OrderDirectCheckoutModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/finance/OrderDirectCheckoutModal.tsx):** Chuyển modal sang bố cục `flex-col` ghim Header (`shrink-0`), thu gọn kích thước QR (`w-40 h-40 sm:w-44 sm:h-44`) và padding các dòng thông tin ngân hàng để không bị cắt tiêu đề trên Mobile hay xuất hiện thanh cuộn thừa trên Desktop.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.

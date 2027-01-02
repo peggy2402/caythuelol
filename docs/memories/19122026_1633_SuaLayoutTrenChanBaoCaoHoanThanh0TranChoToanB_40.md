@@ -1,0 +1,5 @@
+### 2026-12-19 16:33 (GMT+7) — Sửa layout `OrderDisputeBanner` trên `360px` & Chặn Báo cáo hoàn thành 0 trận cho toàn bộ dịch vụ các game (trừ Coaching)
+
+- **Vấn đề 1 (`OrderDisputeBanner.tsx`):** Thanh header dùng `flex-wrap` kết hợp `min-w-0 flex-1` cạnh pill thời gian khiến tiêu đề _"Đơn hàng đang ở trạng thái Khiếu nại"_ và mô tả bị ép thành cột 1 chữ mỗi dòng trên `360px`. Chuyển sang `flex-col sm:flex-row` để nội dung chiếm đủ chiều ngang trên mobile.
+- **Vấn đề 2 (`orders/[id]/page.tsx` & `order-lifecycle.service.ts`):** Guard 0 tiến độ trước đó chỉ áp dụng cho `UNIT_BASED` / `NET_WINS`, khiến các gói `RANK_BOOST` (như `BK-K86QG8`) và các dịch vụ khác vẫn bấm hoàn thành được khi có `0` trận. Đã mở rộng chặn cả Frontend lẫn Backend cho **toàn bộ dịch vụ mọi tựa game (trừ `COACHING`)** khi `match_history.length === 0` (trừ `LEVELING` đã có tiến độ level).
+- **Kiểm thử:** `npx tsc --noEmit` (0 lỗi), `npm --prefix backend run build` (0 lỗi), `npx --prefix backend tsc --noEmit` (0 lỗi). Browser audit đã xác nhận toàn bộ các điểm lỗi trên `1440px`, `1280px`, `1024px`, `768px`, `390px`, `360px` trước khi sửa.

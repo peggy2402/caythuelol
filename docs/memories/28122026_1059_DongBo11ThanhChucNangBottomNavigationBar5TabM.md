@@ -1,0 +1,12 @@
+### 2026-12-28 10:59 (GMT+7) — Đồng bộ 1:1 Thanh chức năng Bottom Navigation Bar (5 tab) & Menu Drawer trượt mượt giữa App Mobile và Web Mobile
+
+- **Thay đổi (`leorankmobile/` & `src/`):**
+  - **Bottom Tab Bar 5 tab chuẩn Web Mobile (`leorankmobile/app/(tabs)/_layout.tsx`, `app/(tabs)/hire.tsx`, `app/(tabs)/menu.tsx`):**
+    - **Customer / Admin / Staff:** Đổi từ 4 tab cũ sang đúng **5 tab** giống hệt Web Mobile: **`Tổng quan`** (`LayoutDashboard`) | **`Thuê ngay`** (`Zap` ➔ mở thẳng `BookOrderScreen` nhúng tab) | **`Đơn hàng`** (`Gamepad2`) | **`Ví tiền`** (`Wallet`) | **`Menu`** (`Menu` kèm chấm đỏ thông báo chưa đọc, mở Drawer trượt từ dưới lên).
+    - **Booster:** Khớp đúng **5 tab** Web Mobile: **`Tổng quan`** (`LayoutDashboard`) | **`Sàn việc`** (`Briefcase` + badge số việc chờ nhận ➔ mở thẳng Chợ nhận đơn `OrdersScreen defaultBoosterMode="market"`) | **`Đơn cày`** (`Gamepad2`) | **`Dịch vụ`** (`Zap` ➔ mở `/booster/studio`) | **`Menu`** (`Menu`).
+    - Ẩn tab `notifications` khỏi Bottom Bar (`href: null`) nhưng giữ nguyên route `/(tabs)/notifications` truy cập trực tiếp từ nút Chuông trên trang Tổng quan và mục **Thông báo** trong Menu Drawer; bổ sung nút quay lại (`<ArrowLeft />`) trên `NotificationsScreen.tsx`.
+  - **Menu Drawer trượt mượt (`leorankmobile/src/shared/components/ui/MobileMenuSheet.tsx`):**
+    - Xây dựng bằng `<AnimatedPanel variant="sheet">` (trượt spring mượt, hỗ trợ đóng `ESC` trên Web & safe-area đáy cho iOS/Android), hiển thị avatar + huy hiệu VIP/Role + số dư khả dụng, danh sách điều hướng đầy đủ theo vai trò (Khách hàng / Booster / Admin), phím tắt nhanh Admin (`Khiếu nại`, `Rút tiền`, `Users`), và nút **Đăng xuất** xác nhận qua `<ConfirmModal tone="danger" />` (0 native dialog, 0 emoji).
+  - **Cải thiện màn nhúng tab (`BookOrderScreen.tsx`, `OrdersScreen.tsx`) & đồng bộ Booster Web Mobile (`src/app/(dashboard)/layout.tsx`):**
+    - Thêm `embeddedInTab` cho `BookOrderScreen` (ẩn nút Back thừa và bỏ bottom SafeArea trùng lặp khi mở từ tab `Thuê ngay`), thêm `defaultBoosterMode` cho `OrdersScreen`, và đồng bộ viên thuốc sáng cyan (`bg-cyan-400/12`) cho thanh 5 tab của vai trò `BOOSTER` trên Web Mobile.
+- **Kiểm thử:** `leorankmobile` `tsc --noEmit` (**0 lỗi**), `eslint` trên cả 7 file mobile (**0 lỗi, 0 cảnh báo**), **45/45** unit & integration tests PASS (12/12 suites), Web `tsc --noEmit` (**0 lỗi**), Expo Metro Web live bundle (`http://localhost:8081`) **`200 OK`**.

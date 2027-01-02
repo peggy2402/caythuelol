@@ -1,0 +1,9 @@
+### 2026-12-26 12:02 (GMT+7) — Bổ sung tính năng Chuyển đơn & Chọn Booster nhận tiếp (`/booster/jobs` & `/orders/[id]`)
+
+- **Backend ([orders.controller.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.controller.ts), [orders.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/orders.service.ts), [order-lifecycle.service.ts](file:///Users/peggy2402/Projects/caythuelol/backend/src/modules/orders/services/order-lifecycle.service.ts)):**
+  - Thêm `GET /api/orders/:id/transfer-candidates`: trả về danh sách Booster đang hoạt động (`!isBanned`, không nợ), sắp xếp ưu tiên theo game của đơn, trạng thái Sẵn sàng và số đơn hoàn thành.
+  - Nâng cấp `POST /api/orders/:id/handover`: hỗ trợ chuyển đơn ở các trạng thái `PAID`, `AWAITING_QUOTE`, `APPROVED`, `IN_PROGRESS` kèm `targetBoosterId` (chuyển đích danh cho Booster 2 kèm thông báo realtime + giữ `direct_assigned_at`) hoặc đưa lên Sàn việc làm công khai.
+- **Frontend ([TransferOrderModal.tsx](file:///Users/peggy2402/Projects/caythuelol/src/components/orders/TransferOrderModal.tsx), [OrderDisputeBanner.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/components/OrderDisputeBanner.tsx), [orders/[id]/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/orders/[id]/page.tsx), [booster/jobs/page.tsx](file:///Users/peggy2402/Projects/caythuelol/src/app/(dashboard)/booster/jobs/page.tsx)):**
+  - Xây dựng modal `TransferOrderModal` cho phép Booster tìm & chọn Booster khác hoặc đẩy đơn ra Sàn công khai, nhập lý do bắt buộc & tiến độ hiện tại.
+  - Tích hợp nút **"Chuyển đơn cho Booster khác"** vào cả thẻ Yêu cầu trực tiếp trên `/booster/jobs` và trang chi tiết đơn `/orders/[id]`.
+- **Kiểm thử:** `npx tsc --noEmit`, `npx --prefix backend tsc --noEmit`, `npm --prefix backend run build` PASS.
