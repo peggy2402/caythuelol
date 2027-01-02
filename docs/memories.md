@@ -1,14 +1,16 @@
 Project: LOL Boosting Platform (LEORANK GG)
 Date started: 2026-02-25
-Last updated: 2027-01-02 18:08 (GMT+7)
+Last updated: 2027-01-02 18:32 (GMT+7)
 
 # Master Memory Index
 
-Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **871** bản ghi từ `2026-02-25` đến nay).
+Toàn bộ nhật ký chi tiết đã được tách thành từng file nhỏ trong thư mục [docs/memories/](./memories/) theo chuẩn tên `DDMMYYYY_HHMM_TOPIC.md` (tổng cộng **872** bản ghi từ `2026-02-25` đến nay).
 
 - Kiến trúc & Database Schema tham khảo: [docs/database-schema-legacy.md](./database-schema-legacy.md)
 
 ## 30 cập nhật gần nhất
+
+- [02012027_1832_CongCuLapDoiTftBuilderVaFixNutIconOnly.md](./memories/02012027_1832_CongCuLapDoiTftBuilderVaFixNutIconOnly.md) — Công cụ Lập Đội `/tft/builder` Tiếng Việt & sửa 4 nút icon-only trên `/tft/comps/[slug]`
 
 - [02012027_1808_TrangChiTietTftCompsSlugTiengVietResponsive.md](./memories/02012027_1808_TrangChiTietTftCompsSlugTiengVietResponsive.md) — Trang chi tiết `/tft/comps/[slug]` chuẩn TFTAcademy (bàn cờ 4×7, dịch Tiếng Việt, responsive mọi thiết bị)
 

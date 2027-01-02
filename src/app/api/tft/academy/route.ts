@@ -116,10 +116,11 @@ export async function GET(req: NextRequest) {
     const setRaw = Number(searchParams.get('set') || 19);
     const setNum = Number.isFinite(setRaw) && setRaw >= 10 && setRaw <= 30 ? Math.floor(setRaw) : 19;
     const slugFilter = (searchParams.get('slug') || '').trim().toLowerCase();
+    const includeAssets = searchParams.get('includeAssets') === '1';
 
     const responseCacheKey = slugFilter
-      ? `academy:detail:set:${setNum}:${slugFilter}`
-      : `academy:full:set:${setNum}`;
+      ? `academy:detail:set:${setNum}:${slugFilter}:assets:${includeAssets ? 1 : 0}`
+      : `academy:full:set:${setNum}:assets:${includeAssets ? 1 : 0}`;
     const cachedFull = memoryCache.get(responseCacheKey);
     if (cachedFull && Date.now() < cachedFull.expiresAt) {
       return NextResponse.json(cachedFull.data, {
@@ -171,7 +172,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const itemMap = new Map<string, { name: string; description?: string; icon?: string }>();
+    const itemMap = new Map<string, { name: string; description?: string; icon?: string; composition?: string[]; tags?: string[] }>();
     for (const it of toArray(itemsAssetRaw, ['items', 'data'])) {
       const key = it?.apiName || it?.id;
       if (key) {
@@ -179,6 +180,8 @@ export async function GET(req: NextRequest) {
           name: it.name || cleanDisplayName(key),
           description: it.description || '',
           icon: it.icon || it.image || itemIconUrl(key),
+          composition: Array.isArray(it.composition) ? it.composition.map(String) : [],
+          tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
         });
       }
     }
@@ -458,6 +461,35 @@ export async function GET(req: NextRequest) {
       // Giữ mặc định
     }
 
+    const allChampions = includeAssets
+      ? Array.from(champMap.entries()).map(([apiName, meta]) => ({
+          apiName,
+          name: meta.name,
+          cost: meta.cost,
+          icon: meta.icon || champIconUrl(apiName),
+          traits: meta.traits || [],
+          hexIndex: meta.hexIndex || '',
+        }))
+      : undefined;
+
+    const allItems = includeAssets
+      ? Array.from(itemMap.entries()).map(([apiName, meta]) => ({
+          apiName,
+          name: meta.name,
+          icon: meta.icon || itemIconUrl(apiName),
+          composition: meta.composition || [],
+          tags: meta.tags || [],
+        }))
+      : undefined;
+
+    const allTraits = includeAssets
+      ? Array.from(traitMap.entries()).map(([apiName, meta]) => ({
+          apiName,
+          name: meta.name,
+          icon: meta.icon || traitIconUrl(apiName),
+        }))
+      : undefined;
+
     const payload = {
       success: true,
       source: 'TFTAcademy',
@@ -467,6 +499,7 @@ export async function GET(req: NextRequest) {
       guides,
       itemsTierlist,
       augmentsTierlist,
+      ...(includeAssets ? { allChampions, allItems, allTraits } : {}),
     };
 
     memoryCache.set(responseCacheKey, { data: payload, expiresAt: Date.now() + CACHE_TTL_MS });
