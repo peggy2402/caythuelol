@@ -203,6 +203,14 @@ export class AdminService {
     return this.cmsService.deleteBlog(...args);
   }
 
+  bulkUpdateBlogs(...args: Parameters<AdminCmsService['bulkUpdateBlogs']>) {
+    return this.cmsService.bulkUpdateBlogs(...args);
+  }
+
+  archiveOldAiBlogs(...args: Parameters<AdminCmsService['archiveOldAiBlogs']>) {
+    return this.cmsService.archiveOldAiBlogs(...args);
+  }
+
   createAuditLog(...args: Parameters<AdminCmsService['createAuditLog']>) {
     return this.cmsService.createAuditLog(...args);
   }

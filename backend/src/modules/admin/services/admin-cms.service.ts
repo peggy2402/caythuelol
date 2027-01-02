@@ -112,6 +112,84 @@ export class AdminCmsService {
     return { success: true, message: 'Đã xóa bài viết thành công' };
   }
 
+  async bulkUpdateBlogs(
+    ids: string[],
+    action: 'PUBLISH' | 'UNPUBLISH' | 'DELETE',
+  ): Promise<any> {
+    const objectIds = (Array.isArray(ids) ? ids : [])
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
+
+    if (objectIds.length === 0) {
+      throw new BadRequestException('Vui lòng chọn ít nhất một bài viết hợp lệ');
+    }
+
+    if (action === 'PUBLISH') {
+      const res = await this.blogModel.updateMany(
+        { _id: { $in: objectIds } },
+        { $set: { isPublished: true } },
+      );
+      return {
+        success: true,
+        modifiedCount: res.modifiedCount || 0,
+        message: `Đã xuất bản ${objectIds.length} bài viết`,
+      };
+    }
+
+    if (action === 'UNPUBLISH') {
+      const res = await this.blogModel.updateMany(
+        { _id: { $in: objectIds } },
+        { $set: { isPublished: false } },
+      );
+      return {
+        success: true,
+        modifiedCount: res.modifiedCount || 0,
+        message: `Đã chuyển ${objectIds.length} bài viết sang Nháp (Ẩn khỏi trang công khai)`,
+      };
+    }
+
+    if (action === 'DELETE') {
+      const res = await this.blogModel.deleteMany({ _id: { $in: objectIds } });
+      return {
+        success: true,
+        deletedCount: res.deletedCount || 0,
+        message: `Đã xóa vĩnh viễn ${res.deletedCount || 0} bài viết`,
+      };
+    }
+
+    throw new BadRequestException('Hành động hàng loạt không hợp lệ');
+  }
+
+  /**
+   * Tự động ẩn (chuyển sang Draft) các bài tin tức AI đã cũ (> 90 ngày) & ít lượt đọc (< 50 views).
+   * Không xóa cứng để tránh gãy link SEO 404 và giữ nguyên 100% bài Cẩm nang thủ công.
+   */
+  async archiveOldAiBlogs(days = 90, maxViews = 50): Promise<any> {
+    const safeDays = Math.max(7, Math.min(365, Number(days) || 90));
+    const safeMaxViews = Math.max(1, Number(maxViews) || 50);
+    const cutoffDate = new Date(Date.now() - safeDays * 24 * 60 * 60 * 1000);
+
+    const res = await this.blogModel.updateMany(
+      {
+        isAiGenerated: true,
+        isPublished: true,
+        createdAt: { $lt: cutoffDate },
+        $or: [{ views: { $lt: safeMaxViews } }, { views: { $exists: false } }],
+      },
+      { $set: { isPublished: false } },
+    );
+
+    const archivedCount = res.modifiedCount || 0;
+    return {
+      success: true,
+      archivedCount,
+      message:
+        archivedCount > 0
+          ? `Đã tự động ẩn ${archivedCount} tin AI cũ hơn ${safeDays} ngày (< ${safeMaxViews} lượt đọc)`
+          : `Không có tin AI nào cũ hơn ${safeDays} ngày (< ${safeMaxViews} lượt đọc) cần ẩn`,
+    };
+  }
+
   // 3. Quản lý Rút tiền (Withdrawals)
 
   async createAuditLog(params: {

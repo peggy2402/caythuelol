@@ -16,6 +16,7 @@ import { INotification } from '../../database/schemas/Notification';
 import { IWebhookLog } from '../../database/schemas/WebhookLog';
 import { IAuditLog } from '../../database/schemas/AuditLog';
 import { IBoosterApplication } from '../../database/schemas/BoosterApplication';
+import { IBlog } from '../../database/schemas/Blog';
 import {
   IContractorEarning,
   ContractorEarningStatus,
@@ -41,6 +42,7 @@ export class CronService {
     @InjectModel('AuditLog') private auditLogModel: Model<IAuditLog>,
     @InjectModel('BoosterApplication') private boosterAppModel: Model<IBoosterApplication>,
     @InjectModel('ContractorEarning') private contractorEarningModel: Model<IContractorEarning>,
+    @InjectModel('Blog') private blogModel: Model<IBlog>,
     private readonly webhooksService: WebhooksService,
     private readonly notificationsService: NotificationsService,
     private readonly mailService: MailService,
@@ -238,6 +240,7 @@ export class CronService {
       oldNotificationsRemoved: 0,
       oldWebhookLogsRemoved: 0,
       oldAuditLogsRemoved: 0,
+      oldAiBlogsArchived: 0,
       estimatedMemoryFreedKb: 0,
       durationMs: 0,
       optimizedAt: now.toISOString(),
@@ -272,6 +275,18 @@ export class CronService {
         createdAt: { $lt: ninetyDaysAgo },
       });
       results.oldAuditLogsRemoved = auditResult.deletedCount || 0;
+
+      // 4b. Tự động ẩn (Unpublish) tin AI đã cũ > 90 ngày & ít lượt đọc (< 50 views) — giữ nguyên bài thủ công/Cẩm nang SEO
+      const aiArchiveRes = await this.blogModel.updateMany(
+        {
+          isAiGenerated: true,
+          isPublished: true,
+          createdAt: { $lt: ninetyDaysAgo },
+          $or: [{ views: { $lt: 50 } }, { views: { $exists: false } }],
+        },
+        { $set: { isPublished: false } },
+      );
+      results.oldAiBlogsArchived = aiArchiveRes.modifiedCount || 0;
 
       // 5. Tính toán dung lượng giải phóng ước tính (trung bình 1.5KB/record + 64KB cache buffer)
       const totalDeleted =
