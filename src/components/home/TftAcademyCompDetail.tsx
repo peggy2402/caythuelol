@@ -62,16 +62,16 @@ export interface AcademyGuideDto {
 
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
 
-const AUGMENT_TIER_IMG_FILTER: Record<number, string> = {
-  1: 'grayscale(1) brightness(1.35) contrast(1.25)',
-  2: 'grayscale(1) sepia(1) saturate(6) hue-rotate(8deg) brightness(1.15) contrast(1.15)',
-  3: 'hue-rotate(25deg) saturate(1.75) brightness(1.3) contrast(1.1)',
+const AUGMENT_TIER_GRADIENT: Record<number, string> = {
+  1: 'from-slate-100 via-zinc-300 to-slate-400',
+  2: 'from-yellow-300 via-amber-400 to-orange-400',
+  3: 'from-cyan-300 via-fuchsia-300 to-amber-200',
 };
 
 const AUGMENT_TIER_RING: Record<number, string> = {
   1: 'border-zinc-400/50',
   2: 'border-amber-400/50',
-  3: 'border-fuchsia-400/60',
+  3: 'border-cyan-300/60',
 };
 
 const COST_HEX_COLOR: Record<number, string> = {
@@ -353,20 +353,23 @@ export default function TftAcademyCompDetail({
                 {guide.augments.map((aug, idx) => {
                   const t = aug.tier ?? 2;
                   const ring = AUGMENT_TIER_RING[t] || AUGMENT_TIER_RING[2];
-                  const filter = AUGMENT_TIER_IMG_FILTER[t] || AUGMENT_TIER_IMG_FILTER[2];
+                  const grad = AUGMENT_TIER_GRADIENT[t] || AUGMENT_TIER_GRADIENT[2];
                   return (
                     <div
                       key={`${aug.apiName}-${idx}`}
                       title={aug.name}
                       className="group relative flex flex-col items-center gap-1"
                     >
-                      <div className={`w-12 h-12 rounded-xl bg-zinc-950 border p-1.5 flex items-center justify-center shadow ${ring}`}>
-                        <img
-                          src={aug.icon}
-                          alt={aug.name}
-                          style={{ filter }}
-                          className="w-full h-full object-contain rounded"
-                        />
+                      <div className={`w-12 h-12 rounded-xl bg-black border p-1.5 flex items-center justify-center shadow ${ring}`}>
+                        <div className="relative w-full h-full rounded overflow-hidden bg-black isolate">
+                          <img
+                            src={aug.icon}
+                            alt={aug.name}
+                            style={{ filter: 'grayscale(1) brightness(1.65) contrast(1.5)' }}
+                            className="w-full h-full object-contain"
+                          />
+                          <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${grad} mix-blend-multiply`} />
+                        </div>
                       </div>
                       <span className="text-[10px] text-zinc-400 text-center line-clamp-1 max-w-[68px]">
                         {aug.name}

@@ -95,25 +95,60 @@ function getAugmentTierStyle(tier: number) {
       badge: 'bg-zinc-300 text-zinc-900',
       ring: 'border-zinc-400/50',
       iconBg: 'bg-zinc-900',
-      imgFilterStyle: 'grayscale(1) brightness(1.35) contrast(1.25)',
+      overlayGradient: 'from-slate-100 via-zinc-300 to-slate-400',
     };
   }
   if (tier === 3) {
     return {
       label: 'Kim cương',
-      badge: 'bg-gradient-to-r from-fuchsia-400 via-cyan-300 to-amber-300 text-zinc-950',
-      ring: 'border-fuchsia-400/60',
-      iconBg: 'bg-gradient-to-br from-fuchsia-950/50 via-cyan-950/40 to-amber-950/40',
-      imgFilterStyle: 'hue-rotate(25deg) saturate(1.75) brightness(1.3) contrast(1.1)',
+      badge: 'bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-amber-200 text-zinc-950',
+      ring: 'border-cyan-300/60',
+      iconBg: 'bg-zinc-950',
+      overlayGradient: 'from-cyan-300 via-fuchsia-300 to-amber-200',
     };
   }
   return {
     label: 'Vàng',
     badge: 'bg-amber-400 text-zinc-950',
     ring: 'border-amber-400/60',
-    iconBg: 'bg-amber-950/30',
-    imgFilterStyle: 'grayscale(1) sepia(1) saturate(6) hue-rotate(8deg) brightness(1.15) contrast(1.15)',
+    iconBg: 'bg-zinc-950',
+    overlayGradient: 'from-yellow-300 via-amber-400 to-orange-400',
   };
+}
+
+function TintedAugmentImg({
+  src,
+  alt,
+  tier,
+  title,
+  onError,
+  className = 'w-10 h-10',
+}: {
+  src: string;
+  alt: string;
+  tier: number;
+  title?: string;
+  onError?: () => void;
+  className?: string;
+}) {
+  const ts = getAugmentTierStyle(tier);
+  return (
+    <div
+      title={title}
+      className={`relative ${className} rounded-lg overflow-hidden bg-black isolate shrink-0`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        onError={onError}
+        style={{ filter: 'grayscale(1) brightness(1.65) contrast(1.5)' }}
+        className="w-full h-full object-contain"
+      />
+      <div
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${ts.overlayGradient} mix-blend-multiply`}
+      />
+    </div>
+  );
 }
 
 export default function TftTeamBuilder({
@@ -988,14 +1023,18 @@ export default function TftTeamBuilder({
                 {selectedAugments.slice(0, 8).map((aug, idx) => {
                   const ts = getAugmentTierStyle(aug.tier);
                   return (
-                    <img
+                    <div
                       key={`${aug.apiName}-${idx}`}
-                      src={aug.icon}
-                      alt={aug.name}
-                      title={`${aug.name} (${ts.label})`}
-                      style={{ filter: ts.imgFilterStyle }}
-                      className={`w-9 h-9 rounded-lg border p-0.5 object-contain ${ts.iconBg} ${ts.ring}`}
-                    />
+                      className={`rounded-lg border p-0.5 bg-black ${ts.ring}`}
+                    >
+                      <TintedAugmentImg
+                        src={aug.icon}
+                        alt={aug.name}
+                        tier={aug.tier}
+                        title={`${aug.name} (${ts.label})`}
+                        className="w-8 h-8"
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -1317,14 +1356,14 @@ export default function TftTeamBuilder({
                       <Star className="w-4 h-4" />
                     </div>
                   ) : (
-                    <img
+                    <TintedAugmentImg
                       src={hoveredAugment.icon}
                       alt={hoveredAugment.name}
+                      tier={hoveredAugment.tier}
                       onError={() =>
                         setBrokenAugIcons((prev) => ({ ...prev, [hoveredAugment.apiName]: true }))
                       }
-                      style={{ filter: ts.imgFilterStyle }}
-                      className={`w-9 h-9 rounded-lg object-contain shrink-0 p-0.5 ${ts.iconBg}`}
+                      className="w-9 h-9"
                     />
                   )}
                   <div className="min-w-0">
@@ -1374,14 +1413,14 @@ export default function TftTeamBuilder({
                         <Star className="w-5 h-5" />
                       </div>
                     ) : (
-                      <img
+                      <TintedAugmentImg
                         src={aug.icon}
                         alt={aug.name}
+                        tier={aug.tier}
                         onError={() =>
                           setBrokenAugIcons((prev) => ({ ...prev, [aug.apiName]: true }))
                         }
-                        style={{ filter: ts.imgFilterStyle }}
-                        className="w-10 h-10 object-contain"
+                        className="w-10 h-10"
                       />
                     )}
                     <span className="text-[11px] font-extrabold uppercase leading-tight line-clamp-2">
