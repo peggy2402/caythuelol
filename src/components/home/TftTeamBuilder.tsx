@@ -68,6 +68,7 @@ function classifyItem(it: AssetItem): 'craftable' | 'radiant' | 'artifact' | 'ot
   const api = it.apiName.toLowerCase();
   if (api.includes('radiant')) return 'radiant';
   if (api.includes('ornn') || api.includes('artifact')) return 'artifact';
+  if (api.includes('emblem')) return 'other';
   if (Array.isArray(it.composition) && it.composition.length === 2) return 'craftable';
   return 'other';
 }
@@ -203,9 +204,12 @@ export default function TftTeamBuilder({
     return m;
   }, [items]);
 
-  const traitLookup = useMemo(() => {
+    const traitLookup = useMemo(() => {
     const m = new Map<string, AssetTrait>();
-    traits.forEach((t) => m.set(t.apiName, t));
+    traits.forEach((t: any) => {
+      if (t?.apiName) m.set(t.apiName, t);
+      if (t?.id) m.set(t.id, t);
+    });
     return m;
   }, [traits]);
 
@@ -250,12 +254,13 @@ export default function TftTeamBuilder({
 
     const activeTraitsList = Array.from(traitMap.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([api, cnt]) => {
-        const tm = traitLookup.get(api);
+      .map(([key, cnt]) => {
+        const tm = traitLookup.get(key);
+        const resolvedApi = tm?.apiName || key;
         return {
-          apiName: api,
-          name: tm?.name || api,
-          icon: tm?.icon || `https://cdn.metatft.com/file/metatft/traits/${api.toLowerCase()}.png`,
+          apiName: resolvedApi,
+          name: tm?.name || resolvedApi,
+          icon: tm?.icon || `https://cdn.metatft.com/file/metatft/traits/${resolvedApi.toLowerCase()}.png`,
           count: cnt,
         };
       });
