@@ -778,7 +778,7 @@ function ServiceBookingContent() {
 
   // Fetch danh sách booster của game để khách chọn nếu muốn (lọc theo service)
   useEffect(() => {
-    fetch(`/api/boosters?game=${encodeURIComponent(game.id.toUpperCase())}&service=${encodeURIComponent(activeServiceSlug)}`)
+    fetch(`/api/boosters?game=${encodeURIComponent(game.id.toUpperCase())}&service=${encodeURIComponent(activeServiceSlug)}&onlineOnly=true`)
       .then((res) => res.json())
       .then((data) => {
         const list = data.boosters || [];

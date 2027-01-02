@@ -46,11 +46,13 @@ export default function OrderSettlementBanner({
   }
 
   const handlePayRemaining = async () => {
+    // Ở Mô hình B (Zero-Wallet), luôn mở trực tiếp cổng thanh toán VietQR để tiền vào thẳng Bank và đối soát đủ 2 đợt (40% + 60%)
+    if (financeV2Enabled && onOpenDirectPaymentModal) {
+      onOpenDirectPaymentModal();
+      return;
+    }
+
     if (walletBalance < remainingAmount) {
-      if (financeV2Enabled && onOpenDirectPaymentModal) {
-        onOpenDirectPaymentModal();
-        return;
-      }
       const missing = remainingAmount - walletBalance;
       toast.error(
         `Số dư ví (${walletBalance.toLocaleString('vi-VN')} đ) không đủ để thanh toán phần còn lại (${remainingAmount.toLocaleString('vi-VN')} đ). Vui lòng nạp thêm!`,

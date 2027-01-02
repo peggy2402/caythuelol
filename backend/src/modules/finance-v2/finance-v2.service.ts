@@ -629,6 +629,7 @@ export class FinanceV2Service {
       earningsByStatus,
       pitAgg,
       pendingRefundsAgg,
+      completedRefundsAgg,
       ledgerCount,
     ] = await Promise.all([
       this.orderPaymentModel.aggregate([
@@ -651,6 +652,10 @@ export class FinanceV2Service {
         { $match: { status: { $in: [RefundTransactionStatus.PENDING, RefundTransactionStatus.PROCESSING] }, isTest: { $ne: true } } },
         { $group: { _id: null, total: { $sum: '$refundAmount' }, count: { $sum: 1 } } },
       ]),
+      this.refundTransactionModel.aggregate([
+        { $match: { status: RefundTransactionStatus.COMPLETED, isTest: { $ne: true } } },
+        { $group: { _id: null, total: { $sum: '$refundAmount' }, count: { $sum: 1 } } },
+      ]),
       this.financialLedgerModel.countDocuments({ isTest: { $ne: true } }),
     ]);
 
@@ -665,12 +670,14 @@ export class FinanceV2Service {
       totalNetPaidToContractors: pitAgg[0]?.totalNet || 0,
       pendingRefundAmount: pendingRefundsAgg[0]?.total || 0,
       pendingRefundCount: pendingRefundsAgg[0]?.count || 0,
+      completedRefundAmount: completedRefundsAgg[0]?.total || 0,
+      completedRefundCount: completedRefundsAgg[0]?.count || 0,
       ledgerEntryCount: ledgerCount,
     };
   }
 
   async getAdminPayoutsAndRefunds() {
-    const [payouts, refunds] = await Promise.all([
+    const [payouts, refunds, orderPayments] = await Promise.all([
       this.payoutRequestModel
         .find()
         .populate('boosterId', 'username email')
@@ -684,8 +691,15 @@ export class FinanceV2Service {
         .sort({ createdAt: -1 })
         .limit(50)
         .lean(),
+      this.orderPaymentModel
+        .find({ status: OrderPaymentStatus.PAID })
+        .populate('customerId', 'username email')
+        .populate('orderId', 'orderCode serviceType pricing')
+        .sort({ paidAt: -1, createdAt: -1 })
+        .limit(50)
+        .lean(),
     ]);
-    return { success: true, payouts, refunds };
+    return { success: true, payouts, refunds, orderPayments };
   }
 
   async processAdminPayout(params: {

@@ -721,6 +721,7 @@ export class BoosterMarketplaceService {
     gameCode?: string;
     minRating?: string | number;
     sort?: string;
+    onlineOnly?: string | boolean;
     page?: number;
     limit?: number;
   }) {
@@ -728,8 +729,21 @@ export class BoosterMarketplaceService {
     const limit = Number(query.limit || 12);
     const skip = (page - 1) * limit;
 
+    const onlineUserIds = this.chatGateway.getOnlineUserIds();
+    const onlineSet = new Set(onlineUserIds);
+    const filterOnlineOnly = String(query.onlineOnly) === 'true';
+
+    const baseMatch: any = { role: UserRole.BOOSTER, isTestAccount: { $ne: true } };
+    if (filterOnlineOnly) {
+      const onlineObjectIds = onlineUserIds
+        .filter((id) => Types.ObjectId.isValid(id))
+        .map((id) => new Types.ObjectId(id));
+      baseMatch._id = { $in: onlineObjectIds };
+      baseMatch['booster_info.isReady'] = { $ne: false };
+    }
+
     const pipeline: any[] = [
-      { $match: { role: UserRole.BOOSTER, isTestAccount: { $ne: true } } },
+      { $match: baseMatch },
       {
         $lookup: {
           from: 'boosterprofiles',
@@ -968,7 +982,10 @@ export class BoosterMarketplaceService {
     });
 
     const result = await this.userModel.aggregate(pipeline);
-    const boosters = result[0]?.data || [];
+    const boosters = (result[0]?.data || []).map((b: any) => ({
+      ...b,
+      isOnline: onlineSet.has(String(b._id)),
+    }));
     const total = result[0]?.metadata[0]?.total || 0;
 
     return {

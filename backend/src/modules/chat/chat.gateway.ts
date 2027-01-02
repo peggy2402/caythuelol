@@ -192,6 +192,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return { status: 'joined', userId: targetUserId };
   }
 
+  getOnlineUserIds(): string[] {
+    const ids: string[] = [];
+    for (const [id, sockets] of this.onlineUsers.entries()) {
+      if (sockets && sockets.size > 0) ids.push(id);
+    }
+    return ids;
+  }
+
   @SubscribeMessage('check_online')
   handleCheckOnline(
     @ConnectedSocket() client: Socket,

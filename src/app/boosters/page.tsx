@@ -128,6 +128,7 @@ export default function BoostersPage() {
           limit: favoriteFilter === 'only_bookmarked' ? '100' : '12',
           search: debouncedSearch,
           sort: sortParam,
+          onlineOnly: 'true',
           ...(minRatingParam ? { minRating: minRatingParam } : {}),
           ...(selectedGame !== 'ALL' ? { game: selectedGame } : {}),
         });
